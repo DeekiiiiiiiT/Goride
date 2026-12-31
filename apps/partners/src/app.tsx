@@ -15,6 +15,7 @@ import { AddItem, EditItem } from './screens/itemForm';
 import { Moves } from './screens/moves';
 import { AccountPage, BusinessPage, ClosedAccount, More, SectionsPage, ShopPage, ShopsPage, StaffPage } from './screens/business';
 import { RoamPlug } from './screens/plug';
+import { Services } from './screens/services';
 import { NotSelling, Sales } from './screens/sales';
 import { Reorder, Suppliers } from './screens/reorder';
 import { CheckCount, CountShelf, ShelfCount } from './screens/counts';
@@ -143,6 +144,7 @@ function BusinessApp() {
         <Route path="/prices" element={<Parts><Managers><ChangePrices /></Managers></Parts>} /><Route path="/prices/changes" element={<Parts><Managers><PriceChanges /></Managers></Parts>} /><Route path="/prices/changes/:id" element={<Parts><Managers><OnePriceChange /></Managers></Parts>} />
         <Route path="/counts" element={<Parts><ShelfCount /></Parts>} /><Route path="/counts/:id/shelf" element={<Parts><CountShelf /></Parts>} /><Route path="/counts/:id/check" element={<Parts><Managers><CheckCount /></Managers></Parts>} />
         <Route path="/sales" element={<Parts><Managers><Sales /></Managers></Parts>} /><Route path="/sales/not-selling" element={<Parts><Managers><NotSelling /></Managers></Parts>} />
+        <Route path="/services" element={<Garage><Services /></Garage>} />
         <Route path="/roam-plug" element={<Managers><RoamPlug /></Managers>} /><Route path="/reorder" element={<Parts><Managers><Reorder /></Managers></Parts>} /><Route path="/suppliers" element={<Parts><Managers><Suppliers /></Managers></Parts>} />
         <Route path="/uploads" element={<Parts><Managers><Uploads /></Managers></Parts>} /><Route path="/uploads/new" element={<Parts><Managers><LoadList /></Managers></Parts>} />
         <Route path="/more" element={<More />} /><Route path="/business" element={<BusinessPage />} /><Route path="/shops" element={<ShopsPage />} /><Route path="/shops/:id" element={<ShopPage />} />
@@ -155,6 +157,8 @@ function BusinessApp() {
 }
 /** Auto parts is off: an old link goes Home. */
 const Parts = ({ children }: { children: React.ReactNode }) => (useBusiness().sells ? <>{children}</> : <Navigate to="/" replace />);
+/** Mechanics is off: the same. */
+const Garage = ({ children }: { children: React.ReactNode }) => (useBusiness().fixes ? <>{children}</> : <Navigate to="/" replace />);
 function Managers({ children }: { children: React.ReactNode }) {
   const { isManager } = useBusiness(); const nav = useNavigate();
   return isManager ? <>{children}</> : <Page title="No access" hideTitle><NoAccess title="This page is for owners and managers" onBack={() => nav('/')} /></Page>;

@@ -33,12 +33,12 @@ const more = { to: '/more', label: 'More' };
 const useParent = (to = more) => (usePhone() ? to : undefined);
 
 export function More() {
-  const { business, role, isManager, isOwner, sells } = useBusiness(); const nav = useNavigate(); const { open } = useActions(); const phone = usePhone();
+  const { business, role, isManager, isOwner, sells, fixes } = useBusiness(); const nav = useNavigate(); const { open } = useActions(); const phone = usePhone();
   const row = (icon: string, label: string, to: string) => <button key={to} type="button" onClick={() => nav(to)} className="flex min-h-16 w-full items-center gap-3 border-b border-line px-3 text-left last:border-0 hover:bg-raised"><IconTile name={icon} /><span className="flex-1 font-medium">{label}</span><Icon name="chevron_right" className="text-muted" /></button>;
   return (
     <Page title="More" hideTitle={phone}>
       <section className="card card-hero flex items-center gap-3 p-4"><IconTile name="storefront" /><span className="min-w-0 flex-1"><span className="block font-semibold">{business.name}</span><span className="mt-1 flex flex-wrap items-center gap-2 text-[13px] text-muted">{roleName[role]}<span className={`badge ${statusBadge[business.status]}`}>{statusName[business.status]}</span></span></span><Button className="!px-4" onClick={() => open({ do: 'businesses' })}>Switch</Button></section>
-      <section className="card overflow-hidden">{isManager && sells ? row('bar_chart', 'Sales', '/sales') : null}{isManager ? row('travel_explore', 'Roam Plug', '/roam-plug') : null}{isManager && sells ? row('shopping_cart_checkout', 'Reorder', '/reorder') : null}{sells ? <>{row('label', 'Print labels', '/labels')}{row('fact_check', 'Shelf count', '/counts')}</> : null}{row('storefront', 'Business', '/business')}{row('location_on', 'Shops', '/shops')}{isOwner ? row('group', 'Staff', '/staff') : null}{isManager && sells ? row('upload', 'Uploads', '/uploads') : null}{row('grid_view', 'Sections', '/sections')}{row('account_circle', 'My account', '/account')}</section>
+      <section className="card overflow-hidden">{sells && fixes ? row('handyman', 'Services', '/services') : null}{isManager && sells ? row('bar_chart', 'Sales', '/sales') : null}{isManager ? row('travel_explore', 'Roam Plug', '/roam-plug') : null}{isManager && sells ? row('shopping_cart_checkout', 'Reorder', '/reorder') : null}{sells ? <>{row('label', 'Print labels', '/labels')}{row('fact_check', 'Shelf count', '/counts')}</> : null}{row('storefront', 'Business', '/business')}{row('location_on', 'Shops', '/shops')}{isOwner ? row('group', 'Staff', '/staff') : null}{isManager && sells ? row('upload', 'Uploads', '/uploads') : null}{row('grid_view', 'Sections', '/sections')}{row('account_circle', 'My account', '/account')}</section>
     </Page>
   );
 }

@@ -363,6 +363,13 @@ export function createApp(deps: Deps) {
     return c.json(await call("close_shop", { ...who(c), p_shop: param(c, "id"), p_key: key(c) }));
   });
 
+  // What a garage does and costs, and whether it takes orders. Plan: docs/plans/plug-mechanics.md §8.
+  app.get("/b/:business/shops/:id/services", async (c) => c.json(await call("shop_services", { ...who(c), p_shop: param(c, "id") })));
+  app.put("/b/:business/shops/:id/services", async (c) =>
+    c.json(await call("save_services", { ...who(c), p_shop: param(c, "id"), d: await readBody(c, body.services), p_key: key(c) })));
+  app.put("/b/:business/shops/:id/orders", async (c) =>
+    c.json(await call("set_orders", { ...who(c), p_shop: param(c, "id"), d: await readBody(c, body.orders), p_key: key(c) })));
+
   // People and invites
   app.get("/b/:business/people", async (c) => c.json(await call("list_people", who(c))));
   /** Email the link just made. A repeated request made no new link, so it sends nothing and reports what happened the first time. */

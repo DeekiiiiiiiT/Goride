@@ -72,7 +72,7 @@ export function VehicleScreen() {
       </section>
       <button type="button" className="rp-card rp-alert" onClick={() => navigate('/garage/spending')}><Tile look={{ icon: 'fuel-pump', tint: 'red' }} size="s56" /><span className="mid"><span className="rp-sub" style={{ margin: 0 }}>Fuel this month</span><b className="rp-big">{money(month?.fuel || 0, pack)}</b><span className="rp-sub">{month?.fills ? `${month.fills} ${month.fills === 1 ? 'fill' : 'fills'}${month.rate ? ` · ${rateLabel(month.rate, unit)} ${unit} per litre` : ''}` : 'No fills yet'}</span></span></button>
       <div className="rp-grid3" style={{ margin: '12px 0' }}>{([['History', 'receipt', 'slate', '/garage/history'], ['Spending', 'bar-chart', 'blue', '/garage/spending'], ['Papers', 'identification-card', 'green', '/garage/papers']] as const).map(([label, icon, tint, to]) => <button key={label} type="button" className="rp-card rp-topic" onClick={() => navigate(to)}><Tile look={{ icon, tint }} />{label}{label === 'Papers' && chip ? <span className={`rp-chip ${chip.kind}`}>{chip.text}</span> : null}</button>)}</div>
-      <Btn kind="second wide" icon="search" onClick={() => navigate(car.catalogId ? '/parts' : '/parts/find')}>Find a part</Btn>
+      <div className="rp-stack"><Btn kind="second wide" icon="build" onClick={() => navigate('/mechanics')}>Book a service</Btn><Btn kind="second wide" icon="search" onClick={() => navigate(car.catalogId ? '/parts' : '/parts/find')}>Find a part</Btn></div>
       {sheet.open === 'edit' ? <EditSheet mine={mine} onClose={sheet.close} onRemove={() => sheet.show('remove')} /> : sheet.open === 'remove' ? <RemoveSheet mine={mine} onClose={sheet.close} /> : null}
     </>;
   };

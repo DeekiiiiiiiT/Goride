@@ -50,8 +50,8 @@ const Tab = ({ to, icon, label, end }: { to: string; icon: string; label: string
   <NavLink to={to} end={end} className={({ isActive }) => cx('flex min-h-14 flex-col items-center justify-center gap-0.5 border-t-2 text-[11px]', isActive ? 'border-primary font-semibold text-primary' : 'border-transparent text-muted')}>{({ isActive }) => <><Icon name={icon} size={24} fill={isActive} />{label}</>}</NavLink>
 );
 export function BottomBar() {
-  const { open } = useActions(); const canSell = useCanSell(); const { sells } = useBusiness();
-  if (!sells) return <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-2 border-t border-line bg-canvas/95 px-2 pb-[var(--safe-b)] backdrop-blur-md"><Tab to="/" end icon="home" label="Home" /><Tab to="/more" icon="more_horiz" label="More" /></nav>;
+  const { open } = useActions(); const canSell = useCanSell(); const { sells, fixes } = useBusiness();
+  if (!sells) return <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 grid auto-cols-fr grid-flow-col border-t border-line bg-canvas/95 px-2 pb-[var(--safe-b)] backdrop-blur-md"><Tab to="/" end icon="home" label="Home" />{fixes ? <Tab to="/services" icon="handyman" label="Services" /> : null}<Tab to="/more" icon="more_horiz" label="More" /></nav>;
   return (
     <nav aria-label="Main" className="fixed inset-x-0 bottom-0 z-30 grid grid-cols-5 border-t border-line bg-canvas/95 px-2 pb-[var(--safe-b)] backdrop-blur-md">
       <Tab to="/" end icon="home" label="Home" /><Tab to="/stock" icon="inventory_2" label="Stock" />
@@ -77,7 +77,7 @@ type PageProps = {
 export function useBack(to: string) { const nav = useNavigate(); return () => (window.history.state?.idx > 0 ? nav(-1) : nav(to, { replace: true })); }
 
 export function Page({ title, children, sub, note = sub, actions, back, menu, bottom, bar, hideTitle, narrow, banners = true }: PageProps) {
-  const { sells } = useBusiness(); const phone = usePhone(); const nav = useNavigate(); const step = useBack(back?.to ?? '/'); const goBack = back?.straight ? () => nav(back.to, { replace: true }) : step;
+  const { sells, fixes } = useBusiness(); const phone = usePhone(); const nav = useNavigate(); const step = useBack(back?.to ?? '/'); const goBack = back?.straight ? () => nav(back.to, { replace: true }) : step;
   const leave = back?.close ? <RoundButton icon="close" label="Close" onClick={goBack} /> : null;
   useTitle(title);
   if (phone) {
@@ -99,7 +99,7 @@ export function Page({ title, children, sub, note = sub, actions, back, menu, bo
   return (
     <div className="glow min-h-dvh pl-[76px]">
       <aside className="fixed inset-y-0 left-0 z-40 flex w-[76px] flex-col items-center justify-between overflow-y-auto border-r border-line bg-canvas/95 px-2 pb-[max(16px,var(--safe-b))] pt-[max(16px,var(--safe-t))] no-bar">
-        <div className="flex w-full flex-col items-center gap-4"><Link to="/" aria-label="Roam Plug Partners" className="grid h-11 w-11 place-items-center"><BoltTile /></Link><nav aria-label={sells ? 'Auto parts' : 'Mechanics'} className="flex w-full flex-col gap-2"><RailLink to="/" end icon="home" label="Home" also="/offline-sales" />{sells ? <><RailLink to="/stock" icon="deployed_code" label="Stock" also={['/labels', '/counts', '/prices', '/holds']} /><ReorderLink /><RailLink to="/moves" icon="swap_horiz" label="Moves" /><SalesLink /></> : null}<PlugLink />{sells ? <UploadsLink /> : null}</nav></div>
+        <div className="flex w-full flex-col items-center gap-4"><Link to="/" aria-label="Roam Plug Partners" className="grid h-11 w-11 place-items-center"><BoltTile /></Link><nav aria-label={sells ? 'Auto parts' : 'Mechanics'} className="flex w-full flex-col gap-2"><RailLink to="/" end icon="home" label="Home" also="/offline-sales" />{fixes ? <RailLink to="/services" icon="handyman" label="Services" /> : null}{sells ? <><RailLink to="/stock" icon="deployed_code" label="Stock" also={['/labels', '/counts', '/prices', '/holds']} /><ReorderLink /><RailLink to="/moves" icon="swap_horiz" label="Moves" /><SalesLink /></> : null}<PlugLink />{sells ? <UploadsLink /> : null}</nav></div>
         <nav aria-label="Business" className="flex w-full flex-col gap-1 pt-4"><RailLink to="/business" icon="storefront" label="Business" also="/shops" /><StaffLink /><RailLink to="/sections" icon="grid_view" label="Sections" /><RailLink to="/account" icon="account_circle" label="Account" /></nav>
       </aside>
       <header className="sticky top-0 z-30 flex items-center gap-3 border-b border-line bg-canvas/95 px-6 pb-3 pt-[max(12px,var(--safe-t))] backdrop-blur-md">

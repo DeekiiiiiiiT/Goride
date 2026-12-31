@@ -89,6 +89,23 @@ const phoneToken = z.string().regex(/^[\w:%.-]{20,4096}$/, "Alerts don't work on
 /** What a business can do on Roam Plug today. */
 export const section = z.enum(["auto_parts", "mechanics"]);
 
+/** What a garage does and costs. */
+const serviceCode = z.string().regex(/^[a-z_]{2,40}$/, "Something went wrong. Try again.");
+const servicePrice = money.refine((v) => v <= 9_999_999.99, "That's too much");
+const serviceNote = z.string().trim().max(80, "Use 80 letters or fewer").nullable();
+const day10 = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/, "Pick a day").refine((v) => { const d = new Date(`${v}T00:00:00Z`); return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(v); }, "Pick a day");
+const oneService = z.object({
+  service: serviceCode, on: z.boolean(), mode: z.enum(["set", "look"]).optional(), car: servicePrice.nullable().optional(), suv: servicePrice.nullable().optional(), pickup: servicePrice.nullable().optional(),
+  parts: z.enum(["included", "bring", "none"]).nullable().optional(), note: serviceNote.optional(),
+}).strict().superRefine((v, ctx) => {
+  const no = (path: string, message: string) => ctx.addIssue({ code: "custom", path: [path], message });
+  if (!v.on) return;
+  const priced = v.car != null || v.suv != null || v.pickup != null;
+  if (!v.mode) no("mode", "Set a price, or look first");
+  else if (v.mode === "set") { if (!priced) no("car", "Enter a price"); if (!v.parts) no("parts", "Say who brings the part"); }
+  else if (priced || v.parts) no("mode", "Look first has no price");
+});
+
 export const body = {
   none: z.object({}).strict(),
   /** sections: missing from an older app, which only joins parts stores. */
@@ -97,6 +114,10 @@ export const body = {
     sections: z.array(section).min(1, "Pick what you do.").max(2).refine((v) => new Set(v).size === v.length, "The same one was sent twice").optional(),
   }).strict(),
   section: z.object({ on: z.boolean() }).strict(),
+  /** A garage's services. Off keeps what was set, so it needs nothing else. */
+  services: z.object({ services: z.array(oneService).min(1).max(40).refine((v) => new Set(v.map((s) => s.service)).size === v.length, "The same one was sent twice") }).strict(),
+  orders: z.object({ on: z.boolean(), problems: z.boolean(), fee: servicePrice, feeOff: z.boolean(), carsAnHour: z.number().int("Use a whole number").min(1, "1 or more").max(20, "20 at most"), closedDays: z.array(day10).max(60, "60 days at most") })
+    .strict().partial().refine(notEmpty, "Nothing to save"),
   editBusiness: z.object(businessFields).strict().partial().refine(notEmpty, "Nothing to save"),
   closeBusiness: z.object({ name: z.string().max(200) }).strict(),
   addShop: shop.refine(bothOrNeither, pinMessage),

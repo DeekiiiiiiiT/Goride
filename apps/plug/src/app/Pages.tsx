@@ -21,7 +21,7 @@ export function SearchScreen() {
   const ask = useServer<{ towns: Town[]; places: Spot[]; taxis?: Trip[] }>(code && enough ? `/search?country=${code}&q=${encodeURIComponent(q)}${at ? `&lat=${at.lat.toFixed(2)}&lng=${at.lng.toFixed(2)}` : ''}` : null);
   const typing = text.trim() !== q; const low = q.toLowerCase();
   const kinds = enough ? KINDS.filter((k) => `${k.label} ${k.words || ''}`.toLowerCase().split(' ').some((w) => w.startsWith(low)) || k.label.toLowerCase() === low).slice(0, 4) : [];
-  const show = (id: string) => navigate(`/nearby?show=${id}`);
+  const show = (id: string) => navigate(id === 'mechanic' ? '/mechanics' : `/nearby?show=${id}`);
   const { towns = [], places = [], taxis = [] } = ask.data || {};
   return (
     <Screen name="search" back="/home" top={<SearchField label="Search" value={text} onChange={(v) => setParams(v ? { q: v } : {}, { replace: true })} />} ready={Boolean(!enough || ask.data || ask.failed)}>

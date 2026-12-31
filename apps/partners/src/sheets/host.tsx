@@ -16,11 +16,12 @@ import { RefusedSheet } from '../screens/plug';
 import { AddFrontSheet, AddPhotoSheet, PhotosSheet } from './photos';
 import { NewPriceSheet, PriceHistorySheet, UndoPricesSheet } from './prices';
 import { ReceiptSheet } from './receipt';
+import { ClosedDaysSheet, ProblemFeeSheet, ServiceSheet } from './services';
 import { LateSheet, NotASaleSheet } from './late';
 import { MorningAlertsSheet, PhoneAlertsSheet, PickSupplierSheet, SendListSheet, SupplierSheet } from './reorder';
 import { ArchiveSheet, CorrectSheet, FaultySheet, LinkSheet, ReceiveSheet, ReturnSheet, SellSheet, TransferSheet } from './stock';
 
-const MANAGER = new Set(['plug-refused', 'add-photo', 'transfer', 'correct', 'faulty', 'archive', 'link', 'ask', 'undo', 'undo-sale', 'sales-dates', 'no-cost', 'download', 'send-list', 'supplier', 'pick-supplier', 'morning-email', 'count-finish', 'count-drop', 'new-price', 'undo-prices', 'price-history', 'late-remove']);
+const MANAGER = new Set(['service', 'problem-fee', 'closed-days', 'plug-refused', 'add-photo', 'transfer', 'correct', 'faulty', 'archive', 'link', 'ask', 'undo', 'undo-sale', 'sales-dates', 'no-cost', 'download', 'send-list', 'supplier', 'pick-supplier', 'morning-email', 'count-finish', 'count-drop', 'new-price', 'undo-prices', 'price-history', 'late-remove']);
 const OWNER = new Set(['invite', 'role', 'remove', 'revoke', 'close-business', 'close-shop', 'add-front', 'section-off']);
 /** Draws the one sheet that's open, over whatever page is showing. */
 export function ActionHost() {
@@ -58,6 +59,9 @@ export function ActionHost() {
     case 'role': return <RoleSheet member={a.member} onClose={close} />;
     case 'remove': return <RemoveSheet member={a.member} onClose={close} />;
     case 'revoke': return <RevokeSheet id={a.id} email={a.email} onClose={close} />;
+    case 'service': return <ServiceSheet shop={a.shop} service={a.service} onClose={close} />;
+    case 'problem-fee': return <ProblemFeeSheet shop={a.shop} onClose={close} />;
+    case 'closed-days': return <ClosedDaysSheet shop={a.shop} onClose={close} />;
     case 'section-off': return <SectionOffSheet section={a.section} onClose={close} />;
     case 'close-business': return <CloseBusinessSheet onClose={close} />;
     case 'close-shop': return <CloseShopSheet id={a.id} name={a.name} onClose={close} />;

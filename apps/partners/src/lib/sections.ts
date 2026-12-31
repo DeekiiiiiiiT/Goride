@@ -14,9 +14,10 @@ export const does = (b: Pick<Membership, 'sections' | 'sectionStates'>, key: Sec
 /** Said before a shop is made. The switch is on the shop's own page afterwards. */
 export const plugLine = (parts: boolean, garage: boolean) => `Customers see this shop${parts && garage ? ", its services, prices and what's in stock" : garage ? ', its services and prices' : ", its prices and what's in stock"} on Roam Plug. You can turn it off.`;
 
-export type GarageStep = { key: 'business' | 'map' | 'hours' | 'phone' | 'photo' | 'mechanics'; state: 'done' | 'waiting' | 'no' | 'todo'; why: string | null };
+export type GarageStep = { key: 'business' | 'map' | 'hours' | 'phone' | 'photo' | 'mechanics' | 'services' | 'orders'; state: 'done' | 'waiting' | 'no' | 'todo'; why: string | null };
 /** `fix`: the button for the next thing to do. Nothing to press while Roam checks. */
 export const STEPS: Record<GarageStep['key'], { name: string; icon: string; fix?: string }> = {
   business: { name: 'Business approved', icon: 'storefront' }, map: { name: 'Shop on the map', icon: 'location_on', fix: 'Put your shop on the map' }, hours: { name: 'Opening hours', icon: 'schedule', fix: 'Set your opening hours' },
   phone: { name: 'Phone number', icon: 'call', fix: 'Add a phone number' }, photo: { name: 'Photo of the shop front', icon: 'photo_camera', fix: 'Add a photo of the shop front' }, mechanics: { name: 'Mechanics approved', icon: 'build', fix: 'Open Sections' },
+  services: { name: 'Your services and prices', icon: 'handyman', fix: 'Set your services' }, orders: { name: 'Take orders', icon: 'receipt_long', fix: 'Take orders' },
 };

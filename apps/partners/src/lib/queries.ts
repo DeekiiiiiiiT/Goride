@@ -7,6 +7,7 @@ import type { LabelRow } from './labels';
 import type { PricePart } from './prices';
 import { byThisClock } from './holdAsks';
 import type { GarageStep } from './sections';
+import type { ShopServices } from './services';
 import type { Ask, Business, Car, CatalogPart, Hold, HoldAsk, Invite, Item, LateSale, Member, Move, NotSelling, OrderedPage, PastPrice, PlugResults, PriceChange, PriceChangePage, Reorder, RunningCount, Sale, SalesReport, Shop, Supplier, Upload } from './types';
 
 /** Offline, the rows of the last shop or filter must not stand in for the one just picked. */
@@ -143,6 +144,11 @@ export function useSale(id: string) {
 export function useBusinessDetails() {
   const { business } = useBusiness();
   return useQuery({ queryKey: ['b', business.id, 'details'], queryFn: ({ signal }) => api<Business>(`/b/${business.id}`, { signal }), enabled: business.status !== 'closed' });
+}
+/** What one garage does and costs, and whether it takes orders. */
+export function useServices(shop: string | null) {
+  const { business, path } = useBusiness();
+  return useQuery({ queryKey: ['b', business.id, 'services', shop], enabled: !!shop, queryFn: ({ signal }) => api<ShopServices>(path(`/shops/${shop}/services`), { signal }) });
 }
 export function useShops() {
   const { business, path } = useBusiness();

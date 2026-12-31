@@ -119,17 +119,17 @@ export function OptionCard({ on, onPick, title, detail, icon, group }: { on: boo
   );
 }
 
-export function Stepper({ value, onChange, min = 1, max = 100000, label = 'How many', big }: { value: number; onChange: (n: number) => void; min?: number; max?: number; label?: string; big?: boolean }) {
+export function Stepper({ value, onChange, min = 1, max = 100000, label = 'How many', big, tight }: { /** Half a phone wide. */ tight?: boolean; value: number; onChange: (n: number) => void; min?: number; max?: number; label?: string; big?: boolean }) {
   const [text, setText] = useState<string | null>(null);
   const put = (n: number) => { setText(null); onChange(Math.min(max, Math.max(min, n))); };
   return (
-    <div role="group" aria-label={label} className={cx('flex items-center justify-center', big ? 'gap-6' : 'gap-2')}>
+    <div role="group" aria-label={label} className={cx('flex items-center justify-center', big ? 'gap-6' : tight ? 'gap-0' : 'gap-2')}>
       <RoundButton icon="remove" label={`${label}: less`} disabled={value <= min} onClick={() => put(value - 1)} />
       <input aria-label={label} inputMode="numeric" value={text ?? String(value)} onFocus={(e) => e.target.select()}
         onChange={(e) => { const v = e.target.value.replace(/\D/g, '').slice(0, 6); setText(v); if (v !== '') onChange(Math.min(max, Math.max(min, Number(v)))); }}
         onKeyDown={(e) => { if (e.key === 'Enter' && text !== null && text !== String(value)) { e.preventDefault(); put(text === '' ? value : Number(text)); } }} // show the number that counts before it can be saved
         onBlur={() => put(text === null || text === '' ? value : Number(text))}
-        className={cx('num rounded-lg bg-transparent text-center font-bold text-ink focus:outline-none focus:ring-2 focus:ring-primary', big ? 'h-14 w-28 !text-[40px]' : 'h-12 w-14 !text-[18px] md:h-11')} />
+        className={cx('num rounded-lg bg-transparent text-center font-bold text-ink focus:outline-none focus:ring-2 focus:ring-primary', big ? 'h-14 w-28 !text-[40px]' : tight ? 'h-12 w-10 !text-[18px]' : 'h-12 w-14 !text-[18px] md:h-11')} />
       <RoundButton icon="add" label={`${label}: more`} disabled={value >= max} onClick={() => put(value + 1)} />
     </div>
   );

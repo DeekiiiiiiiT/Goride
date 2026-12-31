@@ -26,6 +26,7 @@ import { PartScreen } from './app/Part';
 import { toast } from './app/parts';
 import { LogServiceScreen, PlanItemScreen, PlanScreen } from './app/Service';
 import { VehicleScreen } from './app/Vehicle';
+import { MechanicsScreen, ShopsScreen } from './app/Mechanics';
 import { PlaceScreen } from './app/Place';
 import { FindTownScreen, GoScreen, RouteScreen, WaysScreen } from './app/Go';
 import { BusScreen } from './app/buses';
@@ -149,6 +150,8 @@ export default function App() {
             <Route path="/parts" element={<FindPartScreen />} />
             <Route path="/parts/find" element={<FindPartScreen />} />
             <Route path="/parts/:id" element={<PartScreen />} />
+            <Route path="/mechanics" element={<MechanicsScreen />} />
+            <Route path="/mechanics/shops" element={<ShopsScreen />} />
             <Route path="/paused" element={<PausedScreen />} />
             <Route path="*" element={<Navigate to="/home" replace />} />
           </Route>

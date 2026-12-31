@@ -13,6 +13,7 @@ export type Action =
   | { do: 'hold'; item?: string } | { do: 'hold-open'; id: string } | { do: 'hold-edit'; id: string } | { do: 'let-go'; id: string }
   | { do: 'late'; id: string } | { do: 'late-remove'; id: string }
   | { do: 'businesses' } | { do: 'invite' } | { do: 'role'; member: Member } | { do: 'remove'; member: Member } | { do: 'revoke'; id: string; email: string }
+  | { do: 'service'; shop: string; service: string } | { do: 'problem-fee'; shop: string } | { do: 'closed-days'; shop: string }
   | { do: 'section-off'; section: SectionKey } | { do: 'close-business' } | { do: 'close-shop'; id: string; name: string }
   | { do: 'send-list'; supplier: string } | { do: 'supplier'; id?: string; /** Opened from another sheet: that one comes back after saving. */ then?: Action } | { do: 'pick-supplier'; item?: string } | { do: 'morning-alerts' } | { do: 'phone-alerts' }
   | { do: 'labels-many' } | { do: 'count-part'; count: string; shop: string; /** Left out: find it first. */ item?: string; find?: string; /** The shelf being counted, to say when a part is kept elsewhere. */ shelf?: string } | { do: 'count-none'; count: string; shelf: string; items: { id: string; name: string }[] }

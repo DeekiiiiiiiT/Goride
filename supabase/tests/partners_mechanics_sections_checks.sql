@@ -128,7 +128,7 @@ begin
   perform pg_temp.is(pg_temp.step('garage', 'business') || pg_temp.step('garage', 'map') || pg_temp.step('garage', 'hours') || pg_temp.step('garage', 'phone') || pg_temp.step('garage', 'photo') || pg_temp.step('garage', 'mechanics'), 'waitingwaitingtododonetodowaiting', '4: each thing by name');
   update partners.location set phone = null, hours = '{"mon": null}' where id = pg_temp.l('garage'); perform pg_temp.is(pg_temp.step('garage', 'phone') || pg_temp.step('garage', 'hours'), 'todotodo', 'no phone, closed every day');
   update partners.location set phone = '876-555-0101', hours = '{"mon": ["08:00", "17:00"]}' where id = pg_temp.l('garage'); perform pg_temp.is(pg_temp.step('garage', 'hours'), 'done', 'hours');
-  v := partners.home_tiles(pg_temp.id(2), b, pg_temp.l('garage')); perform pg_temp.is(jsonb_array_length(v -> 'garage'), 6, 'on Home'); perform pg_temp.is(partners.home_tiles(pg_temp.id(1), pg_temp.b('old'), pg_temp.l('old')) ? 'garage', true, 'the key is always there');
+  v := partners.home_tiles(pg_temp.id(2), b, pg_temp.l('garage')); perform pg_temp.is(jsonb_array_length(v -> 'garage'), 8, 'on Home'); perform pg_temp.is(partners.home_tiles(pg_temp.id(1), pg_temp.b('old'), pg_temp.l('old')) ? 'garage', true, 'the key is always there');
   perform pg_temp.is(partners.home_tiles(pg_temp.id(6), pg_temp.b('old'), pg_temp.l('old')) -> 'garage', null::jsonb, 'staff don''t set up');
   -- Refused before the business is: approving the business alone can't slip through.
   perform partners.admin_answer_section(pg_temp.id(9), b, 'mechanics', false, 'Send a photo', 'mech-ans-08'); perform pg_temp.is(pg_temp.step('garage', 'mechanics'), 'no', 'refused step');

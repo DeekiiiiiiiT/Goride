@@ -323,6 +323,27 @@ Deno.test("what a business does: only the two kinds, and Roam's no needs a reaso
   assertEquals([did[1].args.p_section, did[1].args.p_on, did[2].args.p_yes, did[2].args.p_reason], ["mechanics", false, false, "No workshop"]);
 });
 
+Deno.test("a garage: prices, notes and days are checked before the database", async () => {
+  const { req, calls } = setup({ save_services: { shopId: I }, set_orders: { shopId: I }, shop_services: { shopId: I } });
+  const at = `/b/${B}/shops/${I}`; const set = { service: "belts", on: true, mode: "set", car: 5000, suv: null, pickup: null, parts: "none", note: null };
+  for (
+    const [path, body] of [
+      ["services", {}], ["services", { services: [] }], ["services", { services: [set, set] }], ["services", { services: [{ ...set, service: "Belts" }] }], ["services", { services: [{ ...set, car: null }] }],
+      ["services", { services: [{ ...set, parts: null }] }], ["services", { services: [{ ...set, mode: undefined }] }], ["services", { services: [{ ...set, mode: "look" }] }], ["services", { services: [{ ...set, car: -1 }] }],
+      ["services", { services: [{ ...set, car: 10_000_000 }] }], ["services", { services: [{ ...set, car: 1.234 }] }], ["services", { services: [{ ...set, car: "5" }] }], ["services", { services: [{ ...set, note: "a".repeat(81) }] }], ["services", { services: [{ ...set, by: 1 }] }],
+      ["orders", {}], ["orders", { on: 1 }], ["orders", { carsAnHour: 0 }], ["orders", { carsAnHour: 21 }], ["orders", { carsAnHour: 1.5 }], ["orders", { fee: null }], ["orders", { closedDays: ["2027-02-30"] }], ["orders", { closedDays: ["soon"] }], ["orders", { closedDays: Array(61).fill("2027-01-01") }], ["orders", { since: "x" }],
+    ] as [string, unknown][]
+  ) {
+    const r = await req("PUT", `${at}/${path}`, body); const said = await r.json();
+    assertEquals([path, JSON.stringify(body), r.status], [path, JSON.stringify(body), 422]); assert(said.message);
+  }
+  assertEquals(calls, []);
+  for (const s of [set, { service: "belts", on: false }, { service: "belts", on: true, mode: "look", note: "Bring the car early" }]) { const r = await req("PUT", `${at}/services`, { services: [s] }); assertEquals(r.status, 200); await r.body?.cancel(); }
+  for (const o of [{ on: true }, { problems: true, fee: 0, feeOff: false }, { closedDays: ["2028-02-29"] }]) { const r = await req("PUT", `${at}/orders`, o); assertEquals(r.status, 200); await r.body?.cancel(); }
+  assertEquals((await req("GET", `${at}/services`)).status, 200);
+  assertEquals(calls.map((c) => c.fn), ["save_services", "save_services", "save_services", "set_orders", "set_orders", "set_orders", "shop_services"]); assertEquals(calls[0].args.p_shop, I);
+});
+
 Deno.test("holds: only what the page may send gets through, and no customer in an address", async () => {
   const { req, calls } = setup({ save_hold: { holdId: "h" } });
   const good = { itemId: I, qty: 1, name: "Andre Brown", phone: null };

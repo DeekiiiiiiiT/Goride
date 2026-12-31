@@ -11,12 +11,15 @@ import { useStockPages, type StockPage } from '../live/stockPages';
 import { useCar } from '../live/useCar';
 import { farLabel, metresTo, money, openLine, telLink, whatsappLink, type Pack } from './country';
 import { AskSheet, askDraft, keepDraft, newDraft } from './Holds';
+import { chosenHere, GarageServices } from './GarageServices';
 import { lookOf } from './kinds';
+import { amount, setPick, usePick, type Garage } from './jobs';
+import { SizeSheet, useSize } from './Mechanics';
 import { MiniMap } from './map';
 import { PartPic } from './PartRow';
 import { directions, Gone, PlusCode, Wrong } from './Place';
 import { share } from './share';
-import { Btn, Icon, Round, Say, Screen, SearchField, Tile, useSheet, Waiting } from './parts';
+import { Btn, Icon, LinkBtn, Round, Say, Screen, SearchField, Tile, toast, useSheet, Waiting } from './parts';
 import { useSaved } from './saved';
 import type { Spot } from './spots';
 import { useRoad } from './store';
@@ -35,16 +38,22 @@ function Part({ row, pack, onPhotos, onAsk }: { row: StockRow; pack: Pack | null
   );
 }
 
-type Tab = 'stock' | 'about';
+type Tab = 'services' | 'stock' | 'about';
+const TAB: Record<Tab, string> = { services: 'Services', stock: 'In stock', about: 'About' };
 /** A shop from Roam Plug Partners. Its stock is never shown from an old copy. Plan: docs/plans/roam-plug-revamp.md §7a. */
 export function ShopPage({ spot, pack }: { spot: Spot; pack: Pack | null }) {
-  const id = spot.id; const [params, setParams] = useSearchParams(); const { fix } = useRoad(); const tab: Tab = params.get('tab') === 'about' ? 'about' : 'stock';
+  const id = spot.id; const [params, setParams] = useSearchParams(); const { fix } = useRoad(); const navigate = useNavigate();
+  // A mechanic, a parts store, or both. A link to one of its parts opens on the parts.
+  const garage = Boolean(spot.garage), sells = spot.shop; const tabs: Tab[] = [...(garage ? ['services' as const] : []), ...(sells ? ['stock' as const] : []), 'about'];
+  const said = params.get('tab') as Tab | null; const tab: Tab = said && tabs.includes(said) ? said : sells && (params.has('item') || params.has('q')) ? 'stock' : tabs[0]; const size = useSize(); const pick = usePick();
   const item = params.get('item'); const [asked] = useState((params.get('q') || '').trim());
   const [text, setText] = useState(params.get('q') || ''); const [q, setQ] = useState(text.trim()); const [finding, setFinding] = useState(Boolean(asked));
   useEffect(() => { const t = window.setTimeout(() => setQ(text.trim()), 500); return () => window.clearTimeout(t); }, [text]);
-  const car = useCar(); const saved = useSaved('place', spot); const sheet = useSheet<'wrong' | 'hold'>(); const { signedIn, flagOn } = useAuth(); const photos = usePhotoView();
-  const answer = useAsk<{ shop?: Shop }>(`/shops/${encodeURIComponent(id)}`); const query = carQuery(car);
-  const path = car === undefined ? null : `/shops/${encodeURIComponent(id)}/parts?q=${encodeURIComponent(q)}${query ? `&${query}` : ''}`;
+  const car = useCar(); const saved = useSaved('place', spot); const sheet = useSheet<'wrong' | 'hold' | 'size'>(); const { signedIn, flagOn } = useAuth(); const photos = usePhotoView();
+  const stocked = useAsk<{ shop?: Shop }>(sells ? `/shops/${encodeURIComponent(id)}` : null); const works = useAsk<{ garage?: Garage }>(garage ? `/shops/${encodeURIComponent(id)}/services` : null); const does = works.data?.garage;
+  // A mechanic that sells no parts has no stock page: what it does says who it is.
+  const answer = sells ? stocked : { ...works, data: works.data ? { shop: does ? { ...does, hours: spot.hours, days: null } as Shop : undefined } : null }; const query = carQuery(car);
+  const path = car === undefined || !sells ? null : `/shops/${encodeURIComponent(id)}/parts?q=${encodeURIComponent(q)}${query ? `&${query}` : ''}`;
   const parts = useAsk<{ rows?: StockRow[]; next?: number | null }>(path);
   const { rows, next, more, busy } = useStockPages(path, parts.data, publicGet<StockPage>);
   const shop = answer.data?.shop; const here = Boolean(shop);
@@ -61,24 +70,27 @@ export function ShopPage({ spot, pack }: { spot: Spot; pack: Pack | null }) {
   const sold = Boolean(item && q && q === asked && parts.data && next == null && !rows.some((row) => row.id === item));
   const fits = rows.filter((row) => row.fits), rest = rows.filter((row) => !row.fits);
   const open = shop ? openLine(shop.hours, pack?.timeZone) : null; const call = telLink(shop?.phone, pack); const chat = whatsappLink(shop?.whatsapp, pack); const fresh = shop ? changedLabel(shop.days) : '';
-  const turn = (next: Tab) => { const p = new URLSearchParams(params); if (next === 'about') p.set('tab', 'about'); else p.delete('tab'); setParams(p, { replace: true }); };
-  const name = shop?.name || spot.name;
+  const turn = (next: Tab) => { const p = new URLSearchParams(params); if (next === tabs[0] && !p.has('q') && !p.has('item')) p.delete('tab'); else p.set('tab', next); setParams(p, { replace: true }); };
+  const name = shop?.name || spot.name; const mine = does && chosenHere(does, pick.services, size.size); const book = Boolean(does?.taking && does.services.length);
+  const booked = () => { if (!mine?.jobs.length) { toast('Tick what you need'); return; } setPick({ services: mine.jobs.map((o) => o.service) }); navigate(`/mechanics/order?shop=${encodeURIComponent(id)}`); };
   const clear = () => { setText(''); setQ(''); setFinding(false); };
   return (
     <>
-      <Screen name="shop" title={name} back="/home" ready={Boolean((shop || answer.error) && (parts.data || parts.error))}
+      <Screen name="shop" title={name} back="/home" ready={Boolean((shop || answer.error) && (tab === 'services' ? does || works.error : tab === 'about' || parts.data || parts.error))}
         right={<>{tab === 'stock' ? <Round icon="search" label="Search this shop" pressed={finding} onClick={() => { if (finding) clear(); else setFinding(true); }} /> : <Round icon="bookmark" fill={saved.on} pressed={saved.on} label={saved.on ? 'Remove from Saved' : 'Save'} onClick={() => { void saved.flip(); }} />}<Round icon="share" label="Share" onClick={() => { void share(name, id, spot.plus_code); }} /></>}
-        under={<div className="rp-tabline" role="tablist">{([['stock', 'In stock'], ['about', 'About']] as const).map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => turn(key)}>{label}</button>)}</div>}
+        under={<div className="rp-tabline" role="tablist">{tabs.map((key) => <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => turn(key)}>{key === 'stock' && garage ? 'Parts' : TAB[key]}</button>)}</div>}
         foot={shop ? <div role="region" aria-label="Reach the shop" style={{ display: 'flex', gap: 12, flex: 1 }}>
-          {call ? <a href={call} aria-label="Call" onClick={() => countShop(id, 'call')} className="rp-btn" style={{ flex: 1 }}><Icon name="call" />Call</a> : null}
-          {chat ? <a href={chat} aria-label="WhatsApp" onClick={() => countShop(id, 'whatsapp')} target="_blank" rel="noopener noreferrer" className={`rp-btn ${call ? 'second square' : ''}`} style={call ? undefined : { flex: 1 }}><Icon name="chat" />{call ? null : 'WhatsApp'}</a> : null}
-          <a href={directions(shop, fix)} aria-label="Directions" onClick={() => countShop(id, 'directions')} target="_blank" rel="noopener noreferrer" className={`rp-btn ${call || chat ? 'second square' : ''}`} style={call || chat ? undefined : { flex: 1 }}><Icon name="directions" />{call || chat ? null : 'Directions'}</a>
+          {call ? <a href={call} aria-label="Call" onClick={() => countShop(id, 'call')} className={`rp-btn ${book ? 'second square' : ''}`} style={book ? undefined : { flex: 1 }}><Icon name="call" />{book ? null : 'Call'}</a> : null}
+          {chat && !book ? <a href={chat} aria-label="WhatsApp" onClick={() => countShop(id, 'whatsapp')} target="_blank" rel="noopener noreferrer" className={`rp-btn ${call ? 'second square' : ''}`} style={call ? undefined : { flex: 1 }}><Icon name="chat" />{call ? null : 'WhatsApp'}</a> : null}
+          <a href={directions(shop, fix)} aria-label="Directions" onClick={() => countShop(id, 'directions')} target="_blank" rel="noopener noreferrer" className={`rp-btn ${call || chat || book ? 'second square' : ''}`} style={call || chat || book ? undefined : { flex: 1 }}><Icon name="directions" />{call || chat || book ? null : 'Directions'}</a>
+          {book ? <button type="button" className="rp-btn" style={{ flex: 1 }} onClick={booked}>{!mine!.jobs.length || mine!.total == null ? 'Book' : `Book ${mine!.look ? 'from ' : ''}${amount(mine!.total, pack)}`}</button> : null}
         </div> : null}>
         {answer.error ? <Say alert icon="cloud_off" title={answer.error}><Btn kind="second" icon="refresh" onClick={answer.again}>Try again</Btn></Say> : !shop ? <Waiting rows={3} label="Loading the shop" tall={92} /> : (
           <>
-            <p className="rp-line" style={{ padding: '0 0 12px', alignItems: 'center' }}><Icon name="call" /><span>Call before you drive</span></p>
+            {tab === 'stock' ? <p className="rp-line" style={{ padding: '0 0 12px', alignItems: 'center' }}><Icon name="call" /><span>Call before you drive</span></p> : null}
             {tab === 'stock' && asks && !asks.now && asks.from && rows.length ? <p className="rp-line" style={{ padding: '0 0 12px', alignItems: 'center' }}><Icon name="schedule" /><span>Ask to hold from {fromWords(asks.from, pack?.timeZone || 'UTC', Date.now())}</span></p> : null}
-            {tab === 'about' ? (
+            {tab === 'services' ? does ? <GarageServices garage={does} pack={pack} size={size.size} far={fix ? farLabel(metresTo(fix, does), pack?.distanceUnit) : ''} onSize={() => sheet.show('size')} /> : works.error ? <Say alert icon="cloud_off" title={works.status === 404 ? 'No services listed now' : works.error}>{works.status === 404 ? null : <Btn kind="second" icon="refresh" onClick={works.again}>Try again</Btn>}</Say> : <Waiting rows={4} label="Loading services" tall={72} />
+            : tab === 'about' ? (
               <section aria-label="Shop">
                 <div className={`rp-hero ${shop.photo ? 'photo' : ''}`}><Tile look={lookOf(spot.type)} />{shop.photo ? <img src={photoUrl(shop.photo.big)} alt={`The front of ${name}`} decoding="async" onError={(e) => { e.currentTarget.style.display = 'none'; }} /> : null}</div>
                 <div className="rp-card rp-list" style={{ paddingBottom: 4 }}>
@@ -87,8 +99,9 @@ export function ShopPage({ spot, pack }: { spot: Spot; pack: Pack | null }) {
                   <PlusCode code={spot.plus_code} />
                   {open ? <div className="rp-line"><Icon name="schedule" /><span><b style={{ color: `var(--app-${open.open ? 'success' : 'danger'})` }}>{open.open ? 'Open now' : 'Closed'}</b>, {open.more}</span></div> : null}
                   {fix ? <div className="rp-line"><Icon name="directions" /><span>{farLabel(metresTo(fix, shop), pack?.distanceUnit)}</span></div> : null}
-                  <div className="rp-line"><Icon name="refresh" /><span>{fresh === 'Call first' ? 'Call first, the stock may have changed' : `Stock ${fresh.toLowerCase()}`}</span></div>
+                  {sells ? <div className="rp-line"><Icon name="refresh" /><span>{fresh === 'Call first' ? 'Call first, the stock may have changed' : `Stock ${fresh.toLowerCase()}`}</span></div> : null}
                 </div>
+                {chat && book ? <div style={{ marginTop: 12 }}><LinkBtn kind="second wide" icon="chat" href={chat} onClick={() => countShop(id, 'whatsapp')}>WhatsApp</LinkBtn></div> : null}
                 <MiniMap at={shop} type={spot.type} name={name} />
                 <Btn kind="second wide" icon="flag" onClick={() => sheet.show('wrong')}>Something's wrong</Btn>
               </section>
@@ -110,6 +123,7 @@ export function ShopPage({ spot, pack }: { spot: Spot; pack: Pack | null }) {
         )}
       </Screen>
       {sheet.open === 'wrong' ? <Wrong spot={spot} pack={pack} onClose={sheet.close} /> : null}
+      {sheet.open === 'size' ? <SizeSheet onClose={sheet.close} /> : null}
       {sheet.open === 'hold' && known.current ? <AskSheet shop={known.current} asks={known.current.asks || { now: false, tomorrow: false, from: null }} pack={pack} onClose={sheet.close} onStale={() => { stale.current = true; }} /> : null}
       {photos.row ? <PhotoView key={photos.row.id} row={photos.row} onClose={photos.close} /> : null}
     </>

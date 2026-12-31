@@ -23,7 +23,7 @@ test("look: a garage is under Mechanic, not Parts store, and its page has Call",
 });
 test("look: one that does both is found under each, with its stock", async ({ page }) => {
   const s = await shop(["auto_parts", "mechanics"]); await s.item({}); for (const k of ["mechanic", "parts"]) { await near(page, s, k); await expect(row(page, s.name), k).toBeVisible(); }
-  await page.goto(`/#/places/${s.place}`); await expect(page.getByRole("tab", { name: "In stock" })).toBeVisible(); await expect(page.getByText("Oil filter").first()).toBeVisible();
+  await page.goto(`/#/places/${s.place}`); await page.getByRole("tab", { name: "Parts" }).click(); await expect(page.getByText("Oil filter").first()).toBeVisible();
 });
 test("a tyre shop already on the map stays a tyre shop: under Mechanic and Air", async ({ page }) => {
   const at = { lat: 17.62 + Math.random() * 0.02, lng: -78.5 + Math.random() * 2.4 }, id = `e2e-${randomUUID()}`, name = `Tyres ${randomUUID().slice(0, 5)}`; sql(`insert into places.place (id, place_type, name, lat, lng, country, status, pin_state) values (${lit(id)}, 'tyre_shop', 'Old tyres', ${at.lat}, ${at.lng}, 'JM', 'verified', 'confirmed')`);

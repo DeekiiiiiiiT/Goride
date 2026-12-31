@@ -48,7 +48,7 @@ export function HomeScreen() {
   }, [home, none, has, auth.flagsLoaded, can.garage, show]);
   if (!home) return <Navigate to="/welcome" replace />;
   const big = !car && ids.length <= 3;
-  const tap = (id: string) => navigate(id === FIND_PART ? '/parts/find' : `/nearby?show=${id}`);
+  const tap = (id: string) => navigate(id === FIND_PART ? '/parts/find' : id === 'mechanic' ? '/mechanics' : `/nearby?show=${id}`);
   const scan = () => open('/garage/add', 'Sign in to add your vehicle', 'directions_car', true);
   return (
     <>
