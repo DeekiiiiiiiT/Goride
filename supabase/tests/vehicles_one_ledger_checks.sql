@@ -63,6 +63,13 @@ BEGIN
   INSERT INTO public.vehicle_catalog (make, model, chassis_code, engine_code, full_model_code, production_start_year, source, status)
   VALUES ('Zzledger', 'Gamma', 'ZZG1', 'zz1', 'DLA-ZZG1', 2012, 'csv_import', 'active') RETURNING id INTO r;
   PERFORM pg_temp.ok((SELECT market = 'JP' AND market_source = 'jp_type_code' AND market_evidence LIKE 'DLA-%' FROM public.vehicle_catalog WHERE id = r), 'a Japanese model code gives the car its market');
+  UPDATE public.vehicle_catalog SET full_model_code = 'ZZG1' WHERE id = r;
+  PERFORM pg_temp.ok((SELECT market IS NULL AND market_source IS NULL FROM public.vehicle_catalog WHERE id = r), 'the code is corrected: the market it gave goes with it');
+  UPDATE public.vehicle_catalog SET full_model_code = 'DLA-ZZG1' WHERE id = r;
+  PERFORM pg_temp.ok((SELECT market = 'JP' FROM public.vehicle_catalog WHERE id = r)
+    AND (SELECT pg_get_triggerdef(oid) LIKE '%full_model_code%' FROM pg_trigger WHERE tgrelid = 'public.vehicle_catalog'::regclass AND tgname = 'mm_queue_car_match'), 'a code typed in later gives the market and asks for the manuals');
+  UPDATE public.vehicle_catalog SET market = NULL, market_source = 'owner', market_evidence = NULL WHERE id = r;
+  PERFORM pg_temp.ok((SELECT market IS NULL AND market_source = 'owner' FROM public.vehicle_catalog WHERE id = r), 'the owner''s "don''t know" stays');
   UPDATE public.vehicle_catalog SET market = 'EU', market_source = 'manual', market_evidence = 'printed' WHERE id = r;
   UPDATE public.vehicle_catalog SET full_model_code = 'DBA-ZZG1' WHERE id = r;
   PERFORM pg_temp.ok((SELECT market = 'EU' AND market_source = 'manual' FROM public.vehicle_catalog WHERE id = r), 'a market somebody set is never replaced');
