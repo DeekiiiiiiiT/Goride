@@ -4,6 +4,7 @@
 import type { FleetDomain } from "./fleet_table_flags.ts";
 import { fleetCalendarDay } from "../../../packages/fuel-core/src/fleetTime.ts";
 import { isFuelEntrySource } from "./fuel_entry_source.ts";
+import { knownServiceLines } from "../_shared/serviceLines.ts";
 
 export type FleetDomainDef = {
   domain: FleetDomain;
@@ -170,9 +171,9 @@ export const FLEET_DOMAINS: FleetDomainDef[] = [
         custody_confirmed_at: str(v.custodyConfirmedAt),
         custody_confirmed_by: str(v.custodyConfirmedBy),
         service_lines: Array.isArray(v.serviceLines)
-          ? (v.serviceLines as unknown[]).filter((x) => x === "rideshare" || x === "rush_delivery")
+          ? knownServiceLines(v.serviceLines)
           : Array.isArray(v.service_lines)
-            ? (v.service_lines as unknown[]).filter((x) => x === "rideshare" || x === "rush_delivery")
+            ? knownServiceLines(v.service_lines)
             : ["rideshare"],
       }),
   },

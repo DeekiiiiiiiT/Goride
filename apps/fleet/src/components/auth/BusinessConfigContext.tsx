@@ -1,4 +1,5 @@
 import React, { createContext, useContext, useState, useEffect } from 'react';
+import { businessTypeForLines, knownServiceLines, type OrgServiceLine } from '@roam/business-config';
 import { BusinessType } from '../../types/data';
 import { DEFAULT_BUSINESS_TYPE, isValidBusinessType } from '../../utils/businessTypes';
 import { api } from '../../services/api';
@@ -10,7 +11,7 @@ import {
 } from '../../utils/orgShellCache';
 import { useAuth } from './AuthContext';
 
-export type ServiceLine = 'rideshare' | 'rush_delivery';
+export type ServiceLine = OrgServiceLine;
 
 interface BusinessConfigContextType {
   businessType: BusinessType;
@@ -30,14 +31,8 @@ const BusinessConfigContext = createContext<BusinessConfigContextType>({
   isLoading: true,
 });
 
-function serviceLineToBusinessType(lines: ServiceLine[]): BusinessType {
-  if (lines.includes('rush_delivery') && !lines.includes('rideshare')) return 'delivery';
-  return 'rideshare';
-}
-
 function normalizeServiceLines(raw: unknown): ServiceLine[] {
-  if (!Array.isArray(raw) || raw.length === 0) return ['rideshare'];
-  const out = raw.filter((v): v is ServiceLine => v === 'rideshare' || v === 'rush_delivery');
+  const out = knownServiceLines(raw);
   return out.length ? out : ['rideshare'];
 }
 
@@ -77,7 +72,7 @@ export function BusinessConfigProvider({ children }: { children: React.ReactNode
 
         setServiceLines(orgLines);
         writeCachedServiceLines(orgLines);
-        const derived = serviceLineToBusinessType(orgLines);
+        const derived = businessTypeForLines(orgLines);
 
         if (prefs?.businessType && isValidBusinessType(prefs.businessType)) {
           setBusinessTypeState(prefs.businessType);
@@ -93,7 +88,7 @@ export function BusinessConfigProvider({ children }: { children: React.ReactNode
           if (metaLines.length) {
             setServiceLines(metaLines);
             writeCachedServiceLines(metaLines);
-            const derived = serviceLineToBusinessType(metaLines);
+            const derived = businessTypeForLines(metaLines);
             setBusinessTypeState(derived);
             localStorage.setItem('preference_business_type', derived);
             return;

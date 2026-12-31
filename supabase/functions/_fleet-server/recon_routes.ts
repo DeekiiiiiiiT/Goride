@@ -262,7 +262,8 @@ async function loadOrgReconProfile(orgId: string): Promise<OrgReconProfile> {
   const serviceLines = serviceLinesRaw.filter(
     (l): l is ReconServiceLine => l === "rideshare" || l === "rush_delivery" || l === "org",
   );
-  if (serviceLines.length === 0) serviceLines.push("rideshare");
+  // Nothing stored means an old rideshare company. A rental-only company has no driver weeks to check.
+  if (serviceLinesRaw.length === 0) serviceLines.push("rideshare");
 
   const { count: uberTripCount } = await sb
     .from("fleet_trips")

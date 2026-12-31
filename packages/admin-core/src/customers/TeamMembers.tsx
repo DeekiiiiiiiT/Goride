@@ -76,6 +76,7 @@ function roleLabel(role: string, productLine: 'fleet' | 'enterprise' = 'fleet'):
   switch (role) {
     case 'fleet_manager': return 'Fleet Manager';
     case 'fleet_accountant': return 'Fleet Accountant';
+    case 'fleet_rental_desk': return 'Rental desk';
     case 'fleet_viewer': return 'Fleet Viewer';
     default: return role;
   }

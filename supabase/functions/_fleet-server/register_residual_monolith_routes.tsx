@@ -330,6 +330,7 @@ import {
 import { registerRushSettlementRoutes } from "./rush_settlement_routes.ts";
 import { registerReconRoutes } from "./recon_routes.ts";
 import { ensureCustomerOrganization } from "./ensure_customer_org.ts";
+import { businessTypeForLines, isFleetBusinessType, knownServiceLines } from "../_shared/serviceLines.ts";
 import {
   extractEvidenceUrlsFromRecord,
   isEvidenceTtlEnabled,
@@ -2067,12 +2068,15 @@ export function registerResidualMonolithRoutes(app: Hono) {
       {
         const raw = (vehicle as { serviceLines?: unknown; service_lines?: unknown }).serviceLines
           ?? (vehicle as { service_lines?: unknown }).service_lines;
-        const lines = Array.isArray(raw)
-          ? raw.filter((l: unknown) => l === "rideshare" || l === "rush_delivery")
-          : [];
-        (vehicle as { serviceLines: string[] }).serviceLines = lines.length
-          ? [...new Set(lines as string[])]
-          : ["rideshare"];
+        const lines = knownServiceLines(raw);
+        (vehicle as { serviceLines: string[] }).serviceLines = lines.length ? lines : ["rideshare"];
+      }
+      // A car that is out on a rental gets no driver. Checked before anything is saved; the database refuses it too.
+      const newDriver = String((vehicle as { currentDriverId?: unknown }).currentDriverId ?? "").trim();
+      if (orgId && previous && newDriver && newDriver !== String((previous as { currentDriverId?: unknown }).currentDriverId ?? "").trim()) {
+        const { data: rentalId, error: rentalErr } = await supabase.rpc("svc_rental_at", { p_org: orgId, p_vehicle: String(vehicle.id), p_at: new Date().toISOString() });
+        if (rentalErr) return c.json({ error: "Could not check the car's rentals. Try again." }, 503);
+        if (rentalId) return c.json({ error: "This car is out on a rental. Take it back before giving it to a driver.", code: "CAR_ON_RENTAL" }, 409);
       }
       const canBypass = rbacUserCanBypassCatalogGate(rbacUser);
 
@@ -2245,8 +2249,13 @@ export function registerResidualMonolithRoutes(app: Hono) {
       if (!existing || !belongsToOrg(existing as Record<string, unknown>, c)) {
         return c.json({ error: "Vehicle not found" }, 404);
       }
-      await kv.del(`vehicle:${id}`);
       const orgId = getOrgId(c);
+      if (orgId) {
+        const { data: rented, error: rentedErr } = await supabase.rpc("svc_rental_read", { p_org: orgId, p_what: "bookings", p_data: { vehicleId: id, limit: 1 } });
+        if (rentedErr) return c.json({ error: "Could not check the car's rentals. Try again." }, 503);
+        if ((rented as { rows?: unknown[] } | null)?.rows?.length) return c.json({ error: "This car has rentals, so it can't be deleted. Make it inactive instead.", code: "CAR_HAS_RENTALS" }, 409);
+      }
+      await kv.del(`vehicle:${id}`);
       // Its request to Roam goes with it. Dominion also closes one whose car is gone, so a miss here is only reported.
       if (orgId) await supersedePendingRequestsForVehicle(supabase, orgId, id).catch((err) => reportInBackground(err, { where: "fleet car request: close" }));
       return c.json({ success: true });
@@ -7251,7 +7260,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
           // Before the account is made, so a refusal leaves nothing behind.
           const picked = checkSignupKinds(serviceLines);
           if (!picked.ok) return c.json({ error: picked.error, code: picked.code }, picked.status);
-          businessType = 'rideshare';
+          businessType = businessTypeForLines(picked.lines);
         } else if (!businessType) {
           return c.json({ error: "businessType is required for enterprise signup" }, 400);
         } else {
@@ -7597,7 +7606,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
     }
   });
 
-  const FLEET_SUB_ROLES = ['fleet_manager', 'fleet_accountant', 'fleet_viewer', 'manager', 'viewer'];
+  const FLEET_SUB_ROLES = ['fleet_manager', 'fleet_accountant', 'fleet_rental_desk', 'fleet_viewer', 'manager', 'viewer'];
   function canonicalizeRole(role: string): string {
     if (role === 'manager') return 'fleet_manager';
     if (role === 'viewer') return 'fleet_viewer';
@@ -10996,9 +11005,9 @@ export function registerResidualMonolithRoutes(app: Hono) {
         (typeof meta.organization_id === "string" && meta.organization_id) ||
         u.id;
       const metaLines = Array.isArray(meta.serviceLines)
-        ? meta.serviceLines.filter((l: unknown) => l === "rideshare" || l === "rush_delivery")
+        ? knownServiceLines(meta.serviceLines)
         : Array.isArray(meta.service_lines)
-        ? meta.service_lines.filter((l: unknown) => l === "rideshare" || l === "rush_delivery")
+        ? knownServiceLines(meta.service_lines)
         : [];
       return {
         id: u.id,
@@ -11037,9 +11046,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
         );
         customers = customers.map((c: any) => {
           const org = byId.get(c.organizationId);
-          const lines = Array.isArray(org?.service_lines)
-            ? org!.service_lines!.filter((l) => l === "rideshare" || l === "rush_delivery")
-            : [];
+          const lines = knownServiceLines(org?.service_lines);
           const named = {
             ...c,
             companyName: org?.name || null,
@@ -11563,7 +11570,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
         // Filter by product line if specified
         if (productLineFilter) {
           const userProductLine = u.user_metadata?.productLine || 
-            (u.user_metadata?.businessType === 'rideshare' ? 'fleet' : 'enterprise');
+            (isFleetBusinessType(u.user_metadata?.businessType) ? 'fleet' : 'enterprise');
           return userProductLine === productLineFilter;
         }
         
@@ -11603,7 +11610,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
 
         // Determine organization details
         const productLine = user.user_metadata?.productLine || 
-          (user.user_metadata?.businessType === 'rideshare' ? 'fleet' : 'enterprise');
+          (isFleetBusinessType(user.user_metadata?.businessType) ? 'fleet' : 'enterprise');
         const orgName = user.user_metadata?.fleetName || 
           user.user_metadata?.companyName ||
           `${user.email?.split('@')[0]}'s Fleet`;
@@ -12269,7 +12276,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
             continue;
           }
           const bt = u.user_metadata?.businessType || "rideshare";
-          const productLine: ProductLine = bt === "rideshare" ? "fleet" : "enterprise";
+          const productLine: ProductLine = isFleetBusinessType(bt) ? "fleet" : "enterprise";
           await supabase.auth.admin.updateUserById(u.id, {
             user_metadata: { ...u.user_metadata, productLine },
           });

@@ -167,7 +167,7 @@ function inferClientProductLine(
 ): 'fleet' | 'enterprise' {
   const pl = meta?.productLine ?? appMeta?.productLine;
   if (pl === 'fleet' || pl === 'enterprise') return pl;
-  if (meta?.businessType === 'rideshare' || meta?.businessType === 'delivery') return 'fleet';
+  if (meta?.businessType === 'rideshare' || meta?.businessType === 'delivery' || meta?.businessType === 'rental') return 'fleet';
   if (Array.isArray(meta?.serviceLines) && meta.serviceLines.length > 0) return 'fleet';
   return 'enterprise';
 }

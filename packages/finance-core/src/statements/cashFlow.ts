@@ -80,6 +80,8 @@ const RUNNING_LABELS: Record<string, string> = {
   driver_payout: 'Driver pay paid out',
   expense_doc: 'Bills paid',
   maintenance: 'Repairs paid',
+  // Deposits taken and given back are in here too: they are the renter's, never income.
+  rental_money: 'Rental money, deposits included',
 };
 
 function runningLabel(line: BankLineLike): string {

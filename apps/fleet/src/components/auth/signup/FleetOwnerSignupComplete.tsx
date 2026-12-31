@@ -1,4 +1,5 @@
 // Stitch: Roam Fleet sign-in flow — screens 11–17 (fleet setup steps + "Your fleet is ready")
+import { businessTypeForLines, hasDriverWeeks } from '@roam/business-config';
 import React, { useEffect, useState } from 'react';
 import { Check, ChevronDown } from 'lucide-react';
 import { useAuth } from '../AuthContext';
@@ -194,7 +195,7 @@ export function FleetOwnerSignupComplete({
           name: trimmedName || undefined,
           companyName: trimmedCompany || undefined,
           serviceLines: [kind],
-          businessType: 'rideshare',
+          businessType: businessTypeForLines([kind]),
           onboarding: {
             tradingName: tradingName.trim() || undefined,
             parish: parish.trim() || undefined,
@@ -216,7 +217,7 @@ export function FleetOwnerSignupComplete({
         name: trimmedName || undefined,
         companyName: trimmedCompany || undefined,
         serviceLines: [kind],
-        alsoDrive: true,
+        alsoDrive: hasDriverWeeks([kind]),
       });
       if (!result.success) throw new Error(result.error || 'Could not create fleet.');
 

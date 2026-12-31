@@ -1368,7 +1368,7 @@ export const api = {
       avatarUrl?: string;
       organizationId?: string;
       tier?: string;
-      serviceLines?: Array<'rideshare' | 'rush_delivery'>;
+      serviceLines?: Array<'rideshare' | 'rush_delivery' | 'rental'>;
       dispatchBlocked?: boolean;
       dispatchBlockReason?: string;
       overdueFollowUpCount?: number;
@@ -2133,7 +2133,7 @@ export const api = {
     return result;
   },
 
-  async updateOrgServiceLines(serviceLines: Array<'rideshare' | 'rush_delivery'>) {
+  async updateOrgServiceLines(serviceLines: Array<'rideshare' | 'rush_delivery' | 'rental'>) {
     const response = await fetchWithRetry(`${API_ENDPOINTS.fleetCore}/org/service-lines`, {
       method: 'PATCH',
       headers: await requireAuthHeaders(),

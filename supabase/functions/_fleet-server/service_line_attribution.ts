@@ -5,13 +5,16 @@
 import * as kv from "./kv_store.tsx";
 import { getServiceClient } from "./service_client.ts";
 
-export type ServiceLine = "rideshare" | "rush_delivery";
+/** What a cost on a car belongs to. A trip is never rental; a car or a company can be. */
+export type ServiceLine = "rideshare" | "rush_delivery" | "rental";
 
 /** Attribution provenance — never invent a fourth vocabulary. */
 export type ServiceLineSource =
   | "program"
   | "explicit"
   | "trip"
+  /** The car was out with a renter at that time. */
+  | "rental"
   | "vehicle"
   | "driver"
   | "unattributed"
@@ -41,7 +44,7 @@ export function inferServiceLineFromTripId(
 }
 
 function isServiceLine(v: unknown): v is ServiceLine {
-  return v === "rideshare" || v === "rush_delivery";
+  return v === "rideshare" || v === "rush_delivery" || v === "rental";
 }
 
 function isServiceLineSource(v: unknown): v is ServiceLineSource {
@@ -49,6 +52,7 @@ function isServiceLineSource(v: unknown): v is ServiceLineSource {
     v === "program" ||
     v === "explicit" ||
     v === "trip" ||
+    v === "rental" ||
     v === "vehicle" ||
     v === "driver" ||
     v === "unattributed" ||
@@ -76,6 +80,7 @@ export function resolveTollLedgerServiceLine(
     existingLine: input.existingLine,
     existingSource: input.existingSource,
     tripServiceLine: input.tripServiceLine,
+    outOnRental: input.outOnRental,
     vehicleServiceLines: input.vehicleServiceLines,
     driverServiceLines: input.driverServiceLines,
   });
@@ -87,6 +92,7 @@ export function resolveTollLedgerServiceLine(
   if (
     existingLine &&
     (existingSource === "trip" ||
+      existingSource === "rental" ||
       existingSource === "vehicle" ||
       existingSource === "driver" ||
       existingSource === "org" ||
@@ -138,9 +144,10 @@ export async function ensureTollLedgerServiceLine(
   }
 
   const cache = opts?.lookupCache;
-  const [tripServiceLine, vehicleServiceLines, driverServiceLines, orgServiceLines] =
+  const [tripServiceLine, outOnRental, vehicleServiceLines, driverServiceLines, orgServiceLines] =
     await Promise.all([
       loadTripServiceLine(record, cache),
+      loadOutOnRental(record),
       loadVehicleServiceLines(record, cache),
       loadDriverServiceLines(record, cache),
       loadOrgServiceLines(record),
@@ -150,6 +157,7 @@ export async function ensureTollLedgerServiceLine(
     existingLine: record.service_line ?? record.serviceLine,
     existingSource,
     tripServiceLine,
+    outOnRental,
     vehicleServiceLines,
     driverServiceLines,
     orgServiceLines,
@@ -175,6 +183,8 @@ export type ResolveFuelServiceLineInput = {
   programServiceLine?: unknown;
   /** T2 — linked trip's line. */
   tripServiceLine?: unknown;
+  /** T2b — the car was handed to a renter at that time. */
+  outOnRental?: boolean;
   /** T3 — vehicle.service_lines / serviceLines. */
   vehicleServiceLines?: unknown;
   /** T4 — driver/courier serviceLines. */
@@ -206,6 +216,11 @@ export function resolveFuelEntryServiceLine(
   // T2 trip
   if (isServiceLine(input.tripServiceLine)) {
     return { serviceLine: input.tripServiceLine, source: "trip" };
+  }
+
+  // T2b the renter had the car
+  if (input.outOnRental) {
+    return { serviceLine: "rental", source: "rental" };
   }
 
   // T3 vehicle — exactly one line
@@ -281,7 +296,7 @@ export async function stampServiceLineFromTripLink(
   if (existingSource === "explicit") return record;
 
   const existing = record.service_line ?? record.serviceLine;
-  if (existing === "rush_delivery" || existing === "rideshare") {
+  if (isServiceLine(existing)) {
     if (!isServiceLineSource(existingSource)) {
       record.service_line_source = "trip";
       record.serviceLineSource = "trip";
@@ -395,14 +410,15 @@ async function loadVehicleServiceLines(
   return normalizeLines(vehicle.serviceLines ?? vehicle.service_lines);
 }
 
-const orgServiceLineCache = new Map<string, ServiceLine[]>();
+const ORG_LINES_KEEP_MS = 60_000;
+const orgServiceLineCache = new Map<string, { lines: ServiceLine[]; at: number }>();
 
 async function loadOrgServiceLines(record: Record<string, unknown>): Promise<ServiceLine[]> {
   const organizationId = record.organizationId ?? record.organization_id;
   if (!organizationId) return [];
   const key = String(organizationId);
   const cached = orgServiceLineCache.get(key);
-  if (cached) return cached;
+  if (cached && Date.now() - cached.at < ORG_LINES_KEEP_MS) return cached.lines;
   try {
     const sb = getServiceClient();
     const { data, error } = await sb
@@ -415,12 +431,31 @@ async function loadOrgServiceLines(record: Record<string, unknown>): Promise<Ser
       return [];
     }
     const lines = normalizeLines(data?.service_lines);
-    orgServiceLineCache.set(key, lines);
+    orgServiceLineCache.set(key, { lines, at: Date.now() });
     return lines;
   } catch (err) {
     console.warn("[service-line] org lines failed", err);
     return [];
   }
+}
+
+/** Was this car out with a renter when the cost happened? Only asked for companies that rent cars out. */
+async function loadOutOnRental(record: Record<string, unknown>): Promise<boolean> {
+  const vehicleId = record.vehicleId ?? record.vehicle_id;
+  const organizationId = record.organizationId ?? record.organization_id;
+  if (!vehicleId || !organizationId) return false;
+  if (!(await loadOrgServiceLines(record)).includes("rental")) return false;
+  const day = String(record.date ?? record.transactionDate ?? record.occurredAt ?? "").trim();
+  if (!/^\d{4}-\d{2}-\d{2}/.test(day)) return false;
+  const time = String(record.time ?? "").trim();
+  const at = day.length > 10 ? day : `${day}T${/^\d{2}:\d{2}/.test(time) ? time.slice(0, 5) : "12:00"}:00-05:00`;
+  const { data, error } = await getServiceClient().rpc("svc_rental_at", {
+    p_org: String(organizationId),
+    p_vehicle: String(vehicleId),
+    p_at: at,
+  });
+  if (error) throw new Error(`rental lookup failed: ${error.message}`);
+  return Boolean(data);
 }
 
 async function loadDriverServiceLines(
@@ -468,10 +503,11 @@ export async function ensureCostRowServiceLine(
   }
 
   const cache = opts?.lookupCache;
-  const [programServiceLine, tripServiceLine, vehicleServiceLines, driverServiceLines] =
+  const [programServiceLine, tripServiceLine, outOnRental, vehicleServiceLines, driverServiceLines] =
     await Promise.all([
       loadProgramServiceLine(record, cache),
       loadTripServiceLine(record, cache),
+      loadOutOnRental(record),
       loadVehicleServiceLines(record, cache),
       loadDriverServiceLines(record, cache),
     ]);
@@ -481,6 +517,7 @@ export async function ensureCostRowServiceLine(
     existingSource,
     programServiceLine,
     tripServiceLine,
+    outOnRental,
     vehicleServiceLines,
     driverServiceLines,
   });

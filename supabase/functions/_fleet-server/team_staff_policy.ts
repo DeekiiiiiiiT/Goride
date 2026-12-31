@@ -3,6 +3,7 @@
 export const TEAM_ROLES = [
   "fleet_manager",
   "fleet_accountant",
+  "fleet_rental_desk",
   "fleet_viewer",
   "enterprise_dispatcher",
   "enterprise_customs",

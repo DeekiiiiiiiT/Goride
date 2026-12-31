@@ -121,7 +121,7 @@ describe('buildBusinessFinanceSummary', () => {
       }),
       weekRead: null,
     });
-    expect(s.moneyIn).toEqual({ fares: 95900, tips: 500, otherIncome: 0, total: 96400 });
+    expect(s.moneyIn).toEqual({ fares: 95900, tips: 500, otherIncome: 0, rentalIncome: 0, total: 96400 });
     expect(s.moneyOut).toEqual({
       fuel: 26800, tolls: 2150, rebatesMinor: 0, maintenance: 8500, fixed: 3000, other: 800,
       driverPay: 25050, total: 66300,

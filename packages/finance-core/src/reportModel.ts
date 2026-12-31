@@ -15,7 +15,7 @@ export type ReportPlatformIncome = { name: string; amount: number };
 export type ReportBusinessSlice = {
   from: string;
   to: string;
-  moneyIn: { total: number; fares: number; tips: number; otherIncome: number; byPlatform: ReportPlatformIncome[] };
+  moneyIn: { total: number; fares: number; tips: number; otherIncome: number; rentalIncome?: number; byPlatform: ReportPlatformIncome[] };
   moneyOut: {
     fuel: number;
     tolls: number;
@@ -472,6 +472,7 @@ export function moneyOutParts(slice: ReportBusinessSlice): Array<{ key: string; 
 
 export function moneyInParts(slice: ReportBusinessSlice): Array<{ name: string; amount: number }> {
   const parts = (slice.moneyIn.byPlatform || []).filter((p) => n(p.amount) > 0.005).map((p) => ({ name: p.name, amount: round2(n(p.amount)) }));
+  if (n(slice.moneyIn.rentalIncome) > 0.005) parts.push({ name: 'Rental', amount: round2(n(slice.moneyIn.rentalIncome)) });
   if (n(slice.moneyIn.otherIncome) > 0.005) parts.push({ name: 'Other income', amount: round2(n(slice.moneyIn.otherIncome)) });
   return parts.sort((a, b) => b.amount - a.amount);
 }

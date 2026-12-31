@@ -113,17 +113,18 @@ export function VehiclesPage({
   const { v } = useVocab();
   const { can } = usePermissions();
   const queryClient = useQueryClient();
-  const { rideshareVisible, rushVisible, serviceLines: orgServiceLines } = useServiceLineScope();
+  const { rideshareVisible, rushVisible, rentalVisible, serviceLines: orgServiceLines } = useServiceLineScope();
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [phoneMenu, setPhoneMenu] = useState<{ id: string; onDetailPage: boolean } | null>(null);
 
-  type VehicleLineTab = 'rideshare' | 'delivery';
+  type VehicleLineTab = 'rideshare' | 'delivery' | 'rental';
   const availableLines = useMemo((): VehicleLineTab[] => {
     const lines: VehicleLineTab[] = [];
     if (rideshareVisible) lines.push('rideshare');
     if (rushVisible) lines.push('delivery');
+    if (rentalVisible) lines.push('rental');
     return lines.length ? lines : ['rideshare'];
-  }, [rideshareVisible, rushVisible]);
+  }, [rideshareVisible, rushVisible, rentalVisible]);
   const showLineTabs = availableLines.length > 1;
 
   const readLineFromUrl = (): VehicleLineTab => {
@@ -131,6 +132,7 @@ export function VehiclesPage({
       const raw = new URLSearchParams(window.location.search).get('line');
       if (raw === 'delivery' && availableLines.includes('delivery')) return 'delivery';
       if (raw === 'rideshare' && availableLines.includes('rideshare')) return 'rideshare';
+      if (raw === 'rental' && availableLines.includes('rental')) return 'rental';
     } catch {
       /* ignore */
     }
@@ -145,7 +147,7 @@ export function VehiclesPage({
   }, [availableLines, activeLineTab]);
 
   const activeServiceLine: VehicleServiceLine =
-    activeLineTab === 'delivery' ? 'rush_delivery' : 'rideshare';
+    activeLineTab === 'delivery' ? 'rush_delivery' : activeLineTab;
 
   const setLineTab = (next: VehicleLineTab) => {
     setActiveLineTab(next);
@@ -339,7 +341,7 @@ export function VehiclesPage({
   // Apply Filters
   const filteredVehicles = useMemo(() => {
       return vehicles.filter(vehicle => {
-          if (showLineTabs || rushVisible || rideshareVisible) {
+          if (showLineTabs || rushVisible || rideshareVisible || rentalVisible) {
             if (!vehicleMatchesLine(vehicle, activeServiceLine)) return false;
           }
 
@@ -371,6 +373,7 @@ export function VehiclesPage({
     showLineTabs,
     rushVisible,
     rideshareVisible,
+    rentalVisible,
   ]);
 
   const parkedVehicles = useMemo(() => vehicles.filter(isVehicleParked), [vehicles]);
@@ -384,9 +387,9 @@ export function VehiclesPage({
   const vehiclesInLine = useMemo(
     () =>
       vehicles.filter(
-        (veh) => !(showLineTabs || rushVisible || rideshareVisible) || vehicleMatchesLine(veh, activeServiceLine),
+        (veh) => !(showLineTabs || rushVisible || rideshareVisible || rentalVisible) || vehicleMatchesLine(veh, activeServiceLine),
       ).length,
-    [vehicles, showLineTabs, rushVisible, rideshareVisible, activeServiceLine],
+    [vehicles, showLineTabs, rushVisible, rideshareVisible, rentalVisible, activeServiceLine],
   );
   const pageCount = Math.max(1, Math.ceil(filteredVehicles.length / pageSize));
   const currentPage = Math.min(page, pageCount);
@@ -791,9 +794,7 @@ export function VehiclesPage({
         }}
         existingVehicles={manualVehicles}
         defaultServiceLines={[activeServiceLine]}
-        orgServiceLines={orgServiceLines.filter(
-          (l): l is VehicleServiceLine => l === 'rideshare' || l === 'rush_delivery',
-        )}
+        orgServiceLines={orgServiceLines}
       />
     );
   }
@@ -839,7 +840,7 @@ export function VehiclesPage({
             <div
               role="tablist"
               aria-label="Service line"
-              className="grid grid-cols-2 rounded-full bg-white p-1 ring-1 ring-[#e9ecf5] md:inline-grid md:w-[300px]"
+              className={cn('grid rounded-full bg-white p-1 ring-1 ring-[#e9ecf5] md:inline-grid', availableLines.length > 2 ? 'grid-cols-3 md:w-[420px]' : 'grid-cols-2 md:w-[300px]')}
             >
               {availableLines.map((line) => {
                 const selected = activeLineTab === line;
@@ -851,13 +852,13 @@ export function VehiclesPage({
                     aria-selected={selected}
                     onClick={() => setLineTab(line)}
                     className={cn(
-                      'min-h-[44px] rounded-full px-6 text-[15px] font-semibold transition',
+                      'min-h-[44px] rounded-full px-3 text-[15px] font-semibold transition',
                       selected
                         ? 'bg-gradient-to-r from-indigo-600 to-sky-500 text-white shadow-[0_10px_24px_-8px_rgba(79,70,229,0.45)]'
                         : 'text-slate-700 hover:bg-slate-50',
                     )}
                   >
-                    {line === 'rideshare' ? 'Rideshare' : 'Delivery'}
+                    {line === 'rideshare' ? 'Rideshare' : line === 'delivery' ? 'Delivery' : 'Rental'}
                   </button>
                 );
               })}

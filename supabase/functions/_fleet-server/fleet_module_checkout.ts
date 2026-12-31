@@ -12,6 +12,7 @@ import {
 } from "./fleet_wipay.ts";
 import { applyOrgServiceLines } from "./rush_rollout_admin.ts";
 import { checkSignupKinds } from "../_shared/transportKinds.ts";
+import { knownServiceLines } from "../_shared/serviceLines.ts";
 
 function rbacUser(c: { get: (k: string) => unknown }): RbacUser | null {
   const user = c.get("rbacUser") as RbacUser | undefined;
@@ -20,8 +21,7 @@ function rbacUser(c: { get: (k: string) => unknown }): RbacUser | null {
 
 function parseServiceLines(body: unknown): string[] | null {
   if (!Array.isArray(body)) return null;
-  const lines = body
-    .filter((s): s is string => s === "rideshare" || s === "rush_delivery");
+  const lines = knownServiceLines(body);
   return lines.length ? lines : null;
 }
 

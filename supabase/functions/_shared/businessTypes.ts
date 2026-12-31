@@ -10,6 +10,7 @@ export const ALL_BUSINESS_TYPES = [
   "shipping",
   "freight_forwarding",
   "warehouse",
+  "rental",
 ] as const;
 
 export type BusinessTypeKey = (typeof ALL_BUSINESS_TYPES)[number];

@@ -1,12 +1,10 @@
 import React from 'react';
-import { Car, Package } from 'lucide-react';
+import { Car, KeyRound, Package } from 'lucide-react';
 import { Chip, IconCircle, Panel, SCard } from './settingsLook';
 import { SettingsHead } from './SettingsHead';
-import { useBusinessConfig } from '../auth/BusinessConfigContext';
+import { useBusinessConfig, type ServiceLine } from '../auth/BusinessConfigContext';
 
-type ServiceLine = 'rideshare' | 'rush_delivery';
-
-const LINE_META: Record<ServiceLine, { label: string; icon: typeof Car; tone: 'indigo' | 'violet' }> = {
+const LINE_META: Record<ServiceLine, { label: string; icon: typeof Car; tone: 'indigo' | 'violet' | 'emerald' }> = {
   rideshare: {
     label: 'Rideshare',
     icon: Car,
@@ -16,6 +14,11 @@ const LINE_META: Record<ServiceLine, { label: string; icon: typeof Car; tone: 'i
     label: 'Deliveries',
     icon: Package,
     tone: 'violet',
+  },
+  rental: {
+    label: 'Rental',
+    icon: KeyRound,
+    tone: 'emerald',
   },
 };
 
@@ -29,7 +32,7 @@ export function ServiceLinesSettingsCard() {
         Contact Roam to add or remove one.
       </SettingsHead>
       <div className="space-y-3">
-        {(Object.keys(LINE_META) as ServiceLine[]).map((line) => {
+        {(Object.keys(LINE_META) as ServiceLine[]).filter((line) => line !== 'rental' || serviceLines.includes('rental')).map((line) => {
           const meta = LINE_META[line];
           const Icon = meta.icon;
           const enabled = serviceLines.includes(line);

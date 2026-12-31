@@ -39,9 +39,9 @@ export function useFleetNavModel(): FleetNavModel {
   const { v, businessType } = useVocab();
   const { canView } = usePermissions();
   const { isModuleEnabled } = useFeatureFlags();
-  const { serviceLines, rushVisible, rideshareVisible } = useServiceLineScope();
+  const { serviceLines, rushVisible, rideshareVisible, rentalVisible } = useServiceLineScope();
   const canSeeReviewQueue =
-    isModuleEnabled('fuelManagement') && canView('fuel-reimbursements');
+    isModuleEnabled('fuelManagement') && canView('fuel-reimbursements') && (rideshareVisible || rushVisible);
   const { data: queueCounts } = useFuelReviewQueueCounts(canSeeReviewQueue);
   const inventoryPhase2Enabled = useInventoryPhase2Enabled();
   const reconV2Enabled = useReconV2() === true;
@@ -53,6 +53,7 @@ export function useFleetNavModel(): FleetNavModel {
     serviceLines,
     rushVisible,
     rideshareVisible,
+    rentalVisible,
     labels: {
       dashboardTitle: v('dashboardTitle'),
       drivers: v('drivers'),

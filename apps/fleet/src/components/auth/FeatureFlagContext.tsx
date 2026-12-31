@@ -14,6 +14,7 @@ import {
   writeCachedEnabledModules,
   writeCachedServiceLines,
 } from '../../utils/orgShellCache';
+import { knownServiceLines, type OrgServiceLine } from '@roam/business-config';
 import { useAuth } from './AuthContext';
 
 /** Legacy fleet module keys used by AppSidebar gating. */
@@ -33,7 +34,7 @@ const LEGACY_FLEET_DEFAULTS: Record<FleetLegacyModuleKey, boolean> = {
 
 interface FeatureFlagContextValue {
   enabledModules: Record<string, boolean>;
-  serviceLines: Array<'rideshare' | 'rush_delivery'>;
+  serviceLines: OrgServiceLine[];
   isModuleEnabled: (module: FleetLegacyModuleKey | ModuleKey | string) => boolean;
   loading: boolean;
   refresh: () => void;
@@ -48,7 +49,7 @@ function initialEnabledModules(): Record<string, boolean> {
   });
 }
 
-function initialServiceLines(): Array<'rideshare' | 'rush_delivery'> {
+function initialServiceLines(): OrgServiceLine[] {
   return readCachedServiceLines() ?? ['rideshare'];
 }
 
@@ -84,7 +85,7 @@ function platformFeatureFlagHeaders(accessToken?: string | null): Record<string,
 export function FeatureFlagProvider({ children }: { children: React.ReactNode }) {
   const { user, session } = useAuth();
   const [enabledModules, setEnabledModules] = useState<Record<string, boolean>>(initialEnabledModules);
-  const [serviceLines, setServiceLines] = useState<Array<'rideshare' | 'rush_delivery'>>(initialServiceLines);
+  const [serviceLines, setServiceLines] = useState<OrgServiceLine[]>(initialServiceLines);
   const [loading, setLoading] = useState(true);
   const lastKnownRef = useRef<Record<string, boolean> | null>(readCachedEnabledModules());
   const orgOverridesRef = useRef<Record<string, boolean>>({});
@@ -130,13 +131,12 @@ export function FeatureFlagProvider({ children }: { children: React.ReactNode })
         return;
       }
 
-      const lines = Array.isArray(data.serviceLines)
-        ? data.serviceLines.filter((s: string) => s === 'rideshare' || s === 'rush_delivery')
+      const lines: OrgServiceLine[] = Array.isArray(data.serviceLines)
+        ? knownServiceLines(data.serviceLines)
         : ['rideshare'];
       if (lines.length) {
-        const nextLines = lines as Array<'rideshare' | 'rush_delivery'>;
-        setServiceLines(nextLines);
-        writeCachedServiceLines(nextLines);
+        setServiceLines(lines);
+        writeCachedServiceLines(lines);
       }
 
       const orgOverrides = (data.orgOverrides || {}) as Record<string, boolean>;
