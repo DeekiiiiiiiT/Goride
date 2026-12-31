@@ -1,4 +1,5 @@
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
+import { sql } from "./placesChecks";
 import { mkdirSync } from "node:fs";
 import { join } from "node:path";
 import { expectGoodLook, isPhone } from "./fleetMaintenanceCheckHelpers";
@@ -448,7 +449,7 @@ test.describe("Import and tools", () => {
   test("lists every car version with no error; back goes to Vehicles", async ({ page }, info) => {
     await guard(page);
     await openTools(page);
-    await expect(page.getByTestId("tools-count")).toContainText("13");
+    await expect(page.getByTestId("tools-count")).toHaveText(new RegExp(`^${sql("select count(*) from public.vehicle_catalog where merged_into_id is null")} car versions`));
     await expect(page.locator('[data-testid="tools-row"]:visible, [data-testid="tools-card"]:visible').first()).toBeVisible();
     await expect(page.getByTestId("tools-list-warning")).toHaveCount(0);
     await expectGoodLook(page, info, "tools");

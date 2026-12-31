@@ -6,6 +6,7 @@ import { researchApi } from "../../../services/researchEngineService";
 import { noticeText, openTrustedSources, useResearchNotices } from "../research-engine/ResearchNoticeBanners";
 import { FleetChip } from "../research-engine/fleet-car/FleetCarPage";
 import { PlugChip } from "../research-engine/plug-car/PlugCarPage";
+import { spoken } from "../research-engine/plug-car/plugWaitingApi";
 import { Btn, Chip, CouldNotLoad, IconBtn, InfoTip, NoMatch, PIcon, SearchBox } from "../parts-database/kit/pdbKit";
 import { ROUND } from "../parts-database/find/sectionShared";
 import { goDominionPage } from "../parts-database/partsCatalogUrl";
@@ -33,6 +34,8 @@ function Notice({ engineOff, onSettings }: { engineOff: boolean; onSettings: () 
 
 function JobCard({ item, canWrite, onOpen }: { item: JobItem; canWrite: boolean; onOpen: () => void }) {
   const waiting = isWaiting(item);
+  // A car somebody typed can be all capitals; the page that answers it writes it the same way.
+  const name = waiting ? `${spoken(item.make)} ${spoken(item.model)}` : `${item.make} ${item.model}`;
   const words = nextWords(item);
   const steps = waiting ? { car: "open", manual: "open", schedule: "open", page: "open", parts: "open" } as const : item.steps;
   return (
@@ -41,7 +44,7 @@ function JobCard({ item, canWrite, onOpen }: { item: JobItem; canWrite: boolean;
         <span className="md:hidden"><CarDot make={item.make} size={48} /></span>
         <span className="hidden md:block"><CarDot make={item.make} size={64} /></span>
         <div className="flex min-w-0 flex-col gap-1">
-          <h2 className={NAME}>{item.make} {item.model}</h2>
+          <h2 className={NAME}>{name}</h2>
           <p className="break-words text-[15px] leading-5 text-[var(--pdb-muted)]">{factsLine(item)}</p>
           {waiting ? (
             <span className="mt-1.5 flex flex-wrap gap-2">
@@ -56,7 +59,7 @@ function JobCard({ item, canWrite, onOpen }: { item: JobItem; canWrite: boolean;
         <Road steps={steps} now={waiting ? "car" : stopOf(item.next)} />
         <div className="flex flex-col gap-3 md:flex-row md:items-center md:justify-between">
           <p className="text-[15px] text-[var(--pdb-muted)]">{words.line}</p>
-          <Btn kind={waiting ? "primary" : "secondary"} className="shrink-0 !whitespace-nowrap" onClick={onOpen} aria-label={`${canWrite ? words.button : "Open"}: ${item.make} ${item.model}`} data-testid="job-next">{canWrite ? words.button : "Open"}</Btn>
+          <Btn kind={waiting ? "primary" : "secondary"} className="shrink-0 !whitespace-nowrap" onClick={onOpen} aria-label={`${canWrite ? words.button : "Open"}: ${name}`} data-testid="job-next">{canWrite ? words.button : "Open"}</Btn>
         </div>
       </div>
     </li>

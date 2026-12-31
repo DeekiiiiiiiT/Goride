@@ -211,7 +211,9 @@ test.describe("Saved catalogue pages (S1–S6)", () => {
     await install(page, calls);
     await openCoverage(page);
     const card = page.getByTestId("saved-pages-read");
-    await expect(card).toContainText("Pages you saved and uploaded for this car. Nothing from the file is kept except the part facts.");
+    await card.getByRole("button", { name: "About saved pages" }).click();
+    await expect(page.getByText("Pages you saved and uploaded for this car. Nothing from the file is kept except the part facts.").first()).toBeVisible();
+    await page.keyboard.press("Escape");
     await expect(card.getByTestId("saved-page-list-row")).toHaveCount(2);
     await expect(card.getByTestId("saved-page-list-row").first()).toContainText("25 Nov 2026 · catalog.example");
     await expect(card.getByTestId("saved-page-list-row").first()).toContainText("Saved 7");
@@ -466,7 +468,8 @@ test.describe("Saved catalogue pages (S1–S6)", () => {
     await install(page, [], { upload: "saved" });
     await page.setViewportSize({ width: 390, height: 844 });
     await openCoverage(page);
-    await page.getByTestId("add-from-saved-page").click();
+    await page.getByTestId("coverage-more").getByRole("button").click();
+    await page.getByTestId("more-add-from-saved-page").click();
     const o = page.getByTestId("saved-page-overlay");
     await chooseFile(page);
     await o.getByTestId("saved-page-read").click();

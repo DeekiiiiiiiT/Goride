@@ -4,7 +4,13 @@ START HERE. Job size: **Full** (changes how Fleet cars get unblocked, and a live
 Beside it: `dominion-pending-catalog-inventory.md` (all that is on the page today) and `dominion-pending-catalog-second-opinion.md` (DSH). This plan wins where they differ.
 
 ## Where we stopped
-31 Dec 2026: plan written and attacked once (section 16), step 1 (Fleet requests) built and tested in the branch `pending-catalog`; nothing live yet. Going live: database change first, then the server, then the screens. **Next:** the owner tries it, then the Stitch prompts.
+31 Dec 2026: **every step of section 12 is built and tested on the test copy, in the branch `pending-catalog`. Nothing is live.** The change was reviewed and its findings fixed.
+
+- **Going live, in this order:** the database change (`20261231155840_car_jobs.sql` and step 1's migration), the server, the screens.
+- **Check:** `$env:TESTCOPY_SLOT = "b"; pnpm check:pending` (27 scenarios, phone, tablet and desktop) and `supabase/tests/car_jobs_checks.sql`.
+- **Every old button:** `dominion-pending-catalog-inventory.md` section 10.
+- **The wide sweep:** live has no sweep jobs waiting and no timer for it (read 31 Dec), so there is nothing to switch off.
+- **Can't be tested on the test copy:** a failed Fleet request reaching Sentry.
 
 ## 1. Goal
 **When someone adds a car, the owner sees one card for it, and the card walks them through giving that car its manual, its schedule and its parts.**
