@@ -40,22 +40,23 @@ create function partners.section_states(p_business uuid) returns jsonb language 
     'why', case when s.is_on then s.refused_why end)), '{}') from partners.business_section s where s.business_id = p_business and s.section in ('auto_parts', 'mechanics');
 $function$;
 
+-- The section is looked up per shop, not joined: joined, the database guesses far too few shops and a search takes 8 times as long.
 create or replace view partners.on_plug_shop as
  select l.id as shop_id, l.place_id, p.name, p.operator as business, p.lat, p.lng, l.address, l.parish, l.phone, l.whatsapp, l.hours,
     partners.stock_days(l.business_id, l.id) as days
    from partners.location l
      join partners.business b on b.id = l.business_id and b.status = 'approved'
-     join partners.business_section s on s.business_id = b.id and s.section = 'auto_parts' and s.is_on and s.approved_at is not null
      join places.place p on p.id = l.place_id and p.status = 'verified' and p.origin_app = 'plug_partners'
   where l.on_plug and l.status = 'open'
+    and (select s.approved_at from partners.business_section s where s.business_id = b.id and s.section = 'auto_parts' and s.is_on) is not null
  offset 0;
 create view partners.on_plug_garage as
  select l.id as shop_id, l.place_id, l.business_id, p.name, p.operator as business, p.lat, p.lng, l.address, l.parish, l.phone, l.whatsapp, l.hours
    from partners.location l
      join partners.business b on b.id = l.business_id and b.status = 'approved'
-     join partners.business_section s on s.business_id = b.id and s.section = 'mechanics' and s.is_on and s.approved_at is not null
      join places.place p on p.id = l.place_id and p.status = 'verified' and p.origin_app = 'plug_partners'
   where l.on_plug and l.status = 'open'
+    and (select s.approved_at from partners.business_section s where s.business_id = b.id and s.section = 'mechanics' and s.is_on) is not null
  offset 0;
 revoke all on partners.on_plug_garage from public, anon, authenticated, service_role;
 
