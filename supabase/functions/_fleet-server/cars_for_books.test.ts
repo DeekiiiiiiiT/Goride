@@ -1,12 +1,12 @@
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
-import { createClient } from "npm:@supabase/supabase-js@2";
+import { createClient, type SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { carsForBooks } from "./cars_for_books.ts";
 import { familyNames } from "./maintenance_family_names.ts";
 import { createManualJobDb } from "./maintenance_manual_job_db.ts";
 import { loadModelCars } from "./maintenance_manual_cars.ts";
 
 /** The real database client, its one web call answered here. */
-function clientAnswering(rows: unknown[], seen: URL[]) {
+function clientAnswering(rows: unknown[], seen: URL[]): SupabaseClient {
   return createClient("http://localhost:1", "test", {
     auth: { persistSession: false },
     global: {
@@ -29,8 +29,7 @@ Deno.test("a manual looks at the cars in sight and at those hidden only for want
 Deno.test("a car hidden for want of a manual is still found by its book, so it is never added a second time", async () => {
   const car = (id: string, status: string, status_reason: string | null) => ({ id, make: "Honda", model: "Odyssey", chassis_code: id, status, status_reason, merged_into_id: null });
   const rows = [car("RC1", "active", null), car("RC4", "retired", "placeholder_hidden:active"), car("RX9", "retired", "hidden by staff")];
-  // deno-lint-ignore no-explicit-any
-  const found = await loadModelCars(clientAnswering(rows, []) as any, { make: "Honda", model: "Odyssey" } as any);
+  const found = await loadModelCars(clientAnswering(rows, []), { make: "Honda", model: "Odyssey" } as Parameters<typeof loadModelCars>[1]);
   assertEquals(found.map((c) => String(c.id)), ["RC1", "RC4"]);
 });
 
@@ -44,16 +43,14 @@ const ODYSSEYS = [["RC1", "active", null], ["RC4", "retired", "placeholder_hidde
 );
 
 Deno.test("the upload preview and the page reading keep a car hidden for want of a manual", async () => {
-  // deno-lint-ignore no-explicit-any
-  const db = createManualJobDb(clientAnswering(ODYSSEYS, []) as any);
+  const db = createManualJobDb(clientAnswering(ODYSSEYS, []));
   const cars = await db.loadVersions([FAMILY], { make: "Honda", model: "Odyssey" });
   assertEquals(cars.map((c) => c.id), ["RC1", "RC4"]);
 });
 
 Deno.test("a family whose only car is hidden for want of a manual still has its name", async () => {
   const seen: URL[] = [];
-  // deno-lint-ignore no-explicit-any
-  const names = await familyNames(clientAnswering([ODYSSEYS[1]], seen) as any, [FAMILY]);
+  const names = await familyNames(clientAnswering([ODYSSEYS[1]], seen), [FAMILY]);
   assertEquals(names.get(FAMILY)?.model, "Odyssey");
   assertEquals(seen.some((u) => u.pathname.endsWith("vehicle_catalog_live")), false);
 });
