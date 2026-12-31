@@ -1,4 +1,4 @@
-// Stitch: Roam Fleet sign-in flow — screen 9 (Create your fleet) and screen 10 (Sign up with email)
+// Pick what you run (the look of Stitch screen 13), then Stitch screens 9 (Create your fleet) and 10 (Sign up with email)
 import React, { useEffect, useState } from 'react';
 import { Mail } from 'lucide-react';
 import { FleetEmailSignupForm } from './FleetEmailSignupForm';
@@ -7,14 +7,18 @@ import { withProductLineHeaders } from '../../../config/productLine';
 import { fleetAuthReturn } from '../../../utils/fleetAuthCallback';
 import { supabaseAnonFunctionHeaders } from '@roam/api-client';
 import { isNativeCapacitorPlatform } from '@roam/types';
-import type { ServiceLine } from '../BusinessConfigContext';
+import { DEFAULT_KIND, openKind, type OpenKindId } from '../../../config/transportKinds';
+import { saveSignupKind } from '../../../utils/signupKind';
+import { KIND_TITLE, KindPicker } from './KindPicker';
 import {
   AppleButton,
   AuthHeading,
   AuthSplitShell,
+  BackButton,
   ErrorBox,
   GoogleButton,
   OrDivider,
+  PrimaryButton,
   SecondaryButton,
   SwitchLine,
   TermsLine,
@@ -22,15 +26,19 @@ import {
 import { oauthErrorMessage, startFleetOAuth, type FleetOAuthProvider } from '../fleet-auth/fleetOAuth';
 
 // Phone sign-up (FleetPhoneAuthWizard) is kept in code but not offered for now.
-type SubView = 'main' | 'email';
+type SubView = 'kind' | 'main' | 'email';
+
+/** ?line=rideshare on a link picks it. A kind that isn't open can't be picked this way. */
+const kindFromLink = (): OpenKindId =>
+  openKind(new URLSearchParams(window.location.search).get('line')) ?? DEFAULT_KIND;
 
 export function FleetOwnerSignupPage({
   fromRoamdriver,
 }: {
   fromRoamdriver?: boolean;
-  initialLine?: ServiceLine;
 }) {
-  const [subView, setSubView] = useState<SubView>('main');
+  const [subView, setSubView] = useState<SubView>('kind');
+  const [kind, setKind] = useState<OpenKindId>(kindFromLink);
   const [error, setError] = useState<string | null>(null);
   const [oauthBusy, setOauthBusy] = useState<FleetOAuthProvider | null>(null);
   const [registrationMode, setRegistrationMode] = useState<'open' | 'invite_only' | 'domain_restricted'>('open');
@@ -88,6 +96,7 @@ export function FleetOwnerSignupPage({
     return (
       <AuthSplitShell>
         <FleetEmailSignupForm
+          kind={kind}
           passwordPolicy={passwordPolicy}
           allowedDomains={registrationMode === 'domain_restricted' ? allowedDomains : []}
           onBack={() => {
@@ -118,8 +127,35 @@ export function FleetOwnerSignupPage({
     );
   }
 
+  if (subView === 'kind') {
+    return (
+      <AuthSplitShell>
+        <AuthHeading title={KIND_TITLE} />
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            saveSignupKind(kind);
+            setSubView('main');
+          }}
+        >
+          <KindPicker value={kind} onChange={setKind} />
+          <PrimaryButton type="submit" className="mt-6">
+            Continue
+          </PrimaryButton>
+        </form>
+        <SwitchLine prompt="Already have a fleet?" action="Sign in" onClick={goLogin} />
+      </AuthSplitShell>
+    );
+  }
+
   return (
     <AuthSplitShell>
+      <BackButton
+        onClick={() => {
+          setError(null);
+          setSubView('kind');
+        }}
+      />
       <AuthHeading
         title="Create your fleet"
         subtitle={

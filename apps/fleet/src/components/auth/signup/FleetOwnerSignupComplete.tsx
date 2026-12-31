@@ -1,13 +1,15 @@
 // Stitch: Roam Fleet sign-in flow — screens 11–17 (fleet setup steps + "Your fleet is ready")
 import React, { useEffect, useState } from 'react';
-import { Car, Check, ChevronDown, Lock, Package } from 'lucide-react';
+import { Check, ChevronDown } from 'lucide-react';
 import { useAuth } from '../AuthContext';
-import { provisionFleetOwnerAccount, startFleetModuleCheckout } from '../../../services/fleetOwnerAuth';
+import { provisionFleetOwnerAccount } from '../../../services/fleetOwnerAuth';
 import { supabase } from '../../../utils/supabase/client';
 import { API_ENDPOINTS } from '../../../services/apiConfig';
 import { withProductLineHeaders } from '../../../config/productLine';
 import { supabaseAnonFunctionHeaders } from '@roam/api-client';
-import type { ServiceLine } from '../BusinessConfigContext';
+import { DEFAULT_KIND, kindLabel, type OpenKindId } from '../../../config/transportKinds';
+import { clearSignupKind, savedSignupKind, saveSignupKind } from '../../../utils/signupKind';
+import { KIND_TITLE, KindPicker } from './KindPicker';
 import {
   ArrowIcon,
   AuthHeading,
@@ -19,11 +21,18 @@ import {
   PrimaryButton,
   SecondaryButton,
   StepBars,
-  SuccessBox,
   TextField,
 } from '../fleet-auth/AuthKit';
 
-type WizardStep = 'company' | 'company-detail' | 'service-lines' | 'line-detail' | 'plan' | 'owner' | 'ready';
+type WizardStep = 'kind' | 'company' | 'company-detail' | 'line-detail' | 'owner' | 'ready';
+
+const STEP_NUMBER: Record<Exclude<WizardStep, 'ready'>, number> = {
+  kind: 1,
+  company: 2,
+  'company-detail': 3,
+  'line-detail': 4,
+  owner: 5,
+};
 
 const PARISHES = [
   'Kingston',
@@ -44,18 +53,6 @@ const PARISHES = [
 
 const RIDE_APPS = ['Uber', 'inDrive', 'Roam', 'Other'];
 const SIZE_BANDS = ['1–5', '6–15', '16–50', '50+'];
-const VEHICLE_TYPES = ['Car', 'Bike', 'Bicycle'];
-
-const SERVICE_LINE_OPTIONS: {
-  id: ServiceLine;
-  label: string;
-  description: string;
-  icon: typeof Car;
-  paidAddOn?: boolean;
-}[] = [
-  { id: 'rideshare', label: 'Rideshare', description: 'Uber, inDrive and other ride apps, with driver pay.', icon: Car },
-  { id: 'rush_delivery', label: 'Deliveries', description: 'Couriers and delivery jobs.', icon: Package, paidAddOn: true },
-];
 
 const splitList = (v: string) =>
   v
@@ -100,17 +97,6 @@ function ChipGroup({
   );
 }
 
-function SectionLabel({ icon: Icon, children }: { icon: typeof Car; children: React.ReactNode }) {
-  return (
-    <div className="mb-5 flex items-center gap-2.5">
-      <span className="flex h-8 w-8 items-center justify-center rounded-lg bg-[#eef2ff] dark:bg-[#1e1b4b]">
-        <Icon className="h-4 w-4 text-[#4f46e5] dark:text-[#a5b4fc]" aria-hidden />
-      </span>
-      <span className="text-[15px] font-semibold text-[#0f172a] dark:text-[#f8fafc]">{children}</span>
-    </div>
-  );
-}
-
 function Question({ children }: { children: React.ReactNode }) {
   return <p className="mb-3 text-[14px] font-medium text-[#334155] dark:text-[#e2e8f0]">{children}</p>;
 }
@@ -144,13 +130,14 @@ function NavRow({
 
 export function FleetOwnerSignupComplete({
   fromRoamdriver,
-  initialLine,
 }: {
   fromRoamdriver?: boolean;
-  initialLine?: ServiceLine;
 }) {
   const { user, signOut } = useAuth();
-  const [step, setStep] = useState<WizardStep>('company');
+  // Picked before Google or Apple: go on from there. Nothing kept: ask.
+  const [keptKind] = useState(savedSignupKind);
+  const [kind, setKind] = useState<OpenKindId>(keptKind ?? DEFAULT_KIND);
+  const [step, setStep] = useState<WizardStep>(keptKind ? 'company' : 'kind');
   // A new Google/Apple account can land here even when joining is invite-only; say so
   // now instead of at the last step (the server refuses to create the fleet).
   const [inviteOnly, setInviteOnly] = useState(false);
@@ -169,14 +156,6 @@ export function FleetOwnerSignupComplete({
   const [trn, setTrn] = useState('');
   const [ridesharePlatforms, setRidesharePlatforms] = useState('');
   const [fleetSize, setFleetSize] = useState('');
-  const [deliveryParishes, setDeliveryParishes] = useState('');
-  const [courierCount, setCourierCount] = useState('');
-  const [vehicleTypes, setVehicleTypes] = useState('');
-  const [serviceLines, setServiceLines] = useState<ServiceLine[]>(() => {
-    if (initialLine === 'rush_delivery') return ['rush_delivery'];
-    if (initialLine === 'rideshare') return ['rideshare'];
-    return ['rideshare'];
-  });
   const [name, setName] = useState(
     (user?.user_metadata?.name as string) ||
       (user?.user_metadata?.full_name as string) ||
@@ -185,46 +164,17 @@ export function FleetOwnerSignupComplete({
   );
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [rushAddonAck, setRushAddonAck] = useState(false);
-  const [modulePaid, setModulePaid] = useState(false);
-  const [checkoutLoading, setCheckoutLoading] = useState(false);
   const [openingDashboard, setOpeningDashboard] = useState(false);
-
-  const needsPlanStep = serviceLines.includes('rush_delivery');
-  const totalSteps = needsPlanStep ? 6 : 5;
-  const stepNumber: Record<Exclude<WizardStep, 'ready'>, number> = {
-    company: 1,
-    'company-detail': 2,
-    'service-lines': 3,
-    'line-detail': 4,
-    plan: 5,
-    owner: needsPlanStep ? 6 : 5,
-  };
 
   const go = (next: WizardStep) => {
     setError(null);
     setStep(next);
   };
 
-  const toggleServiceLine = (line: ServiceLine) => {
-    setServiceLines((prev) => {
-      if (prev.includes(line)) {
-        const next = prev.filter((l) => l !== line);
-        return next.length ? next : prev;
-      }
-      return [...prev, line];
-    });
-  };
-
   const toggleInList = (value: string, current: string, set: (v: string) => void) => {
     const list = splitList(current);
     set((list.includes(value) ? list.filter((v) => v !== value) : [...list, value]).join(', '));
   };
-
-  const businessType =
-    serviceLines.includes('rush_delivery') && !serviceLines.includes('rideshare')
-      ? 'delivery'
-      : 'rideshare';
 
   const finish = async () => {
     if (!user) return;
@@ -238,12 +188,13 @@ export function FleetOwnerSignupComplete({
       const trimmedCompany = companyName.trim();
       const trimmedName = name.trim();
 
-      await supabase.auth.updateUser({
+      // Also says this login belongs to Roam Fleet: older servers refuse the next call without it.
+      const { error: detailsError } = await supabase.auth.updateUser({
         data: {
           name: trimmedName || undefined,
           companyName: trimmedCompany || undefined,
-          serviceLines,
-          businessType,
+          serviceLines: [kind],
+          businessType: 'rideshare',
           onboarding: {
             tradingName: tradingName.trim() || undefined,
             parish: parish.trim() || undefined,
@@ -251,12 +202,10 @@ export function FleetOwnerSignupComplete({
             trn: trn.trim() || undefined,
             ridesharePlatforms: ridesharePlatforms.trim() || undefined,
             fleetSize: fleetSize.trim() || undefined,
-            deliveryParishes: deliveryParishes.trim() || undefined,
-            courierCount: courierCount.trim() || undefined,
-            vehicleTypes: vehicleTypes.trim() || undefined,
           },
         },
       });
+      if (detailsError) throw detailsError;
 
       if (trimmedCompany) {
         localStorage.setItem('roam_fleet_name', trimmedCompany);
@@ -266,11 +215,12 @@ export function FleetOwnerSignupComplete({
       const result = await provisionFleetOwnerAccount(token, {
         name: trimmedName || undefined,
         companyName: trimmedCompany || undefined,
-        serviceLines,
+        serviceLines: [kind],
         alsoDrive: true,
       });
       if (!result.success) throw new Error(result.error || 'Could not create fleet.');
 
+      clearSignupKind();
       localStorage.setItem('roam_fleet_show_checklist', '1');
       setStep('ready');
     } catch (err: unknown) {
@@ -292,35 +242,24 @@ export function FleetOwnerSignupComplete({
     window.location.reload();
   };
 
-  const startCheckout = async () => {
-    if (!user) return;
-    setCheckoutLoading(true);
-    setError(null);
-    try {
-      const { data: { session } } = await supabase.auth.getSession();
-      const token = session?.access_token;
-      if (!token) throw new Error('Session expired.');
-      const result = await startFleetModuleCheckout(token, {
-        serviceLines,
-        returnOrigin: window.location.origin,
-      });
-      if (!result.success) throw new Error(result.error || 'Checkout failed');
-      if (result.demoPaid) {
-        setModulePaid(true);
-        return;
-      }
-      if (result.paymentRedirectUrl) {
-        window.location.href = result.paymentRedirectUrl;
-      }
-    } catch (e: unknown) {
-      setError(e instanceof Error ? e.message : 'Checkout failed');
-    } finally {
-      setCheckoutLoading(false);
-    }
-  };
+  const signedInAs = user?.email ? (
+      <div className="mt-8 flex flex-wrap items-center justify-center gap-2 text-[13px] text-[#64748b] dark:text-[#a1a1aa]">
+        <span>Signed in as {user.email}</span>
+        <PillButton
+          onClick={() => {
+            void signOut().then(() => {
+              window.history.replaceState({}, '', '/signup');
+              window.location.href = '/signup';
+            });
+          }}
+        >
+          Not you?
+        </PillButton>
+      </div>
+  ) : null;
 
   const errorBox = error ? <ErrorBox title={error} /> : null;
-  const bars = step !== 'ready' ? <StepBars current={stepNumber[step]} total={totalSteps} /> : null;
+  const bars = step !== 'ready' ? <StepBars current={STEP_NUMBER[step]} total={5} /> : null;
 
   if (inviteOnly && step !== 'ready') {
     return (
@@ -386,7 +325,27 @@ export function FleetOwnerSignupComplete({
     <AuthSplitShell>
       {bars}
 
-      {/* Step 1 — company name */}
+      {/* Step 1 — what the fleet runs */}
+      {step === 'kind' && (
+        <>
+          <AuthHeading title={KIND_TITLE} />
+          <form
+            onSubmit={(e) => {
+              e.preventDefault();
+              saveSignupKind(kind);
+              go('company');
+            }}
+          >
+            <KindPicker value={kind} onChange={setKind} />
+            <PrimaryButton type="submit" className="mt-6">
+              Continue
+            </PrimaryButton>
+          </form>
+          {signedInAs}
+        </>
+      )}
+
+      {/* Step 2 — company name */}
       {step === 'company' && (
         <>
           <AuthHeading
@@ -412,31 +371,20 @@ export function FleetOwnerSignupComplete({
               onChange={(e) => setCompanyName(e.target.value)}
               autoFocus
             />
-            <div className="mt-8">
-              <PrimaryButton type="submit" disabled={!companyName.trim()}>
+            <div className="mt-8 flex gap-4">
+              <SecondaryButton type="button" className="flex-1" onClick={() => go('kind')}>
+                Back
+              </SecondaryButton>
+              <PrimaryButton type="submit" className="flex-1" disabled={!companyName.trim()}>
                 Continue
               </PrimaryButton>
             </div>
           </form>
-          {user?.email ? (
-            <div className="mt-8 flex flex-wrap items-center justify-center gap-2 text-[13px] text-[#64748b] dark:text-[#a1a1aa]">
-              <span>Signed in as {user.email}</span>
-              <PillButton
-                onClick={() => {
-                  void signOut().then(() => {
-                    window.history.replaceState({}, '', '/signup');
-                    window.location.href = '/signup';
-                  });
-                }}
-              >
-                Not you?
-              </PillButton>
-            </div>
-          ) : null}
+          {signedInAs}
         </>
       )}
 
-      {/* Step 2 — company details */}
+      {/* Step 3 — company details */}
       {step === 'company-detail' && (
         <>
           <AuthHeading title="A few more details" subtitle="You can change these later in Settings." />
@@ -494,70 +442,7 @@ export function FleetOwnerSignupComplete({
               onChange={(e) => setTrn(e.target.value)}
             />
           </div>
-          <NavRow onBack={() => go('company')} onNext={() => go('service-lines')} />
-        </>
-      )}
-
-      {/* Step 3 — what the fleet does */}
-      {step === 'service-lines' && (
-        <>
-          <AuthHeading
-            title="What does your fleet do?"
-            subtitle="Pick one or both. You can run them together in one place."
-          />
-          {errorBox}
-          <div className="space-y-4">
-            {SERVICE_LINE_OPTIONS.map((opt) => {
-              const selected = serviceLines.includes(opt.id);
-              const Icon = opt.icon;
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  aria-pressed={selected}
-                  onClick={() => toggleServiceLine(opt.id)}
-                  className={`flex w-full items-center gap-4 rounded-[20px] border-2 p-5 text-left transition-colors ${
-                    selected
-                      ? 'border-[#4f46e5] bg-[#eef2ff] dark:border-[#818cf8] dark:bg-[#1e1b4b]'
-                      : 'border-[#e2e8f0] bg-[#ffffff] hover:border-[#cbd5e1] dark:border-[#2a2a35] dark:bg-[#16161f]'
-                  }`}
-                >
-                  <span
-                    className={`flex h-14 w-14 shrink-0 items-center justify-center rounded-2xl ${
-                      selected ? 'bg-[#4f46e5] text-[#ffffff]' : 'bg-[#f1f5f9] text-[#475569] dark:bg-[#2a2a35] dark:text-[#e2e8f0]'
-                    }`}
-                  >
-                    <Icon className="h-6 w-6" aria-hidden />
-                  </span>
-                  <span className="min-w-0 flex-1">
-                    <span className="flex flex-wrap items-center gap-2">
-                      <span className="text-[17px] font-semibold text-[#0f172a] dark:text-[#f8fafc]">{opt.label}</span>
-                      {opt.paidAddOn ? (
-                        <span className="rounded-md bg-[#fffbeb] px-2 py-0.5 text-xs font-medium text-[#b45309] dark:bg-[#451a03] dark:text-[#fbbf24]">
-                          Paid add-on
-                        </span>
-                      ) : null}
-                    </span>
-                    <span className="mt-1 block text-[15px] text-[#64748b] dark:text-[#a1a1aa]">{opt.description}</span>
-                  </span>
-                  <span
-                    className={`flex h-7 w-7 shrink-0 items-center justify-center rounded-full border-2 ${
-                      selected ? 'border-[#4f46e5] bg-[#4f46e5] text-[#ffffff]' : 'border-[#cbd5e1] dark:border-[#3f3f46]'
-                    }`}
-                    aria-hidden
-                  >
-                    {selected ? <Check className="h-4 w-4" strokeWidth={3} /> : null}
-                  </span>
-                </button>
-              );
-            })}
-          </div>
-          {serviceLines.includes('rush_delivery') ? (
-            <p className="mt-4 text-[13px] text-[#64748b] dark:text-[#a1a1aa]">
-              Deliveries switches on for your account after payment.
-            </p>
-          ) : null}
-          <NavRow onBack={() => go('company-detail')} onNext={() => go('line-detail')} />
+          <NavRow onBack={() => go('company')} onNext={() => go('line-detail')} />
         </>
       )}
 
@@ -566,10 +451,7 @@ export function FleetOwnerSignupComplete({
         <>
           <AuthHeading title="Tell us about your fleet" subtitle="This helps us set up your dashboard." />
           {errorBox}
-          <div className="space-y-8">
-            {serviceLines.includes('rideshare') && (
-              <section>
-                <SectionLabel icon={Car}>Rideshare</SectionLabel>
+          <div>
                 <Question>Which ride apps do you use?</Question>
                 <ChipGroup
                   label="Ride apps"
@@ -586,101 +468,12 @@ export function FleetOwnerSignupComplete({
                     onToggle={(v) => setFleetSize(fleetSize === v ? '' : v)}
                   />
                 </div>
-              </section>
-            )}
-            {serviceLines.includes('rush_delivery') && (
-              <section>
-                <SectionLabel icon={Package}>Deliveries</SectionLabel>
-                <Question>Which parishes do you deliver in?</Question>
-                <ChipGroup
-                  label="Parishes served"
-                  options={PARISHES}
-                  selected={splitList(deliveryParishes)}
-                  onToggle={(v) => toggleInList(v, deliveryParishes, setDeliveryParishes)}
-                />
-                <div className="mt-6">
-                  <Question>How many couriers?</Question>
-                  <ChipGroup
-                    label="Number of couriers"
-                    options={SIZE_BANDS}
-                    selected={courierCount ? [courierCount] : []}
-                    onToggle={(v) => setCourierCount(courierCount === v ? '' : v)}
-                  />
-                </div>
-                <div className="mt-6">
-                  <Question>What do they ride?</Question>
-                  <ChipGroup
-                    label="Vehicle types"
-                    options={VEHICLE_TYPES}
-                    selected={splitList(vehicleTypes)}
-                    onToggle={(v) => toggleInList(v, vehicleTypes, setVehicleTypes)}
-                  />
-                </div>
-              </section>
-            )}
           </div>
-          <NavRow onBack={() => go('service-lines')} onNext={() => go(needsPlanStep ? 'plan' : 'owner')} />
+          <NavRow onBack={() => go('company-detail')} onNext={() => go('owner')} />
         </>
       )}
 
-      {/* Step 5 — Deliveries add-on (only when Deliveries is picked) */}
-      {step === 'plan' && (
-        <>
-          <AuthHeading
-            title="Turn on Deliveries"
-            subtitle="Deliveries is a paid add-on. Pay once with WiPay in Jamaican dollars to unlock it."
-          />
-          {errorBox}
-          {modulePaid ? <SuccessBox>Payment confirmed. Continue to finish setup.</SuccessBox> : null}
-          <div className="rounded-[20px] border border-[#e2e8f0] bg-[#ffffff] p-6 shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_24px_rgba(15,23,42,0.06)] dark:border-[#2a2a35] dark:bg-[#16161f]">
-            <div className="mb-5 flex items-center gap-4">
-              <span className="flex h-12 w-12 items-center justify-center rounded-2xl bg-[#eef2ff] dark:bg-[#1e1b4b]">
-                <Package className="h-6 w-6 text-[#4f46e5] dark:text-[#a5b4fc]" aria-hidden />
-              </span>
-              <span className="text-[17px] font-semibold text-[#0f172a] dark:text-[#f8fafc]">Deliveries add-on</span>
-            </div>
-            <ul className="space-y-3">
-              {['Add couriers and delivery jobs', 'Track cash on delivery', 'Pay couriers each week'].map((t) => (
-                <li key={t} className="flex items-center gap-3 text-[15px] text-[#334155] dark:text-[#e2e8f0]">
-                  <Check className="h-5 w-5 rounded-full border-2 border-[#4f46e5] p-0.5 text-[#4f46e5]" strokeWidth={3} aria-hidden />
-                  {t}
-                </li>
-              ))}
-            </ul>
-          </div>
-          <label className="mt-6 flex min-h-[44px] cursor-pointer items-center gap-3 text-[15px] text-[#334155] dark:text-[#e2e8f0]">
-            <input
-              type="checkbox"
-              checked={rushAddonAck}
-              onChange={(e) => setRushAddonAck(e.target.checked)}
-              className="h-5 w-5 rounded-md accent-[#4f46e5]"
-            />
-            I understand Deliveries is billed separately.
-          </label>
-          <div className="mt-4">
-            <PrimaryButton
-              type="button"
-              disabled={!rushAddonAck || modulePaid}
-              loading={checkoutLoading}
-              onClick={() => void startCheckout()}
-            >
-              {!checkoutLoading ? <Lock className="h-4 w-4" aria-hidden /> : null}
-              {checkoutLoading ? 'Starting WiPay…' : modulePaid ? 'Paid' : 'Pay with WiPay'}
-            </PrimaryButton>
-          </div>
-          <div className="mt-4 flex gap-4">
-            <SecondaryButton type="button" className="flex-1" onClick={() => go('line-detail')}>
-              Back
-            </SecondaryButton>
-            <PrimaryButton type="button" className="flex-1" disabled={!rushAddonAck || !modulePaid} onClick={() => go('owner')}>
-              Continue
-            </PrimaryButton>
-          </div>
-          <p className="mt-4 text-center text-[13px] text-[#64748b] dark:text-[#a1a1aa]">You'll come back here after paying.</p>
-        </>
-      )}
-
-      {/* Step 6 — about you */}
+      {/* Step 5 — about you */}
       {step === 'owner' && (
         <>
           <AuthHeading title="Last step — about you" subtitle="You'll be the owner of this fleet." />
@@ -702,7 +495,7 @@ export function FleetOwnerSignupComplete({
               {[
                 ['Company', companyName.trim()],
                 ['Parish', parish || '—'],
-                ['Runs', serviceLines.map((l) => (l === 'rideshare' ? 'Rideshare' : 'Deliveries')).join(' + ')],
+                ['Runs', kindLabel(kind)],
               ].map(([k, v]) => (
                 <div key={k} className="flex items-center justify-between gap-4 py-3">
                   <dt className="text-[#64748b] dark:text-[#a1a1aa]">{k}</dt>
@@ -712,7 +505,7 @@ export function FleetOwnerSignupComplete({
             </dl>
           </div>
           <NavRow
-            onBack={() => go(needsPlanStep ? 'plan' : 'line-detail')}
+            onBack={() => go('line-detail')}
             onNext={() => void finish()}
             nextLabel="Create my fleet"
             loading={loading}

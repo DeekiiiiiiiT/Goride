@@ -167,6 +167,7 @@ test('driver: back from the browser while the app still thinks there is no signa
 test('fleet: the Create your fleet page says it too', async ({ page }) => {
   const phone = await androidPhone(page);
   await page.goto(`${testcopyUrl('fleet')}/signup`);
+  await page.getByRole('button', { name: 'Continue', exact: true }).click();
   await phone.tapGoogle();
   await expect(google(page)).toBeEnabled();
   await phone.open(`${APPS[1].back}?error=access_denied`);

@@ -718,26 +718,13 @@ function AppContent() {
   const fromRoamdriver =
     typeof window !== 'undefined' &&
     new URLSearchParams(window.location.search).get('from') === 'roamdriver';
-  const signupLineParam =
-    typeof window !== 'undefined'
-      ? new URLSearchParams(window.location.search).get('line')
-      : null;
-  const initialSignupLine =
-    signupLineParam === 'rush_delivery' || signupLineParam === 'rideshare'
-      ? signupLineParam
-      : undefined;
 
   if (signupPath) {
     if (!user) {
-      return <FleetOwnerSignupPage fromRoamdriver={fromRoamdriver} initialLine={initialSignupLine} />;
+      return <FleetOwnerSignupPage fromRoamdriver={fromRoamdriver} />;
     }
     if (needsProvision) {
-      return (
-        <FleetOwnerSignupComplete
-          fromRoamdriver={fromRoamdriver}
-          initialLine={initialSignupLine}
-        />
-      );
+      return <FleetOwnerSignupComplete fromRoamdriver={fromRoamdriver} />;
     }
     if ((teamAccess?.portal || isFleetPortalUser(user)) && !needsProvision) {
       window.location.replace('/');
@@ -768,6 +755,12 @@ function AppContent() {
     );
   }
 
+  // Signed in, but no company yet: the phone app comes back here from Google, not to /signup.
+  // Only once the server said so (teamAccess); a check that failed must never ask staff to start a fleet.
+  if (!IS_ENTERPRISE_PRODUCT && needsProvision && teamAccess && !teamAccess.portal) {
+    return <FleetOwnerSignupComplete fromRoamdriver={fromRoamdriver} />;
+  }
+
   // Main Fleet Portal — Authentication Gate
   if (!teamAccess?.portal && !isFleetPortalUser(user)) {
     if (
@@ -781,12 +774,7 @@ function AppContent() {
   }
 
   if (needsProvision) {
-    return (
-      <FleetOwnerSignupComplete
-        fromRoamdriver={fromRoamdriver}
-        initialLine={initialSignupLine}
-      />
-    );
+    return <FleetOwnerSignupComplete fromRoamdriver={fromRoamdriver} />;
   }
 
   const ownerProductLine =

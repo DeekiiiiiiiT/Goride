@@ -6,8 +6,9 @@ import * as kv from "./kv_store.tsx";
 import { ensureCustomerOrganization } from "./ensure_customer_org.ts";
 import { rushModuleOverridesForServiceLines } from "./enterprise_modules.ts";
 import { enableFlagForOrg, FEATURE_FLAGS } from "./feature_flags.ts";
-import { inferProductLineFromUser, type ProductLine } from "./product_line.ts";
-import { isWipayDemoMode } from "../_shared/wipayDemo.ts";
+import { primaryBusinessTypeFromServiceLines } from "./rush_rollout_admin.ts";
+import { inferProductLineFromUser, signupProductLine, type ProductLine } from "./product_line.ts";
+import { checkSignupKinds } from "../_shared/transportKinds.ts";
 
 function readRolesArray(meta: Record<string, unknown> | undefined): string[] {
   const raw = meta?.roles;
@@ -105,7 +106,8 @@ export type ProvisionFleetOwnerOpts = {
   /** When true (default), also grant driver role + driver profile linked to fleet org */
   alsoDrive?: boolean;
   productLine?: ProductLine;
-  serviceLines?: string[];
+  /** What the person picked, exactly as it was sent: checked here against the kinds that are open. */
+  serviceLines?: unknown;
   companyName?: string | null;
   enabledModules?: Record<string, boolean>;
 };
@@ -130,16 +132,10 @@ export async function provisionFleetOwner(
   opts: ProvisionFleetOwnerOpts = {},
 ): Promise<
   | { ok: true; alreadyProvisioned: boolean; organizationId: string }
-  | { ok: false; error: string; status?: number }
+  | { ok: false; error: string; status?: number; code?: string }
 > {
   const productLine = opts.productLine ?? "fleet";
   const alsoDrive = opts.alsoDrive !== false;
-  const serviceLines = (opts.serviceLines?.length
-    ? opts.serviceLines
-    : ["rideshare"]) as string[];
-  const primaryBusinessType = serviceLines.includes("rush_delivery") && !serviceLines.includes("rideshare")
-    ? "delivery"
-    : "rideshare";
 
   const { data: authData, error: authErr } = await deps.supabase.auth.admin.getUserById(userId);
   if (authErr || !authData?.user) {
@@ -155,18 +151,10 @@ export async function provisionFleetOwner(
     return { ok: true, alreadyProvisioned: true, organizationId: orgId };
   }
 
-  if (serviceLines.includes("rush_delivery") && !isWipayDemoMode()) {
-    const { data: paidPurchase } = await deps.supabase.rpc("svc_module_purchase_latest_completed", {
-      p_user: userId,
-    });
-    if (!paidPurchase) {
-      return {
-        ok: false,
-        error: "Complete WiPay checkout for the Deliveries module before finishing signup.",
-        status: 402,
-      };
-    }
-  }
+  const picked = checkSignupKinds(opts.serviceLines);
+  if (!picked.ok) return picked;
+  const serviceLines = picked.lines;
+  const primaryBusinessType = primaryBusinessTypeFromServiceLines(serviceLines);
 
   const meta = (user.user_metadata || {}) as Record<string, unknown>;
   const appMetaExisting = (user.app_metadata || {}) as Record<string, unknown>;
@@ -177,7 +165,7 @@ export async function provisionFleetOwner(
     return { ok: false, error: "Passenger accounts cannot create a fleet on Roam Fleet.", status: 403 };
   }
 
-  const existingLine = inferProductLineFromUser(meta);
+  const existingLine = signupProductLine(user);
   if (existingLine === "enterprise" && productLine === "fleet") {
     return {
       ok: false,
@@ -192,6 +180,22 @@ export async function provisionFleetOwner(
     (user.email?.split("@")[0] ?? "Fleet Owner");
 
   const orgId = userId;
+  // A company keeps its first owner's id. After it is handed over, that person must not take it back here.
+  const { data: company, error: companyErr } = await deps.supabase
+    .from("organizations")
+    .select("owner_id")
+    .eq("id", orgId)
+    .maybeSingle();
+  if (companyErr) return { ok: false, error: "Could not create your fleet. Try again.", status: 500 };
+  if (company && company.owner_id !== userId) {
+    return {
+      ok: false,
+      error: "You handed your fleet over to someone else, so this account can't start a new one. Use another email.",
+      status: 409,
+      code: "company_handed_over",
+    };
+  }
+
   const roles = new Set(getJwtRoles(user));
   roles.add("admin");
   if (alsoDrive) roles.add("driver");

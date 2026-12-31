@@ -1,9 +1,5 @@
 import { isNativeCapacitorPlatform } from '@roam/types';
 
-/** Set before fleet owner `signInWithOAuth`; cleared after provision attempt. */
-export const FLEET_OAUTH_INTENT_KEY = 'roam_fleet_oauth_intent';
-export const FLEET_OAUTH_INTENT_VALUE = '1';
-
 /** Production web host. Native shell must not send OAuth back to https://localhost. */
 export const FLEET_PRODUCTION_ORIGIN = 'https://roamfleet.co';
 

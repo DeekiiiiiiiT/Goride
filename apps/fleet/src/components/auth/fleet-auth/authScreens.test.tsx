@@ -2,7 +2,7 @@
  * @vitest-environment jsdom
  *
  * Roam Fleet sign-in flow: every screen renders with its real buttons, and the setup
- * steps walk forward (Rideshare: 5 steps; Deliveries adds the WiPay step → 6).
+ * steps walk forward (5 steps, the first asks what the fleet runs).
  */
 import React from 'react';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
@@ -18,7 +18,6 @@ vi.mock('../AuthContext', () => ({
 }));
 vi.mock('../../../services/fleetOwnerAuth', () => ({
   provisionFleetOwnerAccount: vi.fn(async () => ({ success: true })),
-  startFleetModuleCheckout: vi.fn(async () => ({ success: true, demoPaid: true })),
 }));
 const acceptStaffInvite = vi.hoisted(() => vi.fn(async (_id: string) => ({})));
 vi.mock('../../../services/api', () => ({ api: { acceptStaffInvite } }));
@@ -43,10 +42,11 @@ import { WrongProductLineGate } from '../WrongProductLineGate';
 import { PassengerFleetSurfaceGate } from '../PassengerFleetSurfaceGate';
 import { PlatformMaintenanceSplash } from '../../PlatformMaintenanceSplash';
 import { FleetSigningIn } from './FleetSigningIn';
-import { startFleetOAuth } from './fleetOAuth';
-import { FLEET_OAUTH_INTENT_KEY } from '../../../utils/fleetAuthSignup';
+import { provisionFleetOwnerAccount } from '../../../services/fleetOwnerAuth';
+import { savedSignupKind, saveSignupKind } from '../../../utils/signupKind';
 
 beforeEach(() => {
+  localStorage.clear();
   globalThis.fetch = vi.fn(async () => new Response('{}', { status: 200 })) as typeof fetch;
 });
 
@@ -70,8 +70,46 @@ describe('sign in', () => {
 });
 
 describe('create your fleet', () => {
+  it('asks what you run first: Rideshare is picked, the other five are coming soon', () => {
+    render(<FleetOwnerSignupPage />);
+    expect(screen.getByRole('heading', { name: 'What do you run?' })).toBeTruthy();
+    expect((screen.getByRole('radio', { name: /Rideshare/ }) as HTMLInputElement).checked).toBe(true);
+    for (const name of ['Delivery', 'Taxi', 'Rental', 'Trucking', 'Shipping']) {
+      const radio = screen.getByRole('radio', { name: `${name} Coming soon` }) as HTMLInputElement;
+      expect(radio.disabled, name).toBe(true);
+    }
+    expect(screen.queryByRole('button', { name: /Continue with/ })).toBeNull();
+    expect(savedSignupKind()).toBeNull();
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    expect(savedSignupKind()).toBe('rideshare');
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(screen.getByRole('heading', { name: 'What do you run?' })).toBeTruthy();
+  });
+
+  it('a link asking for a coming-soon kind cannot pick it', () => {
+    window.history.replaceState({}, '', '/signup?line=rush_delivery');
+    render(<FleetOwnerSignupPage />);
+    expect((screen.getByRole('radio', { name: /Rideshare/ }) as HTMLInputElement).checked).toBe(true);
+    window.history.replaceState({}, '', '/');
+  });
+
+  it('email sign-up sends the pick to the server', async () => {
+    render(<FleetOwnerSignupPage />);
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
+    fireEvent.click(screen.getByRole('button', { name: /Continue with email/ }));
+    for (const [label, value] of [['Full name', 'Deeki T'], ['Email', 'd@islandcabs.com'], ['Password', 'long-enough-1'], ['Confirm password', 'long-enough-1']]) {
+      fireEvent.change(screen.getByLabelText(label), { target: { value } });
+    }
+    fireEvent.click(screen.getByRole('checkbox'));
+    fireEvent.click(screen.getByRole('button', { name: 'Create account' }));
+    await screen.findByText('Account created. Please sign in.');
+    const call = vi.mocked(globalThis.fetch).mock.calls.find(([url]) => String(url).endsWith('/signup'));
+    expect(JSON.parse(String(call?.[1]?.body)).serviceLines).toEqual(['rideshare']);
+  });
+
   it('offers Google, Apple and email — no phone', () => {
     render(<FleetOwnerSignupPage />);
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     expect(screen.getByRole('button', { name: /Continue with Google/ })).toBeTruthy();
     expect(screen.getByRole('button', { name: /Continue with Apple/ })).toBeTruthy();
     expect(screen.queryByText(/phone/i)).toBeNull();
@@ -81,15 +119,15 @@ describe('create your fleet', () => {
 });
 
 describe('fleet setup steps', () => {
-  it('Rideshare only: 5 steps, then the ready screen', async () => {
+  it('nothing picked before: asks first, then 4 more steps and the ready screen', async () => {
     render(<FleetOwnerSignupComplete />);
     expect(screen.getByText('Step 1 of 5')).toBeTruthy();
+    expect(screen.getByRole('heading', { name: 'What do you run?' })).toBeTruthy();
+    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     fireEvent.change(screen.getByLabelText('Company or fleet name'), { target: { value: 'Island Cabs Ltd' } });
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     expect(screen.getByRole('heading', { name: 'A few more details' })).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Parish'), { target: { value: 'Kingston' } });
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
-    expect(screen.getByRole('heading', { name: 'What does your fleet do?' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     expect(screen.getByRole('heading', { name: 'Tell us about your fleet' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Uber' }));
@@ -97,22 +135,23 @@ describe('fleet setup steps', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
     expect(screen.getByText('Step 5 of 5')).toBeTruthy();
     expect(screen.getByText('Island Cabs Ltd')).toBeTruthy();
+    expect(screen.getByText('Rideshare')).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Create my fleet' }));
     expect(await screen.findByRole('heading', { name: 'Island Cabs Ltd is ready' })).toBeTruthy();
     expect(screen.getByRole('button', { name: /Go to my dashboard/ })).toBeTruthy();
+    expect(vi.mocked(provisionFleetOwnerAccount).mock.lastCall?.[1].serviceLines).toEqual(['rideshare']);
+    expect(savedSignupKind()).toBeNull();
   });
 
-  it('Deliveries adds the WiPay step (6 steps)', () => {
+  it('picked before Google: goes on at step 2, and Back can change it', () => {
+    saveSignupKind('rideshare');
     render(<FleetOwnerSignupComplete />);
+    expect(screen.getByText('Step 2 of 5')).toBeTruthy();
     fireEvent.change(screen.getByLabelText('Company or fleet name'), { target: { value: 'Island Cabs Ltd' } });
+    fireEvent.click(screen.getByRole('button', { name: 'Back' }));
+    expect(screen.getByRole('heading', { name: 'What do you run?' })).toBeTruthy();
     fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
-    fireEvent.click(screen.getByRole('button', { name: /Deliveries/ }));
-    expect(screen.getByText('Step 3 of 6')).toBeTruthy();
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
-    fireEvent.click(screen.getByRole('button', { name: 'Continue' }));
-    expect(screen.getByRole('heading', { name: 'Turn on Deliveries' })).toBeTruthy();
-    expect(screen.getByRole('button', { name: /Pay with WiPay/ })).toBeTruthy();
+    expect((screen.getByLabelText('Company or fleet name') as HTMLInputElement).value).toBe('Island Cabs Ltd');
   });
 });
 
@@ -166,13 +205,11 @@ describe('review fixes', () => {
     ) as typeof fetch;
   };
 
-  it('Google from Create your fleet does not set the quick-create flag (setup steps run)', async () => {
-    sessionStorage.removeItem(FLEET_OAUTH_INTENT_KEY);
-    globalThis.fetch = vi.fn(
-      async () => new Response(JSON.stringify({ external: { google: true } }), { status: 200 }),
-    ) as typeof fetch;
-    await startFleetOAuth('google');
-    expect(sessionStorage.getItem(FLEET_OAUTH_INTENT_KEY)).toBeNull();
+  it('Google from the Sign in page forgets a pick someone else left on this device', async () => {
+    saveSignupKind('rideshare');
+    render(<LoginPage />);
+    fireEvent.click(screen.getByRole('button', { name: /Continue with Google/ }));
+    await vi.waitFor(() => expect(savedSignupKind()).toBeNull());
   });
 
   it('invite-only: Create your fleet and the setup steps say so up front', async () => {

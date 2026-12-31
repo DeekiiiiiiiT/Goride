@@ -11,6 +11,7 @@ import {
   wipaySuccess,
 } from "./fleet_wipay.ts";
 import { applyOrgServiceLines } from "./rush_rollout_admin.ts";
+import { checkSignupKinds } from "../_shared/transportKinds.ts";
 
 function rbacUser(c: { get: (k: string) => unknown }): RbacUser | null {
   const user = c.get("rbacUser") as RbacUser | undefined;
@@ -107,6 +108,10 @@ export function registerFleetModuleCheckoutRoutes(
     async (c) => {
       const rbac = rbacUser(c);
       if (!rbac) return c.json({ error: "Unauthorized" }, 401);
+
+      // Deliveries isn't open yet: nothing is bought until it is.
+      const open = checkSignupKinds(["rush_delivery"]);
+      if (!open.ok) return c.json({ error: open.error, code: open.code }, open.status);
 
       const body = await c.req.json().catch(() => ({}));
       const serviceLines = parseServiceLines(body?.serviceLines) ?? ["rush_delivery"];
