@@ -48,3 +48,8 @@ CREATE TRIGGER mm_queue_car_match
   AFTER INSERT OR UPDATE OF make, model, market, full_model_code, engine_code, engine_type, drivetrain, transmission, catalog_trim,
     production_start_year, production_start_month, production_end_year, production_end_month, platform_id ON public.vehicle_catalog
   FOR EACH ROW EXECUTE FUNCTION private.mm_queue_car_match();
+
+-- Cars already here with such a code and no market get theirs now (the trigger fills it in).
+UPDATE public.vehicle_catalog
+SET full_model_code = full_model_code
+WHERE market IS NULL AND market_source IS DISTINCT FROM 'owner' AND full_model_code ~ '^\s*[0-9A-Za-z]{1,3}-';
