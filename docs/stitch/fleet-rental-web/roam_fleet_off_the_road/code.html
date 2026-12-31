@@ -1,0 +1,329 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Off the road</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "tertiary-container": "#6f3dd9",
+            "on-background": "#191c1f",
+            "on-secondary-container": "#004666",
+            "outline-variant": "#c7c4d8",
+            "on-surface": "#191c1f",
+            "primary-fixed-dim": "#c3c0ff",
+            "tertiary-fixed-dim": "#d0bcff",
+            "on-secondary": "#ffffff",
+            "surface-bright": "#f8f9fd",
+            "error-container": "#ffdad6",
+            "on-primary-fixed": "#0f0069",
+            "inverse-on-surface": "#eff1f5",
+            "secondary-fixed": "#c9e6ff",
+            "on-secondary-fixed-variant": "#004c6e",
+            "surface-container-low": "#f2f3f7",
+            "primary": "#3525cd",
+            "on-tertiary": "#ffffff",
+            "on-error-container": "#93000a",
+            "error": "#ba1a1a",
+            "inverse-primary": "#c3c0ff",
+            "on-tertiary-fixed-variant": "#5516be",
+            "secondary-fixed-dim": "#89ceff",
+            "on-tertiary-container": "#e3d5ff",
+            "surface-dim": "#d9dade",
+            "on-error": "#ffffff",
+            "on-surface-variant": "#464555",
+            "outline": "#777587",
+            "on-primary": "#ffffff",
+            "inverse-surface": "#2e3134",
+            "primary-fixed": "#e2dfff",
+            "surface-tint": "#4d44e3",
+            "surface-container-high": "#e7e8ec",
+            "surface-container": "#edeef2",
+            "on-primary-fixed-variant": "#3323cc",
+            "surface-variant": "#e1e2e6",
+            "secondary": "#006591",
+            "surface-container-lowest": "#ffffff",
+            "tertiary-fixed": "#e9ddff",
+            "surface-container-highest": "#e1e2e6",
+            "primary-container": "#4f46e5",
+            "surface": "#f8f9fd",
+            "on-secondary-fixed": "#001e2f",
+            "secondary-container": "#39b8fd",
+            "on-primary-container": "#dad7ff",
+            "background": "#f8f9fd",
+            "tertiary": "#571ac0",
+            "on-tertiary-fixed": "#23005c"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-lg": "1.5rem",
+            "gutter": "1.5rem",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "margin": "2rem",
+            "space-md": "1rem",
+            "space-xl": "1.75rem"
+          },
+          "fontFamily": {
+            "numeric-md": ["Plus Jakarta Sans"],
+            "numeric-sm": ["Plus Jakarta Sans"],
+            "small-print": ["Inter"],
+            "numeric-lg": ["Plus Jakarta Sans"],
+            "page-title-mobile": ["Plus Jakarta Sans"],
+            "page-title": ["Plus Jakarta Sans"],
+            "label-pill": ["Plus Jakarta Sans"],
+            "section-title": ["Plus Jakarta Sans"],
+            "card-title": ["Plus Jakarta Sans"],
+            "body-md-semibold": ["Inter"],
+            "body-md": ["Inter"]
+          },
+          "fontSize": {
+            "numeric-md": ["15px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "numeric-sm": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "small-print": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "numeric-lg": ["22px", { "lineHeight": "28px", "fontWeight": "700" }],
+            "page-title-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "page-title": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "label-pill": ["13px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "section-title": ["22px", { "lineHeight": "30px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "card-title": ["17px", { "lineHeight": "24px", "fontWeight": "700" }],
+            "body-md-semibold": ["15px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    .roam-canvas-wash {
+      background-color: #f7f8fc;
+      background-image:
+        radial-gradient(ellipse 80% 360px at 15% 0%, rgba(79, 70, 229, 0.08), transparent 70%),
+        radial-gradient(ellipse 70% 320px at 85% 0%, rgba(14, 165, 233, 0.09), transparent 70%);
+    }
+    .roam-card-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .roam-dusk-gradient {
+      background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
+      box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="roam-canvas-wash text-on-surface min-h-screen antialiased">
+<!-- Background App Frame (Rentals Calendar Page) -->
+<div class="relative min-h-[960px] w-full flex flex-col">
+<!-- TopNavBar -->
+<header class="bg-surface-container-lowest dark:bg-inverse-surface docked full-width top-0 h-14 border-b border-outline-variant dark:border-outline">
+<div class="flex justify-between items-center w-full max-w-7xl mx-auto px-8 h-14">
+<div class="flex items-center gap-8">
+<span class="font-section-title text-section-title text-on-surface dark:text-inverse-on-surface">Roam Fleet</span>
+<nav class="hidden md:flex items-center gap-6">
+<a class="text-on-surface-variant dark:text-surface-variant font-body-md text-body-md hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high px-2 py-1 rounded-lg transition-all duration-150" href="#">Dashboard</a>
+<a class="text-primary dark:text-inverse-primary font-body-md-semibold text-body-md-semibold border-b-2 border-primary dark:border-inverse-primary pb-1" href="#">Fleet Operations</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-body-md text-body-md hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high px-2 py-1 rounded-lg transition-all duration-150" href="#">Driver Operations</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-body-md text-body-md hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high px-2 py-1 rounded-lg transition-all duration-150" href="#">Money</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-body-md text-body-md hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high px-2 py-1 rounded-lg transition-all duration-150" href="#">Vehicle Operations</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-body-md text-body-md hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high px-2 py-1 rounded-lg transition-all duration-150" href="#">Analytics</a>
+</nav>
+</div>
+<div class="flex items-center gap-4">
+<button aria-label="Notifications" class="p-2 rounded-full text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-all duration-150" type="button">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<div class="w-9 h-9 rounded-full bg-primary-fixed text-primary flex items-center justify-center font-label-pill text-label-pill">
+            MB
+          </div>
+</div>
+</div>
+</header>
+<!-- Rentals Page Content (Visible behind blur) -->
+<main class="w-full max-w-7xl mx-auto px-8 py-8 flex-1">
+<!-- Rentals Header -->
+<div class="flex items-center justify-between mb-6">
+<div>
+<h1 class="font-page-title text-page-title text-on-surface">Rentals</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">Manage active bookings, vehicle availability, and off-road schedules.</p>
+</div>
+<div class="flex items-center gap-3">
+<button class="h-12 px-5 rounded-[14px] bg-surface-container-lowest border border-outline-variant text-on-surface font-body-md-semibold text-body-md-semibold flex items-center gap-2" type="button">
+<span class="material-symbols-outlined text-[20px]">pause_circle</span>
+<span>Take off the road</span>
+</button>
+<button class="h-12 px-6 rounded-[14px] roam-dusk-gradient text-on-primary font-body-md-semibold text-body-md-semibold flex items-center gap-2" type="button">
+<span class="material-symbols-outlined text-[20px]">add</span>
+<span>New booking</span>
+</button>
+</div>
+</div>
+<!-- Tabs: Calendar selected -->
+<div class="flex items-center gap-6 border-b border-outline-variant/60 mb-6">
+<button class="pb-3 font-body-md-semibold text-body-md-semibold text-primary border-b-2 border-primary" type="button">Calendar</button>
+<button class="pb-3 font-body-md text-body-md text-on-surface-variant" type="button">All bookings</button>
+<button class="pb-3 font-body-md text-body-md text-on-surface-variant" type="button">Pickups &amp; returns</button>
+</div>
+<!-- Calendar Grid Card -->
+<div class="bg-surface-container-lowest rounded-[24px] border border-outline-variant/40 roam-card-shadow p-7">
+<div class="flex items-center justify-between mb-6">
+<div class="flex items-center gap-3">
+<h2 class="font-section-title text-section-title text-on-surface">January 2025</h2>
+<span class="px-3 py-1 rounded-full bg-surface-container-low text-on-surface-variant font-label-pill text-label-pill">Week 3</span>
+</div>
+<div class="flex items-center gap-2">
+<button class="w-9 h-9 rounded-lg border border-outline-variant flex items-center justify-center text-on-surface-variant" type="button">
+<span class="material-symbols-outlined">chevron_left</span>
+</button>
+<button class="px-4 h-9 rounded-lg border border-outline-variant font-body-md-semibold text-body-md-semibold text-on-surface" type="button">Today</button>
+<button class="w-9 h-9 rounded-lg border border-outline-variant flex items-center justify-center text-on-surface-variant" type="button">
+<span class="material-symbols-outlined">chevron_right</span>
+</button>
+</div>
+</div>
+<!-- Calendar Table Grid -->
+<div class="grid grid-cols-8 border border-outline-variant/50 rounded-xl overflow-hidden">
+<!-- Header Row -->
+<div class="p-3 bg-surface-container-low border-b border-r border-outline-variant/50 font-label-pill text-label-pill text-on-surface-variant">Vehicle</div>
+<div class="p-3 bg-surface-container-low border-b border-r border-outline-variant/50 font-numeric-sm text-numeric-sm text-on-surface text-center">Thu 14</div>
+<div class="p-3 bg-surface-container-low border-b border-r border-outline-variant/50 font-numeric-sm text-numeric-sm text-on-surface text-center">Fri 15</div>
+<div class="p-3 bg-surface-container-low border-b border-r border-outline-variant/50 font-numeric-sm text-numeric-sm text-on-surface text-center">Sat 16</div>
+<div class="p-3 bg-primary-fixed/40 border-b border-r border-outline-variant/50 font-numeric-sm text-numeric-sm text-primary text-center">Sun 17</div>
+<div class="p-3 bg-surface-container-low border-b border-r border-outline-variant/50 font-numeric-sm text-numeric-sm text-on-surface text-center">Mon 18</div>
+<div class="p-3 bg-surface-container-low border-b border-r border-outline-variant/50 font-numeric-sm text-numeric-sm text-on-surface text-center">Tue 19</div>
+<div class="p-3 bg-surface-container-low border-b border-outline-variant/50 font-numeric-sm text-numeric-sm text-on-surface text-center">Wed 20</div>
+<!-- Row 1 -->
+<div class="p-3 border-b border-r border-outline-variant/50">
+<div class="font-numeric-sm text-numeric-sm text-on-surface tabular-nums">1482PA</div>
+<div class="font-small-print text-small-print text-on-surface-variant">Toyota Probox</div>
+</div>
+<div class="p-2 border-b border-r border-outline-variant/50 col-span-2 flex items-center">
+<div class="w-full h-9 rounded-lg bg-secondary-fixed/70 text-on-secondary-fixed-variant px-3 flex items-center font-label-pill text-label-pill">Rental #4091</div>
+</div>
+<div class="p-2 border-b border-r border-outline-variant/50"></div>
+<div class="p-2 border-b border-r border-outline-variant/50 bg-primary-fixed/15"></div>
+<div class="p-2 border-b border-r border-outline-variant/50"></div>
+<div class="p-2 border-b border-r border-outline-variant/50 col-span-2 flex items-center">
+<div class="w-full h-9 rounded-lg bg-primary-fixed text-on-primary-fixed-variant px-3 flex items-center font-label-pill text-label-pill">Rental #4104</div>
+</div>
+<!-- Row 2 -->
+<div class="p-3 border-b border-r border-outline-variant/50">
+<div class="font-numeric-sm text-numeric-sm text-on-surface tabular-nums">8821KB</div>
+<div class="font-small-print text-small-print text-on-surface-variant">Nissan Note</div>
+</div>
+<div class="p-2 border-b border-r border-outline-variant/50"></div>
+<div class="p-2 border-b border-r border-outline-variant/50 col-span-3 flex items-center">
+<div class="w-full h-9 rounded-lg bg-secondary-fixed/70 text-on-secondary-fixed-variant px-3 flex items-center font-label-pill text-label-pill">Rental #4088</div>
+</div>
+<div class="p-2 border-b border-r border-outline-variant/50"></div>
+<div class="p-2 border-b border-r border-outline-variant/50"></div>
+<div class="p-2 border-b border-outline-variant/50"></div>
+<!-- Row 3 -->
+<div class="p-3 border-r border-outline-variant/50">
+<div class="font-numeric-sm text-numeric-sm text-on-surface tabular-nums">3904TC</div>
+<div class="font-small-print text-small-print text-on-surface-variant">Mazda Demio</div>
+</div>
+<div class="p-2 border-r border-outline-variant/50 col-span-2 flex items-center">
+<div class="w-full h-9 rounded-lg bg-primary-fixed text-on-primary-fixed-variant px-3 flex items-center font-label-pill text-label-pill">Rental #4079</div>
+</div>
+<div class="p-2 border-r border-outline-variant/50"></div>
+<div class="p-2 border-r border-outline-variant/50 bg-primary-fixed/15"></div>
+<div class="p-2 border-r border-outline-variant/50 col-span-2 flex items-center">
+<div class="w-full h-9 rounded-lg bg-secondary-fixed/70 text-on-secondary-fixed-variant px-3 flex items-center font-label-pill text-label-pill">Rental #4112</div>
+</div>
+<div class="p-2"></div>
+</div>
+</div>
+</main>
+<!-- Soft Blurred Scrim & Foreground Modal -->
+<div class="fixed inset-0 z-50 flex items-center justify-center bg-on-surface/20 backdrop-blur-sm p-6">
+<div class="w-full max-w-[540px] bg-surface-container-lowest rounded-[24px] border border-outline-variant/40 roam-card-shadow p-7">
+<!-- Modal Header -->
+<div class="flex items-center justify-between mb-6">
+<div class="flex items-center gap-3.5">
+<div class="w-11 h-11 rounded-full bg-primary-fixed text-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-[22px]">pause</span>
+</div>
+<h2 class="font-section-title text-section-title text-on-surface">Off the road</h2>
+</div>
+<button aria-label="Close modal" class="w-9 h-9 rounded-full hover:bg-surface-container-low text-on-surface-variant flex items-center justify-center transition-colors" type="button">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</div>
+<!-- Car Selector Row -->
+<div class="mb-5">
+<label class="block font-label-pill text-label-pill text-on-surface-variant mb-2">Vehicle</label>
+<button class="w-full h-12 px-4 rounded-[14px] bg-surface-container-lowest border border-outline-variant flex items-center justify-between text-left hover:border-primary transition-colors" type="button">
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface tabular-nums">1482PA · Toyota Probox 2020</span>
+<span class="material-symbols-outlined text-on-surface-variant">keyboard_arrow_down</span>
+</button>
+</div>
+<!-- Side-by-side From / Until Panels -->
+<div class="grid grid-cols-2 gap-4 mb-5">
+<div class="bg-surface-container-low rounded-[16px] p-4 border border-outline-variant/30">
+<div class="font-small-print text-small-print text-on-surface-variant mb-1">From</div>
+<div class="font-numeric-md text-numeric-md text-on-surface tabular-nums">Sun 17 Jan, 8:00 AM</div>
+</div>
+<div class="bg-surface-container-low rounded-[16px] p-4 border border-outline-variant/30">
+<div class="font-small-print text-small-print text-on-surface-variant mb-1">Until</div>
+<div class="font-numeric-md text-numeric-md text-on-surface tabular-nums">Mon 18 Jan, 6:00 PM</div>
+</div>
+</div>
+<!-- Quick Reason Tiles -->
+<div class="mb-5">
+<label class="block font-label-pill text-label-pill text-on-surface-variant mb-2">Reason</label>
+<div class="grid grid-cols-2 gap-3">
+<button class="h-12 px-4 rounded-[14px] bg-primary-fixed/40 border-2 border-primary text-primary font-body-md-semibold text-body-md-semibold flex items-center justify-between" type="button">
+<span>Own use</span>
+<span class="material-symbols-outlined text-[18px]">check_circle</span>
+</button>
+<button class="h-12 px-4 rounded-[14px] bg-surface-container-lowest border border-outline-variant text-on-surface font-body-md text-body-md flex items-center justify-between hover:bg-surface-container-low transition-colors" type="button">
+<span>Waiting on parts</span>
+</button>
+<button class="h-12 px-4 rounded-[14px] bg-surface-container-lowest border border-outline-variant text-on-surface font-body-md text-body-md flex items-center justify-between hover:bg-surface-container-low transition-colors" type="button">
+<span>Papers</span>
+</button>
+<button class="h-12 px-4 rounded-[14px] bg-surface-container-lowest border border-outline-variant text-on-surface font-body-md text-body-md flex items-center justify-between hover:bg-surface-container-low transition-colors" type="button">
+<span>Other</span>
+</button>
+</div>
+</div>
+<!-- Emerald Status Chip -->
+<div class="mb-7">
+<div class="inline-flex items-center gap-2 px-3.5 py-2 rounded-full font-label-pill text-label-pill" style="background-color: #ecfdf5; color: #047857;">
+<span class="material-symbols-outlined text-[16px]">check_circle</span>
+<span>No bookings in the way</span>
+</div>
+</div>
+<!-- Footer Buttons -->
+<div class="flex items-center justify-end gap-3 pt-2 border-t border-outline-variant/40">
+<button class="h-12 px-6 rounded-[14px] bg-surface-container-lowest border border-outline-variant text-on-surface font-body-md-semibold text-body-md-semibold hover:bg-surface-container-low transition-colors" type="button">
+            Cancel
+          </button>
+<button class="h-12 px-6 rounded-[14px] roam-dusk-gradient text-on-primary font-body-md-semibold text-body-md-semibold active:scale-95 transition-all duration-150" type="button">
+            Take off the road
+          </button>
+</div>
+</div>
+</div>
+</div>
+</body></html>

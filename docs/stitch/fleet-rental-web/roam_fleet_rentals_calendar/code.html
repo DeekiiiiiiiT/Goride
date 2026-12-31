@@ -1,0 +1,564 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Rentals: Calendar</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "tertiary-fixed": "#e9ddff",
+            "inverse-surface": "#2e3134",
+            "surface-dim": "#d9dade",
+            "on-error-container": "#93000a",
+            "tertiary-fixed-dim": "#d0bcff",
+            "on-tertiary-container": "#e3d5ff",
+            "error": "#ba1a1a",
+            "primary-container": "#4f46e5",
+            "on-tertiary": "#ffffff",
+            "primary-fixed": "#e2dfff",
+            "on-surface-variant": "#464555",
+            "surface-container-lowest": "#ffffff",
+            "secondary-fixed": "#c9e6ff",
+            "secondary-fixed-dim": "#89ceff",
+            "tertiary": "#571ac0",
+            "surface-container-high": "#e7e8ec",
+            "on-tertiary-fixed-variant": "#5516be",
+            "error-container": "#ffdad6",
+            "on-background": "#191c1f",
+            "on-primary": "#ffffff",
+            "inverse-primary": "#c3c0ff",
+            "on-primary-fixed-variant": "#3323cc",
+            "inverse-on-surface": "#eff1f5",
+            "primary-fixed-dim": "#c3c0ff",
+            "surface-container-low": "#f2f3f7",
+            "on-surface": "#191c1f",
+            "secondary": "#006591",
+            "on-secondary-fixed-variant": "#004c6e",
+            "surface-tint": "#4d44e3",
+            "surface": "#f8f9fd",
+            "on-primary-container": "#dad7ff",
+            "outline": "#777587",
+            "surface-variant": "#e1e2e6",
+            "on-tertiary-fixed": "#23005c",
+            "background": "#f8f9fd",
+            "primary": "#3525cd",
+            "surface-container": "#edeef2",
+            "surface-container-highest": "#e1e2e6",
+            "on-secondary": "#ffffff",
+            "on-secondary-fixed": "#001e2f",
+            "on-error": "#ffffff",
+            "secondary-container": "#39b8fd",
+            "tertiary-container": "#6f3dd9",
+            "surface-bright": "#f8f9fd",
+            "on-primary-fixed": "#0f0069",
+            "on-secondary-container": "#004666",
+            "outline-variant": "#c7c4d8"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-sm": "0.5rem",
+            "space-xl": "1.75rem",
+            "space-xs": "0.25rem",
+            "margin": "2rem",
+            "space-md": "1rem",
+            "space-lg": "1.5rem",
+            "gutter": "1.5rem"
+          },
+          "fontFamily": {
+            "numeric-md": ["Plus Jakarta Sans"],
+            "label-pill": ["Plus Jakarta Sans"],
+            "numeric-lg": ["Plus Jakarta Sans"],
+            "page-title": ["Plus Jakarta Sans"],
+            "small-print": ["Inter"],
+            "page-title-mobile": ["Plus Jakarta Sans"],
+            "section-title": ["Plus Jakarta Sans"],
+            "card-title": ["Plus Jakarta Sans"],
+            "numeric-sm": ["Plus Jakarta Sans"],
+            "body-md": ["Inter"],
+            "body-md-semibold": ["Inter"]
+          },
+          "fontSize": {
+            "numeric-md": ["15px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "label-pill": ["13px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "numeric-lg": ["22px", { "lineHeight": "28px", "fontWeight": "700" }],
+            "page-title": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "small-print": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "page-title-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "section-title": ["22px", { "lineHeight": "30px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "card-title": ["17px", { "lineHeight": "24px", "fontWeight": "700" }],
+            "numeric-sm": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "body-md-semibold": ["15px", { "lineHeight": "22px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+      vertical-align: middle;
+    }
+    .atmospheric-wash {
+      background:
+        radial-gradient(circle at 92% 4%, rgba(139, 92, 246, 0.10) 0%, rgba(139, 92, 246, 0) 38%),
+        linear-gradient(180deg, #e0e7ff 0%, #e0f2fe 38%, #fce7f3 72%, #f8f9fd 100%);
+    }
+    .shadow-ambient {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.22);
+    }
+    .shadow-roam-glow {
+      box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+    }
+    .roam-dusk-gradient {
+      background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
+    }
+    .jagged-right {
+      clip-path: polygon(0 0, 100% 0, 92% 20%, 100% 40%, 92% 60%, 100% 80%, 92% 100%, 0 100%);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased min-h-screen relative">
+<!-- Top 360px atmospheric pastel wash -->
+<div class="atmospheric-wash absolute inset-x-0 top-0 h-[360px] pointer-events-none z-0"></div>
+<!-- TopNavBar -->
+<header class="sticky top-0 z-40 w-full h-14 bg-surface-container-lowest dark:bg-inverse-surface border-b border-outline-variant dark:border-outline">
+<div class="flex justify-between items-center w-full max-w-7xl mx-auto px-8 h-14">
+<div class="flex items-center gap-8 h-full">
+<!-- Brand Logo -->
+<a class="flex items-center gap-2.5 shrink-0" href="#">
+<div class="w-8 h-8 rounded-xl roam-dusk-gradient flex items-center justify-center text-on-primary shadow-roam-glow">
+<span class="material-symbols-outlined text-[18px]">directions_car</span>
+</div>
+<span class="font-section-title text-section-title text-on-surface dark:text-inverse-on-surface tracking-tight">Roam Fleet</span>
+</a>
+<!-- Navigation Links -->
+<nav class="hidden lg:flex items-center gap-6 h-full">
+<a class="text-on-surface-variant dark:text-surface-variant font-body-md text-body-md hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high px-2 py-1.5 rounded-lg transition-all duration-150" href="#">Dashboard</a>
+<a class="text-primary dark:text-inverse-primary font-body-md-semibold text-body-md-semibold border-b-2 border-primary dark:border-inverse-primary pb-1 px-1 transition-all duration-150" href="#">Fleet Operations</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-body-md text-body-md hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high px-2 py-1.5 rounded-lg transition-all duration-150" href="#">Driver Operations</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-body-md text-body-md hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high px-2 py-1.5 rounded-lg transition-all duration-150" href="#">Money</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-body-md text-body-md hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high px-2 py-1.5 rounded-lg transition-all duration-150" href="#">Vehicle Operations</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-body-md text-body-md hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high px-2 py-1.5 rounded-lg transition-all duration-150" href="#">Analytics</a>
+</nav>
+</div>
+<!-- Trailing Actions -->
+<div class="flex items-center gap-3">
+<button aria-label="notifications" class="w-11 h-11 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-all duration-150 active:scale-95 relative" type="button">
+<span class="material-symbols-outlined text-[22px]">notifications</span>
+<span class="w-2 h-2 rounded-full bg-error absolute top-2.5 right-2.5"></span>
+</button>
+<button class="flex items-center gap-1.5 pl-1 pr-2 py-1 rounded-full hover:bg-surface-container-low transition-all duration-150 active:scale-95" type="button">
+<div class="w-10 h-10 rounded-full roam-dusk-gradient flex items-center justify-center text-on-primary font-label-pill text-label-pill">MB</div>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">expand_more</span>
+</button>
+</div>
+</div>
+</header>
+<!-- Main Content (Centered 1200px) -->
+<main class="relative z-10 max-w-[1200px] mx-auto px-8 pt-8 pb-16">
+<!-- Page Header -->
+<div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+<h1 class="font-page-title text-page-title text-on-surface">Rentals</h1>
+<button class="h-12 px-5 rounded-[14px] roam-dusk-gradient text-on-primary font-body-md-semibold text-body-md-semibold shadow-roam-glow flex items-center gap-2 hover:opacity-95 active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[20px]">add</span>
+<span>New booking</span>
+</button>
+</div>
+<!-- Sub-navigation Tabs -->
+<div class="inline-flex items-center p-1.5 rounded-full bg-surface-container-low border border-outline-variant/40 mb-7" role="tablist">
+<button aria-selected="true" class="tab-btn px-5 py-2 rounded-full roam-dusk-gradient text-on-primary font-label-pill text-label-pill shadow-roam-glow transition-all duration-150" role="tab" type="button">Calendar</button>
+<button aria-selected="false" class="tab-btn px-5 py-2 rounded-full text-on-surface-variant hover:text-on-surface font-label-pill text-label-pill transition-all duration-150" role="tab" type="button">Bookings</button>
+<button aria-selected="false" class="tab-btn px-5 py-2 rounded-full text-on-surface-variant hover:text-on-surface font-label-pill text-label-pill transition-all duration-150" role="tab" type="button">Renters</button>
+<button aria-selected="false" class="tab-btn px-5 py-2 rounded-full text-on-surface-variant hover:text-on-surface font-label-pill text-label-pill transition-all duration-150" role="tab" type="button">Prices</button>
+</div>
+<!-- Three Clickable Number Tiles -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+<!-- Tile 1: Going out today -->
+<button class="text-left bg-surface-container-lowest rounded-[24px] border border-outline-variant/40 p-6 shadow-ambient hover:border-primary/40 transition-all duration-150 active:scale-[0.99] flex items-center justify-between" type="button">
+<div>
+<div class="font-page-title text-page-title text-primary tabular-nums leading-none mb-1.5">1</div>
+<div class="font-body-md-semibold text-body-md-semibold text-on-surface-variant">Going out today</div>
+</div>
+<div class="w-12 h-12 rounded-2xl bg-primary-fixed text-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-[24px]">key</span>
+</div>
+</button>
+<!-- Tile 2: Due back today -->
+<button class="text-left bg-surface-container-lowest rounded-[24px] border border-outline-variant/40 p-6 shadow-ambient hover:border-secondary/40 transition-all duration-150 active:scale-[0.99] flex items-center justify-between" type="button">
+<div>
+<div class="font-page-title text-page-title text-secondary tabular-nums leading-none mb-1.5">1</div>
+<div class="font-body-md-semibold text-body-md-semibold text-on-surface-variant">Due back today</div>
+</div>
+<div class="w-12 h-12 rounded-2xl bg-secondary-fixed text-secondary flex items-center justify-center">
+<span class="material-symbols-outlined text-[24px]">assignment_return</span>
+</div>
+</button>
+<!-- Tile 3: Overdue -->
+<button class="text-left bg-surface-container-lowest rounded-[24px] border border-outline-variant/40 p-6 shadow-ambient hover:border-error/40 transition-all duration-150 active:scale-[0.99] flex items-center justify-between" type="button">
+<div>
+<div class="font-page-title text-page-title text-error tabular-nums leading-none mb-1.5">1</div>
+<div class="font-body-md-semibold text-body-md-semibold text-on-surface-variant">Overdue</div>
+</div>
+<div class="w-12 h-12 rounded-2xl bg-error-container text-error flex items-center justify-center">
+<span class="material-symbols-outlined text-[24px]">alarm</span>
+</div>
+</button>
+</div>
+<!-- Main Calendar Card -->
+<section class="bg-surface-container-lowest rounded-[24px] border border-outline-variant/40 p-7 shadow-ambient">
+<!-- Calendar Top Controls -->
+<div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+<h2 class="font-section-title text-section-title text-on-surface tabular-nums">11 – 24 January 2027</h2>
+<div class="flex flex-wrap items-center gap-2.5">
+<button class="h-10 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-label-pill text-label-pill hover:bg-surface-container-low transition-all duration-150 active:scale-95" type="button">Today</button>
+<div class="flex items-center gap-1">
+<button aria-label="Previous period" class="w-10 h-10 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low flex items-center justify-center transition-all duration-150 active:scale-95" type="button">
+<span class="material-symbols-outlined text-[20px]">chevron_left</span>
+</button>
+<button aria-label="Next period" class="w-10 h-10 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low flex items-center justify-center transition-all duration-150 active:scale-95" type="button">
+<span class="material-symbols-outlined text-[20px]">chevron_right</span>
+</button>
+</div>
+<!-- 14 days / 30 days switch -->
+<div class="inline-flex items-center p-1 rounded-xl bg-surface-container-low border border-outline-variant/50">
+<button class="range-btn px-3 py-1.5 rounded-lg bg-surface-container-lowest text-on-surface font-label-pill text-label-pill shadow-sm transition-all duration-150" type="button">14 days</button>
+<button class="range-btn px-3 py-1.5 rounded-lg text-on-surface-variant hover:text-on-surface font-label-pill text-label-pill transition-all duration-150" type="button">30 days</button>
+</div>
+<button class="h-10 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-label-pill text-label-pill hover:bg-surface-container-low flex items-center gap-1.5 transition-all duration-150 active:scale-95" type="button">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">filter_alt</span>
+<span>Filter</span>
+</button>
+</div>
+</div>
+<!-- Calendar Grid -->
+<div class="border border-outline-variant/50 rounded-2xl overflow-hidden">
+<!-- Day Headers -->
+<div class="flex border-b border-outline-variant/50 bg-surface-container-low/60">
+<div class="w-[240px] shrink-0 px-4 py-3 font-label-pill text-label-pill text-on-surface-variant border-r border-outline-variant/50 flex items-center">
+            Vehicle
+          </div>
+<div class="flex-1 grid grid-cols-14" style="grid-template-columns: repeat(14, minmax(0, 1fr));">
+<div class="py-2.5 text-center border-r border-outline-variant/40 bg-primary-fixed/40">
+<div class="font-small-print text-small-print text-primary">Mon</div>
+<div class="font-numeric-sm text-numeric-sm text-primary tabular-nums">11</div>
+</div>
+<div class="py-2.5 text-center border-r border-outline-variant/40">
+<div class="font-small-print text-small-print text-on-surface-variant">Tue</div>
+<div class="font-numeric-sm text-numeric-sm text-on-surface tabular-nums">12</div>
+</div>
+<div class="py-2.5 text-center border-r border-outline-variant/40">
+<div class="font-small-print text-small-print text-on-surface-variant">Wed</div>
+<div class="font-numeric-sm text-numeric-sm text-on-surface tabular-nums">13</div>
+</div>
+<div class="py-2.5 text-center border-r border-outline-variant/40">
+<div class="font-small-print text-small-print text-on-surface-variant">Thu</div>
+<div class="font-numeric-sm text-numeric-sm text-on-surface tabular-nums">14</div>
+</div>
+<div class="py-2.5 text-center border-r border-outline-variant/40">
+<div class="font-small-print text-small-print text-on-surface-variant">Fri</div>
+<div class="font-numeric-sm text-numeric-sm text-on-surface tabular-nums">15</div>
+</div>
+<div class="py-2.5 text-center border-r border-outline-variant/40">
+<div class="font-small-print text-small-print text-on-surface-variant">Sat</div>
+<div class="font-numeric-sm text-numeric-sm text-on-surface tabular-nums">16</div>
+</div>
+<div class="py-2.5 text-center border-r border-outline-variant/40">
+<div class="font-small-print text-small-print text-on-surface-variant">Sun</div>
+<div class="font-numeric-sm text-numeric-sm text-on-surface tabular-nums">17</div>
+</div>
+<div class="py-2.5 text-center border-r border-outline-variant/40">
+<div class="font-small-print text-small-print text-on-surface-variant">Mon</div>
+<div class="font-numeric-sm text-numeric-sm text-on-surface tabular-nums">18</div>
+</div>
+<div class="py-2.5 text-center border-r border-outline-variant/40">
+<div class="font-small-print text-small-print text-on-surface-variant">Tue</div>
+<div class="font-numeric-sm text-numeric-sm text-on-surface tabular-nums">19</div>
+</div>
+<div class="py-2.5 text-center border-r border-outline-variant/40">
+<div class="font-small-print text-small-print text-on-surface-variant">Wed</div>
+<div class="font-numeric-sm text-numeric-sm text-on-surface tabular-nums">20</div>
+</div>
+<div class="py-2.5 text-center border-r border-outline-variant/40">
+<div class="font-small-print text-small-print text-on-surface-variant">Thu</div>
+<div class="font-numeric-sm text-numeric-sm text-on-surface tabular-nums">21</div>
+</div>
+<div class="py-2.5 text-center border-r border-outline-variant/40">
+<div class="font-small-print text-small-print text-on-surface-variant">Fri</div>
+<div class="font-numeric-sm text-numeric-sm text-on-surface tabular-nums">22</div>
+</div>
+<div class="py-2.5 text-center border-r border-outline-variant/40">
+<div class="font-small-print text-small-print text-on-surface-variant">Sat</div>
+<div class="font-numeric-sm text-numeric-sm text-on-surface tabular-nums">23</div>
+</div>
+<div class="py-2.5 text-center">
+<div class="font-small-print text-small-print text-on-surface-variant">Sun</div>
+<div class="font-numeric-sm text-numeric-sm text-on-surface tabular-nums">24</div>
+</div>
+</div>
+</div>
+<!-- Vehicle Rows Container -->
+<div class="relative">
+<!-- Vertical 9:20 AM Today Line (across all 6 rows) -->
+<div class="absolute top-0 bottom-0 left-[240px] right-0 pointer-events-none z-20">
+<div class="relative w-full h-full">
+<div class="absolute top-0 bottom-0 w-[2px] roam-dusk-gradient opacity-80" style="left: 2.77%;">
+<div class="w-2 h-2 rounded-full bg-primary-container -ml-[3px] -mt-1"></div>
+</div>
+</div>
+</div>
+<!-- Row 1: 5138KT · Toyota Roomy 2019 -->
+<div class="flex h-[72px] border-b border-outline-variant/40">
+<div class="w-[240px] shrink-0 px-4 flex items-center gap-2.5 border-r border-outline-variant/50 bg-surface-container-lowest">
+<span class="px-2 py-0.5 rounded-lg border border-outline-variant bg-surface-container-lowest font-numeric-sm text-numeric-sm text-on-surface tabular-nums shrink-0">5138KT</span>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface truncate">Toyota Roomy 2019</span>
+</div>
+<div class="flex-1 relative grid" style="grid-template-columns: repeat(14, minmax(0, 1fr));">
+<div class="border-r border-outline-variant/30 bg-primary-fixed/20"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div></div>
+<!-- Bar: Shanice Morgan (Mon 11 afternoon to Thu 14 afternoon) -->
+<div class="absolute top-1/2 -translate-y-1/2 h-[44px] rounded-[14px] bg-primary-fixed text-primary px-3 flex items-center gap-2 z-10 cursor-pointer hover:brightness-95 transition-all" style="left: 4.5%; width: 21.5%;">
+<span class="material-symbols-outlined text-[18px] shrink-0">event_available</span>
+<span class="font-label-pill text-label-pill truncate">Shanice Morgan</span>
+</div>
+</div>
+</div>
+<!-- Row 2: 1482PA · Toyota Probox 2020 -->
+<div class="flex h-[72px] border-b border-outline-variant/40">
+<div class="w-[240px] shrink-0 px-4 flex items-center gap-2.5 border-r border-outline-variant/50 bg-surface-container-lowest">
+<span class="px-2 py-0.5 rounded-lg border border-outline-variant bg-surface-container-lowest font-numeric-sm text-numeric-sm text-on-surface tabular-nums shrink-0">1482PA</span>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface truncate">Toyota Probox 2020</span>
+</div>
+<div class="flex-1 relative grid" style="grid-template-columns: repeat(14, minmax(0, 1fr));">
+<div class="border-r border-outline-variant/30 bg-primary-fixed/20"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div></div>
+<!-- Bar: Omar Fletcher (left edge to Mon 11 morning) -->
+<div class="absolute top-1/2 -translate-y-1/2 h-[44px] rounded-r-[14px] bg-secondary-fixed text-on-secondary-fixed-variant px-2 flex items-center gap-1.5 z-10 cursor-pointer hover:brightness-95 transition-all" style="left: 0%; width: 4.8%;">
+<span class="material-symbols-outlined text-[16px] shrink-0">directions_car</span>
+<span class="font-label-pill text-label-pill truncate">Omar Fletcher</span>
+</div>
+<!-- Bar: Off the road (Sun 17 to Mon 18) -->
+<div class="absolute top-1/2 -translate-y-1/2 h-[44px] rounded-[14px] bg-tertiary-fixed text-on-tertiary-fixed-variant px-3 flex items-center gap-1.5 z-10 cursor-pointer hover:brightness-95 transition-all" style="left: 42.85%; width: 11.5%;">
+<span class="material-symbols-outlined text-[18px] shrink-0">block</span>
+<span class="font-label-pill text-label-pill truncate">Off the road</span>
+</div>
+</div>
+</div>
+<!-- Row 3: 2841GH · Nissan Note 2018 -->
+<div class="flex h-[72px] border-b border-outline-variant/40">
+<div class="w-[240px] shrink-0 px-4 flex items-center gap-2.5 border-r border-outline-variant/50 bg-surface-container-lowest">
+<span class="px-2 py-0.5 rounded-lg border border-outline-variant bg-surface-container-lowest font-numeric-sm text-numeric-sm text-on-surface tabular-nums shrink-0">2841GH</span>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface truncate">Nissan Note 2018</span>
+</div>
+<div class="flex-1 relative grid" style="grid-template-columns: repeat(14, minmax(0, 1fr));">
+<div class="border-r border-outline-variant/30 bg-primary-fixed/20"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div></div>
+<!-- Bar: In the shop · Brakes (left edge to Tue 12 late afternoon) -->
+<div class="absolute top-1/2 -translate-y-1/2 h-[44px] rounded-r-[14px] bg-tertiary-fixed/70 text-on-tertiary-fixed px-3 flex items-center gap-2 z-10 cursor-pointer hover:brightness-95 transition-all" style="left: 0%; width: 13.5%;">
+<span class="material-symbols-outlined text-[18px] shrink-0">build</span>
+<span class="font-label-pill text-label-pill truncate">In the shop · Brakes</span>
+</div>
+<!-- Hovered Free Cell on Fri 15 -->
+<button aria-label="Add booking on Fri 15" class="absolute top-1/2 -translate-y-1/2 h-[44px] rounded-[14px] border-2 border-dashed border-primary bg-primary-fixed/30 text-primary flex items-center justify-center z-10 hover:bg-primary-fixed/50 transition-all" style="left: 28.8%; width: 6.7%;" type="button">
+<span class="material-symbols-outlined text-[20px]">add</span>
+</button>
+</div>
+</div>
+<!-- Row 4: 4023CD · Toyota Axio 2019 -->
+<div class="flex h-[72px] border-b border-outline-variant/40">
+<div class="w-[240px] shrink-0 px-4 flex items-center gap-2.5 border-r border-outline-variant/50 bg-surface-container-lowest">
+<span class="px-2 py-0.5 rounded-lg border border-outline-variant bg-surface-container-lowest font-numeric-sm text-numeric-sm text-on-surface tabular-nums shrink-0">4023CD</span>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface truncate">Toyota Axio 2019</span>
+</div>
+<div class="flex-1 relative grid" style="grid-template-columns: repeat(14, minmax(0, 1fr));">
+<div class="border-r border-outline-variant/30 bg-primary-fixed/20"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div></div>
+<!-- Bar: Kerry-Ann Douglas · Overdue (left edge to 9:20 AM line, jagged end) -->
+<div class="jagged-right absolute top-1/2 -translate-y-1/2 h-[44px] bg-error-container text-on-error-container pl-2 pr-3 flex items-center gap-1 z-10 cursor-pointer hover:brightness-95 transition-all" style="left: 0%; width: 2.9%;">
+<span class="material-symbols-outlined text-[15px] shrink-0">alarm</span>
+<span class="font-label-pill text-label-pill truncate">Kerry-Ann Douglas · Overdue</span>
+</div>
+<!-- Bar: Marlon Gayle (Tue 12 to Fri 15) with small warning triangle -->
+<div class="absolute top-1/2 -translate-y-1/2 h-[44px] rounded-[14px] bg-primary-fixed text-primary px-3 flex items-center justify-between gap-2 z-10 cursor-pointer hover:brightness-95 transition-all" style="left: 7.3%; width: 24.5%;">
+<div class="flex items-center gap-2 min-w-0">
+<span class="material-symbols-outlined text-[18px] shrink-0">event_available</span>
+<span class="font-label-pill text-label-pill truncate">Marlon Gayle</span>
+</div>
+<span class="material-symbols-outlined text-[18px] text-error shrink-0">warning</span>
+</div>
+</div>
+</div>
+<!-- Row 5: 6218FY · Toyota Voxy 2017 -->
+<div class="flex h-[72px] border-b border-outline-variant/40">
+<div class="w-[240px] shrink-0 px-4 flex items-center gap-2.5 border-r border-outline-variant/50 bg-surface-container-lowest">
+<span class="px-2 py-0.5 rounded-lg border border-outline-variant bg-surface-container-lowest font-numeric-sm text-numeric-sm text-on-surface tabular-nums shrink-0">6218FY</span>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface truncate">Toyota Voxy 2017</span>
+</div>
+<div class="flex-1 relative grid" style="grid-template-columns: repeat(14, minmax(0, 1fr));">
+<div class="border-r border-outline-variant/30 bg-primary-fixed/20"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div></div>
+<!-- Bar: Devon Pryce (left edge to Sat 16 morning) -->
+<div class="absolute top-1/2 -translate-y-1/2 h-[44px] rounded-r-[14px] bg-secondary-fixed text-on-secondary-fixed-variant px-3 flex items-center gap-2 z-10 cursor-pointer hover:brightness-95 transition-all" style="left: 0%; width: 37.5%;">
+<span class="material-symbols-outlined text-[18px] shrink-0">directions_car</span>
+<span class="font-label-pill text-label-pill truncate">Devon Pryce</span>
+</div>
+</div>
+</div>
+<!-- Row 6: 7710QT · Honda Fit 2021 -->
+<div class="flex h-[72px]">
+<div class="w-[240px] shrink-0 px-4 flex items-center gap-2.5 border-r border-outline-variant/50 bg-surface-container-lowest">
+<span class="px-2 py-0.5 rounded-lg border border-outline-variant bg-surface-container-lowest font-numeric-sm text-numeric-sm text-on-surface tabular-nums shrink-0">7710QT</span>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface truncate">Honda Fit 2021</span>
+</div>
+<div class="flex-1 relative grid" style="grid-template-columns: repeat(14, minmax(0, 1fr));">
+<div class="border-r border-outline-variant/30 bg-primary-fixed/20"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div class="border-r border-outline-variant/30"></div>
+<div></div>
+<!-- Bar: Tanya Reid (Wed 13 to Sat 23) -->
+<div class="absolute top-1/2 -translate-y-1/2 h-[44px] rounded-[14px] bg-primary-fixed text-primary px-3 flex items-center gap-2 z-10 cursor-pointer hover:brightness-95 transition-all" style="left: 14.5%; width: 75%;">
+<span class="material-symbols-outlined text-[18px] shrink-0">event_available</span>
+<span class="font-label-pill text-label-pill truncate">Tanya Reid</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Bottom Colour Key -->
+<div class="flex flex-wrap items-center gap-6 mt-5 pt-4 border-t border-outline-variant/40">
+<div class="flex items-center gap-2">
+<span class="w-3 h-3 rounded-full bg-primary-fixed border border-primary/40"></span>
+<span class="font-small-print text-small-print text-on-surface-variant">Booked</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="w-3 h-3 rounded-full bg-secondary-fixed border border-secondary/40"></span>
+<span class="font-small-print text-small-print text-on-surface-variant">Out</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="w-3 h-3 rounded-full bg-error-container border border-error/40"></span>
+<span class="font-small-print text-small-print text-on-surface-variant">Overdue</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="w-3 h-3 rounded-full bg-tertiary-fixed/70 border border-tertiary/40"></span>
+<span class="font-small-print text-small-print text-on-surface-variant">In the shop</span>
+</div>
+<div class="flex items-center gap-2">
+<span class="w-3 h-3 rounded-full bg-tertiary-fixed border border-tertiary/50"></span>
+<span class="font-small-print text-small-print text-on-surface-variant">Off the road</span>
+</div>
+</div>
+</section>
+</main>
+<script>
+    // Interactive tab switching
+    document.querySelectorAll('.tab-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.tab-btn').forEach(b => {
+          b.classList.remove('roam-dusk-gradient', 'text-on-primary', 'shadow-roam-glow');
+          b.classList.add('text-on-surface-variant');
+          b.setAttribute('aria-selected', 'false');
+        });
+        btn.classList.add('roam-dusk-gradient', 'text-on-primary', 'shadow-roam-glow');
+        btn.classList.remove('text-on-surface-variant');
+        btn.setAttribute('aria-selected', 'true');
+      });
+    });
+
+    // Interactive 14 days / 30 days switch
+    document.querySelectorAll('.range-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.range-btn').forEach(b => {
+          b.classList.remove('bg-surface-container-lowest', 'text-on-surface', 'shadow-sm');
+          b.classList.add('text-on-surface-variant');
+        });
+        btn.classList.add('bg-surface-container-lowest', 'text-on-surface', 'shadow-sm');
+        btn.classList.remove('text-on-surface-variant');
+      });
+    });
+  </script>
+</body></html>

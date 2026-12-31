@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Hand Over: Money</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-tertiary-container": "#e3d5ff",
+            "on-surface-variant": "#464555",
+            "primary-container": "#4f46e5",
+            "on-primary-container": "#dad7ff",
+            "outline": "#777587",
+            "inverse-on-surface": "#eff1f5",
+            "on-secondary-container": "#004666",
+            "surface-container-highest": "#e1e2e6",
+            "tertiary": "#571ac0",
+            "on-background": "#191c1f",
+            "surface-container-lowest": "#ffffff",
+            "on-tertiary-fixed": "#23005c",
+            "secondary-container": "#39b8fd",
+            "on-surface": "#191c1f",
+            "primary-fixed": "#e2dfff",
+            "surface-container-high": "#e7e8ec",
+            "on-tertiary": "#ffffff",
+            "primary-fixed-dim": "#c3c0ff",
+            "inverse-surface": "#2e3134",
+            "on-error": "#ffffff",
+            "secondary-fixed-dim": "#89ceff",
+            "on-primary-fixed": "#0f0069",
+            "tertiary-container": "#6f3dd9",
+            "on-error-container": "#93000a",
+            "on-tertiary-fixed-variant": "#5516be",
+            "primary": "#3525cd",
+            "on-secondary-fixed": "#001e2f",
+            "inverse-primary": "#c3c0ff",
+            "surface-tint": "#4d44e3",
+            "secondary": "#006591",
+            "surface-variant": "#e1e2e6",
+            "surface": "#f8f9fd",
+            "surface-container-low": "#f2f3f7",
+            "error": "#ba1a1a",
+            "on-primary": "#ffffff",
+            "on-secondary": "#ffffff",
+            "error-container": "#ffdad6",
+            "surface-container": "#edeef2",
+            "outline-variant": "#c7c4d8",
+            "background": "#f8f9fd",
+            "surface-dim": "#d9dade",
+            "tertiary-fixed": "#e9ddff",
+            "tertiary-fixed-dim": "#d0bcff",
+            "secondary-fixed": "#c9e6ff",
+            "surface-bright": "#f8f9fd",
+            "on-secondary-fixed-variant": "#004c6e",
+            "on-primary-fixed-variant": "#3323cc"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "gutter": "1.5rem",
+            "space-md": "1rem",
+            "space-lg": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-xl": "1.75rem",
+            "margin": "2rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "label-pill": ["Plus Jakarta Sans"],
+            "numeric-md": ["Plus Jakarta Sans"],
+            "body-md-semibold": ["Inter"],
+            "page-title-mobile": ["Plus Jakarta Sans"],
+            "section-title": ["Plus Jakarta Sans"],
+            "numeric-lg": ["Plus Jakarta Sans"],
+            "small-print": ["Inter"],
+            "page-title": ["Plus Jakarta Sans"],
+            "numeric-sm": ["Plus Jakarta Sans"],
+            "body-md": ["Inter"],
+            "card-title": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "label-pill": ["13px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "numeric-md": ["15px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "body-md-semibold": ["15px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "page-title-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "section-title": ["22px", { "lineHeight": "30px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "numeric-lg": ["22px", { "lineHeight": "28px", "fontWeight": "700" }],
+            "small-print": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "page-title": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "numeric-sm": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "card-title": ["17px", { "lineHeight": "24px", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .roam-canvas-wash {
+      background:
+        radial-gradient(900px 360px at 15% 0%, rgba(79, 70, 229, 0.08) 0%, rgba(79, 70, 229, 0) 70%),
+        radial-gradient(800px 340px at 85% 0%, rgba(14, 165, 233, 0.10) 0%, rgba(14, 165, 233, 0) 70%),
+        #f8f9fd;
+    }
+    .roam-card {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .roam-dusk-gradient {
+      background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
+    }
+    .roam-dusk-glow {
+      box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="roam-canvas-wash text-on-surface font-body-md antialiased min-h-screen">
+<div class="max-w-[1440px] mx-auto px-8 py-8">
+<!-- Top Bar / Header -->
+<header class="flex items-center gap-4 mb-8">
+<button aria-label="Close" class="w-11 h-11 rounded-full bg-surface-container-lowest border border-outline-variant/60 flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-150 shadow-sm" type="button">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+<h1 class="font-page-title text-page-title text-on-surface">Hand over</h1>
+</header>
+<!-- 3-Column Step Layout -->
+<main class="flex items-start gap-6">
+<!-- Left 280px Step List Card -->
+<aside class="w-[280px] shrink-0 bg-surface-container-lowest rounded-[24px] border border-outline-variant/40 p-5 roam-card">
+<nav aria-label="Hand over steps" class="flex flex-col gap-1.5">
+<!-- Step 1: Papers (Completed) -->
+<div class="flex items-center justify-between px-3.5 py-3 rounded-2xl text-on-surface">
+<div class="flex items-center gap-3">
+<span class="w-7 h-7 rounded-full bg-secondary-fixed/60 text-secondary flex items-center justify-center">
+<span class="material-symbols-outlined text-[18px]">check</span>
+</span>
+<span class="font-body-md-semibold text-body-md-semibold">1 Papers</span>
+</div>
+</div>
+<!-- Step 2: Photos (Completed) -->
+<div class="flex items-center justify-between px-3.5 py-3 rounded-2xl text-on-surface">
+<div class="flex items-center gap-3">
+<span class="w-7 h-7 rounded-full bg-secondary-fixed/60 text-secondary flex items-center justify-center">
+<span class="material-symbols-outlined text-[18px]">check</span>
+</span>
+<span class="font-body-md-semibold text-body-md-semibold">2 Photos</span>
+</div>
+</div>
+<!-- Step 3: Km and fuel (Completed) -->
+<div class="flex items-center justify-between px-3.5 py-3 rounded-2xl text-on-surface">
+<div class="flex items-center gap-3">
+<span class="w-7 h-7 rounded-full bg-secondary-fixed/60 text-secondary flex items-center justify-center">
+<span class="material-symbols-outlined text-[18px]">check</span>
+</span>
+<span class="font-body-md-semibold text-body-md-semibold">3 Km and fuel</span>
+</div>
+</div>
+<!-- Step 4: Marks (Completed) -->
+<div class="flex items-center justify-between px-3.5 py-3 rounded-2xl text-on-surface">
+<div class="flex items-center gap-3">
+<span class="w-7 h-7 rounded-full bg-secondary-fixed/60 text-secondary flex items-center justify-center">
+<span class="material-symbols-outlined text-[18px]">check</span>
+</span>
+<span class="font-body-md-semibold text-body-md-semibold">4 Marks</span>
+</div>
+</div>
+<!-- Step 5: Money (Active) -->
+<div class="flex items-center justify-between px-3.5 py-3.5 rounded-2xl roam-dusk-gradient text-on-primary roam-dusk-glow">
+<div class="flex items-center gap-3">
+<span class="w-7 h-7 rounded-full bg-surface-container-lowest/20 text-on-primary font-numeric-sm text-numeric-sm flex items-center justify-center tabular-nums">5</span>
+<span class="font-body-md-semibold text-body-md-semibold">Money</span>
+</div>
+<span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+</div>
+<!-- Step 6: Sign (Upcoming) -->
+<div class="flex items-center justify-between px-3.5 py-3 rounded-2xl text-on-surface-variant">
+<div class="flex items-center gap-3">
+<span class="w-7 h-7 rounded-full bg-surface-container-low text-on-surface-variant font-numeric-sm text-numeric-sm flex items-center justify-center tabular-nums">6</span>
+<span class="font-body-md text-body-md">Sign</span>
+</div>
+</div>
+</nav>
+</aside>
+<!-- Middle Main Card -->
+<section class="flex-1 min-w-0 bg-surface-container-lowest rounded-[24px] border border-outline-variant/40 p-7 roam-card flex flex-col gap-6">
+<!-- Panel 1: Rental -->
+<div class="bg-surface-container-low/80 rounded-2xl p-6 flex flex-col gap-5">
+<div class="flex items-center justify-between">
+<h2 class="font-card-title text-card-title text-on-surface">Rental</h2>
+<span class="font-numeric-lg text-numeric-lg text-on-surface tabular-nums">J$18,000</span>
+</div>
+<div class="flex flex-col gap-1.5">
+<label class="font-small-print text-small-print text-on-surface-variant" for="rental-taking-now">Taking now</label>
+<input class="h-12 px-4 rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant font-numeric-md text-numeric-md text-on-surface tabular-nums focus:outline-none focus:border-primary-container transition-colors" id="rental-taking-now" type="text" value="J$18,000"/>
+</div>
+<div class="grid grid-cols-3 gap-3" data-choice-group="rental">
+<button class="choice-tile h-12 px-4 rounded-[14px] border-2 border-primary-container bg-primary-fixed/40 text-primary font-body-md-semibold text-body-md-semibold flex items-center justify-center gap-2 transition-all" data-choice="cash" type="button">
+<span class="material-symbols-outlined text-[18px]">payments</span>
+<span>Cash</span>
+</button>
+<button class="choice-tile h-12 px-4 rounded-[14px] border-[1.5px] border-outline-variant bg-surface-container-lowest text-on-surface font-body-md-semibold text-body-md-semibold flex items-center justify-center gap-2 hover:border-primary-container/50 transition-all" data-choice="card" type="button">
+<span class="material-symbols-outlined text-[18px]">credit_card</span>
+<span>Card machine</span>
+</button>
+<button class="choice-tile h-12 px-4 rounded-[14px] border-[1.5px] border-outline-variant bg-surface-container-lowest text-on-surface font-body-md-semibold text-body-md-semibold flex items-center justify-center gap-2 hover:border-primary-container/50 transition-all" data-choice="bank" type="button">
+<span class="material-symbols-outlined text-[18px]">account_balance</span>
+<span>Bank transfer</span>
+</button>
+</div>
+</div>
+<!-- Panel 2: Deposit -->
+<div class="bg-surface-container-low/80 rounded-2xl p-6 flex flex-col gap-5">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2 text-tertiary">
+<span class="material-symbols-outlined text-[20px]">shield</span>
+<h2 class="font-card-title text-card-title text-tertiary">Deposit</h2>
+</div>
+<span class="font-numeric-lg text-numeric-lg text-on-surface tabular-nums">J$25,000</span>
+</div>
+<div class="flex flex-col gap-1.5">
+<label class="font-small-print text-small-print text-on-surface-variant" for="deposit-taking-now">Taking now</label>
+<input class="h-12 px-4 rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant font-numeric-md text-numeric-md text-on-surface tabular-nums focus:outline-none focus:border-primary-container transition-colors" id="deposit-taking-now" type="text" value="J$25,000"/>
+</div>
+<div class="grid grid-cols-3 gap-3" data-choice-group="deposit">
+<button class="choice-tile h-12 px-4 rounded-[14px] border-[1.5px] border-outline-variant bg-surface-container-lowest text-on-surface font-body-md-semibold text-body-md-semibold flex items-center justify-center gap-2 hover:border-primary-container/50 transition-all" data-choice="cash" type="button">
+<span class="material-symbols-outlined text-[18px]">payments</span>
+<span>Cash</span>
+</button>
+<button class="choice-tile h-12 px-4 rounded-[14px] border-2 border-primary-container bg-primary-fixed/40 text-primary font-body-md-semibold text-body-md-semibold flex items-center justify-center gap-2 transition-all" data-choice="card" type="button">
+<span class="material-symbols-outlined text-[18px]">credit_card</span>
+<span>Card machine</span>
+</button>
+<button class="choice-tile h-12 px-4 rounded-[14px] border-[1.5px] border-outline-variant bg-surface-container-lowest text-on-surface font-body-md-semibold text-body-md-semibold flex items-center justify-center gap-2 hover:border-primary-container/50 transition-all" data-choice="bank" type="button">
+<span class="material-symbols-outlined text-[18px]">account_balance</span>
+<span>Bank transfer</span>
+</button>
+</div>
+<!-- Two small fields side by side -->
+<div class="grid grid-cols-2 gap-4">
+<div class="flex flex-col gap-1.5">
+<label class="font-small-print text-small-print text-on-surface-variant" for="last-4-digits">Last 4 digits</label>
+<input class="h-12 px-4 rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant font-numeric-md text-numeric-md text-on-surface tabular-nums focus:outline-none focus:border-primary-container transition-colors" id="last-4-digits" type="text" value="4417"/>
+</div>
+<div class="flex flex-col gap-1.5">
+<label class="font-small-print text-small-print text-on-surface-variant" for="approval-code">Approval code</label>
+<input class="h-12 px-4 rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant font-numeric-md text-numeric-md text-on-surface tabular-nums focus:outline-none focus:border-primary-container transition-colors" id="approval-code" type="text" value="083921"/>
+</div>
+</div>
+</div>
+<!-- Bold Total Row -->
+<div class="flex items-center justify-between pt-2 border-t border-outline-variant/40">
+<span class="font-section-title text-section-title text-on-surface">Taking today</span>
+<span class="font-numeric-lg text-numeric-lg text-on-surface tabular-nums">J$43,000</span>
+</div>
+<!-- Primary Action -->
+<div class="flex justify-end pt-1">
+<button class="h-12 px-8 rounded-[14px] roam-dusk-gradient text-on-primary font-body-md-semibold text-body-md-semibold roam-dusk-glow hover:opacity-95 active:scale-95 transition-all duration-150" type="button">
+            Next
+          </button>
+</div>
+</section>
+<!-- Right 320px Boarding Pass Preview Card -->
+<aside class="w-[320px] shrink-0 bg-surface-container-lowest rounded-[24px] border border-outline-variant/40 p-7 roam-card flex flex-col gap-5 relative overflow-hidden">
+<!-- Badges -->
+<div class="flex items-center justify-between">
+<span class="px-3 py-1 rounded-lg bg-surface-container-lowest border border-outline-variant font-numeric-sm text-numeric-sm text-on-surface tabular-nums">5138KT</span>
+<span class="px-3 py-1 rounded-full bg-primary-fixed/60 text-primary font-label-pill text-label-pill tabular-nums">R-1042</span>
+</div>
+<!-- Vehicle -->
+<div>
+<h2 class="font-section-title text-section-title text-on-surface">Toyota Roomy 2019</h2>
+</div>
+<!-- Timeline -->
+<div class="flex flex-col gap-3.5">
+<div class="flex items-center justify-between">
+<span class="font-small-print text-small-print text-on-surface-variant">Out</span>
+<span class="font-numeric-md text-numeric-md text-on-surface tabular-nums">Mon 11 Jan 2:00 PM</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="font-small-print text-small-print text-on-surface-variant">Back</span>
+<span class="font-numeric-md text-numeric-md text-on-surface tabular-nums">Thu 14 Jan 2:00 PM</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="font-small-print text-small-print text-on-surface-variant">Duration</span>
+<span class="font-numeric-md text-numeric-md text-on-surface tabular-nums">3 days</span>
+</div>
+</div>
+<!-- Perforated Divider -->
+<div class="relative flex items-center my-1">
+<div class="w-5 h-5 rounded-full bg-surface border border-outline-variant/40 -ml-9 shrink-0"></div>
+<div class="flex-1 border-t-2 border-dashed border-outline-variant/60 mx-2"></div>
+<div class="w-5 h-5 rounded-full bg-surface border border-outline-variant/40 -mr-9 shrink-0"></div>
+</div>
+<!-- Renter -->
+<div class="flex items-center gap-3.5">
+<div class="w-11 h-11 rounded-full bg-gradient-to-br from-primary-fixed to-secondary-fixed flex items-center justify-center font-numeric-md text-numeric-md text-primary shrink-0">
+            SM
+          </div>
+<div class="flex flex-col">
+<span class="font-small-print text-small-print text-on-surface-variant">Renter</span>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Shanice Morgan</span>
+</div>
+</div>
+</aside>
+</main>
+</div>
+<script>
+    document.querySelectorAll('[data-choice-group]').forEach(group => {
+      const buttons = group.querySelectorAll('.choice-tile');
+      buttons.forEach(btn => {
+        btn.addEventListener('click', () => {
+          buttons.forEach(b => {
+            b.classList.remove('border-2', 'border-primary-container', 'bg-primary-fixed/40', 'text-primary');
+            b.classList.add('border-[1.5px]', 'border-outline-variant', 'bg-surface-container-lowest', 'text-on-surface');
+          });
+          btn.classList.remove('border-[1.5px]', 'border-outline-variant', 'bg-surface-container-lowest', 'text-on-surface');
+          btn.classList.add('border-2', 'border-primary-container', 'bg-primary-fixed/40', 'text-primary');
+        });
+      });
+    });
+  </script>
+</body></html>

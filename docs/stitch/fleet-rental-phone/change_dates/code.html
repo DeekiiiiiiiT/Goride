@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Change dates</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-secondary-fixed-variant": "#004c6e",
+            "surface-dim": "#d4d8f7",
+            "primary-fixed": "#e2dfff",
+            "on-secondary": "#ffffff",
+            "surface-bright": "#fbf8ff",
+            "on-primary-fixed-variant": "#3323cc",
+            "surface-container-highest": "#dde1ff",
+            "on-primary": "#ffffff",
+            "on-surface-variant": "#464555",
+            "tertiary": "#571ac0",
+            "secondary-fixed": "#c9e6ff",
+            "on-tertiary-fixed-variant": "#5516be",
+            "secondary": "#006591",
+            "on-secondary-fixed": "#001e2f",
+            "primary-fixed-dim": "#c3c0ff",
+            "on-surface": "#151a31",
+            "surface": "#fbf8ff",
+            "background": "#fbf8ff",
+            "outline": "#777587",
+            "surface-container-low": "#f3f2ff",
+            "surface-container-high": "#e5e7ff",
+            "error-container": "#ffdad6",
+            "primary-container": "#4f46e5",
+            "tertiary-fixed-dim": "#d0bcff",
+            "error": "#ba1a1a",
+            "inverse-on-surface": "#f0efff",
+            "secondary-fixed-dim": "#89ceff",
+            "on-tertiary": "#ffffff",
+            "tertiary-fixed": "#e9ddff",
+            "on-background": "#151a31",
+            "surface-variant": "#dde1ff",
+            "surface-tint": "#4d44e3",
+            "on-primary-fixed": "#0f0069",
+            "inverse-surface": "#2a2f47",
+            "on-tertiary-fixed": "#23005c",
+            "outline-variant": "#c7c4d8",
+            "on-primary-container": "#dad7ff",
+            "inverse-primary": "#c3c0ff",
+            "on-secondary-container": "#004666",
+            "secondary-container": "#39b8fd",
+            "surface-container-lowest": "#ffffff",
+            "on-tertiary-container": "#e3d5ff",
+            "on-error": "#ffffff",
+            "tertiary-container": "#6f3dd9",
+            "surface-container": "#ececff",
+            "on-error-container": "#93000a",
+            "primary": "#3525cd"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xs": "0.25rem",
+            "space-md": "1rem",
+            "space-xl": "1.5rem",
+            "margin": "1.25rem",
+            "space-sm": "0.5rem",
+            "gutter": "1rem",
+            "space-lg": "1.25rem"
+          },
+          "fontFamily": {
+            "body-md": ["Inter"],
+            "display-lg": ["Plus Jakarta Sans"],
+            "label-lg": ["Plus Jakarta Sans"],
+            "title-sm": ["Plus Jakarta Sans"],
+            "label-chip": ["Plus Jakarta Sans"],
+            "small-print": ["Inter"],
+            "top-bar-title": ["Plus Jakarta Sans"],
+            "card-title": ["Plus Jakarta Sans"],
+            "body-sm": ["Inter"],
+            "headline-lg": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "display-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "title-sm": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "label-chip": ["13px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "small-print": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "top-bar-title": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "card-title": ["17px", { "lineHeight": "22px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-lg": ["24px", { "lineHeight": "30px", "letterSpacing": "-0.015em", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .roam-dusk-gradient {
+      background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
+    }
+    .roam-dusk-glow {
+      box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+    }
+    .roam-sheet-shadow {
+      box-shadow: 0 -20px 40px -15px rgba(21, 26, 49, 0.18);
+    }
+    .chip-emerald {
+      background-color: #ecfdf5;
+      color: #047857;
+      border: 1px solid #a7f3d0;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface min-h-screen flex justify-center items-start">
+<!-- 390px Mobile Viewport Container -->
+<div class="relative w-full max-w-[390px] bg-surface min-h-[844px] flex flex-col justify-between overflow-hidden shadow-2xl">
+<!-- Background Rental Page R-1040 (Blurred behind scrim) -->
+<div aria-hidden="true" class="px-margin pt-6 pb-8 space-y-4 select-none pointer-events-none">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<div class="w-9 h-9 rounded-xl bg-surface-container-lowest border border-outline-variant/40 flex items-center justify-center text-on-surface">
+<span class="material-symbols-outlined text-[20px]">arrow_back</span>
+</div>
+<span class="font-top-bar-title text-top-bar-title text-on-surface">R-1040</span>
+</div>
+<span class="px-3 py-1 rounded-full bg-primary-fixed text-primary font-label-chip text-label-chip">Out</span>
+</div>
+<div class="bg-surface-container-lowest rounded-[24px] p-space-lg border border-outline-variant/40 space-y-3">
+<div class="flex items-center gap-3">
+<div class="w-12 h-12 rounded-2xl bg-surface-container-low flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[26px]">directions_car</span>
+</div>
+<div>
+<p class="font-card-title text-card-title text-on-surface">Toyota Voxy</p>
+<p class="font-small-print text-small-print text-on-surface-variant">Devon Pryce · 7-Seater MPV</p>
+</div>
+</div>
+<div class="h-16 rounded-2xl bg-surface-container-low"></div>
+</div>
+</div>
+<!-- Blurred Scrim -->
+<div class="absolute inset-0 bg-on-surface/30 backdrop-blur-[3px] z-10"></div>
+<!-- White Bottom Sheet -->
+<main class="relative z-20 mt-auto bg-surface-container-lowest rounded-t-[24px] roam-sheet-shadow px-margin pt-3 pb-6 flex flex-col gap-4">
+<!-- Drag Handle -->
+<div class="flex justify-center">
+<div class="w-10 h-1 rounded-full bg-outline-variant/70"></div>
+</div>
+<!-- Sheet Header -->
+<header class="flex items-center gap-3 pt-1">
+<div class="w-10 h-10 rounded-full bg-primary-fixed flex items-center justify-center text-primary shrink-0">
+<span class="material-symbols-outlined text-[20px]">calendar_today</span>
+</div>
+<div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Change dates</h1>
+<p class="font-small-print text-small-print text-on-surface-variant">R-1040 · Devon Pryce · Toyota Voxy</p>
+</div>
+</header>
+<!-- 1. Side-by-Side Date Panels -->
+<section class="flex items-center gap-2">
+<!-- Left Panel (Grey) -->
+<div class="flex-1 bg-surface-container-low rounded-2xl p-3 border border-outline-variant/40">
+<p class="font-label-chip text-label-chip text-on-surface-variant">Back now</p>
+<p class="font-title-sm text-title-sm text-on-surface mt-0.5">Sat 16 Jan, 8:00 AM</p>
+</div>
+<!-- Arrow -->
+<div class="text-on-surface-variant flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px]">arrow_forward</span>
+</div>
+<!-- Right Panel (Indigo Border) -->
+<div class="flex-1 bg-surface-container-lowest rounded-2xl p-3 border-2 border-primary-container">
+<p class="font-label-chip text-label-chip text-primary">New</p>
+<p class="font-title-sm text-title-sm text-on-surface mt-0.5">Tue 19 Jan, 8:00 AM</p>
+</div>
+</section>
+<!-- 2. January 2027 Month Calendar Grid -->
+<section class="bg-surface-container-low/60 rounded-2xl p-3.5 border border-outline-variant/40">
+<div class="flex items-center justify-between mb-2.5 px-1">
+<span class="font-card-title text-card-title text-on-surface">January 2027</span>
+<div class="flex items-center gap-1 text-on-surface-variant">
+<span class="material-symbols-outlined text-[18px]">chevron_left</span>
+<span class="material-symbols-outlined text-[18px]">chevron_right</span>
+</div>
+</div>
+<!-- Weekday Headers -->
+<div class="grid grid-cols-7 text-center mb-1.5">
+<span class="font-label-chip text-label-chip text-on-surface-variant">Su</span>
+<span class="font-label-chip text-label-chip text-on-surface-variant">Mo</span>
+<span class="font-label-chip text-label-chip text-on-surface-variant">Tu</span>
+<span class="font-label-chip text-label-chip text-on-surface-variant">We</span>
+<span class="font-label-chip text-label-chip text-on-surface-variant">Th</span>
+<span class="font-label-chip text-label-chip text-on-surface-variant">Fr</span>
+<span class="font-label-chip text-label-chip text-on-surface-variant">Sa</span>
+</div>
+<!-- Calendar Days (Jan 1, 2027 is Friday) -->
+<div class="grid grid-cols-7 gap-y-1 text-center font-label-lg text-label-lg">
+<span></span><span></span><span></span><span></span><span></span>
+<span class="h-8 flex items-center justify-center text-on-surface">1</span>
+<span class="h-8 flex items-center justify-center text-on-surface">2</span>
+<span class="h-8 flex items-center justify-center text-on-surface">3</span>
+<span class="h-8 flex items-center justify-center text-on-surface">4</span>
+<span class="h-8 flex items-center justify-center text-on-surface">5</span>
+<span class="h-8 flex items-center justify-center text-on-surface">6</span>
+<span class="h-8 flex items-center justify-center text-on-surface">7</span>
+<span class="h-8 flex items-center justify-center text-on-surface">8</span>
+<span class="h-8 flex items-center justify-center text-on-surface">9</span>
+<span class="h-8 flex items-center justify-center text-on-surface">10</span>
+<span class="h-8 flex items-center justify-center text-on-surface">11</span>
+<span class="h-8 flex items-center justify-center text-on-surface">12</span>
+<span class="h-8 flex items-center justify-center text-on-surface">13</span>
+<span class="h-8 flex items-center justify-center text-on-surface">14</span>
+<span class="h-8 flex items-center justify-center text-on-surface">15</span>
+<!-- 16th Outlined -->
+<span class="h-8 w-8 mx-auto flex items-center justify-center rounded-full border-2 border-primary-container text-primary font-bold">16</span>
+<!-- 17th & 18th subtle range -->
+<span class="h-8 flex items-center justify-center bg-primary-fixed/60 text-on-primary-fixed rounded-l-full">17</span>
+<span class="h-8 flex items-center justify-center bg-primary-fixed/60 text-on-primary-fixed">18</span>
+<!-- 19th Filled with Roam Dusk Gradient -->
+<span class="h-8 w-8 mx-auto flex items-center justify-center rounded-full roam-dusk-gradient text-on-primary font-bold roam-dusk-glow">19</span>
+<span class="h-8 flex items-center justify-center text-on-surface">20</span>
+<span class="h-8 flex items-center justify-center text-on-surface">21</span>
+<span class="h-8 flex items-center justify-center text-on-surface">22</span>
+<span class="h-8 flex items-center justify-center text-on-surface">23</span>
+<span class="h-8 flex items-center justify-center text-on-surface">24</span>
+<span class="h-8 flex items-center justify-center text-on-surface">25</span>
+<span class="h-8 flex items-center justify-center text-on-surface">26</span>
+<span class="h-8 flex items-center justify-center text-on-surface">27</span>
+<span class="h-8 flex items-center justify-center text-on-surface">28</span>
+<span class="h-8 flex items-center justify-center text-on-surface">29</span>
+<span class="h-8 flex items-center justify-center text-on-surface">30</span>
+<span class="h-8 flex items-center justify-center text-on-surface">31</span>
+</div>
+</section>
+<!-- 3. Emerald Availability Chip -->
+<div class="flex items-center">
+<span class="chip-emerald inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full font-label-chip text-label-chip">
+<span class="material-symbols-outlined text-[16px]">check_circle</span>
+          Car is free
+        </span>
+</div>
+<!-- 4. Price Panel Card -->
+<section class="bg-surface-container-low rounded-2xl p-space-md space-y-2.5 border border-outline-variant/40">
+<div class="flex items-center justify-between">
+<span class="font-body-sm text-body-sm text-on-surface-variant">10 days, 1 week + 3 days</span>
+<span class="font-title-sm text-title-sm text-on-surface">J$84,500</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Already charged</span>
+<span class="font-title-sm text-title-sm text-on-surface">J$56,000</span>
+</div>
+<hr class="border-outline-variant/60"/>
+<div class="flex items-center justify-between pt-0.5">
+<span class="font-card-title text-card-title text-on-surface">Extra to pay</span>
+<span class="font-headline-lg text-headline-lg font-extrabold text-on-surface">J$28,500</span>
+</div>
+</section>
+<!-- 5. Bottom Action Buttons -->
+<footer class="flex items-center gap-3 pt-1">
+<button class="flex-1 h-[52px] rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant text-on-surface font-label-lg text-label-lg transition-transform active:scale-[0.98]" type="button">
+          Cancel
+        </button>
+<button class="flex-1 h-[52px] rounded-[14px] roam-dusk-gradient text-on-primary font-label-lg text-label-lg roam-dusk-glow transition-transform active:scale-[0.98]" type="button">
+          Save new dates
+        </button>
+</footer>
+</main>
+</div>
+</body></html>

@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Hand over - Step 6: Agreement and signatures</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-tint": "#4d44e3",
+            "error-container": "#ffdad6",
+            "surface-container-lowest": "#ffffff",
+            "tertiary-container": "#6f3dd9",
+            "on-primary": "#ffffff",
+            "primary": "#3525cd",
+            "surface": "#fbf8ff",
+            "surface-container-high": "#e5e7ff",
+            "error": "#ba1a1a",
+            "background": "#fbf8ff",
+            "surface-container-highest": "#dde1ff",
+            "on-tertiary": "#ffffff",
+            "surface-container": "#ececff",
+            "on-error-container": "#93000a",
+            "on-surface-variant": "#464555",
+            "on-secondary": "#ffffff",
+            "primary-fixed-dim": "#c3c0ff",
+            "surface-dim": "#d4d8f7",
+            "on-tertiary-fixed": "#23005c",
+            "outline": "#777587",
+            "on-primary-fixed": "#0f0069",
+            "secondary": "#006591",
+            "inverse-primary": "#c3c0ff",
+            "secondary-container": "#39b8fd",
+            "on-tertiary-container": "#e3d5ff",
+            "on-secondary-fixed-variant": "#004c6e",
+            "secondary-fixed-dim": "#89ceff",
+            "on-secondary-container": "#004666",
+            "on-surface": "#151a31",
+            "tertiary-fixed-dim": "#d0bcff",
+            "inverse-surface": "#2a2f47",
+            "on-background": "#151a31",
+            "surface-bright": "#fbf8ff",
+            "on-tertiary-fixed-variant": "#5516be",
+            "on-secondary-fixed": "#001e2f",
+            "primary-container": "#4f46e5",
+            "on-error": "#ffffff",
+            "secondary-fixed": "#c9e6ff",
+            "outline-variant": "#c7c4d8",
+            "tertiary-fixed": "#e9ddff",
+            "surface-container-low": "#f3f2ff",
+            "inverse-on-surface": "#f0efff",
+            "on-primary-fixed-variant": "#3323cc",
+            "on-primary-container": "#dad7ff",
+            "tertiary": "#571ac0",
+            "surface-variant": "#dde1ff",
+            "primary-fixed": "#e2dfff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-lg": "1.25rem",
+            "margin": "1.25rem",
+            "space-xl": "1.5rem",
+            "space-sm": "0.5rem",
+            "gutter": "1rem",
+            "space-xs": "0.25rem",
+            "space-md": "1rem"
+          },
+          "fontFamily": {
+            "title-sm": ["Plus Jakarta Sans"],
+            "card-title": ["Plus Jakarta Sans"],
+            "body-sm": ["Inter"],
+            "label-lg": ["Plus Jakarta Sans"],
+            "display-lg": ["Plus Jakarta Sans"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "label-chip": ["Plus Jakarta Sans"],
+            "body-md": ["Inter"],
+            "top-bar-title": ["Plus Jakarta Sans"],
+            "small-print": ["Inter"]
+          },
+          "fontSize": {
+            "title-sm": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "card-title": ["17px", { "lineHeight": "22px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "display-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "headline-lg": ["24px", { "lineHeight": "30px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "label-chip": ["13px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "top-bar-title": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "small-print": ["13px", { "lineHeight": "18px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .roam-card-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .roam-dusk-gradient {
+      background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
+    }
+    .roam-dusk-glow {
+      box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background min-h-screen flex justify-center antialiased">
+<div class="w-[390px] min-h-screen bg-background px-margin pt-4 pb-8 flex flex-col gap-gutter">
+<!-- Step Frame Header -->
+<header class="flex flex-col gap-3">
+<div class="flex items-center justify-between">
+<button aria-label="Back" class="w-10 h-10 -ml-2 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[22px]" data-icon="arrow_back">arrow_back</span>
+</button>
+<div class="text-center">
+<h1 class="font-top-bar-title text-top-bar-title text-on-surface">Hand over</h1>
+<p class="font-small-print text-small-print text-on-surface-variant">Step 6 of 6</p>
+</div>
+<div class="w-10"></div>
+</div>
+<!-- 6-Segment Progress Bar -->
+<div aria-label="Progress: Step 6 of 6" class="grid grid-cols-6 gap-1.5">
+<div class="h-1.5 rounded-full roam-dusk-gradient"></div>
+<div class="h-1.5 rounded-full roam-dusk-gradient"></div>
+<div class="h-1.5 rounded-full roam-dusk-gradient"></div>
+<div class="h-1.5 rounded-full roam-dusk-gradient"></div>
+<div class="h-1.5 rounded-full roam-dusk-gradient"></div>
+<div class="h-1.5 rounded-full roam-dusk-gradient"></div>
+</div>
+</header>
+<!-- Compact Rental Summary Card -->
+<section class="bg-surface-container-lowest rounded-[24px] border border-surface-container p-space-lg roam-card-shadow flex flex-col gap-2">
+<div class="font-card-title text-card-title text-on-surface">
+        R-1042 · Shanice Morgan
+      </div>
+<div class="flex items-center gap-2 text-on-surface-variant font-body-sm text-body-sm">
+<span class="material-symbols-outlined text-[18px] text-primary-container" data-icon="directions_car">directions_car</span>
+<span>5138KT · Toyota Roomy 2019</span>
+</div>
+<div class="flex items-center gap-2 text-on-surface-variant font-small-print text-small-print">
+<span class="material-symbols-outlined text-[18px] text-primary-container" data-icon="calendar_today">calendar_today</span>
+<span>Mon 11 Jan 2:00 PM – Thu 14 Jan 2:00 PM · 3 days</span>
+</div>
+</section>
+<!-- 1. Rental Agreement Panel -->
+<section class="bg-surface-container-lowest rounded-[24px] border border-surface-container p-space-lg roam-card-shadow flex flex-col gap-3">
+<h2 class="font-card-title text-card-title text-on-surface">Rental agreement</h2>
+<div class="relative overflow-hidden pt-1 pb-2 flex flex-col gap-2.5">
+<div class="h-2.5 w-11/12 rounded-full bg-surface-container-low"></div>
+<div class="h-2.5 w-full rounded-full bg-surface-container-low"></div>
+<div class="h-2.5 w-10/12 rounded-full bg-surface-container-low"></div>
+<div class="h-2.5 w-full rounded-full bg-surface-container-low"></div>
+<div class="h-2.5 w-9/12 rounded-full bg-surface-container-low"></div>
+<div class="h-2.5 w-11/12 rounded-full bg-surface-container-low"></div>
+<div class="h-2.5 w-4/5 rounded-full bg-surface-container-low"></div>
+<!-- Subtle white/surface fade at bottom -->
+<div class="pointer-events-none absolute inset-x-0 bottom-0 h-10 bg-gradient-to-t from-surface-container-lowest to-transparent"></div>
+</div>
+<button class="w-full h-[52px] rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant text-on-surface font-label-lg text-label-lg hover:bg-surface-container-low active:scale-[0.98] transition-all" type="button">
+        Read all
+      </button>
+</section>
+<!-- 2. Signature Boxes -->
+<section class="flex flex-col gap-gutter">
+<!-- First Signature Box: Shanice Morgan, renter -->
+<div class="bg-surface-container-lowest rounded-[24px] border border-surface-container p-space-lg roam-card-shadow flex flex-col gap-3">
+<div class="flex items-center justify-between gap-2">
+<span class="font-title-sm text-title-sm text-on-surface">Shanice Morgan, renter</span>
+<span class="inline-flex items-center gap-1 rounded-full bg-secondary-fixed px-2.5 py-1 font-label-chip text-label-chip text-on-secondary-fixed-variant">
+<span class="material-symbols-outlined text-[16px]" data-icon="check_circle">check_circle</span>
+<span>Signed</span>
+</span>
+</div>
+<div class="h-[120px] w-full rounded-[16px] border-2 border-dashed border-outline-variant bg-surface-container-low/50 flex items-center justify-center px-4">
+<svg aria-label="Signature of Shanice Morgan" class="w-full h-16 text-primary-container" fill="none" viewbox="0 0 260 70" xmlns="http://www.w3.org/2000/svg">
+<path d="M22 48C32 22 44 16 48 36C51 50 38 56 46 42C55 26 68 22 72 38C75 49 84 32 92 28C101 24 98 46 108 42C118 38 124 20 132 34C138 45 148 28 158 32C168 36 172 44 184 34C196 24 214 38 236 30" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.75"></path>
+</svg>
+</div>
+</div>
+<!-- Second Signature Box: Andrew Morgan, driver -->
+<div class="bg-surface-container-lowest rounded-[24px] border border-surface-container p-space-lg roam-card-shadow flex flex-col gap-3">
+<div class="flex items-center justify-between gap-2">
+<span class="font-title-sm text-title-sm text-on-surface">Andrew Morgan, driver</span>
+<span class="hidden items-center gap-1 rounded-full bg-secondary-fixed px-2.5 py-1 font-label-chip text-label-chip text-on-secondary-fixed-variant" id="driver-signed-chip">
+<span class="material-symbols-outlined text-[16px]" data-icon="check_circle">check_circle</span>
+<span>Signed</span>
+</span>
+</div>
+<div class="h-[120px] w-full rounded-[16px] border-2 border-dashed border-outline-variant bg-surface-container-low/50 flex flex-col items-center justify-center gap-1.5 px-4" id="driver-signature-box">
+<div class="flex flex-col items-center justify-center gap-1 text-on-surface-variant" id="driver-placeholder">
+<span class="material-symbols-outlined text-[22px]" data-icon="edit">edit</span>
+<span class="font-body-sm text-body-sm">Sign here</span>
+</div>
+<svg aria-label="Signature of Andrew Morgan" class="hidden w-full h-16 text-primary-container" fill="none" id="driver-squiggle" viewbox="0 0 260 70" xmlns="http://www.w3.org/2000/svg">
+<path d="M26 44C36 18 46 24 50 40C54 54 68 24 78 32C86 38 92 48 102 34C112 20 122 36 130 42C140 48 148 22 160 30C170 36 178 46 192 34C204 24 220 36 234 28" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.75"></path>
+</svg>
+</div>
+<div class="grid grid-cols-2 gap-3">
+<button class="h-[44px] rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant text-on-surface font-label-lg text-label-lg hover:bg-surface-container-low active:scale-[0.98] transition-all" id="clear-btn" type="button">
+            Clear
+          </button>
+<button class="h-[44px] rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant text-on-surface font-label-lg text-label-lg hover:bg-surface-container-low active:scale-[0.98] transition-all" id="sign-btn" type="button">
+            Sign
+          </button>
+</div>
+</div>
+</section>
+<!-- 3. Bottom Primary Action -->
+<div class="pt-1">
+<button class="w-full h-[52px] rounded-[14px] bg-surface-container-high text-outline font-label-lg text-label-lg cursor-not-allowed transition-all" disabled="" id="handover-btn" type="button">
+        Hand over car
+      </button>
+</div>
+</div>
+<script>
+    const signBtn = document.getElementById('sign-btn');
+    const clearBtn = document.getElementById('clear-btn');
+    const driverPlaceholder = document.getElementById('driver-placeholder');
+    const driverSquiggle = document.getElementById('driver-squiggle');
+    const driverChip = document.getElementById('driver-signed-chip');
+    const handoverBtn = document.getElementById('handover-btn');
+
+    signBtn.addEventListener('click', () => {
+      driverPlaceholder.classList.add('hidden');
+      driverSquiggle.classList.remove('hidden');
+      driverChip.classList.remove('hidden');
+      driverChip.classList.add('inline-flex');
+
+      handoverBtn.disabled = false;
+      handoverBtn.className = 'w-full h-[52px] rounded-[14px] roam-dusk-gradient roam-dusk-glow text-on-primary font-label-lg text-label-lg active:scale-[0.98] transition-all cursor-pointer';
+    });
+
+    clearBtn.addEventListener('click', () => {
+      driverPlaceholder.classList.remove('hidden');
+      driverSquiggle.classList.add('hidden');
+      driverChip.classList.add('hidden');
+      driverChip.classList.remove('inline-flex');
+
+      handoverBtn.disabled = true;
+      handoverBtn.className = 'w-full h-[52px] rounded-[14px] bg-surface-container-high text-outline font-label-lg text-label-lg cursor-not-allowed transition-all';
+    });
+  </script>
+</body></html>

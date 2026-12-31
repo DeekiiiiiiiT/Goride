@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>R-1040 — Roam Fleet</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "outline": "#777587",
+            "primary-fixed": "#e2dfff",
+            "on-primary": "#ffffff",
+            "surface-container": "#ececff",
+            "outline-variant": "#c7c4d8",
+            "surface-container-lowest": "#ffffff",
+            "inverse-on-surface": "#f0efff",
+            "on-surface": "#151a31",
+            "surface": "#fbf8ff",
+            "on-surface-variant": "#464555",
+            "secondary-fixed": "#c9e6ff",
+            "surface-container-highest": "#dde1ff",
+            "surface-container-high": "#e5e7ff",
+            "primary-fixed-dim": "#c3c0ff",
+            "on-error": "#ffffff",
+            "tertiary-fixed": "#e9ddff",
+            "background": "#fbf8ff",
+            "secondary-container": "#39b8fd",
+            "inverse-primary": "#c3c0ff",
+            "tertiary-container": "#6f3dd9",
+            "secondary": "#006591",
+            "error-container": "#ffdad6",
+            "secondary-fixed-dim": "#89ceff",
+            "surface-dim": "#d4d8f7",
+            "on-tertiary-fixed-variant": "#5516be",
+            "on-tertiary-container": "#e3d5ff",
+            "primary-container": "#4f46e5",
+            "tertiary": "#571ac0",
+            "surface-container-low": "#f3f2ff",
+            "tertiary-fixed-dim": "#d0bcff",
+            "on-primary-fixed": "#0f0069",
+            "inverse-surface": "#2a2f47",
+            "on-tertiary": "#ffffff",
+            "on-secondary": "#ffffff",
+            "surface-variant": "#dde1ff",
+            "on-secondary-container": "#004666",
+            "on-primary-container": "#dad7ff",
+            "on-error-container": "#93000a",
+            "on-tertiary-fixed": "#23005c",
+            "on-primary-fixed-variant": "#3323cc",
+            "surface-bright": "#fbf8ff",
+            "on-secondary-fixed": "#001e2f",
+            "error": "#ba1a1a",
+            "on-secondary-fixed-variant": "#004c6e",
+            "on-background": "#151a31",
+            "primary": "#3525cd",
+            "surface-tint": "#4d44e3"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xl": "1.5rem",
+            "gutter": "1rem",
+            "space-sm": "0.5rem",
+            "space-md": "1rem",
+            "space-lg": "1.25rem",
+            "space-xs": "0.25rem",
+            "margin": "1.25rem"
+          },
+          "fontFamily": {
+            "body-sm": ["Inter"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "small-print": ["Inter"],
+            "top-bar-title": ["Plus Jakarta Sans"],
+            "label-lg": ["Plus Jakarta Sans"],
+            "label-chip": ["Plus Jakarta Sans"],
+            "body-md": ["Inter"],
+            "title-sm": ["Plus Jakarta Sans"],
+            "card-title": ["Plus Jakarta Sans"],
+            "display-lg": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-lg": ["24px", { "lineHeight": "30px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "small-print": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "top-bar-title": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "label-chip": ["13px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "title-sm": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "card-title": ["17px", { "lineHeight": "22px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "display-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased min-h-screen flex justify-center">
+<div class="w-full max-w-md bg-surface min-h-screen relative flex flex-col">
+<!-- Subtle Atmospheric Wash -->
+<div class="pointer-events-none fixed inset-0 max-w-md mx-auto overflow-hidden z-0">
+<div class="absolute -top-24 -right-24 w-72 h-72 rounded-full bg-primary-fixed/40 blur-3xl"></div>
+<div class="absolute top-1/3 -left-24 w-64 h-64 rounded-full bg-secondary-fixed/40 blur-3xl"></div>
+</div>
+<!-- Detail Page TopAppBar (64px white) -->
+<header class="sticky top-0 z-40 h-16 bg-surface-container-lowest/95 backdrop-blur-md px-margin flex items-center justify-between">
+<button aria-label="Back" class="w-10 h-10 -ml-2 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-on-surface">arrow_back</span>
+</button>
+<h1 class="font-top-bar-title text-top-bar-title text-on-surface tracking-tight">R-1040</h1>
+<button aria-label="More options" class="w-10 h-10 -mr-2 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-on-surface">more_horiz</span>
+</button>
+</header>
+<!-- Main Content -->
+<main class="relative z-10 px-margin pt-space-md pb-32 flex flex-col gap-gutter">
+<!-- 1. Boarding Pass Card -->
+<section class="bg-surface-container-lowest rounded-3xl p-space-lg border border-outline-variant/40 shadow-[0_20px_40px_-20px_rgba(79,70,229,0.25)] flex flex-col gap-space-md">
+<!-- Top Row: Vehicle & Status -->
+<div class="flex items-center justify-between gap-space-sm">
+<div class="flex items-center gap-space-md">
+<div class="w-12 h-12 rounded-2xl bg-surface-container-low flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-on-surface-variant">directions_car</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-space-sm">
+<span class="px-2 py-0.5 rounded-lg bg-surface-container text-on-surface font-label-chip text-label-chip tracking-wide">6218FY</span>
+</div>
+<span class="font-card-title text-card-title text-on-surface mt-0.5">Toyota Voxy 2017</span>
+</div>
+</div>
+<!-- Status Chip: Out -->
+<span class="inline-flex items-center gap-1 px-3 py-1.5 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-chip text-label-chip shrink-0">
+<span class="material-symbols-outlined text-[16px]">directions_car</span>
+            Out
+          </span>
+</div>
+<!-- Inner Tinted Schedule Box -->
+<div class="bg-surface-container-low rounded-2xl p-space-md flex items-center justify-between gap-space-sm">
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-center gap-space-sm">
+<span class="font-small-print text-small-print text-on-surface-variant w-8">Out</span>
+<span class="font-title-sm text-title-sm text-on-surface">Sat 9 Jan 8:00 AM</span>
+</div>
+<div class="flex items-center gap-space-sm">
+<span class="font-small-print text-small-print text-on-surface-variant w-8">Back</span>
+<span class="font-title-sm text-title-sm text-on-surface">Sat 16 Jan 8:00 AM</span>
+</div>
+</div>
+<span class="px-3 py-1 rounded-full bg-surface-container-lowest text-primary font-label-chip text-label-chip border border-outline-variant/30 shrink-0">
+            7 days
+          </span>
+</div>
+<!-- Renter Row -->
+<div class="flex items-center justify-between pt-space-xs">
+<div class="flex flex-col">
+<span class="font-card-title text-card-title text-on-surface">Devon Pryce</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">876 555 0179</span>
+</div>
+<a aria-label="Call Devon Pryce" class="w-11 h-11 rounded-full bg-primary-fixed text-on-primary-fixed flex items-center justify-center hover:bg-primary-fixed-dim active:scale-95 transition-all duration-200" href="tel:8765550179">
+<span class="material-symbols-outlined">call</span>
+</a>
+</div>
+<!-- Bottom Quiet Map-Pin Line -->
+<div class="pt-space-sm border-t border-outline-variant/30 flex items-center gap-space-sm text-on-surface-variant">
+<span class="material-symbols-outlined text-[18px] shrink-0">location_on</span>
+<span class="font-small-print text-small-print">Last seen 9:12 AM, Half Way Tree Road</span>
+</div>
+</section>
+<!-- 2. Five Tabs in a Lavender Track -->
+<nav aria-label="Rental sections" class="bg-surface-container-low p-1.5 rounded-2xl grid grid-cols-5 gap-1">
+<button class="py-2 px-1 rounded-xl bg-surface-container-lowest text-primary font-label-chip text-label-chip shadow-sm transition-all duration-200" type="button">
+          Money
+        </button>
+<button class="py-2 px-1 rounded-xl text-on-surface-variant font-label-chip text-label-chip hover:text-on-surface transition-all duration-200" type="button">
+          Trip
+        </button>
+<button class="py-2 px-1 rounded-xl text-on-surface-variant font-label-chip text-label-chip hover:text-on-surface transition-all duration-200" type="button">
+          Papers
+        </button>
+<button class="py-2 px-1 rounded-xl text-on-surface-variant font-label-chip text-label-chip hover:text-on-surface transition-all duration-200" type="button">
+          Tolls
+        </button>
+<button class="py-2 px-1 rounded-xl text-on-surface-variant font-label-chip text-label-chip hover:text-on-surface transition-all duration-200" type="button">
+          History
+        </button>
+</nav>
+<!-- 3. Money Card -->
+<section class="flex flex-col gap-space-sm">
+<div class="bg-surface-container-lowest rounded-3xl p-space-lg border border-outline-variant/40 shadow-[0_20px_40px_-20px_rgba(79,70,229,0.25)] flex flex-col gap-space-md">
+<!-- Line Items -->
+<div class="flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface-variant">Week</span>
+<span class="font-title-sm text-title-sm text-on-surface">J$56,000</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface-variant">Toll, Sun 10 Jan</span>
+<span class="font-title-sm text-title-sm text-on-surface">J$390</span>
+</div>
+</div>
+<!-- Divider -->
+<div class="h-px bg-outline-variant/40 w-full"></div>
+<!-- Totals -->
+<div class="flex flex-col gap-space-sm">
+<div class="flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface">Total</span>
+<span class="font-card-title text-card-title text-on-surface">J$56,390</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface-variant">Paid</span>
+<span class="font-card-title text-card-title text-secondary">J$30,000</span>
+</div>
+<div class="flex items-baseline justify-between pt-space-xs">
+<span class="font-title-sm text-title-sm text-on-surface">Owes</span>
+<span class="font-display-lg text-display-lg text-error font-extrabold">J$26,390</span>
+</div>
+</div>
+</div>
+<!-- Deposit Held Violet-Tinted Strip -->
+<div class="bg-tertiary-fixed/60 rounded-2xl px-space-md py-3 flex items-center gap-space-sm text-on-tertiary-fixed-variant">
+<span class="material-symbols-outlined text-[20px]">shield</span>
+<span class="font-label-chip text-label-chip">Deposit held J$40,000</span>
+</div>
+</section>
+<!-- 4. Payments Section -->
+<section class="flex flex-col gap-space-sm">
+<h2 class="font-card-title text-card-title text-on-surface px-1">Payments</h2>
+<div class="bg-surface-container-lowest rounded-3xl p-space-lg border border-outline-variant/40 shadow-[0_20px_40px_-20px_rgba(79,70,229,0.25)] flex flex-col divide-y divide-outline-variant/30">
+<!-- Row 1 -->
+<div class="flex items-center justify-between gap-space-sm pb-space-md">
+<div class="flex flex-col min-w-0">
+<span class="font-body-md text-body-md text-on-surface truncate">Rent · Cash · Sat 9 Jan</span>
+<span class="font-card-title text-card-title text-on-surface mt-0.5">J$30,000</span>
+</div>
+<div class="flex items-center gap-1 shrink-0">
+<button aria-label="View receipt" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[20px]">receipt_long</span>
+</button>
+<button aria-label="Payment options" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[20px]">more_vert</span>
+</button>
+</div>
+</div>
+<!-- Row 2 -->
+<div class="flex items-center justify-between gap-space-sm pt-space-md">
+<div class="flex flex-col min-w-0">
+<span class="font-body-md text-body-md text-on-surface truncate">Deposit · Bank transfer · Sat 9 Jan</span>
+<span class="font-card-title text-card-title text-on-surface mt-0.5">J$40,000</span>
+</div>
+<div class="flex items-center gap-1 shrink-0">
+<button aria-label="View receipt" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[20px]">receipt_long</span>
+</button>
+<button aria-label="Payment options" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[20px]">more_vert</span>
+</button>
+</div>
+</div>
+</div>
+</section>
+</main>
+<!-- 5. Fixed Bottom Bar -->
+<div class="fixed bottom-0 left-0 right-0 z-50 max-w-md mx-auto bg-surface/90 backdrop-blur-md px-margin py-space-md">
+<button class="w-full h-[52px] rounded-[14px] bg-gradient-to-r from-primary-container to-secondary-container text-on-primary font-label-lg text-label-lg shadow-[0_10px_24px_-8px_rgba(79,70,229,0.45)] active:scale-[0.98] transition-all duration-200 flex items-center justify-center" type="button">
+        Take back
+      </button>
+</div>
+</div>
+</body></html>

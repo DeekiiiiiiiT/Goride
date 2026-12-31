@@ -1,0 +1,269 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Rental - R-1040 (History Tab) | Roam Fleet</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-container": "#ececff",
+            "error": "#ba1a1a",
+            "background": "#fbf8ff",
+            "on-error": "#ffffff",
+            "surface-container-highest": "#dde1ff",
+            "inverse-surface": "#2a2f47",
+            "surface": "#fbf8ff",
+            "tertiary": "#571ac0",
+            "on-tertiary-fixed-variant": "#5516be",
+            "on-primary-fixed-variant": "#3323cc",
+            "on-primary-container": "#dad7ff",
+            "on-background": "#151a31",
+            "on-secondary-fixed-variant": "#004c6e",
+            "surface-container-lowest": "#ffffff",
+            "tertiary-container": "#6f3dd9",
+            "outline": "#777587",
+            "on-secondary-container": "#004666",
+            "surface-dim": "#d4d8f7",
+            "secondary-fixed-dim": "#89ceff",
+            "on-tertiary-fixed": "#23005c",
+            "primary-container": "#4f46e5",
+            "surface-bright": "#fbf8ff",
+            "surface-container-low": "#f3f2ff",
+            "on-primary-fixed": "#0f0069",
+            "primary-fixed-dim": "#c3c0ff",
+            "on-surface-variant": "#464555",
+            "on-secondary-fixed": "#001e2f",
+            "on-error-container": "#93000a",
+            "on-tertiary-container": "#e3d5ff",
+            "primary": "#3525cd",
+            "on-secondary": "#ffffff",
+            "outline-variant": "#c7c4d8",
+            "tertiary-fixed": "#e9ddff",
+            "error-container": "#ffdad6",
+            "surface-container-high": "#e5e7ff",
+            "secondary-fixed": "#c9e6ff",
+            "surface-variant": "#dde1ff",
+            "secondary": "#006591",
+            "inverse-on-surface": "#f0efff",
+            "tertiary-fixed-dim": "#d0bcff",
+            "on-tertiary": "#ffffff",
+            "primary-fixed": "#e2dfff",
+            "on-primary": "#ffffff",
+            "secondary-container": "#39b8fd",
+            "surface-tint": "#4d44e3",
+            "on-surface": "#151a31",
+            "inverse-primary": "#c3c0ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-lg": "1.25rem",
+            "space-sm": "0.5rem",
+            "gutter": "1rem",
+            "space-xs": "0.25rem",
+            "space-xl": "1.5rem",
+            "margin": "1.25rem",
+            "space-md": "1rem"
+          },
+          "fontFamily": {
+            "small-print": ["Inter"],
+            "top-bar-title": ["Plus Jakarta Sans"],
+            "body-md": ["Inter"],
+            "label-chip": ["Plus Jakarta Sans"],
+            "body-sm": ["Inter"],
+            "label-lg": ["Plus Jakarta Sans"],
+            "card-title": ["Plus Jakarta Sans"],
+            "title-sm": ["Plus Jakarta Sans"],
+            "display-lg": ["Plus Jakarta Sans"],
+            "headline-lg": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "small-print": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "top-bar-title": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "label-chip": ["13px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "card-title": ["17px", { "lineHeight": "22px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "title-sm": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "display-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "headline-lg": ["24px", { "lineHeight": "30px", "letterSpacing": "-0.015em", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    .roam-card-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .roam-dusk-gradient {
+      background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
+    }
+    .roam-btn-glow {
+      box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background antialiased min-h-screen flex justify-center">
+<!-- 390px Mobile Shell -->
+<div class="w-full max-w-[390px] min-h-screen bg-background relative flex flex-col pb-28">
+<!-- Subtle atmospheric top wash -->
+<div class="pointer-events-none absolute inset-x-0 top-0 h-72 bg-gradient-to-b from-surface-container/70 via-surface-container-low/40 to-transparent"></div>
+<!-- 64px White Top Bar (No border-b per Shell Border Ban) -->
+<header class="sticky top-0 z-30 h-16 w-full bg-surface-container-lowest/95 backdrop-blur-md px-margin flex items-center justify-between shadow-sm shadow-primary/5">
+<button aria-label="Back" class="w-10 h-10 -ml-2 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[22px]">arrow_back</span>
+</button>
+<h1 class="font-top-bar-title text-top-bar-title font-extrabold tracking-tight text-on-surface">R-1040</h1>
+<button aria-label="More options" class="w-10 h-10 -mr-2 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[22px]">more_horiz</span>
+</button>
+</header>
+<!-- Main Content -->
+<main class="relative z-10 px-margin pt-4 flex flex-col gap-gutter">
+<!-- Slim Top of the Boarding Pass Card -->
+<section class="bg-surface-container-lowest rounded-[24px] p-space-lg border border-surface-container-high roam-card-shadow flex flex-col gap-space-md">
+<!-- Vehicle Row -->
+<div class="flex items-start justify-between gap-3">
+<div class="flex items-center gap-3">
+<!-- Light-grey car icon box -->
+<div class="w-12 h-12 rounded-2xl bg-surface-container-low flex items-center justify-center shrink-0 text-on-surface-variant">
+<span class="material-symbols-outlined text-[24px]">directions_car</span>
+</div>
+<div class="flex flex-col">
+<div class="flex items-center gap-2">
+<span class="inline-flex items-center px-2 py-0.5 rounded-md bg-surface-container-low text-on-surface font-label-chip text-label-chip tracking-tight">6218FY</span>
+</div>
+<h2 class="font-card-title text-card-title text-on-surface mt-1">Toyota Voxy 2017</h2>
+</div>
+</div>
+<!-- Status Chip: Out -->
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-chip text-label-chip shrink-0">
+<span class="material-symbols-outlined text-[16px]">north_east</span>
+            Out
+          </span>
+</div>
+<!-- Out / Back Dates & Duration Pill -->
+<div class="bg-surface-container-low rounded-2xl p-3 flex items-center justify-between gap-2">
+<div class="flex flex-col">
+<span class="font-small-print text-small-print text-on-surface-variant">Out</span>
+<span class="font-title-sm text-title-sm text-on-surface">Sat 9 Jan 8:00 AM</span>
+</div>
+<span class="inline-flex items-center px-2.5 py-1 rounded-full bg-surface-container-lowest text-primary font-label-chip text-label-chip border border-surface-container-high shrink-0">
+            7 days
+          </span>
+<div class="flex flex-col text-right">
+<span class="font-small-print text-small-print text-on-surface-variant">Back</span>
+<span class="font-title-sm text-title-sm text-on-surface">Sat 16 Jan 8:00 AM</span>
+</div>
+</div>
+<!-- Renter Row -->
+<div class="flex items-center justify-between pt-1 border-t border-surface-container-low">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[18px]">person</span>
+</div>
+<div class="flex flex-col">
+<span class="font-title-sm text-title-sm text-on-surface">Devon Pryce</span>
+<span class="font-small-print text-small-print text-on-surface-variant">876 555 0179</span>
+</div>
+</div>
+<a aria-label="Call Devon Pryce" class="w-10 h-10 rounded-full bg-primary-fixed text-primary flex items-center justify-center hover:bg-surface-container-high active:scale-95 transition-all duration-200" href="tel:8765550179">
+<span class="material-symbols-outlined text-[20px]">call</span>
+</a>
+</div>
+</section>
+<!-- Row of Five Tabs in a Lavender Track -->
+<nav aria-label="Rental sections" class="bg-surface-container rounded-2xl p-1 flex items-center justify-between gap-1">
+<button class="flex-1 py-2 px-1 rounded-xl font-label-chip text-label-chip text-on-surface-variant hover:text-on-surface transition-colors text-center" type="button">Money</button>
+<button class="flex-1 py-2 px-1 rounded-xl font-label-chip text-label-chip text-on-surface-variant hover:text-on-surface transition-colors text-center" type="button">Trip</button>
+<button class="flex-1 py-2 px-1 rounded-xl font-label-chip text-label-chip text-on-surface-variant hover:text-on-surface transition-colors text-center" type="button">Papers</button>
+<button class="flex-1 py-2 px-1 rounded-xl font-label-chip text-label-chip text-on-surface-variant hover:text-on-surface transition-colors text-center" type="button">Tolls</button>
+<button aria-current="page" class="flex-1 py-2 px-1 rounded-xl bg-surface-container-lowest text-primary font-label-chip text-label-chip shadow-sm text-center" type="button">History</button>
+</nav>
+<!-- Vertical Timeline Card -->
+<section class="bg-surface-container-lowest rounded-[24px] p-space-lg border border-surface-container-high roam-card-shadow">
+<div class="relative flex flex-col">
+<!-- Item 1: Toll added, J$390 -->
+<div class="relative flex gap-3.5 pb-6">
+<div class="flex flex-col items-center">
+<div class="w-3 h-3 rounded-full bg-primary-container ring-4 ring-primary-fixed mt-1.5 z-10"></div>
+<div class="w-0.5 flex-1 bg-surface-container-high mt-1.5"></div>
+</div>
+<div class="flex flex-col">
+<span class="font-title-sm text-title-sm text-on-surface">Toll added, J$390</span>
+<span class="font-small-print text-small-print text-on-surface-variant mt-0.5">Mon 11 Jan, 6:05 AM · Roam</span>
+</div>
+</div>
+<!-- Item 2: Car handed over -->
+<div class="relative flex gap-3.5 pb-6">
+<div class="flex flex-col items-center">
+<div class="w-3 h-3 rounded-full bg-secondary-container ring-4 ring-secondary-fixed mt-1.5 z-10"></div>
+<div class="w-0.5 flex-1 bg-surface-container-high mt-1.5"></div>
+</div>
+<div class="flex flex-col">
+<span class="font-title-sm text-title-sm text-on-surface">Car handed over</span>
+<span class="font-small-print text-small-print text-on-surface-variant mt-0.5">Sat 9 Jan, 8:06 AM · Marcia Bennett</span>
+</div>
+</div>
+<!-- Item 3: Agreement signed -->
+<div class="relative flex gap-3.5 pb-6">
+<div class="flex flex-col items-center">
+<div class="w-3 h-3 rounded-full bg-surface-tint ring-4 ring-surface-container mt-1.5 z-10"></div>
+<div class="w-0.5 flex-1 bg-surface-container-high mt-1.5"></div>
+</div>
+<div class="flex flex-col">
+<span class="font-title-sm text-title-sm text-on-surface">Agreement signed</span>
+<span class="font-small-print text-small-print text-on-surface-variant mt-0.5">Sat 9 Jan, 8:01 AM · Devon Pryce</span>
+</div>
+</div>
+<!-- Item 4: J$30,000 and deposit taken -->
+<div class="relative flex gap-3.5 pb-6">
+<div class="flex flex-col items-center">
+<div class="w-3 h-3 rounded-full bg-surface-tint ring-4 ring-surface-container mt-1.5 z-10"></div>
+<div class="w-0.5 flex-1 bg-surface-container-high mt-1.5"></div>
+</div>
+<div class="flex flex-col">
+<span class="font-title-sm text-title-sm text-on-surface">J$30,000 and deposit taken</span>
+<span class="font-small-print text-small-print text-on-surface-variant mt-0.5">Sat 9 Jan, 7:55 AM · Marcia Bennett</span>
+</div>
+</div>
+<!-- Item 5: Booked -->
+<div class="relative flex gap-3.5">
+<div class="flex flex-col items-center">
+<div class="w-3 h-3 rounded-full bg-outline-variant ring-4 ring-surface-container-low mt-1.5 z-10"></div>
+</div>
+<div class="flex flex-col">
+<span class="font-title-sm text-title-sm text-on-surface">Booked</span>
+<span class="font-small-print text-small-print text-on-surface-variant mt-0.5">Thu 7 Jan, 3:20 PM · Marcia Bennett</span>
+</div>
+</div>
+</div>
+</section>
+</main>
+<!-- Fixed Bottom Primary Action -->
+<div class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] z-30 px-margin pb-5 pt-3 bg-gradient-to-t from-background via-background/95 to-transparent">
+<button class="w-full h-[52px] rounded-[14px] roam-dusk-gradient roam-btn-glow text-on-primary font-label-lg text-label-lg flex items-center justify-center active:scale-[0.98] transition-all duration-200" type="button">
+        Take back
+      </button>
+</div>
+</div>
+</body></html>

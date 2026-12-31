@@ -1,0 +1,310 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Change car · Roam Fleet</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "tertiary-fixed-dim": "#d0bcff",
+            "secondary-fixed": "#c9e6ff",
+            "on-primary": "#ffffff",
+            "tertiary-fixed": "#e9ddff",
+            "on-secondary-container": "#004666",
+            "on-tertiary-fixed-variant": "#5516be",
+            "surface": "#fbf8ff",
+            "on-tertiary-container": "#e3d5ff",
+            "surface-container-low": "#f3f2ff",
+            "inverse-surface": "#2a2f47",
+            "primary": "#3525cd",
+            "primary-container": "#4f46e5",
+            "primary-fixed-dim": "#c3c0ff",
+            "error": "#ba1a1a",
+            "on-tertiary": "#ffffff",
+            "inverse-on-surface": "#f0efff",
+            "on-error": "#ffffff",
+            "on-error-container": "#93000a",
+            "surface-container-lowest": "#ffffff",
+            "surface-variant": "#dde1ff",
+            "inverse-primary": "#c3c0ff",
+            "on-primary-fixed-variant": "#3323cc",
+            "on-primary-fixed": "#0f0069",
+            "surface-container-highest": "#dde1ff",
+            "on-primary-container": "#dad7ff",
+            "surface-container": "#ececff",
+            "on-secondary-fixed-variant": "#004c6e",
+            "outline": "#777587",
+            "on-secondary": "#ffffff",
+            "surface-container-high": "#e5e7ff",
+            "secondary-fixed-dim": "#89ceff",
+            "surface-bright": "#fbf8ff",
+            "surface-dim": "#d4d8f7",
+            "tertiary-container": "#6f3dd9",
+            "on-surface-variant": "#464555",
+            "surface-tint": "#4d44e3",
+            "secondary": "#006591",
+            "on-secondary-fixed": "#001e2f",
+            "on-background": "#151a31",
+            "primary-fixed": "#e2dfff",
+            "secondary-container": "#39b8fd",
+            "tertiary": "#571ac0",
+            "on-tertiary-fixed": "#23005c",
+            "on-surface": "#151a31",
+            "error-container": "#ffdad6",
+            "outline-variant": "#c7c4d8",
+            "background": "#fbf8ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xs": "0.25rem",
+            "space-md": "1rem",
+            "space-sm": "0.5rem",
+            "gutter": "1rem",
+            "space-xl": "1.5rem",
+            "space-lg": "1.25rem",
+            "margin": "1.25rem"
+          },
+          "fontFamily": {
+            "display-lg": [
+              "Plus Jakarta Sans"
+            ],
+            "card-title": [
+              "Plus Jakarta Sans"
+            ],
+            "headline-lg": [
+              "Plus Jakarta Sans"
+            ],
+            "body-md": [
+              "Inter"
+            ],
+            "body-sm": [
+              "Inter"
+            ],
+            "label-chip": [
+              "Plus Jakarta Sans"
+            ],
+            "top-bar-title": [
+              "Plus Jakarta Sans"
+            ],
+            "title-sm": [
+              "Plus Jakarta Sans"
+            ],
+            "small-print": [
+              "Inter"
+            ],
+            "label-lg": [
+              "Plus Jakarta Sans"
+            ]
+          },
+          "fontSize": {
+            "display-lg": [
+              "28px",
+              {
+                "lineHeight": "34px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "700"
+              }
+            ],
+            "card-title": [
+              "17px",
+              {
+                "lineHeight": "22px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "700"
+              }
+            ],
+            "headline-lg": [
+              "24px",
+              {
+                "lineHeight": "30px",
+                "letterSpacing": "-0.015em",
+                "fontWeight": "700"
+              }
+            ],
+            "body-md": [
+              "15px",
+              {
+                "lineHeight": "22px",
+                "fontWeight": "400"
+              }
+            ],
+            "body-sm": [
+              "14px",
+              {
+                "lineHeight": "20px",
+                "fontWeight": "400"
+              }
+            ],
+            "label-chip": [
+              "13px",
+              {
+                "lineHeight": "16px",
+                "fontWeight": "600"
+              }
+            ],
+            "top-bar-title": [
+              "20px",
+              {
+                "lineHeight": "26px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "700"
+              }
+            ],
+            "title-sm": [
+              "15px",
+              {
+                "lineHeight": "20px",
+                "fontWeight": "600"
+              }
+            ],
+            "small-print": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "fontWeight": "400"
+              }
+            ],
+            "label-lg": [
+              "15px",
+              {
+                "lineHeight": "20px",
+                "fontWeight": "600"
+              }
+            ]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    .card-ambient {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .swap-ambient {
+      box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.22);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface min-h-screen antialiased">
+<div class="w-full max-w-[390px] mx-auto min-h-screen flex flex-col justify-between px-margin pt-6 pb-8">
+<div class="flex flex-col gap-gutter">
+<!-- Step-style full screen header -->
+<header class="flex items-center gap-3.5 pb-1">
+<button aria-label="Close" class="w-10 h-10 rounded-full bg-surface-container-lowest border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-200 shrink-0" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="close">close</span>
+</button>
+<div class="flex flex-col">
+<h1 class="font-top-bar-title text-top-bar-title text-on-surface">Change car</h1>
+<p class="font-small-print text-small-print text-on-surface-variant">R-1040 · Devon Pryce</p>
+</div>
+</header>
+<!-- Stacked Car Panels with Swap Circle -->
+<section class="flex flex-col items-center">
+<!-- First Panel: Coming in -->
+<div class="w-full bg-surface-container-lowest rounded-[24px] border border-outline-variant/40 p-space-lg card-ambient flex flex-col gap-space-md">
+<div class="flex items-center justify-between gap-2">
+<span class="font-label-chip text-label-chip text-on-surface-variant">Coming in</span>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-chip text-label-chip">
+<span class="material-symbols-outlined text-[16px]" data-icon="check_circle">check_circle</span>
+<span>6 photos</span>
+</span>
+</div>
+<div class="flex items-center gap-3">
+<div class="w-11 h-11 rounded-[16px] bg-surface-container-low flex items-center justify-center text-on-surface-variant shrink-0">
+<span class="material-symbols-outlined text-[22px]" data-icon="directions_car">directions_car</span>
+</div>
+<div class="min-w-0">
+<p class="font-card-title text-card-title text-on-surface truncate">6218FY · Toyota Voxy 2017</p>
+</div>
+</div>
+<div class="grid grid-cols-2 gap-3 bg-surface-container-low rounded-[16px] p-3.5">
+<div class="flex flex-col gap-1">
+<span class="font-small-print text-small-print text-on-surface-variant">Km in</span>
+<span class="font-card-title text-card-title text-on-surface">72,905</span>
+</div>
+<div class="flex flex-col gap-1.5">
+<div class="flex items-center justify-between">
+<span class="font-small-print text-small-print text-on-surface-variant">Fuel</span>
+<span class="font-label-chip text-label-chip text-on-surface">Half</span>
+</div>
+<div class="w-full h-2 rounded-full bg-surface-container-highest overflow-hidden">
+<div class="h-full w-1/2 rounded-full bg-gradient-to-r from-primary-container to-secondary-container"></div>
+</div>
+</div>
+</div>
+</div>
+<!-- Big Swap Arrows Icon Circle -->
+<div class="-my-3.5 z-10 w-12 h-12 rounded-full bg-surface-container-lowest border border-outline-variant/60 swap-ambient flex items-center justify-center text-primary-container">
+<span class="material-symbols-outlined text-[24px]" data-icon="swap_vert">swap_vert</span>
+</div>
+<!-- Second Panel: Going out -->
+<div class="w-full bg-surface-container-lowest rounded-[24px] border border-outline-variant/40 p-space-lg card-ambient flex flex-col gap-space-md">
+<div class="flex items-center justify-between gap-2">
+<span class="font-label-chip text-label-chip text-on-surface-variant">Going out</span>
+<button class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-error-container text-on-error-container font-label-chip text-label-chip active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[16px]" data-icon="photo_camera">photo_camera</span>
+<span>2 of 6 photos</span>
+</button>
+</div>
+<div class="flex items-center gap-3">
+<div class="w-11 h-11 rounded-[16px] bg-surface-container-low flex items-center justify-center text-on-surface-variant shrink-0">
+<span class="material-symbols-outlined text-[22px]" data-icon="directions_car">directions_car</span>
+</div>
+<div class="min-w-0">
+<p class="font-card-title text-card-title text-on-surface truncate">1482PA · Toyota Probox 2020</p>
+</div>
+</div>
+<div class="grid grid-cols-2 gap-3 bg-surface-container-low rounded-[16px] p-3.5">
+<div class="flex flex-col gap-1">
+<span class="font-small-print text-small-print text-on-surface-variant">Km out</span>
+<span class="font-card-title text-card-title text-on-surface">48,905</span>
+</div>
+<div class="flex flex-col gap-1.5">
+<div class="flex items-center justify-between">
+<span class="font-small-print text-small-print text-on-surface-variant">Fuel</span>
+<span class="font-label-chip text-label-chip text-on-surface">Three quarters</span>
+</div>
+<div class="w-full h-2 rounded-full bg-surface-container-highest overflow-hidden">
+<div class="h-full w-3/4 rounded-full bg-gradient-to-r from-primary-container to-secondary-container"></div>
+</div>
+</div>
+</div>
+</div>
+</section>
+<!-- Field: Why -->
+<section class="w-full bg-surface-container-lowest rounded-[24px] border border-outline-variant/40 p-space-lg card-ambient flex flex-col gap-1.5">
+<span class="font-small-print text-small-print text-on-surface-variant">Why</span>
+<p class="font-body-md text-body-md text-on-surface">Voxy air conditioning stopped</p>
+</section>
+<!-- Light Lavender Strip -->
+<div class="w-full bg-primary-fixed rounded-[16px] px-4 py-3 flex items-center gap-2.5 text-on-primary-fixed">
+<span class="material-symbols-outlined text-[18px] shrink-0" data-icon="info">info</span>
+<span class="font-label-chip text-label-chip">The price stays the same</span>
+</div>
+</div>
+<!-- Bottom Main Button (Disabled until photos are done) -->
+<div class="pt-6">
+<button class="w-full h-[52px] rounded-[14px] bg-surface-container-high text-on-surface-variant font-label-lg text-label-lg flex items-center justify-center cursor-not-allowed opacity-80" disabled="" type="button">
+        Change car
+      </button>
+</div>
+</div>
+</body></html>

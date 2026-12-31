@@ -1,0 +1,303 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Take back — Roam Fleet</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "tertiary-fixed-dim": "#d0bcff",
+            "on-secondary-container": "#004666",
+            "surface": "#f8f9fd",
+            "inverse-surface": "#2e3134",
+            "secondary": "#006591",
+            "outline": "#777587",
+            "tertiary-fixed": "#e9ddff",
+            "surface-bright": "#f8f9fd",
+            "tertiary-container": "#6f3dd9",
+            "surface-tint": "#4d44e3",
+            "surface-container-lowest": "#ffffff",
+            "on-primary-container": "#dad7ff",
+            "on-tertiary": "#ffffff",
+            "on-primary": "#ffffff",
+            "primary-fixed-dim": "#c3c0ff",
+            "background": "#f8f9fd",
+            "on-primary-fixed-variant": "#3323cc",
+            "surface-container-highest": "#e1e2e6",
+            "inverse-primary": "#c3c0ff",
+            "on-tertiary-fixed-variant": "#5516be",
+            "surface-container-high": "#e7e8ec",
+            "on-secondary-fixed-variant": "#004c6e",
+            "primary-fixed": "#e2dfff",
+            "surface-container": "#edeef2",
+            "on-error-container": "#93000a",
+            "inverse-on-surface": "#eff1f5",
+            "surface-dim": "#d9dade",
+            "on-error": "#ffffff",
+            "tertiary": "#571ac0",
+            "primary-container": "#4f46e5",
+            "on-surface": "#191c1f",
+            "secondary-fixed": "#c9e6ff",
+            "primary": "#3525cd",
+            "secondary-container": "#39b8fd",
+            "on-secondary": "#ffffff",
+            "on-background": "#191c1f",
+            "error-container": "#ffdad6",
+            "on-secondary-fixed": "#001e2f",
+            "error": "#ba1a1a",
+            "on-primary-fixed": "#0f0069",
+            "secondary-fixed-dim": "#89ceff",
+            "surface-container-low": "#f2f3f7",
+            "on-surface-variant": "#464555",
+            "on-tertiary-container": "#e3d5ff",
+            "on-tertiary-fixed": "#23005c",
+            "surface-variant": "#e1e2e6",
+            "outline-variant": "#c7c4d8"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-lg": "1.5rem",
+            "space-xl": "1.75rem",
+            "space-sm": "0.5rem",
+            "gutter": "1.5rem",
+            "space-md": "1rem",
+            "margin": "2rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "body-md": ["Inter"],
+            "numeric-sm": ["Plus Jakarta Sans"],
+            "numeric-md": ["Plus Jakarta Sans"],
+            "section-title": ["Plus Jakarta Sans"],
+            "card-title": ["Plus Jakarta Sans"],
+            "page-title-mobile": ["Plus Jakarta Sans"],
+            "numeric-lg": ["Plus Jakarta Sans"],
+            "page-title": ["Plus Jakarta Sans"],
+            "body-md-semibold": ["Inter"],
+            "label-pill": ["Plus Jakarta Sans"],
+            "small-print": ["Inter"]
+          },
+          "fontSize": {
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "numeric-sm": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "numeric-md": ["15px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "section-title": ["22px", { "lineHeight": "30px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "card-title": ["17px", { "lineHeight": "24px", "fontWeight": "700" }],
+            "page-title-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "numeric-lg": ["22px", { "lineHeight": "28px", "fontWeight": "700" }],
+            "page-title": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "body-md-semibold": ["15px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "label-pill": ["13px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "small-print": ["13px", { "lineHeight": "18px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      vertical-align: middle;
+    }
+    .roam-dusk-gradient {
+      background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
+    }
+    .roam-dusk-glow {
+      box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+    }
+    .roam-card-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .ambient-sky-wash {
+      background:
+        radial-gradient(60% 100% at 15% 0%, rgba(79, 70, 229, 0.09) 0%, rgba(79, 70, 229, 0) 70%),
+        radial-gradient(55% 100% at 85% 0%, rgba(14, 165, 233, 0.11) 0%, rgba(14, 165, 233, 0) 70%),
+        linear-gradient(180deg, rgba(226, 223, 255, 0.35) 0%, rgba(248, 249, 253, 0) 360px);
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body-md text-body-md antialiased min-h-screen relative">
+<!-- Airy pastel wash across top 360px -->
+<div class="ambient-sky-wash absolute inset-x-0 top-0 h-[360px] pointer-events-none"></div>
+<div class="relative max-w-[1440px] mx-auto px-8 py-8">
+<!-- Top-left header: Round X close button and "Take back" title -->
+<header class="flex items-center gap-4 mb-8">
+<button aria-label="Close Take back flow" class="w-11 h-11 rounded-full bg-surface-container-lowest border border-outline-variant/60 flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-150 roam-card-shadow" type="button">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+<h1 class="font-page-title text-page-title text-on-surface">Take back</h1>
+</header>
+<!-- 3-column step layout -->
+<main class="flex flex-col lg:flex-row items-start gap-6">
+<!-- 1. Left column (280px): Stepper card with 6 steps -->
+<aside class="w-full lg:w-[280px] shrink-0 bg-surface-container-lowest rounded-[24px] border border-surface-container p-5 roam-card-shadow">
+<nav aria-label="Take back steps">
+<ol class="flex flex-col gap-2">
+<!-- Step 1: Active -->
+<li>
+<div class="roam-dusk-gradient roam-dusk-glow text-on-primary rounded-[14px] px-4 py-3 flex items-center gap-3">
+<span class="w-6 h-6 rounded-full bg-on-primary/20 flex items-center justify-center font-numeric-sm text-numeric-sm tabular-nums">1</span>
+<span class="font-body-md-semibold text-body-md-semibold">Time</span>
+</div>
+</li>
+<!-- Step 2: Upcoming -->
+<li>
+<div class="text-on-surface-variant rounded-[14px] px-4 py-3 flex items-center gap-3 hover:bg-surface-container-low transition-colors">
+<span class="w-6 h-6 rounded-full bg-surface-container-low text-on-surface-variant flex items-center justify-center font-numeric-sm text-numeric-sm tabular-nums">2</span>
+<span class="font-body-md text-body-md">Photos</span>
+</div>
+</li>
+<!-- Step 3: Upcoming -->
+<li>
+<div class="text-on-surface-variant rounded-[14px] px-4 py-3 flex items-center gap-3 hover:bg-surface-container-low transition-colors">
+<span class="w-6 h-6 rounded-full bg-surface-container-low text-on-surface-variant flex items-center justify-center font-numeric-sm text-numeric-sm tabular-nums">3</span>
+<span class="font-body-md text-body-md">Km and fuel</span>
+</div>
+</li>
+<!-- Step 4: Upcoming -->
+<li>
+<div class="text-on-surface-variant rounded-[14px] px-4 py-3 flex items-center gap-3 hover:bg-surface-container-low transition-colors">
+<span class="w-6 h-6 rounded-full bg-surface-container-low text-on-surface-variant flex items-center justify-center font-numeric-sm text-numeric-sm tabular-nums">4</span>
+<span class="font-body-md text-body-md">Compare</span>
+</div>
+</li>
+<!-- Step 5: Upcoming -->
+<li>
+<div class="text-on-surface-variant rounded-[14px] px-4 py-3 flex items-center gap-3 hover:bg-surface-container-low transition-colors">
+<span class="w-6 h-6 rounded-full bg-surface-container-low text-on-surface-variant flex items-center justify-center font-numeric-sm text-numeric-sm tabular-nums">5</span>
+<span class="font-body-md text-body-md">Charges</span>
+</div>
+</li>
+<!-- Step 6: Upcoming -->
+<li>
+<div class="text-on-surface-variant rounded-[14px] px-4 py-3 flex items-center gap-3 hover:bg-surface-container-low transition-colors">
+<span class="w-6 h-6 rounded-full bg-surface-container-low text-on-surface-variant flex items-center justify-center font-numeric-sm text-numeric-sm tabular-nums">6</span>
+<span class="font-body-md text-body-md">Where next</span>
+</div>
+</li>
+</ol>
+</nav>
+</aside>
+<!-- 2. Middle column (main white 24px card) -->
+<section class="flex-1 w-full bg-surface-container-lowest rounded-[24px] border border-surface-container p-7 roam-card-shadow flex flex-col justify-between min-h-[420px]">
+<div>
+<h2 class="font-section-title text-section-title text-on-surface mb-6">Back when?</h2>
+<!-- Large, clean inner panel -->
+<div class="bg-surface-container-low rounded-[16px] p-7 flex flex-col sm:flex-row sm:items-center sm:justify-between gap-4">
+<div>
+<p class="font-body-md-semibold text-body-md-semibold text-on-surface-variant mb-1">Today, Mon 11 Jan</p>
+<p class="font-page-title text-[32px] leading-[40px] font-extrabold tracking-tight text-on-surface tabular-nums" id="return-time-display">10:05 AM</p>
+</div>
+<!-- Emerald green chip/badge reading "On time" -->
+<div class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-emerald-50 text-emerald-700 border border-emerald-200/80 self-start sm:self-center">
+<span class="material-symbols-outlined text-[16px]">check_circle</span>
+<span class="font-label-pill text-label-pill">On time</span>
+</div>
+</div>
+<!-- Secondary button below panel -->
+<div class="mt-5">
+<button class="h-12 px-5 rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant text-on-surface font-body-md-semibold text-body-md-semibold inline-flex items-center gap-2.5 hover:bg-surface-container-low active:scale-95 transition-all duration-150" id="earlier-btn" type="button">
+<span class="material-symbols-outlined text-[20px] text-on-surface-variant">schedule</span>
+<span>It came back earlier</span>
+</button>
+</div>
+<!-- Optional inline time adjustment drawer (hidden by default) -->
+<div class="hidden mt-4 p-4 rounded-[16px] bg-surface-container-low border border-outline-variant/50 flex items-center gap-4" id="earlier-picker">
+<label class="font-body-md-semibold text-body-md-semibold text-on-surface-variant" for="custom-time">Adjust return time:</label>
+<input class="h-11 px-3 rounded-[12px] bg-surface-container-lowest border-[1.5px] border-outline-variant font-numeric-md text-numeric-md text-on-surface focus:border-primary-container focus:ring-0" id="custom-time" type="time" value="10:05"/>
+</div>
+</div>
+<!-- Bottom right: Primary "Next" button in Roam dusk gradient -->
+<div class="mt-10 flex justify-end">
+<button class="h-12 px-7 rounded-[14px] roam-dusk-gradient roam-dusk-glow text-on-primary font-body-md-semibold text-body-md-semibold inline-flex items-center gap-2 hover:opacity-95 active:scale-95 transition-all duration-150" type="button">
+<span>Next</span>
+<span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+</button>
+</div>
+</section>
+<!-- 3. Right column (320px boarding pass card) -->
+<aside class="w-full lg:w-[320px] shrink-0 bg-surface-container-lowest rounded-[24px] border border-surface-container roam-card-shadow overflow-hidden">
+<!-- Upper section -->
+<div class="p-6 pb-5">
+<!-- Top badges: "1482PA" and "R-1038" -->
+<div class="flex items-center justify-between gap-2 mb-5">
+<span class="px-2.5 py-1 rounded-lg bg-surface-container-lowest border border-outline-variant font-numeric-sm text-numeric-sm text-on-surface tracking-wide tabular-nums">
+              1482PA
+            </span>
+<span class="px-3 py-1 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-pill text-label-pill tabular-nums">
+              R-1038
+            </span>
+</div>
+<!-- Car -->
+<div class="mb-5">
+<p class="font-small-print text-small-print text-on-surface-variant mb-0.5">Vehicle</p>
+<p class="font-card-title text-card-title text-on-surface">Toyota Probox 2020</p>
+</div>
+<!-- Out & Due -->
+<div class="grid grid-cols-1 gap-3.5">
+<div class="bg-surface-container-low rounded-[14px] px-4 py-3">
+<p class="font-small-print text-small-print text-on-surface-variant mb-0.5">Out</p>
+<p class="font-numeric-md text-numeric-md text-on-surface tabular-nums">Fri 8 Jan 10:00 AM</p>
+</div>
+<div class="bg-surface-container-low rounded-[14px] px-4 py-3">
+<p class="font-small-print text-small-print text-on-surface-variant mb-0.5">Due</p>
+<p class="font-numeric-md text-numeric-md text-on-surface tabular-nums">Mon 11 Jan 10:00 AM</p>
+</div>
+</div>
+</div>
+<!-- Perforated dashed divider with boarding pass notches -->
+<div class="relative flex items-center my-1">
+<div class="w-4 h-8 bg-surface rounded-r-full border-y border-r border-surface-container -ml-[1px]"></div>
+<div class="flex-1 border-t-2 border-dashed border-outline-variant/70 mx-2"></div>
+<div class="w-4 h-8 bg-surface rounded-l-full border-y border-l border-surface-container -mr-[1px]"></div>
+</div>
+<!-- Lower section: Renter -->
+<div class="p-6 pt-4 flex items-center gap-3.5">
+<div class="w-11 h-11 rounded-full bg-gradient-to-br from-primary-fixed to-secondary-fixed flex items-center justify-center shrink-0">
+<span class="font-label-pill text-label-pill text-on-primary-fixed-variant">OF</span>
+</div>
+<div>
+<p class="font-small-print text-small-print text-on-surface-variant">Renter</p>
+<p class="font-body-md-semibold text-body-md-semibold text-on-surface">Omar Fletcher</p>
+</div>
+</div>
+</aside>
+</main>
+</div>
+<script>
+    const earlierBtn = document.getElementById('earlier-btn');
+    const earlierPicker = document.getElementById('earlier-picker');
+    const customTimeInput = document.getElementById('custom-time');
+    const returnTimeDisplay = document.getElementById('return-time-display');
+
+    earlierBtn.addEventListener('click', () => {
+      earlierPicker.classList.toggle('hidden');
+    });
+
+    customTimeInput.addEventListener('change', (e) => {
+      const [hoursStr, minutes] = e.target.value.split(':');
+      let hours = parseInt(hoursStr, 10);
+      const ampm = hours >= 12 ? 'PM' : 'AM';
+      hours = hours % 12 || 12;
+      returnTimeDisplay.textContent = `${hours}:${minutes} ${ampm}`;
+    });
+  </script>
+</body></html>

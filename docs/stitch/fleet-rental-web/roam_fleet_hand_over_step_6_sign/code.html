@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Hand over — Roam Fleet</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-background": "#191c1f",
+            "on-primary": "#ffffff",
+            "primary-fixed": "#e2dfff",
+            "primary-container": "#4f46e5",
+            "on-primary-fixed": "#0f0069",
+            "on-secondary": "#ffffff",
+            "on-tertiary-fixed": "#23005c",
+            "secondary-fixed-dim": "#89ceff",
+            "on-error": "#ffffff",
+            "tertiary-fixed": "#e9ddff",
+            "on-tertiary": "#ffffff",
+            "tertiary-container": "#6f3dd9",
+            "surface-bright": "#f8f9fd",
+            "secondary": "#006591",
+            "outline-variant": "#c7c4d8",
+            "surface-variant": "#e1e2e6",
+            "surface-container-lowest": "#ffffff",
+            "primary": "#3525cd",
+            "on-secondary-fixed-variant": "#004c6e",
+            "inverse-primary": "#c3c0ff",
+            "tertiary-fixed-dim": "#d0bcff",
+            "inverse-surface": "#2e3134",
+            "on-secondary-fixed": "#001e2f",
+            "on-error-container": "#93000a",
+            "surface-container-high": "#e7e8ec",
+            "inverse-on-surface": "#eff1f5",
+            "on-primary-container": "#dad7ff",
+            "tertiary": "#571ac0",
+            "primary-fixed-dim": "#c3c0ff",
+            "background": "#f8f9fd",
+            "on-tertiary-container": "#e3d5ff",
+            "on-tertiary-fixed-variant": "#5516be",
+            "on-surface-variant": "#464555",
+            "surface-container-low": "#f2f3f7",
+            "error-container": "#ffdad6",
+            "surface-container": "#edeef2",
+            "error": "#ba1a1a",
+            "surface-dim": "#d9dade",
+            "outline": "#777587",
+            "surface": "#f8f9fd",
+            "on-secondary-container": "#004666",
+            "secondary-fixed": "#c9e6ff",
+            "surface-container-highest": "#e1e2e6",
+            "on-primary-fixed-variant": "#3323cc",
+            "secondary-container": "#39b8fd",
+            "on-surface": "#191c1f",
+            "surface-tint": "#4d44e3"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin": "2rem",
+            "space-xl": "1.75rem",
+            "space-lg": "1.5rem",
+            "gutter": "1.5rem",
+            "space-md": "1rem",
+            "space-sm": "0.5rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "numeric-md": [
+              "Plus Jakarta Sans"
+            ],
+            "body-md-semibold": [
+              "Inter"
+            ],
+            "numeric-sm": [
+              "Plus Jakarta Sans"
+            ],
+            "numeric-lg": [
+              "Plus Jakarta Sans"
+            ],
+            "page-title-mobile": [
+              "Plus Jakarta Sans"
+            ],
+            "label-pill": [
+              "Plus Jakarta Sans"
+            ],
+            "body-md": [
+              "Inter"
+            ],
+            "section-title": [
+              "Plus Jakarta Sans"
+            ],
+            "small-print": [
+              "Inter"
+            ],
+            "page-title": [
+              "Plus Jakarta Sans"
+            ],
+            "card-title": [
+              "Plus Jakarta Sans"
+            ]
+          },
+          "fontSize": {
+            "numeric-md": [
+              "15px",
+              {
+                "lineHeight": "22px",
+                "fontWeight": "600"
+              }
+            ],
+            "body-md-semibold": [
+              "15px",
+              {
+                "lineHeight": "22px",
+                "fontWeight": "600"
+              }
+            ],
+            "numeric-sm": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "fontWeight": "600"
+              }
+            ],
+            "numeric-lg": [
+              "22px",
+              {
+                "lineHeight": "28px",
+                "fontWeight": "700"
+              }
+            ],
+            "page-title-mobile": [
+              "28px",
+              {
+                "lineHeight": "36px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "800"
+              }
+            ],
+            "label-pill": [
+              "13px",
+              {
+                "lineHeight": "16px",
+                "fontWeight": "600"
+              }
+            ],
+            "body-md": [
+              "15px",
+              {
+                "lineHeight": "22px",
+                "fontWeight": "400"
+              }
+            ],
+            "section-title": [
+              "22px",
+              {
+                "lineHeight": "30px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "700"
+              }
+            ],
+            "small-print": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "fontWeight": "400"
+              }
+            ],
+            "page-title": [
+              "36px",
+              {
+                "lineHeight": "44px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "800"
+              }
+            ],
+            "card-title": [
+              "17px",
+              {
+                "lineHeight": "24px",
+                "fontWeight": "700"
+              }
+            ]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      background-color: #f7f8fc;
+      font-family: 'Inter', sans-serif;
+      color: #191c1f;
+    }
+
+    .roam-canvas-wash {
+      background: linear-gradient(180deg, rgba(226, 223, 255, 0.55) 0%, rgba(201, 230, 255, 0.35) 180px, rgba(247, 248, 252, 0) 360px);
+    }
+
+    .roam-card {
+      background-color: #ffffff;
+      border-radius: 24px;
+      border: 1px solid #eef0f6;
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+      padding: 28px;
+    }
+
+    .roam-paper-panel {
+      background-color: #ffffff;
+      border-radius: 16px;
+      border: 1px solid #e9ecf5;
+      box-shadow: 0 8px 24px -12px rgba(79, 70, 229, 0.14);
+    }
+
+    .roam-dusk-gradient {
+      background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
+    }
+
+    .roam-dusk-glow {
+      box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+    }
+
+    .roam-avatar-gradient {
+      background: linear-gradient(135deg, #e2dfff 0%, #c9e6ff 100%);
+    }
+
+    .roam-chip-signed {
+      background-color: #ecfdf5;
+      color: #047857;
+      border: 1px solid #a7f3d0;
+    }
+
+    .roam-signature-box {
+      height: 120px;
+      border-radius: 16px;
+      border: 1.5px dashed #c7c4d8;
+      background-color: #f8f9fd;
+    }
+
+    .roam-paper-fade {
+      background: linear-gradient(180deg, rgba(255, 255, 255, 0) 0%, #ffffff 85%);
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-background text-on-background antialiased">
+<div class="roam-canvas-wash min-h-screen w-full">
+<div class="max-w-[1440px] mx-auto px-8 py-8">
+<header class="flex items-center gap-4 mb-8">
+<button aria-label="Close" class="w-11 h-11 rounded-full bg-surface-container-lowest border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container-low transition-colors" type="button">
+<span class="material-symbols-outlined text-on-surface">close</span>
+</button>
+<h1 class="font-page-title text-page-title text-on-surface">Hand over</h1>
+</header>
+<main class="flex items-start gap-6">
+<aside class="w-[280px] shrink-0">
+<div class="roam-card">
+<nav aria-label="Hand over steps" class="flex flex-col gap-2">
+<div class="flex items-center justify-between px-3.5 py-3 rounded-xl bg-surface-container-low text-on-surface">
+<div class="flex items-center gap-3">
+<span class="w-6 h-6 rounded-full bg-primary-fixed text-primary flex items-center justify-center font-numeric-sm text-numeric-sm">1</span>
+<span class="font-body-md-semibold text-body-md-semibold">Papers</span>
+</div>
+<span class="material-symbols-outlined text-primary text-[20px]">check_circle</span>
+</div>
+<div class="flex items-center justify-between px-3.5 py-3 rounded-xl bg-surface-container-low text-on-surface">
+<div class="flex items-center gap-3">
+<span class="w-6 h-6 rounded-full bg-primary-fixed text-primary flex items-center justify-center font-numeric-sm text-numeric-sm">2</span>
+<span class="font-body-md-semibold text-body-md-semibold">Photos</span>
+</div>
+<span class="material-symbols-outlined text-primary text-[20px]">check_circle</span>
+</div>
+<div class="flex items-center justify-between px-3.5 py-3 rounded-xl bg-surface-container-low text-on-surface">
+<div class="flex items-center gap-3">
+<span class="w-6 h-6 rounded-full bg-primary-fixed text-primary flex items-center justify-center font-numeric-sm text-numeric-sm">3</span>
+<span class="font-body-md-semibold text-body-md-semibold">Km and fuel</span>
+</div>
+<span class="material-symbols-outlined text-primary text-[20px]">check_circle</span>
+</div>
+<div class="flex items-center justify-between px-3.5 py-3 rounded-xl bg-surface-container-low text-on-surface">
+<div class="flex items-center gap-3">
+<span class="w-6 h-6 rounded-full bg-primary-fixed text-primary flex items-center justify-center font-numeric-sm text-numeric-sm">4</span>
+<span class="font-body-md-semibold text-body-md-semibold">Marks</span>
+</div>
+<span class="material-symbols-outlined text-primary text-[20px]">check_circle</span>
+</div>
+<div class="flex items-center justify-between px-3.5 py-3 rounded-xl bg-surface-container-low text-on-surface">
+<div class="flex items-center gap-3">
+<span class="w-6 h-6 rounded-full bg-primary-fixed text-primary flex items-center justify-center font-numeric-sm text-numeric-sm">5</span>
+<span class="font-body-md-semibold text-body-md-semibold">Money</span>
+</div>
+<span class="material-symbols-outlined text-primary text-[20px]">check_circle</span>
+</div>
+<div class="flex items-center justify-between px-3.5 py-3.5 rounded-xl roam-dusk-gradient roam-dusk-glow text-on-primary">
+<div class="flex items-center gap-3">
+<span class="w-6 h-6 rounded-full bg-surface-container-lowest/20 text-on-primary flex items-center justify-center font-numeric-sm text-numeric-sm">6</span>
+<span class="font-body-md-semibold text-body-md-semibold">Sign</span>
+</div>
+<span class="material-symbols-outlined text-on-primary text-[20px]">arrow_forward</span>
+</div>
+</nav>
+</div>
+</aside>
+<section class="flex-1 min-w-0">
+<div class="roam-card flex flex-col gap-6">
+<div class="roam-paper-panel p-6 relative overflow-hidden">
+<div class="flex items-center justify-between mb-4">
+<h2 class="font-card-title text-card-title text-on-surface">Rental agreement</h2>
+<span class="font-numeric-sm text-numeric-sm text-on-surface-variant tabular-nums">R-1042</span>
+</div>
+<div class="flex flex-col gap-3">
+<div class="h-3 w-11/12 rounded-full bg-surface-container-high"></div>
+<div class="h-3 w-full rounded-full bg-surface-container-high"></div>
+<div class="h-3 w-4/5 rounded-full bg-surface-container-high"></div>
+<div class="h-3 w-10/12 rounded-full bg-surface-container"></div>
+<div class="h-3 w-full rounded-full bg-surface-container"></div>
+<div class="h-3 w-3/4 rounded-full bg-surface-container-low"></div>
+<div class="h-3 w-9/12 rounded-full bg-surface-container-low"></div>
+</div>
+<div class="roam-paper-fade absolute inset-x-0 bottom-0 h-20 flex items-end justify-end p-5">
+<button class="h-10 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant font-body-md-semibold text-body-md-semibold text-on-surface hover:bg-surface-container-low transition-colors" type="button">
+                  Read all
+                </button>
+</div>
+</div>
+<div class="flex flex-col gap-5">
+<div class="flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Shanice Morgan, renter</span>
+</div>
+<div class="roam-signature-box relative flex items-center justify-center px-6">
+<svg aria-label="Signature of Shanice Morgan" class="w-56 h-14 text-primary" fill="none" viewbox="0 0 260 64">
+<path d="M12 46C24 22 36 14 42 36C46 50 58 18 70 28C80 36 86 44 98 26C108 12 118 42 132 34C144 26 156 18 168 32C178 44 192 22 208 28C222 34 234 24 248 20" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.75"></path>
+</svg>
+<span class="roam-chip-signed absolute top-3 right-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-label-pill text-label-pill">
+<span class="material-symbols-outlined text-[16px]">check_circle</span>
+                    Signed
+                  </span>
+</div>
+</div>
+<div class="flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Andrew Morgan, driver</span>
+<div class="flex items-center gap-2">
+<button class="h-9 px-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant font-label-pill text-label-pill text-on-surface-variant hover:bg-surface-container-low transition-colors" id="clearDriverBtn" type="button">
+                      Clear
+                    </button>
+<button class="h-9 px-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant font-label-pill text-label-pill text-on-surface hover:bg-surface-container-low transition-colors" id="signDriverBtn" type="button">
+                      Sign
+                    </button>
+</div>
+</div>
+<div class="roam-signature-box relative flex items-center justify-center px-6" id="driverSignatureBox">
+<div class="flex items-center gap-2 text-on-surface-variant" id="driverPlaceholder">
+<span class="material-symbols-outlined text-[20px]">edit</span>
+<span class="font-body-md text-body-md">Sign here</span>
+</div>
+<svg aria-label="Signature of Andrew Morgan" class="hidden w-56 h-14 text-primary" fill="none" id="driverSignatureSvg" viewbox="0 0 260 64">
+<path d="M18 44C34 18 48 20 56 38C64 54 78 16 92 26C106 36 116 42 130 24C144 8 154 44 170 30C184 18 200 38 218 26C230 18 240 24 248 22" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.75"></path>
+</svg>
+<span class="hidden roam-chip-signed absolute top-3 right-3 inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-label-pill text-label-pill" id="driverSignedChip">
+<span class="material-symbols-outlined text-[16px]">check_circle</span>
+                    Signed
+                  </span>
+</div>
+</div>
+</div>
+<div class="flex justify-end pt-2">
+<button class="h-12 px-6 rounded-[14px] bg-surface-container-high text-on-surface-variant font-body-md-semibold text-body-md-semibold cursor-not-allowed transition-all" disabled="" id="handOverBtn" type="button">
+                Hand over car
+              </button>
+</div>
+</div>
+</section>
+<aside class="w-[320px] shrink-0">
+<div class="roam-card flex flex-col gap-5">
+<div class="flex items-center justify-between gap-2">
+<span class="inline-flex items-center px-3 py-1.5 rounded-lg bg-surface-container-lowest border border-outline-variant font-numeric-sm text-numeric-sm text-on-surface tabular-nums">
+                5138KT
+              </span>
+<span class="inline-flex items-center px-3 py-1.5 rounded-full bg-primary-fixed text-primary font-label-pill text-label-pill tabular-nums">
+                R-1042
+              </span>
+</div>
+<div class="w-full h-32 rounded-2xl bg-surface-container-low border border-outline-variant/50 flex items-center justify-center">
+<span class="material-symbols-outlined text-on-surface-variant text-[40px]">directions_car</span>
+</div>
+<div class="flex flex-col gap-4">
+<div>
+<p class="font-small-print text-small-print text-on-surface-variant">Car</p>
+<p class="font-card-title text-card-title text-on-surface mt-0.5">Toyota Roomy 2019</p>
+</div>
+<div class="grid grid-cols-1 gap-3">
+<div class="flex items-center justify-between">
+<span class="font-small-print text-small-print text-on-surface-variant">Out</span>
+<span class="font-numeric-sm text-numeric-sm text-on-surface tabular-nums">Mon 11 Jan 2:00 PM</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="font-small-print text-small-print text-on-surface-variant">Back</span>
+<span class="font-numeric-sm text-numeric-sm text-on-surface tabular-nums">Thu 14 Jan 2:00 PM</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="font-small-print text-small-print text-on-surface-variant">Duration</span>
+<span class="font-numeric-sm text-numeric-sm text-on-surface tabular-nums">3 days</span>
+</div>
+</div>
+</div>
+<div class="border-t border-dashed border-outline-variant my-1"></div>
+<div class="flex items-center gap-3.5">
+<div class="w-11 h-11 rounded-full roam-avatar-gradient flex items-center justify-center shrink-0">
+<span class="font-numeric-md text-numeric-md text-primary">SM</span>
+</div>
+<div class="flex flex-col">
+<span class="font-small-print text-small-print text-on-surface-variant">Renter</span>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Shanice Morgan</span>
+</div>
+</div>
+</div>
+</aside>
+</main>
+</div>
+</div>
+<script>
+    const signBtn = document.getElementById('signDriverBtn');
+    const clearBtn = document.getElementById('clearDriverBtn');
+    const placeholder = document.getElementById('driverPlaceholder');
+    const sigSvg = document.getElementById('driverSignatureSvg');
+    const signedChip = document.getElementById('driverSignedChip');
+    const handOverBtn = document.getElementById('handOverBtn');
+
+    signBtn.addEventListener('click', () => {
+      placeholder.classList.add('hidden');
+      sigSvg.classList.remove('hidden');
+      signedChip.classList.remove('hidden');
+      handOverBtn.disabled = false;
+      handOverBtn.className = 'h-12 px-6 rounded-[14px] roam-dusk-gradient roam-dusk-glow text-on-primary font-body-md-semibold text-body-md-semibold cursor-pointer transition-all';
+    });
+
+    clearBtn.addEventListener('click', () => {
+      placeholder.classList.remove('hidden');
+      sigSvg.classList.add('hidden');
+      signedChip.classList.add('hidden');
+      handOverBtn.disabled = true;
+      handOverBtn.className = 'h-12 px-6 rounded-[14px] bg-surface-container-high text-on-surface-variant font-body-md-semibold text-body-md-semibold cursor-not-allowed transition-all';
+    });
+  </script>
+</body></html>
