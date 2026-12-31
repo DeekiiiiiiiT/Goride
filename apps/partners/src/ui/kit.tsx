@@ -175,7 +175,7 @@ export function StepPills({ steps, at }: { steps: string[]; at: number }) {
     <ol aria-label={`Step ${at} of ${steps.length}`} className="flex items-center gap-3">
       {steps.map((s, i) => { const n = i + 1; const done = n < at; const on = n === at; return (
         <li key={s} aria-current={on ? 'step' : undefined} className="flex items-center gap-3">
-          <span className={cx('flex min-h-11 items-center gap-2.5 rounded-full border py-2 pl-3 pr-4 text-[14px] font-medium', on ? 'border-primary bg-primary/15 text-primary shadow-[var(--app-shadow-glow)]' : done ? 'border-line bg-raised/60 text-ink' : 'border-line bg-raised/30 text-muted')}>
+          <span className={cx('flex min-h-11 items-center gap-2.5 whitespace-nowrap rounded-full border py-2 pl-3 pr-4 text-[14px] font-medium', on ? 'border-primary bg-primary/15 text-primary shadow-[var(--app-shadow-glow)]' : done ? 'border-line bg-raised/60 text-ink' : 'border-line bg-raised/30 text-muted')}>
             <span className={cx('num grid h-6 w-6 place-items-center rounded-full border text-[12px] font-bold', on ? 'border-primary bg-primary text-on-primary' : done ? 'border-primary bg-primary/20 text-primary' : 'border-line bg-raised text-muted')}>{done ? <Icon name="check" size={16} /> : n}</span>{s}</span>
           {n < steps.length ? <span className={cx('h-0.5 w-12 rounded-full', done ? 'bg-primary shadow-[var(--app-shadow-glow)]' : 'bg-line')} /> : null}
         </li>); })}
