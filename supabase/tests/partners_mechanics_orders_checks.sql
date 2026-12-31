@@ -114,7 +114,7 @@ begin
   perform pg_temp.shop(2, o, 'ready', pg_temp.all_done(o)); perform pg_temp.shop(3, o, 'paid', '{"how":"cash"}');
   set constraints all immediate; set constraints all deferred;
   select * into v_log from explorer.service_log where order_id = o;
-  perform pg_temp.is(v_log.jobs, array['oil', 'oil_filter', 'puncture_repair'], 'codes in the history'); perform pg_temp.is(v_log.cost, 9500.55, 'its cost'); perform pg_temp.is(v_log.odometer, 52000::numeric, 'its odometer'); perform pg_temp.is(v_log.money, null::text, 'their own money');
+  perform pg_temp.is(v_log.jobs, array['oil', 'oil_filter', 'puncture_repair'], 'codes in the history'); perform pg_temp.is(v_log.cost, 9500.55, 'its cost'); perform pg_temp.is(v_log.odometer, 52000::numeric, 'its odometer'); perform pg_temp.is(v_log.money, 'J$', 'the shop''s own money');
   perform partners.order_to_history(o); perform pg_temp.is((select count(*)::int from explorer.service_log where user_id = pg_temp.id(11)), 1, 'once');
   perform pg_temp.is((select count(*)::int from explorer.odometer_reading where vehicle_id = v_car), 2, 'one reading more');
   perform pg_temp.refused(format('select pg_temp.shop(3, %L, %L)', o, 'not_ready'), 'PT409', 'moved', 'after it is paid');
@@ -305,10 +305,9 @@ begin
   foreach n in array array[1000, 900000] loop
     o := pg_temp.order(11, 'B', jsonb_build_object('car', jsonb_build_object('vehicleId', v_car)), 'odo' || n);
     perform partners.shop_order_step(pg_temp.id(4), pg_temp.b('B'), o, 'yes', '{}', 'mech3-odo1' || n); perform partners.shop_order_step(pg_temp.id(4), pg_temp.b('B'), o, 'arrived', jsonb_build_object('odometer', n), 'mech3-odo2' || n); perform partners.shop_order_step(pg_temp.id(4), pg_temp.b('B'), o, 'ready', pg_temp.all_done(o), 'mech3-odo3' || n);
-    if n > 1000 then update explorer.profile set country = 'US' where user_id = pg_temp.id(11) and exists (select 1 from geo.country where code = 'US' and currency is not null); end if;
     perform partners.shop_order_step(pg_temp.id(4), pg_temp.b('B'), o, 'paid', '{"how":"card"}', 'mech3-odo4' || n); select * into v_log from explorer.service_log where order_id = o;
     perform pg_temp.is(v_log.cost, 8000::numeric, 'the service is there'); perform pg_temp.is(v_log.odometer, null::numeric, 'without ' || n);
-    if n > 1000 and exists (select 1 from geo.country where code = 'US' and currency is not null) and v_log.money is null then raise exception 'other money isn''t said'; end if;
+    perform pg_temp.is(v_log.money, 'J$', 'in the shop''s own money');
   end loop;
   update explorer.profile set country = 'JM' where user_id = pg_temp.id(11);
   o := pg_temp.order(11, 'B', jsonb_build_object('car', jsonb_build_object('vehicleId', v_car)), 'big'); perform partners.shop_order_step(pg_temp.id(4), pg_temp.b('B'), o, 'yes', '{}', 'mech3-big1'); perform partners.shop_order_step(pg_temp.id(4), pg_temp.b('B'), o, 'arrived', '{}', 'mech3-big2');

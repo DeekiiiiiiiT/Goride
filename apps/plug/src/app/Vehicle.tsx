@@ -63,7 +63,7 @@ export function VehicleScreen() {
     if (got.failed) return <Failed title="Couldn't load your vehicle" again={got.again} />;
     if (!got.data && !got.out) return <Waiting label="Loading your vehicle" tall={100} />;
     if (!mine) return <EmptyCar />;
-    const car = mine.vehicle, month = months(mine).get(dayOf().slice(0, 7)), first = mine.papers.filter((p) => p.due_on).sort((a, b) => a.due_on!.localeCompare(b.due_on!))[0], chip = first && daysTo(first.due_on!) <= 30 ? paperChip(first.due_on) : null, refused = waiting.filter((j) => j.refused).length;
+    const car = mine.vehicle, month = months(mine, pack?.money.sign).get(dayOf().slice(0, 7)), first = mine.papers.filter((p) => p.due_on).sort((a, b) => a.due_on!.localeCompare(b.due_on!))[0], chip = first && daysTo(first.due_on!) <= 30 ? paperChip(first.due_on) : null, refused = waiting.filter((j) => j.refused).length;
     return <>
       {got.saved ? <Old /> : null}
       <section className="rp-card" aria-label="Your vehicle"><div className="rp-drive"><CarPic picture={car.picture} big /><span className="mid"><h2 className="rp-name" style={{ fontSize: 20, margin: 0 }} data-live-name="">{carName(car)}</h2>{car.nickname ? <span className="rp-sub">{carLine(car)}</span> : null}<span className="rp-carfacts"><span className="rp-km">{car.odometer == null ? 'No odometer yet' : kmLabel(car.odometer, unit)}</span><CheckChip car={car} /></span></span></div>{car.finish ? <LabelRow /> : null}</section>

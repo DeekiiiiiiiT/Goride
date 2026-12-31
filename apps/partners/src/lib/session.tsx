@@ -4,6 +4,7 @@ import { QueryCache, QueryClient, QueryClientProvider, useQuery, useQueryClient 
 import { api, ApiError, messageOf, newKey, qs } from './api';
 import { forgetSession, sessionNow, storedSession, supabase } from './auth';
 import { clearDrafts } from './drafts';
+import { setPlace } from './format';
 import { keepMe, keptMe, tellSaved, wipeKept } from './kept';
 import { does } from './sections';
 import type { Me, Membership, Role, ShopRef } from './types';
@@ -125,6 +126,8 @@ export function BusinessProvider({ me, children }: { me: Me; children: ReactNode
     return () => window.removeEventListener(REFUSED, on);
   }, [qc]);
 
+  // Before anything below it is drawn: money and times are this business's own.
+  setPlace(business?.place);
   const value = useMemo<BusinessValue | null>(() => {
     if (!business) return null;
     const openShops = business.shops.filter((s) => s.status === 'open');

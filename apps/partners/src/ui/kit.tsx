@@ -1,6 +1,6 @@
 import { forwardRef, useId, useState, type ButtonHTMLAttributes, type InputHTMLAttributes, type ReactNode, type SelectHTMLAttributes } from 'react';
 import * as Popover from '@radix-ui/react-popover';
-import { count, initials } from '../lib/format';
+import { count, initials, sign } from '../lib/format';
 import { partIcon } from '../lib/partIcon';
 import { photoUrl } from '../lib/photoUrl';
 import type { Picture } from '../lib/types';
@@ -71,12 +71,12 @@ export function SelectField({ label, tip, error, hint, wrapClass, required, chil
     )}</Field>
   );
 }
-/** Money box: digits with an optional cents part; J$ sits in the box. */
+/** Money box: digits with an optional cents part; the money sign sits in the box. */
 export function MoneyField({ value, onValue, ...rest }: Omit<InputHTMLAttributes<HTMLInputElement>, 'value' | 'onChange'> & FieldBits & { value: string; onValue: (v: string) => void }) {
   const { label, tip, error, hint, wrapClass, required, className, ...input } = rest;
   return (
     <Field {...{ label, tip, error, hint, required }} className={wrapClass}>{(p) => (
-      <div className="relative"><span className="num pointer-events-none absolute left-3.5 top-0 flex h-12 items-center text-muted">J$</span>
+      <div className="relative"><span className="num pointer-events-none absolute left-3.5 top-0 flex h-12 items-center text-muted">{sign()}</span>
         <input {...p} {...input} inputMode="decimal" autoComplete="off" value={value} onChange={(e) => onValue(e.target.value.replace(/[^\d.]/g, '').replace(/(\..*)\./g, '$1').replace(/(\.\d\d).+/, '$1'))} className={cx('field num pl-11', className)} /></div>
     )}</Field>
   );

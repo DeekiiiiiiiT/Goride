@@ -114,3 +114,14 @@ test("an hour somebody just took shows as full straight away", async ({ page }) 
   const g = await shop({ anHour: 1 }), { p } = await driver(), hours = freeHours(g); await signedIn(page, p, `/places/${g.place}`); await offer(page, "oil_filter").click(); await btn(page, /^Book J\$/).click(); await btn(page, "Change the time").click(); const times = sheet(page).getByRole("group", { name: "Time" }), second = times.getByRole("button").nth(1); await expect(second).toBeEnabled(); await sBtn(page, "Close").click();
   await order(g, (await driver({ car: false })).p, { at: hours[1] }); await btn(page, "Change the time").click(); await expect(second).toBeDisabled(); await expect(second).toContainText("Full");
 });
+test("an oil change from Home in 6 taps", async ({ page }) => {
+  const at = somewhere(), g = await shop({ at, services: { oil_filter: { car: 8000, suv: 9000 } } }), { p } = await driver(); await stand(page, at); await signedIn(page, p, `/mechanics/order?shop=${g.place}`); await page.evaluate(() => { for (const k of Object.keys(localStorage)) if (k.endsWith("ask-phone")) localStorage.removeItem(k); localStorage.setItem("plug-driving", "true"); });
+  // They have ordered before: this phone knows their number.
+  await go(page, `/places/${g.place}`); await offer(page, "oil_filter").click(); await btn(page, /^Book J\$/).click(); await page.getByLabel("Phone").fill("876-555-0118"); await btn(page, "Send order").click(); await expect(sign(page)).toBeVisible(); sql(`delete from partners.job_order where user_id = ${lit(p.id)}`);
+  await page.goto("about:blank"); await page.goto("/"); let taps = 0; const tap = async (l: ReturnType<Page["locator"]>) => { taps++; await l.click(); };
+  await tap(btn(page, "Mechanic")); await tap(page.getByRole("group", { name: "Services" }).getByRole("button", { name: "Oil and filter" })); await tap(btn(page, /Find a shop/)); await tap(page.locator(`[data-live-row=garage][data-live-name="${g.title}"]`)); await tap(btn(page, /^Book J\$/)); await tap(btn(page, "Send order")); await expect(sign(page)).toContainText("Waiting for the shop"); expect(taps).toBeLessThanOrEqual(6); expect(orders(p)).toBe(1);
+});
+test("the shop's email is on its way within 5 seconds, without waiting for the timer", async () => {
+  const g = await shop(), { p } = await driver({ car: false }), { id } = await order(g, p); await expect.poll(() => Number(sql(`select count(*) from partners.job_notice where order_id = ${lit(id)} and channel = 'email' and tries > 0`)), { timeout: 5_000, intervals: [250] }).toBeGreaterThan(0);
+  expect(sql(`select string_agg(title || words || link, ' ') from partners.job_notice where order_id = ${lit(id)}`)).not.toMatch(/Dana|0118|876|Test/);
+});

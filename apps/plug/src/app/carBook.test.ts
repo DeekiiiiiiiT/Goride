@@ -15,6 +15,12 @@ describe('the car book', () => {
     for (const label of ['not_asked', 'later', 'not_found', 'unreadable']) expect([at(label, false, true), at(label, true, true)]).toEqual([null, 'setting_up']);
     expect(at(undefined)).toBeNull();
   });
+  it('keeps an ordered service in the money it was paid in', () => {
+    const services = [service({ money: 'J$' }), service({ id: 'b', cost: 90.5, money: '€' })], service_ = (sign?: string) => months({ fills: [], services }, sign).get('2026-12')!;
+    expect([service_('J$').service, service_('€').service, service_('J$').visits]).toEqual([9500, 90.5, 2]);
+    const file = (sign: string) => historyFile({ fills: [], services, plan: [] } as unknown as Mine, sign);
+    expect([file('J$').includes('€90.5'), file('J$').includes('J$9500'), file('€').includes('J$9500')]).toEqual([true, false, true]);
+  });
   it('says what is due by what makes it due', () => {
     expect(dueChip(due({}), 'km')).toEqual({ text: '1,790 km left', kind: '' });
     expect(dueChip(due({ leftKm: -216, state: 'late' }), 'km')).toEqual({ text: '216 km over', kind: 'bad' });

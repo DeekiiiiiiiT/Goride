@@ -1,3 +1,4 @@
+import type { Place } from './format';
 import type { PriceHow, RoundTo } from './prices';
 import type { SectionKey, SectionState } from './sections';
 export type Role = 'owner' | 'manager' | 'staff';
@@ -5,7 +6,7 @@ export type BusinessStatus = 'waiting' | 'approved' | 'suspended' | 'closed';
 export type ShopRef = { id: string; name: string; parish: string; status: 'open' | 'closed' };
 export type Membership = {
   id: string; name: string; status: BusinessStatus; statusReason: string | null; role: Role; memberId: string;
-  sections: Record<string, boolean>; /** Missing in an answer kept from an older server. */ sectionStates?: Partial<Record<SectionKey, SectionState>>; shops: ShopRef[];
+  sections: Record<string, boolean>; /** Its country's money sign and clock. Missing, like the next, in an answer kept from an older server. */ place?: Place; sectionStates?: Partial<Record<SectionKey, SectionState>>; shops: ShopRef[];
 };
 export type Me = { id: string; email: string; secondStep: boolean; name: string; roamRole: string | null; businesses: Membership[]; /** The Android app is too old to go on. */ update?: boolean };
 export type Condition = 'new' | 'used' | 'rebuilt';

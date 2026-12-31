@@ -195,7 +195,7 @@ alter table partners.job_event enable row level security; alter table partners.j
 -- Not even the server reads them directly: only the functions below.
 revoke all on partners.job_order, partners.job_quote, partners.job_line, partners.job_event, partners.job_notice from public, anon, authenticated, service_role;
 
--- The car's history: every code an order can have, and which money it was paid in when that isn't the person's own.
+-- The car's history: every code an order can have, and which money it was paid in.
 alter table explorer.service_log drop constraint service_log_jobs_check, add constraint service_log_jobs_check check (cardinality(jobs) <= 40), add column money text check (length(money) between 1 and 6),
   -- Set when it came from an order. Kept as words only: the order has no key back.
   add column order_id uuid;
@@ -437,7 +437,8 @@ begin
   end if;
   select r.reading into v_last from explorer.odometer_reading r where r.vehicle_id = o.vehicle_id order by r.recorded_at desc, r.id limit 1;
   v_km := case when o.odometer_km >= coalesce(v_last, 0) and o.odometer_km <= coalesce(v_last, o.odometer_km) + 100000 then o.odometer_km end;
-  select c.money_sign into v_money from geo.country c where c.code = o.country and c.currency is distinct from (select h.currency from explorer.profile p join geo.country h on h.code = coalesce(p.country, o.country) where p.user_id = o.user_id);
+  -- Always the shop's own: the person's country moves with them, so it can't say whether this is foreign.
+  select c.money_sign into v_money from geo.country c where c.code = o.country;
   insert into explorer.service_log (user_id, vehicle_id, op_code, jobs, name, odometer, done_on, done_by, shop, cost, money, sent_key, order_id)
     values (o.user_id, o.vehicle_id, v_codes[1], v_codes, v_name, v_km, (o.ended_at at time zone (select c.time_zone from geo.country c where c.code = o.country))::date, 'shop', left(o.shop_name, 80), o.bill_jmd, v_money, o.id, o.id)
     on conflict (user_id, sent_key) where sent_key is not null do nothing returning id into v_id;

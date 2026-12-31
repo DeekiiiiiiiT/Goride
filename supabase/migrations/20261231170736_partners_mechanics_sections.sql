@@ -114,6 +114,7 @@ AS $function$
       select jsonb_agg(jsonb_build_object('id', b.id, 'name', b.name, 'status', b.status, 'statusReason', b.status_reason,
         'role', m.role, 'memberId', m.id,
         'sections', (select coalesce(jsonb_object_agg(s.section, s.is_on), '{}') from partners.business_section s where s.business_id = b.id), 'sectionStates', partners.section_states(b.id),
+        'place', (select jsonb_build_object('sign', c.money_sign, 'zone', c.time_zone) from geo.country c where c.code = b.country and c.money_sign is not null and c.time_zone is not null),
         'shops', case when b.status = 'closed' then '[]' else (
           select coalesce(jsonb_agg(jsonb_build_object('id', l.id, 'name', l.name, 'parish', l.parish, 'status', l.status) order by l.created_at, l.id), '[]')
           from partners.location l where l.business_id = b.id) end) order by lower(b.name), b.id)

@@ -32,10 +32,15 @@ YOUR VEHICLE
 • See when your papers end and when service is due
 • Keep your fuel and service in one place
 
+MECHANICS
+• Pick what your car needs, see each shop's price and send the order
+• The shop says yes, and you see each step until your car is ready
+• Nothing extra is done or charged unless you agree to it first
+
 HELP IT GROW
 • Add a place that's missing, or say when a fare is wrong. Roam checks each one before it goes live
 
-Roam Plug is new. We add stands, fares and places town by town as we check them, so some areas have more than others. It doesn't book or send taxis.
+Roam Plug is new. We add stands, fares and places town by town as we check them, so some areas have more than others. It doesn't book or send taxis. Shops are joining, so your area may not have a mechanic yet. You pay the shop, not Roam.
 
 You can look around without an account.
 
@@ -56,7 +61,7 @@ You can look around without an account.
 
 ## Data safety
 
-Collects data: **Yes**. Sent encrypted: **Yes**. People can ask for it to be deleted: **Yes**. Shared with other companies: **No** (hosting, email and photo reading are done for us; Play doesn't count those as sharing).
+Collects data: **Yes**. Sent encrypted: **Yes**. People can ask for it to be deleted: **Yes**. Shared with other companies: **No** (hosting, email and photo reading are done for us, and a shop gets an order or an ask only when the person sends it; Play doesn't count those as sharing).
 
 Delete-account web address: `https://roamenterprise.co/privacy#plug`
 
@@ -65,13 +70,13 @@ Delete-account web address: `https://roamenterprise.co/privacy#plug`
 | Location: approximate | A rough position, about 1 km, to find what is near | Optional | App functionality |
 | Location: precise | The spot of a place someone adds, and where they were when they logged fuel | Optional | App functionality |
 | Personal info: name, email, user IDs | The account | Optional | App functionality, account management |
-| Personal info: phone number | Given when asking a shop to hold a part | Optional | App functionality |
+| Personal info: phone number | Given when asking a shop to hold a part, or sending an order to a mechanic | Optional | App functionality |
 | Personal info: other info | Plate, chassis and engine numbers, the numbers and dates on the papers, the codes on the car's ID label | Optional | App functionality |
-| Financial info: purchase history | Fuel and service someone writes down, with what it cost | Optional | App functionality |
-| Photos | A place or stand, a receipt, the car's ID label, and papers, the odometer or the pump to read | Optional | App functionality |
+| Financial info: purchase history | Fuel and service someone writes down, with what it cost, and orders to mechanics | Optional | App functionality |
+| Photos | A place or stand, a receipt, the car's ID label, what's wrong with the car for a mechanic, and papers, the odometer or the pump to read | Optional | App functionality |
 | Device or other IDs | The phone's address for alerts | Optional | App functionality |
 | App activity: app interactions, in-app search history | Parts looked for, parts shops opened, and how many phones open the app, counted without a name | Needed | Analytics |
-| App activity: other user-generated content | Places, prices, routes and problems sent | Optional | App functionality |
+| App activity: other user-generated content | Places, prices, routes and problems sent, and what someone writes to a mechanic | Optional | App functionality |
 
 Not collected: contacts, messages, card details, files, calendar, sound, web history, crash logs.
 

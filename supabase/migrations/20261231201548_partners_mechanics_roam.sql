@@ -648,7 +648,7 @@ create or replace function explorer.health() returns jsonb language sql stable s
     from explorer.plug_jobs() p cross join explorer.job_watch w left join explorer.job_seen d on d.job = p.job left join cron.job c on c.jobname = p.job and c.active)
   select x.v || jsonb_build_object('problems', (select count(*) from jsonb_each(x.v - 'jobs') t where t.value ->> 'state' in ('broken', 'full')) + case when (select bool_or(j.state = 'stopped') from j) then 1 else (select count(*) from j where j.state in ('missing', 'broken', 'late')) end)
   from (select (select jsonb_object_agg(g.what, jsonb_build_object('state', case when g.bad = 0 then 'fine' when g.stuck > 0 or g.last_ok is null or g.last_ok < g.last_bad then 'broken' else 'some' end, 'since', case when g.bad > 0 then g.since end, 'count', g.bad)) from g)
-    || jsonb_build_object('scans', (select jsonb_build_object('state', case when s.used >= s.most then 'full' else 'fine' end, 'used', s.used, 'most', s.most) from s),
+    || jsonb_build_object('scans', (select jsonb_build_object('state', case when s.used >= s.most then 'full' when s.used >= s.most * 0.7 then 'near' else 'fine' end, 'used', s.used, 'most', s.most) from s),
       'jobs', (select jsonb_agg(jsonb_build_object('job', j.job, 'state', j.state, 'lastAt', j.last_at, 'since', case j.state when 'broken' then j.failing_since when 'late' then j.last_at when 'stopped' then j.watched end) order by j.n) from j)) as v) x;
 $$;
 

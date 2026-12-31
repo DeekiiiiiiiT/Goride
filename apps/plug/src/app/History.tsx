@@ -11,7 +11,7 @@ import { fromKm, kmLabel, toKm } from './settings';
 import { gradeName } from './spots';
 import { useRoad } from './store';
 import { CarScreen, useUnit, useWaitingFills } from './Vehicle';
-import { carName, dayLabel, dayOf, historyFile, jobLook, months, monthLabel, monthShort, rateLabel, serviceTitle, shiftMonth, typed, type Fill, type Mine, type Service } from './carBook';
+import { abroad, carName, dayLabel, dayOf, historyFile, jobLook, months, monthLabel, monthShort, rateLabel, serviceTitle, shiftMonth, typed, type Fill, type Mine, type Service } from './carBook';
 
 const FUEL = { icon: 'fuel-pump', tint: 'red' } as const;
 type Entry = { id: string; day: string; at: string; title: string; paid: number | null; fill?: Fill; service?: Service; job?: OfflineJob };
@@ -22,7 +22,7 @@ export function HistoryScreen() {
   const unit = useUnit(); const { pack } = useRoad(); const [only, setOnly] = useState<'all' | 'fuel' | 'service'>('all'); const sheet = useSheet<'entry'>(); const [pick, setPick] = useState<Entry | null>(null);
   const waiting = useWaitingFills();
   return (
-    <CarScreen name="history" title="History" at="/garage/history" right={(mine) => (mine.fills.length + mine.services.length ? <Round icon="download" kind="soft" label="Download my history" onClick={() => { void saveFile(`roam-plug-history-${dayOf()}.csv`, historyFile(mine), 'text/csv'); }} /> : null)}>{(mine) => {
+    <CarScreen name="history" title="History" at="/garage/history" right={(mine) => (mine.fills.length + mine.services.length ? <Round icon="download" kind="soft" label="Download my history" onClick={() => { void saveFile(`roam-plug-history-${dayOf()}.csv`, historyFile(mine, pack?.money.sign), 'text/csv'); }} /> : null)}>{(mine) => {
       const jobs = waiting.filter((j) => (j.body as Body).vehicleId === mine.vehicle.id && !mine.fills.some((f) => f.odometer === (j.body as Body).odometer && Date.parse(f.created_at) === Date.parse((j.body as Body).filledAt)));
       const all: Entry[] = [
         ...jobs.map((j): Entry => { const b = j.body as Body; return { id: j.id, day: dayOf(b.filledAt), at: b.filledAt, title: 'Fuel', paid: b.amount, job: j }; }),
@@ -33,7 +33,7 @@ export function HistoryScreen() {
       return <>
         <p className="rp-sub" style={{ margin: '0 0 12px' }}>{carName(mine.vehicle)}</p>
         <div className="rp-pills" role="group" aria-label="Show">{([['all', 'All'], ['fuel', 'Fuel'], ['service', 'Service']] as const).map(([id, label]) => <Pill key={id} on={only === id} onClick={() => setOnly(id)}>{label}</Pill>)}</div>
-        {all.length ? [...by].map(([month, rows]) => <section key={month} aria-label={monthLabel(month)}><h2 className="rp-month"><span>{monthLabel(month)}</span><span>{money(rows.reduce((n, r) => n + (r.service?.money ? 0 : r.paid || 0), 0), pack)}</span></h2><ol className="rp-plan slim">{rows.map((e) => { const b = e.job?.body as Body | undefined, km = e.fill?.odometer ?? e.service?.odometer ?? b?.odometer, l = e.fill?.litres ?? b?.litres; return <li key={e.id} className="ok"><i aria-hidden="true" /><button type="button" className="rp-card" data-live-row="" onClick={() => { setPick(e); sheet.show('entry'); }}><Tile look={e.service ? jobLook(e.service.jobs[0]) : FUEL} /><span className="mid"><span className="rp-name">{e.title}</span><span className="rp-sub">{[dayLabel(e.day).replace(/ \d{4}$/, ''), l ? `${Number(l).toFixed(1)} L` : null, km != null ? kmLabel(Number(km), unit) : null].filter(Boolean).join(' · ')}</span>{e.job ? <span className={`rp-chip ${e.job.refused ? 'bad' : 'wait'}`} style={{ marginTop: 6 }}>{e.job.refused ? 'Not saved' : 'Waiting for signal'}</span> : null}{e.service?.order_id ? <span className="rp-chip" style={{ marginTop: 6 }}>From your order</span> : null}</span>{e.paid == null ? null : <b className="rp-fare">{e.service ? paidFor(e.service, pack) : money(e.paid, pack)}</b>}</button></li>; })}</ol></section>)
+        {all.length ? [...by].map(([month, rows]) => <section key={month} aria-label={monthLabel(month)}><h2 className="rp-month"><span>{monthLabel(month)}</span><span>{money(rows.reduce((n, r) => n + (abroad(r.service, pack?.money.sign) ? 0 : r.paid || 0), 0), pack)}</span></h2><ol className="rp-plan slim">{rows.map((e) => { const b = e.job?.body as Body | undefined, km = e.fill?.odometer ?? e.service?.odometer ?? b?.odometer, l = e.fill?.litres ?? b?.litres; return <li key={e.id} className="ok"><i aria-hidden="true" /><button type="button" className="rp-card" data-live-row="" onClick={() => { setPick(e); sheet.show('entry'); }}><Tile look={e.service ? jobLook(e.service.jobs[0]) : FUEL} /><span className="mid"><span className="rp-name">{e.title}</span><span className="rp-sub">{[dayLabel(e.day).replace(/ \d{4}$/, ''), l ? `${Number(l).toFixed(1)} L` : null, km != null ? kmLabel(Number(km), unit) : null].filter(Boolean).join(' · ')}</span>{e.job ? <span className={`rp-chip ${e.job.refused ? 'bad' : 'wait'}`} style={{ marginTop: 6 }}>{e.job.refused ? 'Not saved' : 'Waiting for signal'}</span> : null}{e.service?.order_id ? <span className="rp-chip" style={{ marginTop: 6 }}>From your order</span> : null}</span>{e.paid == null ? null : <b className="rp-fare">{e.service ? paidFor(e.service, pack) : money(e.paid, pack)}</b>}</button></li>; })}</ol></section>)
           : <Say look={only === 'service' ? { icon: 'wrench', tint: 'slate' } : FUEL} title={only === 'service' ? 'No service yet' : only === 'fuel' ? 'No fuel yet' : 'Nothing here yet'} />}
         {sheet.open && pick ? <EntrySheet e={pick} mine={mine} onClose={sheet.close} /> : null}
       </>;
@@ -74,7 +74,7 @@ export function SpendingScreen() {
   const unit = useUnit(); const { pack } = useRoad(); const now = dayOf().slice(0, 7); const [month, setMonth] = useState(now);
   return (
     <CarScreen name="spending" title="Spending" at="/garage/spending">{(mine) => {
-      const all = months(mine), none = { month, fuel: 0, service: 0, litres: 0, fills: 0, visits: 0, rate: null }, m = all.get(month) || none, total = m.fuel + m.service, first = [...all.keys()].sort()[0] || now;
+      const all = months(mine, pack?.money.sign), none = { month, fuel: 0, service: 0, litres: 0, fills: 0, visits: 0, rate: null }, m = all.get(month) || none, total = m.fuel + m.service, first = [...all.keys()].sort()[0] || now;
       const six = Array.from({ length: 6 }, (_, n) => { const key = shiftMonth(month > shiftMonth(now, -5) ? now : shiftMonth(month, 5) < now ? shiftMonth(month, 5) : now, n - 5); return { ...none, ...all.get(key), month: key }; }), most = Math.max(1, ...six.map((x) => x.fuel + x.service));
       const rate = m.rate ?? null;
       return <>

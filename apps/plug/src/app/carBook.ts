@@ -73,12 +73,14 @@ export function perLitre(fills: Pick<Fill, 'odometer' | 'litres' | 'created_at'>
   return out;
 }
 export const rateOf = (rows: { km: number; litres: number }[]) => { const litres = rows.reduce((n, r) => n + r.litres, 0); return litres ? rows.reduce((n, r) => n + r.km, 0) / litres : null; };
+/** An ordered service keeps the money it was paid in. That can't be added to, or written as, this country's own. */
+export const abroad = (s: Pick<Service, 'money'> | undefined, sign: string | undefined) => Boolean(s?.money && sign && s.money !== sign);
 export type Month = { month: string; fuel: number; service: number; litres: number; fills: number; visits: number; rate: number | null };
-export function months(mine: Pick<Mine, 'fills' | 'services'>): Map<string, Month> {
+export function months(mine: Pick<Mine, 'fills' | 'services'>, sign?: string): Map<string, Month> {
   const out = new Map<string, Month>(), rates = perLitre(mine.fills), of = (month: string) => { let m = out.get(month); if (!m) { m = { month, fuel: 0, service: 0, litres: 0, fills: 0, visits: 0, rate: null }; out.set(month, m); } return m; };
   const run = new Map<string, { km: number; litres: number }[]>();
   for (const f of mine.fills) { const key = dayOf(f.created_at).slice(0, 7), m = of(key), r = rates.get(f.created_at); m.fuel += Number(f.amount); m.litres += Number(f.litres); m.fills += 1; if (r) run.set(key, [...(run.get(key) || []), r]); }
-  for (const s of mine.services) { const m = of(s.done_on.slice(0, 7)); /* Another country's money can't be added to this one's. */ if (!s.money) m.service += Number(s.cost || 0); m.visits += 1; }
+  for (const s of mine.services) { const m = of(s.done_on.slice(0, 7)); if (!abroad(s, sign)) m.service += Number(s.cost || 0); m.visits += 1; }
   for (const [key, rows] of run) of(key).rate = rateOf(rows);
   return out;
 }
@@ -88,10 +90,10 @@ export const rateLabel = (rate: number, unit: Unit) => (unit === 'mi' ? rate / 1
 
 /** One spreadsheet line. A cell that starts like a formula is kept as words. */
 const cell = (v: unknown) => { const s = v == null ? '' : String(v), safe = /^[=+\-@\t]/.test(s) && Number.isNaN(Number(s)) ? `'${s}` : s; return /[",\n]/.test(safe) ? `"${safe.replace(/"/g, '""')}"` : safe; };
-export function historyFile(mine: Mine): string {
+export function historyFile(mine: Mine, sign?: string): string {
   const rows: [string, unknown[]][] = [
     ...mine.fills.map((f): [string, unknown[]] => [dayOf(f.created_at), ['Fuel', f.station || '', f.amount, f.litres, f.odometer, '']]),
-    ...mine.services.map((s): [string, unknown[]] => [s.done_on, ['Service', serviceTitle(s, mine.plan), s.cost == null ? '' : s.money ? `${s.money}${s.cost}` : s.cost, '', s.odometer ?? '', s.shop || (s.done_by === 'me' ? 'I did it' : '')]]),
+    ...mine.services.map((s): [string, unknown[]] => [s.done_on, ['Service', serviceTitle(s, mine.plan), s.cost == null ? '' : abroad(s, sign) ? `${s.money}${s.cost}` : s.cost, '', s.odometer ?? '', s.shop || (s.done_by === 'me' ? 'I did it' : '')]]),
   ];
   return [['Date', 'Kind', 'What', 'Paid', 'Litres', 'Odometer (km)', 'Who did it'], ...rows.sort((a, b) => b[0].localeCompare(a[0])).map(([day, r]) => [day, ...r])].map((r) => r.map(cell).join(',')).join('\r\n');
 }
