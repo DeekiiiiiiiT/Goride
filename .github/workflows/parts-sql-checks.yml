@@ -122,6 +122,7 @@ on:
       - 'supabase/tests/partners_mechanics_orders_checks.sql'
       - 'supabase/tests/partners_mechanics_prices_checks.sql'
       - 'supabase/tests/partners_mechanics_roam_checks.sql'
+      - 'supabase/tests/partners_mechanics_rules_checks.sql'
       - 'supabase/tests/plug_store_stock_checks.sql'
       - 'supabase/tests/plug_home_checks.sql'
       - 'supabase/tests/plug_fuel_photo_checks.sql'
@@ -295,6 +296,7 @@ on:
       - 'supabase/tests/partners_mechanics_orders_checks.sql'
       - 'supabase/tests/partners_mechanics_prices_checks.sql'
       - 'supabase/tests/partners_mechanics_roam_checks.sql'
+      - 'supabase/tests/partners_mechanics_rules_checks.sql'
       - 'supabase/tests/plug_store_stock_checks.sql'
       - 'supabase/tests/plug_home_checks.sql'
       - 'supabase/tests/plug_fuel_photo_checks.sql'
@@ -549,9 +551,11 @@ jobs:
           docker cp supabase/tests/partners_mechanics_orders_checks.sql "$db_container":/tmp/partners_mechanics_orders_checks.sql
           docker cp supabase/tests/partners_mechanics_prices_checks.sql "$db_container":/tmp/partners_mechanics_prices_checks.sql
           docker cp supabase/tests/partners_mechanics_roam_checks.sql "$db_container":/tmp/partners_mechanics_roam_checks.sql
+          docker cp supabase/tests/partners_mechanics_rules_checks.sql "$db_container":/tmp/partners_mechanics_rules_checks.sql
           docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/partners_mechanics_orders_checks.sql
           docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/partners_mechanics_prices_checks.sql
           docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/partners_mechanics_roam_checks.sql
+          docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/partners_mechanics_rules_checks.sql
           docker cp supabase/tests/plug_store_stock_checks.sql "$db_container":/tmp/plug_store_stock_checks.sql
           docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/plug_store_stock_checks.sql
           docker cp supabase/tests/plug_home_checks.sql "$db_container":/tmp/plug_home_checks.sql

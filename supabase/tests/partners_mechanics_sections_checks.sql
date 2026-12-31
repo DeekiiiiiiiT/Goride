@@ -20,6 +20,7 @@ begin if a is distinct from b then raise exception '%: expected %, got %', p_lab
 create function pg_temp.id(n int) returns uuid language sql immutable as $$ select ('6a7a6e00-0000-4000-8000-' || lpad(n::text, 12, '0'))::uuid $$;
 
 insert into auth.users (instance_id, id, aud, role, email) select '00000000-0000-0000-0000-000000000000', pg_temp.id(n), 'authenticated', 'authenticated', 'mech-check-' || n || '@local.test' from generate_series(1, 9) n;
+insert into platform.roles (name, display_name, level) values ('platform_owner', 'Platform owner', 90), ('platform_analyst', 'Platform analyst', 40) on conflict (name) do nothing;
 insert into platform.user_roles (user_id, role_id, scope_type, status) select pg_temp.id(x.n), r.id, 'global', 'active' from (values (9, 'platform_owner'), (8, 'platform_analyst')) x (n, role) join platform.roles r on r.name = x.role;
 create temp table made (who text primary key, b uuid, l uuid);
 create function pg_temp.b(p text) returns uuid language sql as $$ select b from made where who = p $$;

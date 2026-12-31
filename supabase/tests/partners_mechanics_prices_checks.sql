@@ -24,6 +24,7 @@ create function pg_temp.id(n int) returns uuid language sql immutable as $$ sele
 -- 1 owner, 2 manager, 3 staff, 4 a second garage's owner; 11 to 20 customers.
 insert into auth.users (instance_id, id, aud, role, email) select '00000000-0000-0000-0000-000000000000', pg_temp.id(n), 'authenticated', 'authenticated', 'mech4-check-' || n || '@local.test' from generate_series(1, 20) n;
 insert into explorer.profile (user_id, display_name, country) select pg_temp.id(n), 'Person ' || n, 'JM' from generate_series(11, 20) n on conflict (user_id) do nothing;
+insert into platform.roles (name, display_name, level) values ('platform_owner', 'Platform owner', 90), ('platform_analyst', 'Platform analyst', 40) on conflict (name) do nothing;
 insert into platform.user_roles (user_id, role_id, scope_type, status) select pg_temp.id(9), r.id, 'global', 'active' from platform.roles r where r.name = 'platform_owner';
 update partners.location set orders_on = false where orders_on;
 create temp table made (who text primary key, b uuid, l uuid);
