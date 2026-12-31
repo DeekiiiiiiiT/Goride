@@ -58,7 +58,7 @@ test("Get the app: each device sees the way that works on it", async ({ page }) 
 });
 
 test("Partners: who can join, three steps, and the way in", async ({ page }) => {
-  await page.goto("/partners"); await expect(page.locator(".join li")).toHaveText(["Auto partsJoining now", "MechanicsJoining now", "FacilitiesComing soon", "Online motor vehicle servicesComing soon"]); await expect(page.locator(".stops li")).toHaveText(["Create an account", "Add your shop", "Load your stock or set your prices"]); await expect(page.locator(".gets li")).toHaveCount(6);
+  await page.goto("/partners"); await expect(page.locator(".join li")).toHaveText(["Auto partsJoining now", "MechanicsComing soon", "FacilitiesComing soon", "Online motor vehicle servicesComing soon"]); await expect(page.locator(".stops li")).toHaveText(["Create an account", "Add your shop", "Load your stock"]);
   for (const b of await page.locator("main").getByRole("link", { name: "Become a partner" }).all()) await expect(b).toHaveAttribute("href", PARTNERS);
 });
 
@@ -68,7 +68,7 @@ test("Help: questions open and close, and the contacts come from the server", as
   await expect(page.getByRole("link", { name: "WhatsApp" })).toHaveAttribute("href", "https://wa.me/18765550100"); await expect(page.getByRole("link", { name: "Email" })).toHaveAttribute("href", "mailto:help@example.test");
 });
 for (const [name, answer] of [["down", { status: 500, body: "{}" }], ["one contact only", { json: { country: { ...country.country, support: { whatsapp: "", email: "help@example.test" } } } }], ["nonsense contacts", { json: { country: { ...country.country, support: { whatsapp: "javascript:1", email: "a@b.test?bcc=x" } } } }]] as const) test(`Help: contacts, ${name}`, async ({ page }) => {
-  await page.route(`${API}/**/countries/JM`, (r) => r.fulfill({ headers: cors, ...(answer as object) })); await page.goto("/help"); await page.waitForLoadState("networkidle"); await expect(page.locator("summary")).toHaveCount(7);
+  await page.route(`${API}/**/countries/JM`, (r) => r.fulfill({ headers: cors, ...(answer as object) })); await page.goto("/help"); await page.waitForLoadState("networkidle"); await expect(page.locator("summary")).toHaveCount(6);
   await expect(page.locator("#talk")).toBeVisible({ visible: name === "one contact only" }); await expect(page.getByRole("link", { name: "WhatsApp" })).toBeHidden(); await expect(page.locator('[data-reach="email"]')).toBeVisible({ visible: name === "one contact only" });
 });
 

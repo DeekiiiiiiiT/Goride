@@ -109,19 +109,19 @@ export const home = () => shell({
   <section id="vehicle" data-stop="Vehicle" class="right"><div class="say"><h2>Your vehicle, looked after</h2>
     <ul class="care"><li><img src="/icons/places/page-facing-up.svg" alt="" />Know when your papers end</li><li><img src="/icons/places/toolbox.svg" alt="" />Know when service is due</li><li><img src="/icons/places/fuel-pump.svg" alt="" />Keep your fuel in one place</li></ul></div></section>
   <section id="shops" data-stop="Partners"><div class="say"><h2>Our partners</h2>
-    <ul class="part"><li><img src="/icons/places/nut-and-bolt.svg" alt="" />Auto parts<em class="on">Joining now</em></li><li><img src="/icons/places/wrench.svg" alt="" />Mechanics<em class="on">Joining now</em></li><li><img src="/icons/places/p-button.svg" alt="" />Facilities<em>Coming soon</em></li><li><img src="/icons/places/laptop.svg" alt="" />Online motor vehicle services<em>Coming soon</em></li></ul>
+    <ul class="part"><li><img src="/icons/places/nut-and-bolt.svg" alt="" />Auto parts<em class="on">Joining now</em></li><li><img src="/icons/places/wrench.svg" alt="" />Mechanics<em>Coming soon</em></li><li><img src="/icons/places/p-button.svg" alt="" />Facilities<em>Coming soon</em></li><li><img src="/icons/places/laptop.svg" alt="" />Online motor vehicle services<em>Coming soon</em></li></ul>
     <div class="acts">${partner('')}</div></div></section>
   <section id="end" data-stop="Get the app"><div class="say"><h2>Take it with you</h2><div class="acts"><a class="btn main" href="/get">Get the app</a></div></div></section>`,
 });
 
-const JOIN = [['nut-and-bolt', '#e2e8f0', 'Auto parts', 1], ['wrench', '#ffedd5', 'Mechanics', 1], ['p-button', '#dbeafe', 'Facilities'], ['laptop', '#ede9fe', 'Online motor vehicle services']];
-const GETS = [['round-pushpin', '#fee2e2', 'Your shop on the map'], ['nut-and-bolt', '#e2e8f0', 'Your parts in search'], ['wrench', '#ffedd5', 'Orders straight from drivers'], ['receipt', '#ede9fe', 'Prices agreed before you start'], ['bellhop-bell', '#fef3c7', 'Customers ask you to hold a part'], ['bar-chart', '#dcfce7', 'Stock and sales in one place']];
+const JOIN = [['nut-and-bolt', '#e2e8f0', 'Auto parts', 1], ['wrench', '#ffedd5', 'Mechanics'], ['p-button', '#dbeafe', 'Facilities'], ['laptop', '#ede9fe', 'Online motor vehicle services']];
+const GETS = [['round-pushpin', '#fee2e2', 'Your shop on the map'], ['nut-and-bolt', '#e2e8f0', 'Your parts in search'], ['bellhop-bell', '#fef3c7', 'Customers ask you to hold a part'], ['bar-chart', '#dcfce7', 'Stock and sales in one place']];
 export const partners = () => shell({
-  path: '/partners', title: 'Bring your business to Roam Plug', about: 'Be found by people already on the road. Auto parts stores and mechanics are joining now.', share: 'partners',
+  path: '/partners', title: 'Bring your business to Roam Plug', about: 'Be found by people already on the road. Auto parts stores are joining now.', share: 'partners',
   body: `<section class="hero">${scene('partners', '#34d399')}<div class="col"><h1>Bring your business to Roam Plug</h1><p>Be found by people already on the road.</p><div class="acts">${partner('main')}</div></div></section>
 <section class="col part-page"><h2>Who can join</h2><ul class="join">${JOIN.map(([i, t, n, on]) => `<li${on ? ' class="now"' : ''}>${tile(i, t)}<strong>${n}</strong><em${on ? ' class="on">Joining now' : '>Coming soon'}</em></li>`).join('')}</ul></section>
-<section class="band"><div class="col"><h2>What you get</h2><ul class="gets">${GETS.map(([i, t, n]) => `<li>${tile(i, t)}<strong>${n}</strong></li>`).join('')}</ul></div></section>
-<section class="col part-page"><h2>Three stops to join</h2><ol class="stops"><li>Create an account</li><li>Add your shop</li><li>Load your stock or set your prices</li></ol><div class="acts">${partner('main')}</div></section>`,
+<section class="band"><div class="col"><h2>What a parts store gets</h2><ul class="gets">${GETS.map(([i, t, n]) => `<li>${tile(i, t)}<strong>${n}</strong></li>`).join('')}</ul></div></section>
+<section class="col part-page"><h2>Three stops to join</h2><ol class="stops"><li>Create an account</li><li>Add your shop</li><li>Load your stock</li></ol><div class="acts">${partner('main')}</div></section>`,
 });
 
 /** `code`: the scan code as an SVG. */
@@ -135,7 +135,7 @@ export const get = (code) => shell({
 
 const ASKS = [
   ['Is Roam Plug free?', 'Yes.'], ['Do I need an account?', 'Only for your vehicle, alerts and adding places.'], ['Does it book a taxi?', 'No. It shows the route, the stand and the usual fare.'],
-  ['Can I order from a mechanic?', 'Yes, where shops have joined. Tap Mechanic, pick what you need, then a shop. You pay the shop.'], ['Is there an iPhone app?', 'Coming soon.'], ['A fare or a place is wrong. What do I do?', "Open it in Roam Plug, tap the three dots, then Something's wrong."], ['How do I delete my account?', 'In Roam Plug, open Me, then Privacy, then Delete my account.'],
+  ['Is there an iPhone app?', 'Coming soon.'], ['A fare or a place is wrong. What do I do?', "Open it in Roam Plug, tap the three dots, then Something's wrong."], ['How do I delete my account?', 'In Roam Plug, open Me, then Privacy, then Delete my account.'],
 ];
 export const help = () => shell({
   path: '/help', title: 'Help', about: 'Answers about Roam Plug, and how to reach us.', share: 'help',
