@@ -146,8 +146,8 @@ Run on the copy and again on live.
 - With §7: roamdriver.co /, /admin, /reset-password, a reset asked for before the move, and one sent by staff.
 
 ## 9. Build checklist
-- [ ] **0.** Roam Driver section on today's live privacy page (finding 1)
-- [ ] **A.** Frame (top bar, footer, menu, 404), Home with its new buttons, **Fleet page**. → owner looks
+- [ ] **0.** (written and checked 30 Dec 2026, waiting for the go-live word: main, then a hand deploy of apps/enterprise) Roam Driver section on today's live privacy page (finding 1)
+- [x] **A.** (built 30 Dec 2026: `node apps/nexus/site/preview.mjs`, checks in `check-site.mjs`; pages not built yet show a stand-in) Frame (top bar, footer, menu, 404), Home with its new buttons, **Fleet page**. → owner looks
 - [ ] **B.** Driver, Plug, Rides, Rush, Rush Courier, Find your app
 - [ ] **C.** For business, About, Help
 - [ ] **D.** Privacy and Terms
