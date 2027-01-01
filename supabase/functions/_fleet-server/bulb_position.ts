@@ -19,17 +19,21 @@ export const BULB_POSITIONS: readonly BulbPosition[] = [
   { code: "headlamp_high_beam", name: "Headlamp high beam", group: "outside_front", sort: 20 },
   { code: "headlamp_low_high", name: "Headlamp low/high beam (one bulb)", group: "outside_front", sort: 30 },
   { code: "front_fog", name: "Front fog lamp", group: "outside_front", sort: 40 },
+  { code: "cornering_lamp", name: "Cornering lamp", group: "outside_front", sort: 45 },
   { code: "front_turn_signal", name: "Front turn signal", group: "outside_front", sort: 50 },
   // Step C (W-11): the lamp names the live library waited on as "Roam does not know the lamp". Each is the book's own
   // name for a lamp, so each gets its own position — never guessed onto a lamp Roam does know.
   { code: "front_emergency_flasher", name: "Front emergency flashing lamp", group: "outside_front", sort: 55 },
   { code: "front_position", name: "Front position / clearance lamp", group: "outside_front", sort: 60 },
+  { code: "accessory_lamp", name: "Accessory lamp", group: "outside_front", sort: 65 },
   { code: "exterior_lamp", name: "Exterior lamp (the book's own row)", group: "outside_front", sort: 70 },
   { code: "side_turn_signal", name: "Side turn signal", group: "outside_side", sort: 110 },
   { code: "side_emergency_flasher", name: "Side emergency flashing lamp", group: "outside_side", sort: 115 },
   { code: "side_marker", name: "Side marker lamp", group: "outside_side", sort: 120 },
   { code: "rear_wheel_lamp", name: "Rear wheel lamp", group: "outside_side", sort: 130 },
   { code: "deck_side_lamp", name: "Deck side lamp", group: "outside_side", sort: 140 },
+  { code: "outside_handle_lamp", name: "Outside door handle lamp", group: "outside_side", sort: 150 },
+  { code: "slide_door_outer_lamp", name: "Slide door outer courtesy lamp", group: "outside_side", sort: 160 },
   { code: "rear_turn_signal", name: "Rear turn signal", group: "outside_rear", sort: 210 },
   { code: "rear_emergency_flasher", name: "Rear emergency flashing lamp", group: "outside_rear", sort: 215 },
   { code: "stop_lamp", name: "Stop lamp", group: "outside_rear", sort: 220 },
@@ -46,16 +50,22 @@ export const BULB_POSITIONS: readonly BulbPosition[] = [
   { code: "front_personal_lamp", name: "Front personal / map lamp", group: "inside", sort: 320 },
   { code: "second_seat_lamp", name: "Second seat lamp", group: "inside", sort: 325 },
   { code: "third_seat_lamp", name: "Third seat lamp", group: "inside", sort: 328 },
+  { code: "second_third_seat_lamp", name: "Second and third seat lamp", group: "inside", sort: 329 },
   { code: "rear_personal_lamp", name: "Rear personal lamp", group: "inside", sort: 330 },
   { code: "rear_seat_armrest_lamp", name: "Rear seat centre armrest lamp", group: "inside", sort: 335 },
   { code: "reading_lamp", name: "Reading lamp", group: "inside", sort: 340 },
   { code: "rear_interior_lamp", name: "Rear interior lamp", group: "inside", sort: 350 },
   { code: "luggage_room_lamp", name: "Luggage room / trunk lamp", group: "inside", sort: 360 },
+  { code: "tailgate_lamp", name: "Tailgate lamp", group: "inside", sort: 365 },
   { code: "vanity_mirror_lamp", name: "Vanity mirror lamp", group: "inside", sort: 370 },
   { code: "door_courtesy_lamp", name: "Door courtesy lamp", group: "inside", sort: 380 },
+  { code: "sub_door_lamp", name: "Sub door lamp", group: "inside", sort: 385 },
   { code: "step_lamp", name: "Step / slide door step lamp", group: "inside", sort: 390 },
   { code: "glove_box_lamp", name: "Glove box lamp", group: "inside", sort: 400 },
+  { code: "upper_box_lamp", name: "Passenger upper box lamp", group: "inside", sort: 405 },
   { code: "console_illumination", name: "Console / cup holder illumination", group: "inside", sort: 410 },
+  { code: "center_pocket_lamp", name: "Centre pocket lamp", group: "inside", sort: 412 },
+  { code: "under_tray_lamp", name: "Under tray lamp", group: "inside", sort: 414 },
   { code: "ashtray_illumination", name: "Ashtray illumination", group: "inside", sort: 420 },
   { code: "door_mirror_illumination", name: "Door mirror illumination", group: "inside", sort: 430 },
   { code: "shift_illumination", name: "Shift illumination", group: "inside", sort: 440 },
@@ -68,6 +78,7 @@ export const BULB_POSITIONS: readonly BulbPosition[] = [
   { code: "spot_lamp", name: "Spot lamp", group: "inside", sort: 500 },
   { code: "ornament_illumination", name: "Ornament illumination", group: "inside", sort: 520 },
   { code: "led_illumination", name: "LED illumination beam", group: "inside", sort: 530 },
+  { code: "ambient_lamp", name: "Ambient lamp", group: "inside", sort: 540 },
 ] as const;
 
 /** The group headings Dominion shows, in this order. */
@@ -207,6 +218,27 @@ export function bulbPositionPlain(text: string | null | undefined): string | nul
   if (hasAny(p, ["personal", "map"])) return has(p, "rear") ? "rear_personal_lamp" : "front_personal_lamp";
   if (has(p, "rear") && has(p, "interior")) return "rear_interior_lamp";
   if (hasAny(p, ["room", "dome", "interior lamp", "interior light"])) return "room_lamp";
+  // 1 Jan 2027: lamp names the live library waited on. Kept last, so a name Roam already knew keeps its lamp.
+  // The カー.スペース / スライドア / アウターカーテ forms also take the readers' usual misreads of the printed word.
+  if (has(p, "cornering") || p.includes("コーナリング")) return "cornering_lamp";
+  if (has(p, "accessory lamp") || has(p, "accessory light") || /アクセサリー(ランプ|ライト)/.test(p)) return "accessory_lamp";
+  if (/車[幅暗]灯/.test(p)) return "front_position";
+  if (p.includes("側方灯")) return "side_marker";
+  if (p.includes("アウターカーテ") || has(p, "slide door outer")) return "slide_door_outer_lamp";
+  if (p.startsWith(" サブドア") || p.startsWith(" sub door")) return "sub_door_lamp";
+  if (/^ スライド(ドア|ア)/.test(p) || has(p, "slide door")) return "step_lamp";
+  if (p.startsWith(" フロントドア") || p.startsWith(" front door lamp") || p.includes("カーテシ")) return "door_courtesy_lamp";
+  if (has(p, "exterior door handle") || has(p, "outside door handle") || has(p, "outside handle") || p.includes("車外ドアハンドル")) return "outside_handle_lamp";
+  if (p.includes("車内ドアハンドル")) return "inside_handle_illumination";
+  if (/カー.スペース/.test(p)) return "luggage_room_lamp";
+  if (has(p, "tailgate") || p.includes("テールゲート照明")) return "tailgate_lamp";
+  if ((has(p, "second seat") && has(p, "third seat")) || has(p, "second third seat")) return "second_third_seat_lamp";
+  if (has(p, "foot lamp")) return "footwell_illumination";
+  if (p.includes("コンソールボックス")) return "console_illumination";
+  if (has(p, "upper box") || p.includes("アッパーボックス")) return "upper_box_lamp";
+  if (has(p, "center pocket") || has(p, "centre pocket") || p.includes("センターポケット")) return "center_pocket_lamp";
+  if (has(p, "under tray") || p.includes("アンダートレイ")) return "under_tray_lamp";
+  if (has(p, "ambient") || p.includes("アンビエント")) return "ambient_lamp";
   return null;
 }
 

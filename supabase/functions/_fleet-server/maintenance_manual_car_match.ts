@@ -139,6 +139,23 @@ export function keptNotes(note: string | null): string[] {
   ].filter((s): s is string => Boolean(s));
 }
 
+/** value id → the cars it is not for. */
+export type WrongCars = Map<string, Set<string>>;
+
+/** The book's values that are another car's (private.mm_spec_wrong_car): the database's one answer, never worked out here. */
+export async function wrongCarsOf(supabase: SupabaseClient, manualId: string, carIds: string[]): Promise<WrongCars> {
+  const out: WrongCars = new Map();
+  if (!carIds.length) return out;
+  const { data, error } = await supabase.rpc("mm_manual_wrong_cars", { p_manual_id: manualId, p_car_ids: carIds });
+  if (error) throw error;
+  for (const r of (data ?? []) as Array<{ spec_row_id: string; vehicle_catalog_id: string }>) {
+    const set = out.get(r.spec_row_id) ?? new Set<string>();
+    set.add(r.vehicle_catalog_id);
+    out.set(r.spec_row_id, set);
+  }
+  return out;
+}
+
 /** One draft row as `retickDrafts` reads it, and the placement it gets. */
 export type DraftTickInput = {
   id: string;
@@ -159,8 +176,8 @@ export type DraftTick = { id: string; skip: boolean; version_ids: string[]; conf
  * car and key (S4). `retickDrafts` writes what this returns; the S1-S5 measurement runs the same function over the
  * live rows, so what is measured is exactly what ships.
  */
-export function planDraftTicks(args: { drafts: DraftTickInput[]; versions: SpecVersion[]; book: PlaceBook; yearsMiss?: boolean }): DraftTick[] {
-  const { drafts, versions, book, yearsMiss } = args;
+export function planDraftTicks(args: { drafts: DraftTickInput[]; versions: SpecVersion[]; book: PlaceBook; yearsMiss?: boolean; wrongCars?: WrongCars }): DraftTick[] {
+  const { drafts, versions, book, yearsMiss, wrongCars } = args;
   const bookRows = drafts.map((d) => ({ kind: d.kind, key: d.key, appliesTo: d.applies_to, value: d.value }));
 
   // Pass 1: the one placement rule, per value.
@@ -185,7 +202,8 @@ export function planDraftTicks(args: { drafts: DraftTickInput[]; versions: SpecV
           appliesTo: d.applies_to,
           value: d.value,
           confidence: tick.resolved && !hardToRead ? "likely" : "uncertain",
-          version_ids: tick.ids,
+          // Another car's figure is off this car BEFORE the two are compared, so two versions' figures never clash.
+          version_ids: tick.ids.filter((id) => !wrongCars?.get(d.id)?.has(id)),
           draft_note: notes.length ? notes.join(" ") : null,
         } satisfies DraftRow;
       })();
@@ -223,7 +241,8 @@ export async function retickDrafts(supabase: SupabaseClient, row: Record<string,
     .eq("status", "draft");
   if (draftError) throw draftError;
   const all = (drafts ?? []) as DraftTickInput[];
-  const ticks = planDraftTicks({ drafts: all, versions, book, yearsMiss });
+  const wrongCars = all.length ? await wrongCarsOf(supabase, String(row.id), versions.map((v) => v.id)) : undefined;
+  const ticks = planDraftTicks({ drafts: all, versions, book, yearsMiss, wrongCars });
 
   let changed = 0;
   for (const tick of ticks) {
@@ -278,7 +297,7 @@ export type CarMatchPlan = {
 };
 
 /** What one book does for one car (pure: the placement rule only). */
-export function planCarMatch(specs: MatchSpec[], versions: SpecVersion[], book: PlaceBook, carId: string): CarMatchPlan {
+export function planCarMatch(specs: MatchSpec[], versions: SpecVersion[], book: PlaceBook, carId: string, wrongCars?: WrongCars): CarMatchPlan {
   const plan: CarMatchPlan = { write: [], reopen: [], retick: false, remove: [] };
   const bookRows = specs.map((s) => ({ kind: s.kind, key: s.key, appliesTo: s.applies_to, value: s.value }));
   for (const s of specs) {
@@ -289,6 +308,8 @@ export function planCarMatch(specs: MatchSpec[], versions: SpecVersion[], book: 
     // Step 5c item 3: a car a newer edition decides for is never written and never offered: the value keeps the
     // newer edition's cars as evidence, and the worker moves on instead of asking the database for a refusal it knows.
     if ((s.newer_edition_car_ids ?? []).includes(carId)) continue;
+    const anotherCars = wrongCars?.get(s.id)?.has(carId) ?? false;
+    if (anotherCars && !(s.version_ids ?? []).includes(carId)) continue;
     const comesBack = s.status === "rejected" && (COMES_BACK as readonly string[]).includes(String(s.set_aside_kind ?? ""));
     if (s.status !== "active" && !comesBack) continue;
     if (s.status === "active" && (s.version_ids ?? []).includes(carId)) {
@@ -454,7 +475,8 @@ export async function matchCarToBooks(supabase: SupabaseClient, carId: string): 
     if (specError) throw specError;
     const versions = await placeCarsOf(supabase, row as Record<string, unknown>);
     if (!versions.some((v) => v.id === carId)) continue;
-    const plan = planCarMatch((specs ?? []) as MatchSpec[], versions, placeBookOf(row as Record<string, unknown>), carId);
+    const wrongCars = await wrongCarsOf(supabase, String(b.manual_id), [carId]);
+    const plan = planCarMatch((specs ?? []) as MatchSpec[], versions, placeBookOf(row as Record<string, unknown>), carId, wrongCars);
 
     // 1. Approved values go on the car in ONE database step each (code review 29 Nov). The function writes the value
     //    the way approving does (the same covers-car check, the same newer-edition rule, the same history), adds the
