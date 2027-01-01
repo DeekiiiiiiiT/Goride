@@ -1352,9 +1352,10 @@ $function$;
 DO $$
 DECLARE
   v_src text := replace(pg_get_functiondef('private.invoke_maintenance_manual_worker()'::regprocedure), E'\r', '');
-  v_at text := E'  ) AND NOT EXISTS (\n    -- Step 6 item 3: the health card';
+  -- Production's copy has no comments, so the place is found by what it does: the 9-minute heartbeat.
+  v_at text := (regexp_match(v_src, E'  \\) AND NOT EXISTS \\(\n(?:    --[^\n]*\n)*    SELECT 1 FROM public\\.mm_worker_heartbeat h'))[1];
 BEGIN
-  IF array_length(string_to_array(v_src, v_at), 1) <> 2 THEN
+  IF v_at IS NULL OR array_length(string_to_array(v_src, v_at), 1) <> 2 THEN
     RAISE EXCEPTION 'private.invoke_maintenance_manual_worker is not the version this file knows';
   END IF;
   EXECUTE replace(v_src, v_at, $w$  ) AND NOT (
