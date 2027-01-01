@@ -57,6 +57,26 @@ BEGIN
   INSERT INTO fleet.vehicles (id, legacy_kv_id, vehicle_catalog_id) VALUES ('zzledger-car', 'vehicle:zzledger-car', c_used::text) RETURNING id INTO v_fleet;
   PERFORM pg_temp.ok(v_fleet IS NOT NULL AND (SELECT vehicle_catalog_uuid = c_used FROM fleet.vehicles WHERE id::text = v_fleet), 'a Fleet car has a real link to its catalogue car');
 
+  -- ---- what uses a car (asked before it is hidden), and the market its own model code proves
+  PERFORM pg_temp.ok((SELECT sum(row_count) > 0 FROM public.catalog_car_dependents(c_used) WHERE table_name = 'fleet.vehicles'), 'a car in use is counted as used');
+  PERFORM pg_temp.ok((SELECT coalesce(sum(row_count), 0) = 0 FROM public.catalog_car_dependents(c_other) WHERE table_name = 'fleet.vehicles'), 'a car nobody drives is not');
+  INSERT INTO public.vehicle_catalog (make, model, chassis_code, engine_code, full_model_code, production_start_year, source, status)
+  VALUES ('Zzledger', 'Gamma', 'ZZG1', 'zz1', 'DLA-ZZG1', 2012, 'csv_import', 'active') RETURNING id INTO r;
+  PERFORM pg_temp.ok((SELECT market = 'JP' AND market_source = 'jp_type_code' AND market_evidence LIKE 'DLA-%' FROM public.vehicle_catalog WHERE id = r), 'a Japanese model code gives the car its market');
+  UPDATE public.vehicle_catalog SET full_model_code = 'ZZG1' WHERE id = r;
+  PERFORM pg_temp.ok((SELECT market IS NULL AND market_source IS NULL FROM public.vehicle_catalog WHERE id = r), 'the code is corrected: the market it gave goes with it');
+  UPDATE public.vehicle_catalog SET full_model_code = 'DLA-ZZG1' WHERE id = r;
+  PERFORM pg_temp.ok((SELECT market = 'JP' FROM public.vehicle_catalog WHERE id = r)
+    AND (SELECT pg_get_triggerdef(oid) LIKE '%full_model_code%' FROM pg_trigger WHERE tgrelid = 'public.vehicle_catalog'::regclass AND tgname = 'mm_queue_car_match'), 'a code typed in later gives the market and asks for the manuals');
+  UPDATE public.vehicle_catalog SET market = NULL, market_source = 'owner', market_evidence = NULL WHERE id = r;
+  PERFORM pg_temp.ok((SELECT market IS NULL AND market_source = 'owner' FROM public.vehicle_catalog WHERE id = r), 'the owner''s "don''t know" stays');
+  UPDATE public.vehicle_catalog SET market = 'EU', market_source = 'manual', market_evidence = 'printed' WHERE id = r;
+  UPDATE public.vehicle_catalog SET full_model_code = 'DBA-ZZG1' WHERE id = r;
+  PERFORM pg_temp.ok((SELECT market = 'EU' AND market_source = 'manual' FROM public.vehicle_catalog WHERE id = r), 'a market somebody set is never replaced');
+  INSERT INTO public.vehicle_catalog (make, model, chassis_code, engine_code, full_model_code, production_start_year, source, status)
+  VALUES ('Zzledger', 'Gamma', 'ZZG2', 'zz1', 'ZZG2', 2012, 'csv_import', 'active') RETURNING id INTO r;
+  PERFORM pg_temp.ok((SELECT market IS NULL FROM public.vehicle_catalog WHERE id = r), 'a code that proves nothing leaves the market empty');
+
   -- ---- safety
   BEGIN DELETE FROM public.vehicle_catalog WHERE id = c_used; v_err := NULL; EXCEPTION WHEN foreign_key_violation THEN v_err := SQLERRM; END;
   PERFORM pg_temp.ok(v_err LIKE '%Hide it instead%', 'a car in use cannot be deleted');

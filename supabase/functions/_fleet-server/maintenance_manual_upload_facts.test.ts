@@ -86,6 +86,12 @@ function fakeDb(opts: { platform: Record<string, unknown>; cars: Array<Record<st
         limit() {
           return api;
         },
+        is() {
+          return api;
+        },
+        or() {
+          return api;
+        },
         order() {
           return api;
         },
