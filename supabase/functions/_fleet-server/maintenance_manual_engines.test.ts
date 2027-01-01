@@ -105,15 +105,14 @@ function fakeCatalogDb(rows: Array<Record<string, unknown>>) {
       return {
         select(columns: string) {
           selects.push(columns);
-          return {
-            ilike: () => ({
-              ilike: () => ({
-                order: () => ({
-                  range: (from: number) => Promise.resolve({ data: from === 0 ? rows : [], error: null }),
-                }),
-              }),
-            }),
+          const api = {
+            is: () => api,
+            or: () => api,
+            ilike: () => api,
+            order: () => api,
+            range: (from: number) => Promise.resolve({ data: from === 0 ? rows : [], error: null }),
           };
+          return api;
         },
       };
     },

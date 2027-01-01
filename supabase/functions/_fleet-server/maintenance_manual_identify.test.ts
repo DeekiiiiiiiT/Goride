@@ -1430,3 +1430,67 @@ Deno.test("a quiet book's car is picked by the catalogue's own powertrain, as th
   assertEquals(place("Accord", "2014-02", [1993], "phev").problem, "not_in_catalogue");
   assertEquals(ids(place("Accord", "2014-03", [1993], "hev")), ["cr6"]);
 });
+
+/** One Honda family per frame code, as live has them; a family can hold two models (GM6 is the Grace and the City). */
+function hondaFamily(code: string, cars: Array<[string, number | null, string, string, CatalogueFamily["years"][number]]>): CatalogueFamily {
+  return {
+    platform_id: code.toLowerCase(),
+    name: `Honda ${cars[0][0]}`,
+    label: `${code} — Honda ${cars[0][0]}`,
+    make: "Honda",
+    model: cars[0][0],
+    years: cars.map((car) => car[4]),
+    cars: cars.map(([model, cc, powertrain, fuel, years]) => ({
+      make: "Honda", model, chassis_code: code, engine_displacement_cc: cc, powertrain, fuel, years: [years],
+    })),
+  };
+}
+const span = (from: number, fromMonth: number, to: number | null = null, toMonth: number | null = null) => ({ from, to, fromMonth, toMonth });
+
+Deno.test("a quiet book reads only its own model's cars in a family two models share (Grace and City are both GM6)", () => {
+  const families = [hondaFamily("GM6", [["City", 1497, "ice", "petrol", span(2014, 1, 2020, 12)], ["Grace", 1496, "ice", "petrol", span(2015, 6, 2020, 7)]])];
+  const match = matchCatalogueFamily(families, "Honda", "Grace", [], null, null, hondaClues("2017-03-01", [1496], "ice"));
+  assertEquals(match.families.map((f) => [f.platform_id, f.model]), [["gm6", "Grace"]]);
+  assertEquals(match.run, { from_year: 2015, from_month: 6, to_year: 2020, to_month: 7 });
+  // A size only the City has is no proof for a Grace book.
+  assertEquals(matchCatalogueFamily(families, "Honda", "Grace", [], null, null, hondaClues("2017-03-01", [1997], "ice")).problem, "not_in_catalogue");
+});
+
+Deno.test("a book made just before its car went on sale is that car's, never the older one's", () => {
+  const families = [
+    hondaFamily("RT5", [["CR-V", 1993, "hev", "petrol", span(2018, 11, 2022, 12)]]),
+    hondaFamily("ZC8", [["CR-V", null, "fcev", "hydrogen", span(2024, 7)]]),
+    hondaFamily("RS5", [["CR-V", 1993, "hev", "petrol", span(2026, 2)]]),
+  ];
+  const place = (made: string) => matchCatalogueFamily(families, "Honda", "CR-V e:HEV", [], null, null, hondaClues(made, [1993], "hev"));
+  assertEquals(place("2025-09-01").families.map((f) => f.platform_id), ["rs5"]);
+  assertEquals(place("2022-04-01").families.map((f) => f.platform_id), ["rt5"]);
+  // Too long before: not guessed.
+  assertEquals(place("2025-03-01").problem, "not_in_catalogue");
+});
+
+Deno.test("a Stepwgn Spada book is the Stepwgn's", () => {
+  const families = [
+    hondaFamily("RP3", [["Stepwgn", 1496, "ice", "petrol", span(2015, 4, 2022, 4)]]),
+    hondaFamily("RP5", [["Stepwgn", 1993, "hev", "petrol", span(2017, 9, 2022, 4)]]),
+  ];
+  const match = matchCatalogueFamily(families, "Honda", "StepWGN Spada Hybrid", [], null, null, hondaClues("2020-12-01", [1993], "hev"));
+  assertEquals(match.families.map((f) => f.platform_id), ["rp5"]);
+});
+
+Deno.test("a plug-in or fuel cell name in the title is that kind of the model, not another model", () => {
+  const families = [
+    hondaFamily("CR6", [["Accord", 1993, "hev", "petrol", span(2013, 6, 2016, 4)]]),
+    hondaFamily("CR5", [["Accord", 1993, "phev", "petrol", span(2013, 6, 2016, 3)]]),
+    hondaFamily("ZC4", [["Clarity", null, "fcev", "hydrogen", span(2016, 3, 2021, 9)]]),
+    hondaFamily("ZC5", [["Clarity", 1496, "phev", "petrol", span(2018, 7, 2021, 9)]]),
+    hondaFamily("ZC8", [["CR-V", null, "fcev", "hydrogen", span(2024, 7)]]),
+    hondaFamily("RS5", [["CR-V", 1993, "hev", "petrol", span(2026, 2)]]),
+  ];
+  const place = (model: string, made: string, cc: number[], kind: string) =>
+    matchCatalogueFamily(families, "Honda", model, [], null, null, hondaClues(made, cc, kind)).families.map((f) => f.platform_id);
+  assertEquals(place("Accord Plug-in Hybrid", "2014-02-01", [1993], "phev"), ["cr5"]);
+  assertEquals(place("Clarity Fuel Cell", "2019-10-01", [], "fcev"), ["zc4"]);
+  assertEquals(place("Clarity PHEV", "2019-10-01", [], "phev"), ["zc5"]);
+  assertEquals(place("CR-V e:FCEV", "2025-11-01", [], "fcev"), ["zc8"]);
+});

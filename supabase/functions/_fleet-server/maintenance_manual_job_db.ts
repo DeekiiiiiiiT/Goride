@@ -5,6 +5,7 @@
  * never an ad-hoc update that could race a second run. Reads name their columns explicitly: these tables are
  * server-only, so a `select('*')` would silently start returning anything added later.
  */
+import { carsForBooks, hiddenForNoManual } from "./cars_for_books.ts";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import type { DraftRuleRow } from "./maintenance_manual_draft.ts";
 import type { CategoryRow } from "./maintenance_manual_match.ts";
@@ -185,7 +186,7 @@ export const VERSION_COLUMNS =
   // Step 7 item 3: `engine_displacement_l` is read so an "except 1.5L" phrase is answered with the car's own size.
   // R8-05b: `engine_displacement_cc` is read so a page that names its engine (仕様：13G prints 1,317) goes on that
   // engine's car only.
-  "id, platform_id, make, model, chassis_code, production_start_year, production_end_year, production_start_month, production_end_month, drivetrain, engine_type, engine_code, engine_displacement_l, engine_displacement_cc, body_type, catalog_trim, full_model_code, transmission, market, fuel_type, fuel_category, powertrain, status, merged_into_id, book_details";
+  "id, platform_id, make, model, chassis_code, production_start_year, production_end_year, production_start_month, production_end_month, drivetrain, engine_type, engine_code, engine_displacement_l, engine_displacement_cc, body_type, catalog_trim, full_model_code, transmission, market, fuel_type, fuel_category, powertrain, status, status_reason, merged_into_id, book_details";
 
 function textOrNull(value: unknown): string | null {
   return value == null ? null : String(value);
@@ -507,7 +508,7 @@ export function createManualJobDb(supabase: SupabaseClient): ManualJobDb {
       const scopes = make && wanted.length ? wanted.map((m) => ({ make, model: m })) : [{ make: "", model: "" }];
       for (const scope of scopes) {
         for (let from = 0; ; from += PAGE) {
-          let query = supabase.from("vehicle_catalog").select(COLUMNS);
+          let query = carsForBooks(supabase, COLUMNS);
           query = scope.make ? query.ilike("make", scope.make).ilike("model", scope.model) : query.in("platform_id", platformIds);
           const { data: page, error } = await query
             .order("production_start_year", { ascending: true })
@@ -526,7 +527,8 @@ export function createManualJobDb(supabase: SupabaseClient): ManualJobDb {
         .filter((row) => !make || (same(row.make, make) && wanted.some((m) => same(row.model, m))))
         // BU-ENG-63: a retired copy (merged into a kept car) is never a car a book may be placed on. The kept car is
         // its own row in this same scope, so the book's cars do not shrink; only the retired duplicate leaves.
-        .filter((row) => row.merged_into_id == null && String(row.status ?? "active") !== "retired")
+        // A car hidden only for want of a manual stays: this may be the book that brings it back (carsForBooks).
+        .filter((row) => row.merged_into_id == null && (hiddenForNoManual(row) || String(row.status ?? "active") !== "retired"))
         // The versions the owner left out of a two-name booklet are not its cars (the gate in the database says the same).
         .filter((row) => !(only?.leftOut ?? []).includes(String(row.id)));
       return rows.map((row) => {

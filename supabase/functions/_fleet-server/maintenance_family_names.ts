@@ -2,6 +2,7 @@
  * Model families in plain words (maintenance rebuild step 4 / 6): "Toyota Roomy 2016–2020", plus the other
  * names the same car is sold under. Shared by the schedule drawer lookup and the Manuals list.
  */
+import { carsForBooks } from "./cars_for_books.ts";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 
 function isUuid(v: string): boolean {
@@ -61,9 +62,7 @@ export async function familyNames(
     familyOfPlatform.set(String(child.id), String(child.parent_id));
   }
 
-  const { data: cars, error: carError } = await supabase
-    .from("vehicle_catalog_live")
-    .select("id, body_type, status, platform_id, make, model, drivetrain, production_start_year, production_end_year, production_start_month, production_end_month")
+  const { data: cars, error: carError } = await carsForBooks(supabase, "id, body_type, status, status_reason, platform_id, make, model, drivetrain, production_start_year, production_end_year, production_start_month, production_end_month")
     .in("platform_id", [...familyOfPlatform.keys()])
     .limit(5000);
   if (carError) throw carError;

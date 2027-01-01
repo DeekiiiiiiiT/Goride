@@ -22,8 +22,8 @@ export type Market = (typeof MARKET_CODES)[number];
 
 /** The Japanese type-designation prefixes that prove a car is a Japanese build (catalogue-market-design §3). */
 export const JP_TYPE_PREFIXES = [
-  "E", "M", "GF", "GH", "TA", "UA", "CBA", "ABA", "DBA", "DAA", "ZAA", "LA", "LDA",
-  "3BA", "4BA", "5BA", "6BA", "7BA", "5AA", "6AA", "KK", "PB", "PDG", "SDG", "KC", "KS",
+  "E", "M", "GF", "GH", "TA", "UA", "CBA", "ABA", "DBA", "DAA", "DLA", "ZAA", "ZBA", "LA", "LDA",
+  "3BA", "4BA", "5BA", "6BA", "7BA", "5AA", "6AA", "5LA", "6LA", "XBU", "KK", "PB", "PDG", "SDG", "KC", "KS",
 ] as const;
 
 export const MARKET_LABELS: Record<Market, string> = {

@@ -170,7 +170,7 @@ function server(cars: Car[]) {
       const api: Record<string, unknown> = {};
       const keep = (f: (row: Record<string, unknown>) => boolean) => (filters.push(f), api);
       const same = (a: unknown, b: unknown) => String(a ?? "").toLowerCase() === String(b ?? "").toLowerCase();
-      for (const name of ["select", "order", "limit", "range", "is", "not", "neq", "update", "delete"]) api[name] = () => api;
+      for (const name of ["select", "order", "limit", "range", "is", "or", "not", "neq", "update", "delete"]) api[name] = () => api;
       api.eq = (column: string, value: unknown) => keep((row) => same(row[column], value));
       api.ilike = api.eq;
       api.in = (column: string, values: unknown[]) => keep((row) => values.some((value) => same(row[column], value)));

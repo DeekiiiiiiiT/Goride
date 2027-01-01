@@ -20,6 +20,7 @@
  * `engineTypeProofs`, `planMissingBuilds`) so they can be tested without a database; the runners only read and call the
  * one writers.
  */
+import { carsForBooks, hiddenForNoManual } from "./cars_for_books.ts";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { matchCarToBooks } from "./maintenance_manual_car_match.ts";
 import { buildMissingVehicle, gapPageEngineCc, type CatalogCar } from "./maintenance_manual_missing.ts";
@@ -327,7 +328,7 @@ export function planMissingBuilds(book: BookFacts, cars: ProofCar[]): MissingBui
 
 /** Every column the proof and buildMissingVehicle read. */
 export const PROOF_CAR_COLUMNS =
-  "id, platform_id, make, model, chassis_code, engine_code, engine_type, engine_displacement_l, engine_displacement_cc, engine_configuration, drivetrain, body_type, doors, fuel_type, fuel_category, transmission, vehicle_class, generation, generation_code, seating_capacity, fuel, powertrain, powertrain_status, status, catalog_trim, production_start_year, production_start_month, production_end_year, production_end_month, market, market_source, merged_into_id";
+  "id, platform_id, make, model, chassis_code, engine_code, engine_type, engine_displacement_l, engine_displacement_cc, engine_configuration, drivetrain, body_type, doors, fuel_type, fuel_category, transmission, vehicle_class, generation, generation_code, seating_capacity, fuel, powertrain, powertrain_status, status, status_reason, catalog_trim, production_start_year, production_start_month, production_end_year, production_end_month, market, market_source, merged_into_id";
 
 const PAGE = 500;
 
@@ -342,9 +343,7 @@ export async function loadModelCars(
   const same = (a: unknown, b: unknown) => flat(a) === flat(b);
   const out: Array<CatalogCar & ProofCar> = [];
   for (let from = 0; ; from += PAGE) {
-    const { data, error } = await supabase
-      .from("vehicle_catalog_live")
-      .select(PROOF_CAR_COLUMNS)
+    const { data, error } = await carsForBooks(supabase, PROOF_CAR_COLUMNS)
       .ilike("make", make)
       .ilike("model", model)
       .order("id", { ascending: true })
@@ -353,7 +352,8 @@ export async function loadModelCars(
     const rows = (data ?? []) as Array<Record<string, unknown>>;
     for (const row of rows) {
       if (!same(row.make, make) || !same(row.model, model)) continue;
-      if (String(row.status ?? "active") !== "active") continue;
+      // A car hidden for want of a manual is still this book's car (carsForBooks).
+      if (!hiddenForNoManual(row) && String(row.status ?? "active") !== "active") continue;
       if (row.merged_into_id != null) continue;
       out.push(row as unknown as CatalogCar & ProofCar);
     }
