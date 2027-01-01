@@ -5,7 +5,7 @@ import type { Hold } from '../live/holds';
 import { errText } from './account';
 import { shownSign } from './country';
 import { changed, useMine } from './mine';
-import { Btn, Field, Icon, Say, Sheet, Tick, Tile, toast, Waiting } from './parts';
+import { Btn, Failed, Field, Icon, Say, Sheet, Tick, Tile, toast, Waiting } from './parts';
 import { usePackOf, useRoad } from './store';
 import { CarScreen } from './Vehicle';
 import { COST, costName, dayOf, typed, type Cost, type Mine } from './carBook';
@@ -37,17 +37,22 @@ export function CostScreen() {
     if (!d.on || d.on > dayOf()) { setBad({ field: 'on', text: 'Check the date' }); return; }
     setBusy(true); setBad(null);
     try {
-      await plugSend(was ? `/costs/${was.id}` : '/costs', was ? 'PATCH' : 'POST', { kind: d.kind, name: named ? d.name.trim() : null, place: d.place.trim() || null, paidOn: d.on, today: dayOf(), amount, ...(was ? {} : { vehicleId: mine.vehicle.id, key, holdId: hold?.id }) });
+      const body = { kind: d.kind, name: named ? d.name.trim() : null, place: d.place.trim() || null, paidOn: d.on, today: dayOf(), amount };
+      const got = was ? null : await plugSend<{ id: string; again?: boolean }>('/costs', 'POST', { ...body, vehicleId: mine.vehicle.id, key, holdId: hold?.id });
+      // It was there already, maybe with what they typed the first time: this is what they want now.
+      if (was || got?.again) await plugSend(`/costs/${was?.id || got!.id}`, 'PATCH', body);
       changed(); navigate(`/garage/spending?month=${d.on.slice(0, 7)}`, { replace: true }); toast('Saved');
     } catch (err) { setBad({ field: '', text: errText(err) }); setBusy(false); }
   };
   const said = (field: string) => (bad?.field === field ? <p role="alert" className="rp-error"><Icon name="error" />{bad.text}</p> : null);
   const gone = (mine: Mine) => Boolean((id && !wasOf(mine)) || (holdId && !hold && (holds.data || holds.failed)));
   // Not before the hold is here: saved without it, it could be added a second time.
+  const noHold = Boolean(holdId && !hold && (holds.failed || holds.saved != null));
   const coming = Boolean(holdId && !hold && !holds.data && !holds.failed);
   return (
-    <CarScreen name="cost" title={id ? 'Fix it' : part ? 'Add a part' : 'Add something else'} back="/garage/spending" at={`/garage/cost${part ? '?kind=part' : ''}`} foot={(mine) => (coming || gone(mine) ? undefined : <Btn busy={busy} onClick={() => { void save(mine); }}>Save</Btn>)}>{(mine) => {
+    <CarScreen name="cost" title={id ? 'Fix it' : part ? 'Add a part' : 'Add something else'} back="/garage/spending" at={`/garage/cost${part ? '?kind=part' : ''}`} foot={(mine) => (coming || noHold || gone(mine) ? undefined : <Btn busy={busy} onClick={() => { void save(mine); }}>Save</Btn>)}>{(mine) => {
       if (coming) return <Waiting label="Loading your hold" tall={84} />;
+      if (noHold) return <Failed title="Couldn't load your hold" again={holds.again} />;
       if (gone(mine)) return <Say icon="search" title="We couldn't find that" />;
       const d = draft(mine), was = wasOf(mine), sign = was?.money || (hold ? shopPack?.money.sign : pack?.money.sign);
       return <div className="rp-formed">

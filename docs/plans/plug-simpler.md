@@ -65,3 +65,11 @@ Today only fuel and services carry a cost. A part picked up from a shop is kept 
 6. Checker at four sizes in light and dark, every Roam Plug scenario, the real phone, code review.
 
 The server must be live before the new app is uploaded to Play. People with today's app keep their History page.
+
+## Where we stopped (1 Jan 2027)
+All 19 changes built and committed on `plug-fuel-near`, not pushed, not live.
+- Every Roam Plug scenario at four sizes: 566 of 578 passed, 11 don't apply at that size, 1 failed (the daily fuel reminder, see below; it passes once the leftover fake cars are gone). After the review fixes, Spending and holds were run again: 77 passed.
+- App-only scenarios: 42 passed, 3 don't apply. Screen checker: 298 of 312; the rest are the three search pages (a search box in place of the title, on purpose) and Parts on the smallest phone.
+- The daily alerts job goes through every car in one go and is cut off somewhere above several hundred cars. Live has 2. It needs to work in batches before then. Not part of this job.
+
+Going live, in order: migration `20270101202705_plug_car_costs.sql`, the `explorer` and `platform-catalog` servers, the privacy page, then the new Play build.
