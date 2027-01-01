@@ -1,11 +1,15 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
   APPS,
   appShouldBuild,
+  hookResult,
+  liveCommit,
   selectSecretsToFire,
+  skipOnSchedule,
 } from "./vercel-path-deploy-lib.mjs";
 
 const REPO_ROOT = join(dirname(fileURLToPath(import.meta.url)), "..");
@@ -119,5 +123,57 @@ describe("appShouldBuild", () => {
       ),
       false,
     );
+  });
+});
+
+describe("no app makes a deployment on every push", () => {
+  const workflow = readFileSync(join(REPO_ROOT, ".github/workflows/vercel-path-deploy.yml"), "utf8");
+  for (const app of APPS) {
+    it(`${app.label}: Git deploys are off and its Deploy Hook reaches the job`, () => {
+      const settings = JSON.parse(readFileSync(join(REPO_ROOT, app.appDir, "vercel.json"), "utf8"));
+      assert.equal(settings.git?.deploymentEnabled, false);
+      assert.ok(workflow.includes(`${app.secret}: \${{ secrets.${app.secret} }}`), app.secret);
+    });
+  }
+});
+
+describe("what is live, from Vercel's own commit statuses", () => {
+  const now = Date.parse("2027-01-01T16:00:00Z");
+  const status = (state, description, createdAt = "2027-01-01T15:00:00Z", context = "Vercel – roam-plug") => ({
+    context,
+    state,
+    description,
+    createdAt,
+  });
+  const limited = status("FAILURE", "Deployment rate limited — retry in 24 hours.");
+  const done = status("SUCCESS", "Deployment has completed");
+
+  it("a held-back or cancelled version is not live", () => {
+    const commits = [
+      { sha: "c4", statuses: [limited] },
+      { sha: "c3", statuses: [status("SUCCESS", "Canceled by Ignored Build Step")] },
+      { sha: "c2", statuses: [status("SUCCESS", "Deployment has completed", undefined, "Vercel – roam-plug-partners")] },
+      { sha: "c1", statuses: [done] },
+    ];
+    assert.equal(liveCommit(commits, "roam-plug", now), "c1");
+    assert.equal(liveCommit(commits, "roam-nexus", now), null);
+  });
+
+  it("a build under way counts, one stuck for long does not", () => {
+    const pending = (at) => [{ sha: "c2", statuses: [status("PENDING", "", at)] }, { sha: "c1", statuses: [done] }];
+    assert.equal(liveCommit(pending("2027-01-01T15:55:00Z"), "roam-plug", now), "c2");
+    assert.equal(liveCommit(pending("2027-01-01T15:00:00Z"), "roam-plug", now), "c1");
+  });
+
+  it("the 3-hourly run retries held-back apps, not broken builds", () => {
+    assert.equal(skipOnSchedule([limited], "roam-plug"), false);
+    assert.equal(skipOnSchedule([status("FAILURE", "Deployment has failed")], "roam-plug"), true);
+    assert.equal(skipOnSchedule([], "roam-plug"), false);
+  });
+
+  it("only an answer given after the hook fired counts", () => {
+    assert.equal(hookResult([limited], "roam-plug", now), null);
+    assert.equal(hookResult([limited], "roam-plug", Date.parse("2027-01-01T14:59:58Z")).ok, false);
+    assert.equal(hookResult([status("PENDING", "")], "roam-plug", Date.parse("2027-01-01T14:59:58Z")).ok, true);
   });
 });

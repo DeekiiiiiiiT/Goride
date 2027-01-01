@@ -12,6 +12,10 @@
   - `ignoreCommand` → node path helper (skip irrelevant accidental Git wakes)
   - Do **not** set `"github": { "enabled": false }` — that kills Deploy Hooks too (legacy kill-switch)
 
+- The Vercel project setting **Skip deployments when there are no changes** (`enableAffectedProjectsDeployments`) is **off** on every Roam project since 1 Jan 2027. It ran before `vercel.json` was read and made one Canceled row per unchanged app, and those count toward the 100 a day. Turn it off on any new project too.
+- Roam Plug, Roam Plug Partners and Roam Nexus use Deploy Hooks like the rest (secrets `VERCEL_DEPLOY_HOOK_PLUG`, `VERCEL_DEPLOY_HOOK_PLUG_PARTNERS`, `VERCEL_DEPLOY_HOOK_NEXUS`).
+- Each app is compared with its own live version, read from the status Vercel posts on GitHub. At the daily limit a hook still answers HTTP 201 and deploys nothing, so the job checks that status, goes red, and tries again every 3 hours.
+
 Supabase deploy workflows are **unchanged**.
 
 **Hobby note:** Vercel “deployment policies” (API block of Git vs Deploy Hook) require Pro. We rely on `vercel.json` + Deploy Hooks + path routing.
@@ -68,7 +72,7 @@ Paste each hook URL into the matching secret name from the table.
 
 Skip only if you truly never ship that app — missing secrets just mean that app won’t auto-deploy.
 
-**Exception:** `VERCEL_DEPLOY_HOOK_FLEET`, `VERCEL_DEPLOY_HOOK_DRIVER`, and `VERCEL_DEPLOY_HOOK_DOMINION` are cutover-critical. If a push would wake them and the secret is missing, **`vercel-path-deploy` fails** instead of skipping.
+**Exception:** the hooks for Fleet, Driver, Dominion, Plug, Plug Partners and Nexus are required. If a push would wake them and the secret is missing, **`vercel-path-deploy` fails** instead of skipping.
 
 ### 3) Confirm Git creates **zero** deployment rows
 

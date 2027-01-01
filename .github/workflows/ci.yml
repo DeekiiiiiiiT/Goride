@@ -143,6 +143,7 @@ jobs:
       - name: Check public function revoke from anon
         run: |
           node --test scripts/function-access.test.mjs
+          node --test scripts/vercel-path-deploy-lib.test.mjs
           node scripts/assert-public-fn-revoke-anon.mjs
 
       - name: Check no settlement saveTransaction fallback
