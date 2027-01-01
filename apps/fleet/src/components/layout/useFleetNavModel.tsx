@@ -3,7 +3,8 @@ import { useVocab } from '../../utils/vocabulary';
 import { usePermissions } from '../../hooks/usePermissions';
 import { useFeatureFlags } from '../auth/FeatureFlagContext';
 import { useServiceLineScope } from '../../contexts/ServiceLineScopeContext';
-import { buildFleetNavModel, type FleetNavModel } from './fleetNavModel';
+import { buildFleetNavModel, leaveOut, type FleetNavModel } from './fleetNavModel';
+import { usePlan } from '../../plan/PlanContext';
 import type { NavLeaf } from './nav/types';
 import { useFuelReviewQueueCounts } from '../../hooks/useFuelReviewQueueCounts';
 import { useInventoryPhase2Enabled } from '../../hooks/useInventoryPhase2Flag';
@@ -46,7 +47,8 @@ export function useFleetNavModel(): FleetNavModel {
   const inventoryPhase2Enabled = useInventoryPhase2Enabled();
   const reconV2Enabled = useReconV2() === true;
 
-  return buildFleetNavModel({
+  const plan = usePlan();
+  const model = buildFleetNavModel({
     canView,
     isModuleEnabled,
     businessType,
@@ -64,4 +66,6 @@ export function useFleetNavModel(): FleetNavModel {
     inventoryPhase2Enabled,
     reconV2Enabled,
   });
+  // Some pages are shown by another page's right, so each one is checked by its own name as well.
+  return leaveOut(model, (page) => plan.pageOf(page)?.state === 'off');
 }

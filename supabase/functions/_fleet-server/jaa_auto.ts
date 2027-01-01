@@ -15,6 +15,7 @@ import { buildJaaLines, finishedWeeksIn, normalizeFuelCardCode, parseCsv, parseJ
 import { jaaStaffOnly } from "./jaa_staff.ts";
 import { type RbacUser, systemCallEnv } from "./rbac_middleware.ts";
 import { getServiceClient } from "./service_client.ts";
+import { planSkips } from "./plan_skips.ts";
 
 type Rec = Record<string, unknown>;
 type Run = { id: string; from: string; to: string };
@@ -143,7 +144,7 @@ async function work(app: Hono, run: Run, startedBy: string): Promise<void> {
     if (dry.foreignCompany || limits.some((l) => !l.cardCode.startsWith(account.companyCode))) throw new Stop("wrong_account");
     if (dry.problems.length) throw new Stop("changed");
 
-    res = await importCsv(inner, csv, { importId: run.id, allowed });
+    res = await importCsv(inner, csv, { importId: run.id, allowed, notFor: await planSkips("gas_card_updates", true) });
     if (res.failed || res.problems.length) throw new Stop("save_failed");
     let matched = true;
     try { late = await matchUnlinked(inner, run.from, run.to); } catch (e) { matched = false; console.error("[jaa-auto] matching", (e as Error)?.message); }

@@ -1,4 +1,6 @@
 /** Statements → Profit & Loss (Stitch Screens 1, 18, 20). */
+import { profitLine } from '@roam/finance-core';
+import { useProfit } from '../../../plan/useProfit';
 import { useState } from 'react';
 import type { UseQueryResult } from '@tanstack/react-query';
 import { CheckCircle2, ChevronRight, TrendingUp, Wallet, Banknote } from 'lucide-react';
@@ -226,6 +228,7 @@ export function ProfitLossTab({ query, onNavigate, onOpenNotes }: {
   onNavigate?: (page: string) => void;
   onOpenNotes: () => void;
 }) {
+  const words = useProfit();
   const [mobileCompare, setMobileCompare] = useState(false);
   const [depOpen, setDepOpen] = useState(false);
   const phone = useIsCompact();
@@ -269,7 +272,7 @@ export function ProfitLossTab({ query, onNavigate, onOpenNotes }: {
       <PhoneStats
         items={[
           { label: s.revenueChangePercent == null ? 'Revenue' : `Revenue · ${s.revenueChangePercent >= 0 ? '+' : '−'}${Math.abs(s.revenueChangePercent)}%`, value: jmd(s.revenue) },
-          { label: 'Profit before tax', value: signed(s.profitBeforeTax), tone: s.profitBeforeTax >= 0 ? 'good' : 'bad' },
+          { label: profitLine('Profit before tax', words), value: signed(s.profitBeforeTax), tone: s.profitBeforeTax >= 0 ? 'good' : 'bad' },
         ]}
       >
       <div className="fit-2 grid grid-cols-2 lg:grid-cols-4 gap-3 sm:gap-4">
@@ -292,7 +295,7 @@ export function ProfitLossTab({ query, onNavigate, onOpenNotes }: {
           accent="#4338ca"
         />
         <StatCard
-          label="Profit before depreciation"
+          label={profitLine('Profit before depreciation', words)}
           value={jmd(s.beforeDepreciation)}
           sub={null}
           icon={<TrendingUp className="w-4 h-4" />}
@@ -301,7 +304,7 @@ export function ProfitLossTab({ query, onNavigate, onOpenNotes }: {
           accent="#94a3b8"
         />
         <StatCard
-          label="Profit before tax"
+          label={profitLine('Profit before tax', words)}
           value={jmd(s.profitBeforeTax)}
           sub={s.carsSetUp ? `${s.marginPercent ?? 0}% margin · after depreciation and interest` : 'Depreciation shows once your cars have a price'}
           icon={<CheckCircle2 className="w-4 h-4" />}

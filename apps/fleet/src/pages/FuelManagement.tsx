@@ -126,6 +126,7 @@ import {
   isPhoneFillNeedingLook,
 } from '../components/fuel/phone-fills/FuelNeedsLookPanel';
 import { BarIcon, NotOnPhone, PhoneActions, PhoneAlert, PhoneFooter, PhoneHelp, usePhoneFrame } from '../components/phone/PhoneFrame';
+import { Changes, useCanChange } from '../plan/PlanContext';
 
 export function FuelManagement(props: {
   defaultTab?: string;
@@ -194,6 +195,7 @@ function FuelManagementInner({
   const { confirmIfMismatch: confirmForceClientMoney, dialog: forceClientMoneyDialog } =
     useFuelForceClientMoneyDialog();
   const { apiFilter, showTabs, unattributedOnly, setUnattributedOnly, setLine, line, unlinkedCardChargesOnly, setUnlinkedCardChargesOnly } = useFuelServiceLine();
+  const canChange = useCanChange();
   const [activeTab, setActiveTab] = useState(
     defaultTab === 'flags' ? 'integrity' : defaultTab,
   );
@@ -2283,7 +2285,7 @@ function FuelManagementInner({
       Refresh
     </Button>
   );
-  const addFuelButton = activeTab === 'logs' ? (
+  const addFuelButton = activeTab === 'logs' && canChange ? (
     <Button
       size="sm"
       onClick={() => setIsAddFuelChoiceOpen(true)}
@@ -2601,6 +2603,7 @@ function FuelManagementInner({
                   {selfServePrograms.length === 0 ? null : 'Upload your own card statement in Imports.'}
                 </div>
                 </PhoneHelp>
+                <Changes>
                 <PhoneFooter className="rfu">
                 <Button
                   className="h-12 rounded-[14px] px-5 max-md:h-[52px] max-md:w-full max-md:rounded-2xl"
@@ -2613,6 +2616,7 @@ function FuelManagementInner({
                     Add Card
                 </Button>
                 </PhoneFooter>
+                </Changes>
             </div>
             
             <RoamCardAccount>
@@ -2765,7 +2769,7 @@ function FuelManagementInner({
                 isLoading={!fuelLogsHydrated}
                 loadError={fuelLogsLoadError}
                 onRefresh={refreshLogs}
-                onAddFuel={() => setIsAddFuelChoiceOpen(true)}
+                onAddFuel={canChange ? () => setIsAddFuelChoiceOpen(true) : undefined}
                 unattributedCount={unattributedCountForUi ?? 0}
                 unattributedOnly={unattributedOnly}
                 onUnattributedOnlyChange={setUnattributedOnly}

@@ -11,6 +11,7 @@ import { SafeResponsiveContainer as ResponsiveContainer } from '../../ui/SafeRes
 import { formatJMD } from './AnalyticsKpiGrid';
 import { usePhoneFrame } from '../../phone/PhoneFrame';
 import { PhoneFilters, PhoneStats } from '../../phone/PhoneStats';
+import { useProfit } from '../../../plan/useProfit';
 import { PhoneChoice, PhoneRows } from '../../trips/analytics/phoneAnalytics';
 import type {
   LeaderboardRow,
@@ -47,6 +48,7 @@ export function AnalyticsFinancialSection({
   fleetDistanceKm = 0,
 }: Props) {
   const phone = usePhoneFrame() !== null;
+  const profit = useProfit();
   const stackedData = costByVehicle.slice(0, 10).map((r) => ({
     name: r.label,
     fuel: r.costs.fuel,
@@ -67,7 +69,7 @@ export function AnalyticsFinancialSection({
             onChange={onSort}
             items={[
               { id: 'revenue', label: 'Money in' },
-              { id: 'profit', label: 'Profit' },
+              ...(profit.show ? [{ id: 'profit' as const, label: profit.name }] : []),
               { id: 'utilization', label: 'Time used' },
             ]}
           />
@@ -80,7 +82,7 @@ export function AnalyticsFinancialSection({
             title: row.label,
             sub: [row.driverName, row.utilizationPct != null ? `${row.utilizationPct.toFixed(0)}% on trips` : null].filter((x) => x && x !== '—').join(' · '),
             value: formatJMD(row.revenue),
-            valueSub: row.profit != null ? `Profit ${formatJMD(row.profit)}` : undefined,
+            valueSub: profit.show && row.profit != null ? `${profit.name} ${formatJMD(row.profit)}` : undefined,
             onOpen: onSelectVehicle ? () => onSelectVehicle(row.vehicleId) : undefined,
           }))}
         />
@@ -152,10 +154,10 @@ export function AnalyticsFinancialSection({
           <CardHeader className="space-y-3">
             <div>
               <CardTitle className="text-lg">Vehicle Revenue Leaderboard</CardTitle>
-              <CardDescription>Sortable by revenue, attributed profit, or utilization.</CardDescription>
+              <CardDescription>{profit.show ? 'Sortable by revenue, attributed profit, or utilization.' : 'Sortable by revenue or utilization.'}</CardDescription>
             </div>
             <div className="flex flex-wrap gap-2">
-              {(['revenue', 'profit', 'utilization'] as const).map((s) => (
+              {(['revenue', 'profit', 'utilization'] as const).filter((s) => s !== 'profit' || profit.show).map((s) => (
                 <Button
                   key={s}
                   type="button"
@@ -182,7 +184,7 @@ export function AnalyticsFinancialSection({
                       <TableHead className="text-xs pl-4">Vehicle</TableHead>
                       <TableHead className="text-xs">Driver</TableHead>
                       <TableHead className="text-xs text-right">Revenue</TableHead>
-                      <TableHead className="text-xs text-right">Profit</TableHead>
+                      {profit.show ? <TableHead className="text-xs text-right">{profit.name}</TableHead> : null}
                       <TableHead className="text-xs text-right pr-4">Util.</TableHead>
                     </TableRow>
                   </TableHeader>
@@ -196,9 +198,9 @@ export function AnalyticsFinancialSection({
                         <TableCell className="text-sm font-semibold pl-4">{row.label}</TableCell>
                         <TableCell className="text-sm">{row.driverName}</TableCell>
                         <TableCell className="text-sm text-right tabular-nums">{formatJMD(row.revenue)}</TableCell>
-                        <TableCell className="text-sm text-right tabular-nums">
+                        {profit.show ? <TableCell className="text-sm text-right tabular-nums">
                           {row.profit != null ? formatJMD(row.profit) : '—'}
-                        </TableCell>
+                        </TableCell> : null}
                         <TableCell className="text-right pr-4">
                           {row.utilizationPct != null ? (
                             <Badge className="bg-emerald-100 text-emerald-700 border-0 text-[11px] font-bold">
@@ -261,7 +263,7 @@ export function AnalyticsFinancialSection({
       </div>
 
       <div className="grid grid-cols-1 lg:grid-cols-2 gap-4 md:gap-6">
-        <Card>
+        {profit.full ? <Card>
           <CardHeader>
             <CardTitle className="text-lg">Profit Margin vs Revenue</CardTitle>
             <CardDescription className="max-md:hidden">Only vehicles with attributed costs — outliers stand out.</CardDescription>
@@ -308,7 +310,7 @@ export function AnalyticsFinancialSection({
               </ResponsiveContainer>
             )}
           </CardContent>
-        </Card>
+        </Card> : null}
 
         <Card>
           <CardHeader>

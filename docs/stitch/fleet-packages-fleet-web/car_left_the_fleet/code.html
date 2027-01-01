@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Vehicle Operations · 2841GH</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-surface": "#151a31",
+            "surface-dim": "#d4d8f7",
+            "inverse-on-surface": "#f0efff",
+            "surface-container-highest": "#dde1ff",
+            "primary-container": "#4f46e5",
+            "surface-container-lowest": "#ffffff",
+            "on-secondary-fixed-variant": "#004c6e",
+            "on-surface-variant": "#464555",
+            "on-secondary": "#ffffff",
+            "on-error-container": "#93000a",
+            "surface-tint": "#4d44e3",
+            "primary-fixed-dim": "#c3c0ff",
+            "on-tertiary-container": "#ead6e2",
+            "surface-container-low": "#f3f2ff",
+            "inverse-surface": "#2a2f47",
+            "outline-variant": "#c7c4d8",
+            "on-error": "#ffffff",
+            "primary-fixed": "#e2dfff",
+            "on-tertiary": "#ffffff",
+            "on-background": "#151a31",
+            "secondary-fixed": "#c9e6ff",
+            "on-primary": "#ffffff",
+            "tertiary-fixed": "#f1dde9",
+            "secondary-fixed-dim": "#89ceff",
+            "on-tertiary-fixed": "#231820",
+            "error": "#ba1a1a",
+            "primary": "#3525cd",
+            "surface-variant": "#dde1ff",
+            "on-primary-container": "#dad7ff",
+            "on-secondary-fixed": "#001e2f",
+            "secondary": "#006591",
+            "tertiary-fixed-dim": "#d5c1cd",
+            "on-primary-fixed": "#0f0069",
+            "outline": "#777587",
+            "surface-container-high": "#e5e7ff",
+            "tertiary-container": "#6b5c66",
+            "secondary-container": "#39b8fd",
+            "error-container": "#ffdad6",
+            "surface-bright": "#fbf8ff",
+            "surface-container": "#ececff",
+            "surface": "#fbf8ff",
+            "background": "#fbf8ff",
+            "on-tertiary-fixed-variant": "#51434c",
+            "on-primary-fixed-variant": "#3323cc",
+            "inverse-primary": "#c3c0ff",
+            "tertiary": "#53454e",
+            "on-secondary-container": "#004666"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-lg": "1.5rem",
+            "gutter": "1.5rem",
+            "space-xl": "2rem",
+            "margin": "2rem",
+            "space-sm": "0.5rem",
+            "space-xs": "0.25rem",
+            "space-md": "1rem"
+          },
+          "fontFamily": {
+            "metric-lg": ["Plus Jakarta Sans"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "body-md": ["Inter"],
+            "headline-xl": ["Plus Jakarta Sans"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "label-md": ["Inter"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "body-sm": ["Inter"],
+            "title-md": ["Plus Jakarta Sans"],
+            "label-lg": ["Inter"],
+            "headline-xl-mobile": ["Plus Jakarta Sans"],
+            "body-lg": ["Inter"]
+          },
+          "fontSize": {
+            "metric-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "headline-xl": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "headline-md": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "label-md": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "headline-sm": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "title-md": ["17px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "headline-xl-mobile": ["30px", { "lineHeight": "38px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+    .roam-card-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .roam-modal-shadow {
+      box-shadow: 0 32px 64px -16px rgba(21, 26, 49, 0.22), 0 12px 28px -8px rgba(79, 70, 229, 0.18);
+    }
+    .roam-dusk-gradient {
+      background: linear-gradient(135deg, #4f46e5 0%, #7c3aed 100%);
+    }
+    .roam-dusk-gradient:hover {
+      background: linear-gradient(135deg, #4338ca 0%, #6d28d9 100%);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body-md text-body-md antialiased min-h-screen w-full overflow-x-hidden">
+<!-- Main Desktop Frame (1440px) -->
+<div class="relative min-h-screen w-full flex flex-col bg-surface">
+<!-- TopNavBar (Shared Component) -->
+<header class="bg-surface-container-lowest dark:bg-inverse-surface docked full-width top h-14 z-10 relative">
+<div class="flex justify-between items-center w-full max-w-7xl mx-auto px-8 h-14">
+<div class="flex items-center gap-6">
+<a class="font-title-md text-title-md font-bold text-on-surface dark:text-inverse-on-surface tracking-tight flex items-center gap-2" href="#">
+<span class="w-7 h-7 rounded-lg bg-primary-container text-on-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-[18px]">directions_car</span>
+</span>
+<span>Roam Fleet</span>
+</a>
+<nav aria-label="Primary Navigation" class="hidden md:flex items-center gap-1">
+<a class="px-2.5 py-1.5 rounded-lg text-on-surface-variant dark:text-surface-variant font-label-md text-label-md hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-variant active:scale-[0.98] transition-all duration-200 whitespace-nowrap" href="#">Dashboard</a>
+<a class="px-2.5 py-1.5 rounded-lg text-on-surface-variant dark:text-surface-variant font-label-md text-label-md hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-variant active:scale-[0.98] transition-all duration-200 whitespace-nowrap" href="#">Fleet Operations</a>
+<a class="px-2.5 py-1.5 rounded-lg text-on-surface-variant dark:text-surface-variant font-label-md text-label-md hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-variant active:scale-[0.98] transition-all duration-200 whitespace-nowrap" href="#">Driver Operations</a>
+<a class="px-2.5 py-1.5 rounded-lg text-on-surface-variant dark:text-surface-variant font-label-md text-label-md hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-variant active:scale-[0.98] transition-all duration-200 whitespace-nowrap" href="#">Money</a>
+<a aria-current="page" class="px-2.5 py-1.5 rounded-lg text-primary dark:text-inverse-primary font-semibold font-label-md text-label-md bg-surface-container-low active:scale-[0.98] transition-all duration-200 whitespace-nowrap" href="#">Vehicle Operations</a>
+<a class="px-2.5 py-1.5 rounded-lg text-on-surface-variant dark:text-surface-variant font-label-md text-label-md hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-variant active:scale-[0.98] transition-all duration-200 whitespace-nowrap" href="#">Analytics</a>
+<a class="px-2.5 py-1.5 rounded-lg text-on-surface-variant dark:text-surface-variant font-label-md text-label-md hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-variant active:scale-[0.98] transition-all duration-200 whitespace-nowrap" href="#">Reports</a>
+<a class="px-2.5 py-1.5 rounded-lg text-on-surface-variant dark:text-surface-variant font-label-md text-label-md hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-variant active:scale-[0.98] transition-all duration-200 whitespace-nowrap" href="#">Business Finance</a>
+</nav>
+</div>
+<div class="flex items-center gap-3">
+<button aria-label="Notifications" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low active:scale-[0.98] transition-all duration-200 relative" type="button">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+<span class="w-2 h-2 rounded-full bg-primary-container absolute top-2 right-2"></span>
+</button>
+<div class="w-8 h-8 rounded-full bg-primary-fixed text-on-primary-fixed font-label-md text-label-md flex items-center justify-center select-none">
+            MB
+          </div>
+</div>
+</div>
+</header>
+<!-- Background Vehicle Detail Page (Recognisable behind scrim) -->
+<main class="flex-1 w-full max-w-7xl mx-auto px-8 py-8">
+<!-- Breadcrumb & Vehicle Header -->
+<div class="flex flex-col gap-6">
+<div class="flex items-center gap-2 text-on-surface-variant font-body-sm text-body-sm">
+<span>Vehicle Operations</span>
+<span class="material-symbols-outlined text-[16px]">chevron_right</span>
+<span>Fleet Vehicles</span>
+<span class="material-symbols-outlined text-[16px]">chevron_right</span>
+<span class="text-on-surface font-medium">2841GH</span>
+</div>
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-4">
+<div class="px-3.5 py-2 rounded-xl bg-surface-container-lowest border border-outline-variant/60 font-title-md text-title-md text-on-surface tracking-wider">
+              2841GH
+            </div>
+<div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Nissan Note 2018</h1>
+<p class="font-body-md text-body-md text-on-surface-variant">Hatchback · Automatic · Petrol · Active in Auckland North</p>
+</div>
+</div>
+<div class="flex items-center gap-3">
+<span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-md text-label-md">
+<span class="material-symbols-outlined text-[16px]">check_circle</span>
+              Active
+            </span>
+</div>
+</div>
+<!-- Bento Grid of Vehicle Detail Cards -->
+<div class="grid grid-cols-12 gap-6 mt-2">
+<!-- Left 8 columns -->
+<div class="col-span-8 flex flex-col gap-6">
+<div class="bg-surface-container-lowest rounded-[24px] border border-outline-variant/40 roam-card-shadow p-6">
+<div class="flex items-center justify-between mb-5">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Vehicle Overview</h2>
+<span class="font-label-md text-label-md text-primary">Edit details</span>
+</div>
+<div class="grid grid-cols-3 gap-4">
+<div class="bg-surface-container-low rounded-xl p-4">
+<div class="font-body-sm text-body-sm text-on-surface-variant">Odometer</div>
+<div class="font-metric-lg text-metric-lg text-on-surface mt-1 tabular-nums">64,210 km</div>
+</div>
+<div class="bg-surface-container-low rounded-xl p-4">
+<div class="font-body-sm text-body-sm text-on-surface-variant">Monthly Revenue</div>
+<div class="font-metric-lg text-metric-lg text-on-surface mt-1 tabular-nums">$1,420</div>
+</div>
+<div class="bg-surface-container-low rounded-xl p-4">
+<div class="font-body-sm text-body-sm text-on-surface-variant">Utilisation</div>
+<div class="font-metric-lg text-metric-lg text-on-surface mt-1 tabular-nums">92%</div>
+</div>
+</div>
+</div>
+<div class="bg-surface-container-lowest rounded-[24px] border border-outline-variant/40 roam-card-shadow p-6">
+<h2 class="font-headline-sm text-headline-sm text-on-surface mb-4">Recent Compliance &amp; Service</h2>
+<div class="divide-y divide-outline-variant/40">
+<div class="py-3.5 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-primary">verified</span>
+<div>
+<div class="font-label-lg text-label-lg text-on-surface">Warrant of Fitness (WoF)</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Valid until 14 Sep 2027</div>
+</div>
+</div>
+<span class="font-label-md text-label-md text-secondary">Passed</span>
+</div>
+<div class="py-3.5 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-primary">build</span>
+<div>
+<div class="font-label-lg text-label-lg text-on-surface">60,000 km Scheduled Service</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Completed 18 Nov 2026</div>
+</div>
+</div>
+<span class="font-label-md text-label-md text-on-surface-variant">$340.00</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Right 4 columns -->
+<div class="col-span-4 flex flex-col gap-6">
+<div class="bg-surface-container-lowest rounded-[24px] border border-outline-variant/40 roam-card-shadow p-6">
+<h2 class="font-headline-sm text-headline-sm text-on-surface mb-4">Assigned Driver</h2>
+<div class="bg-surface-container-low rounded-xl p-4 flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-primary-fixed text-on-primary-fixed font-label-lg text-label-lg flex items-center justify-center">
+                  KT
+                </div>
+<div>
+<div class="font-label-lg text-label-lg text-on-surface">Kiriata T.</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant">Active lease · Since Mar 2026</div>
+</div>
+</div>
+</div>
+<div class="bg-surface-container-lowest rounded-[24px] border border-outline-variant/40 roam-card-shadow p-6">
+<h2 class="font-headline-sm text-headline-sm text-on-surface mb-3">Fleet Lifecycle</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-4">Manage vehicle status, disposal, or fleet removal.</p>
+<button class="w-full h-11 rounded-xl border border-outline-variant text-on-surface font-label-lg text-label-lg" type="button">
+                Remove from fleet
+              </button>
+</div>
+</div>
+</div>
+</div>
+</main>
+<!-- Soft Blurred Ink Scrim + Centred Modal Overlay -->
+<div class="fixed inset-0 z-30 flex items-center justify-center bg-on-surface/35 backdrop-blur-md p-6">
+<!-- Modal Dialog (520px wide, 28px rounded corners, soft elevation shadow) -->
+<div aria-labelledby="modal-title" aria-modal="true" class="w-[520px] max-w-full bg-surface-container-lowest rounded-[28px] roam-modal-shadow border border-outline-variant/30 p-7 flex flex-col gap-6" role="dialog">
+<!-- Header: Car icon with small exit arrow in soft indigo/sky circle + "Left the fleet" -->
+<div class="flex items-center gap-4">
+<div class="relative w-12 h-12 rounded-full bg-gradient-to-br from-primary-fixed to-secondary-fixed flex items-center justify-center text-primary shrink-0">
+<span class="material-symbols-outlined text-[24px]">directions_car</span>
+<span class="absolute -bottom-0.5 -right-0.5 w-5 h-5 rounded-full bg-surface-container-lowest border border-outline-variant/50 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[13px]">arrow_outward</span>
+</span>
+</div>
+<h2 class="font-headline-md text-headline-md font-bold text-on-surface" id="modal-title">Left the fleet</h2>
+</div>
+<!-- Vehicle Identity: Clean plate box "2841GH" beside "Nissan Note 2018" -->
+<div class="flex items-center gap-3.5 bg-surface-container-low rounded-2xl px-4 py-3 border border-outline-variant/30">
+<span class="px-3 py-1 rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface font-label-lg text-label-lg tracking-wider shadow-sm">
+            2841GH
+          </span>
+<span class="font-title-md text-title-md text-on-surface">
+            Nissan Note 2018
+          </span>
+</div>
+<!-- Date Field: "Which day?" with input/picker showing "Mon 11 Jan 2027" -->
+<div class="flex flex-col gap-2">
+<label class="font-label-lg text-label-lg text-on-surface" for="left-fleet-date">
+            Which day?
+          </label>
+<div class="relative flex items-center">
+<input class="w-full h-12 px-4 pr-11 rounded-[14px] bg-surface-container-lowest border border-outline-variant text-on-surface font-body-md text-body-md focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-container/20 cursor-pointer" id="left-fleet-date" readonly="" type="text" value="Mon 11 Jan 2027"/>
+<span class="material-symbols-outlined text-[20px] text-on-surface-variant absolute right-3.5 pointer-events-none">
+              calendar_today
+            </span>
+</div>
+</div>
+<!-- Reason Selection: "What happened?" with three equal-width selectable tiles -->
+<div class="flex flex-col gap-2.5">
+<span class="font-label-lg text-label-lg text-on-surface">What happened?</span>
+<div aria-label="What happened?" class="grid grid-cols-3 gap-3" role="radiogroup">
+<!-- Selected Tile: Sold -->
+<button aria-checked="true" class="reason-tile flex flex-col items-center justify-center gap-1.5 py-3.5 px-3 rounded-2xl border-2 border-primary-container bg-surface-container-low text-primary font-label-lg text-label-lg transition-all duration-150 active:scale-[0.98]" data-reason="Sold" role="radio" type="button">
+<span class="material-symbols-outlined text-[22px]">sell</span>
+<span>Sold</span>
+</button>
+<!-- Unselected Tile: Written off -->
+<button aria-checked="false" class="reason-tile flex flex-col items-center justify-center gap-1.5 py-3.5 px-3 rounded-2xl border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low/60 font-label-lg text-label-lg transition-all duration-150 active:scale-[0.98]" data-reason="Written off" role="radio" type="button">
+<span class="material-symbols-outlined text-[22px]">car_crash</span>
+<span>Written off</span>
+</button>
+<!-- Unselected Tile: Gave it back -->
+<button aria-checked="false" class="reason-tile flex flex-col items-center justify-center gap-1.5 py-3.5 px-3 rounded-2xl border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low/60 font-label-lg text-label-lg transition-all duration-150 active:scale-[0.98]" data-reason="Gave it back" role="radio" type="button">
+<span class="material-symbols-outlined text-[22px]">assignment_return</span>
+<span>Gave it back</span>
+</button>
+</div>
+</div>
+<!-- Two Informational Rows -->
+<div class="flex flex-col gap-2.5">
+<div class="flex items-center gap-3 bg-surface-container-low rounded-xl px-4 py-3 text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px] text-primary">folder</span>
+<span class="font-body-md text-body-md text-on-surface">All its records stay</span>
+</div>
+<div class="flex items-center gap-3 bg-surface-container-low rounded-xl px-4 py-3 text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px] text-primary">calendar_month</span>
+<span class="font-body-md text-body-md text-on-surface">Not counted from 1 February</span>
+</div>
+</div>
+<!-- Footer Buttons Aligned Right -->
+<div class="flex items-center justify-end gap-3 pt-1">
+<button class="h-12 px-6 rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant text-on-surface font-label-lg text-label-lg hover:bg-surface-container-low active:scale-[0.98] transition-all duration-150" type="button">
+            Cancel
+          </button>
+<button class="h-12 px-7 rounded-[14px] roam-dusk-gradient text-on-primary font-label-lg text-label-lg shadow-sm active:scale-[0.98] transition-all duration-150" type="button">
+            Save
+          </button>
+</div>
+</div>
+</div>
+</div>
+<script>
+    (function () {
+      const tiles = document.querySelectorAll('.reason-tile');
+      tiles.forEach((tile) => {
+        tile.addEventListener('click', () => {
+          tiles.forEach((t) => {
+            t.setAttribute('aria-checked', 'false');
+            t.classList.remove('border-2', 'border-primary-container', 'bg-surface-container-low', 'text-primary');
+            t.classList.add('border', 'border-outline-variant', 'bg-surface-container-lowest', 'text-on-surface-variant');
+          });
+          tile.setAttribute('aria-checked', 'true');
+          tile.classList.remove('border', 'border-outline-variant', 'bg-surface-container-lowest', 'text-on-surface-variant');
+          tile.classList.add('border-2', 'border-primary-container', 'bg-surface-container-low', 'text-primary');
+        });
+      });
+    })();
+  </script>
+</body></html>

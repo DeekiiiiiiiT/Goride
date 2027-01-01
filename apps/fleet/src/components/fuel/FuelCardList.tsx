@@ -30,6 +30,7 @@ import '../drivers/look/driversLook.css';
 import { cardCodeKey, jmd, leftWhy, shortDate, type CardStatsByCode } from './RoamCardAccount';
 import { PhoneSearch } from '../phone/PhoneFrame';
 import { PhoneRows } from '../trips/analytics/phoneAnalytics';
+import { Changes, useCanChange } from '../../plan/PlanContext';
 
 interface FuelCardListProps {
     cards: FuelCard[];
@@ -102,7 +103,7 @@ function CardRowActions({
                     <DropdownMenuItem onClick={onView}>
                         <Eye className="mr-2 h-4 w-4" /> View transactions
                     </DropdownMenuItem>
-                    {roamManaged ? (
+                    <Changes>{roamManaged ? (
                         <DropdownMenuItem onClick={() => onAssignDriver(card)}>
                             <UserPlus className="mr-2 h-4 w-4" /> Assign Driver
                         </DropdownMenuItem>
@@ -116,7 +117,7 @@ function CardRowActions({
                                 <Trash2 className="mr-2 h-4 w-4" /> Delete Card
                             </DropdownMenuItem>
                         </>
-                    )}
+                    )}</Changes>
                 </DropdownMenuContent>
             </DropdownMenu>
         </div>
@@ -142,6 +143,7 @@ export function FuelCardList({
     const [searchTerm, setSearchTerm] = useState('');
     const [viewCard, setViewCard] = useState<FuelCard | null>(null);
     const [phoneMenu, setPhoneMenu] = useState<FuelCard | null>(null);
+    const canChange = useCanChange();
     const needsDeactivation = (card: FuelCard) => {
         const d = drivers.find((x) => x.id === card.assignedDriverId || x.driverId === card.assignedDriverId);
         return d?.status === 'Inactive' && card.status === 'Active';
@@ -150,6 +152,7 @@ export function FuelCardList({
         const acts: PhoneSheetAction[] = [
             { key: 'view', label: 'View transactions', icon: <Eye className="h-5 w-5" />, tint: 'bg-indigo-100 text-indigo-600', onSelect: () => setViewCard(card) },
         ];
+        if (!canChange) return acts;
         if (isRoamManaged(card)) {
             acts.push({ key: 'assign', label: 'Assign driver', icon: <UserPlus className="h-5 w-5" />, tint: 'bg-sky-100 text-sky-600', onSelect: () => onAssignDriver(card) });
         } else {

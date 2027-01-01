@@ -1,0 +1,252 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet Admin — Turn off Tolls?</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "tertiary-container": "#008376",
+            "inverse-on-surface": "#eff1f4",
+            "secondary-fixed": "#c9e6ff",
+            "on-background": "#191c1e",
+            "on-secondary-fixed": "#001e2f",
+            "tertiary-fixed": "#71f8e4",
+            "outline": "#6d7a77",
+            "on-primary-fixed-variant": "#005049",
+            "on-error": "#ffffff",
+            "on-error-container": "#93000a",
+            "tertiary": "#00685d",
+            "on-tertiary-fixed-variant": "#005048",
+            "surface-bright": "#f7f9fc",
+            "inverse-surface": "#2d3133",
+            "primary-fixed": "#89f5e7",
+            "inverse-primary": "#6bd8cb",
+            "surface-variant": "#e0e3e6",
+            "on-primary-fixed": "#00201d",
+            "tertiary-fixed-dim": "#4fdbc8",
+            "on-surface-variant": "#3d4947",
+            "surface": "#f7f9fc",
+            "error": "#ba1a1a",
+            "surface-container-lowest": "#ffffff",
+            "on-surface": "#191c1e",
+            "surface-container-high": "#e6e8eb",
+            "surface-tint": "#006a61",
+            "secondary-container": "#39b8fd",
+            "primary": "#00685f",
+            "on-secondary-container": "#004666",
+            "error-container": "#ffdad6",
+            "on-secondary": "#ffffff",
+            "surface-container-low": "#f2f4f7",
+            "on-tertiary-fixed": "#00201c",
+            "on-tertiary": "#ffffff",
+            "secondary": "#006591",
+            "outline-variant": "#bcc9c6",
+            "on-secondary-fixed-variant": "#004c6e",
+            "primary-container": "#008378",
+            "surface-dim": "#d8dadd",
+            "on-primary-container": "#f4fffc",
+            "primary-fixed-dim": "#6bd8cb",
+            "background": "#f7f9fc",
+            "surface-container": "#eceef1",
+            "on-primary": "#ffffff",
+            "surface-container-highest": "#e0e3e6",
+            "secondary-fixed-dim": "#89ceff",
+            "on-tertiary-container": "#f4fffb"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-lg": "1.25rem",
+            "space-md": "1rem",
+            "margin": "1rem",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "gutter": "0.75rem",
+            "space-xl": "1.5rem"
+          },
+          "fontFamily": {
+            "body-sm": ["Inter"],
+            "label-sm": ["Inter"],
+            "body-md": ["Inter"],
+            "body-md-medium": ["Inter"],
+            "metric-md": ["Manrope"],
+            "title-md": ["Manrope"],
+            "metric-lg": ["Manrope"],
+            "headline-lg": ["Manrope"],
+            "headline-md": ["Manrope"],
+            "label-md": ["Inter"],
+            "headline-sm": ["Manrope"]
+          },
+          "fontSize": {
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "body-md-medium": ["15px", { "lineHeight": "22px", "fontWeight": "500" }],
+            "metric-md": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "title-md": ["16px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "metric-lg": ["32px", { "lineHeight": "38px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "headline-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "label-md": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+    .harbour-shadow {
+      box-shadow: 0 16px 36px -16px rgba(13, 148, 136, 0.22);
+    }
+    .sheet-shadow {
+      box-shadow: 0 -12px 40px -12px rgba(25, 28, 30, 0.18);
+    }
+  </style>
+</head>
+<body class="bg-surface-container-high min-h-screen flex items-center justify-center p-4 antialiased">
+<!-- 390px Phone Frame -->
+<div class="relative w-[390px] bg-background rounded-[40px] border border-outline-variant/60 shadow-2xl overflow-hidden flex flex-col">
+<!-- Background: Kingston Rides Ltd's Plan Page (Dimmed behind sheet) -->
+<div class="relative flex flex-col w-full select-none pointer-events-none">
+<!-- TopAppBar (Sub-page context) -->
+<header class="flex justify-between items-center w-full h-16 px-4 bg-surface-container-lowest">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-on-surface-variant" data-icon="arrow_back">arrow_back</span>
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant">Kingston Rides Ltd</p>
+<h1 class="font-headline-sm text-headline-sm font-bold text-on-surface tracking-tight">Plan</h1>
+</div>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant" data-icon="more_vert">more_vert</span>
+</header>
+<!-- Atmospheric Canvas Content (Plan Page) -->
+<div class="px-margin pt-space-md pb-space-xl space-y-space-md bg-gradient-to-b from-secondary-fixed/25 via-background to-background">
+<!-- Toolbox Card: Active Plan -->
+<div class="rounded-[24px] bg-surface-container-lowest border border-outline-variant/50 harbour-shadow overflow-hidden">
+<div class="h-[64px] bg-gradient-to-r from-primary to-secondary px-5 flex items-center justify-between">
+<div>
+<p class="font-label-sm text-label-sm text-on-primary/80">Current Tier</p>
+<p class="font-title-md text-title-md font-bold text-on-primary">Fleet Pro</p>
+</div>
+<span class="px-3 py-1 rounded-full bg-surface-container-lowest/20 font-label-sm text-label-sm text-on-primary">Active</span>
+</div>
+<div class="p-4 flex items-center justify-between">
+<div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">42 active vehicles</p>
+<p class="font-metric-md text-metric-md text-on-surface tabular-nums">£1,260 / mo</p>
+</div>
+<span class="material-symbols-outlined text-primary" data-icon="verified">verified</span>
+</div>
+</div>
+<!-- Feature Tiles Grid (Recognisable behind) -->
+<div class="grid grid-cols-2 gap-gutter">
+<div class="bg-surface-container-lowest rounded-[20px] p-4 border border-outline-variant/50 flex flex-col gap-2">
+<div class="w-9 h-9 rounded-xl bg-primary-fixed/40 flex items-center justify-center">
+<span class="material-symbols-outlined text-primary text-[20px]" data-icon="toll">toll</span>
+</div>
+<p class="font-title-md text-title-md text-on-surface">Tolls</p>
+<p class="font-label-sm text-label-sm text-primary">Enabled</p>
+</div>
+<div class="bg-surface-container-lowest rounded-[20px] p-4 border border-outline-variant/50 flex flex-col gap-2">
+<div class="w-9 h-9 rounded-xl bg-secondary-fixed/50 flex items-center justify-center">
+<span class="material-symbols-outlined text-secondary text-[20px]" data-icon="payments">payments</span>
+</div>
+<p class="font-title-md text-title-md text-on-surface">Driver pay</p>
+<p class="font-label-sm text-label-sm text-secondary">Linked</p>
+</div>
+</div>
+</div>
+<!-- Dimmed Backdrop Overlay -->
+<div class="absolute inset-0 bg-on-background/45 backdrop-blur-[1.5px] z-10"></div>
+</div>
+<!-- Foreground: Bottom Sheet -->
+<div class="relative z-20 -mt-10 bg-surface-container-lowest rounded-t-[28px] sheet-shadow px-margin pt-3 pb-space-xl flex flex-col gap-space-lg border-t border-outline-variant/40">
+<!-- Drag Handle & Header -->
+<div class="flex flex-col items-center">
+<div class="w-10 h-1 rounded-full bg-outline-variant/70 mb-4"></div>
+<div class="w-full flex items-center justify-between">
+<h2 class="font-headline-md text-headline-md text-on-surface tracking-tight">Turn off Tolls?</h2>
+<button aria-label="Close" class="w-8 h-8 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface-variant hover:bg-surface-container transition-colors" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="close">close</span>
+</button>
+</div>
+</div>
+<!-- Section: Driver pay goes too -->
+<section class="flex flex-col gap-2.5">
+<h3 class="font-label-md text-label-md text-on-surface-variant">Driver pay goes too</h3>
+<div class="relative flex items-center justify-between gap-3">
+<!-- Connecting Horizontal Line -->
+<div class="absolute left-1/4 right-1/4 top-1/2 -translate-y-1/2 h-[2px] bg-outline-variant/80 z-0"></div>
+<!-- Feature Tile 1: Tolls -->
+<div class="relative z-10 flex-1 bg-surface-container-low border border-outline-variant/60 rounded-[20px] p-3.5 flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-surface-container-lowest border border-outline-variant/50 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-primary text-[20px]" data-icon="toll">toll</span>
+</div>
+<span class="font-title-md text-title-md text-on-surface">Tolls</span>
+</div>
+<!-- Feature Tile 2: Driver pay -->
+<div class="relative z-10 flex-1 bg-surface-container-low border border-outline-variant/60 rounded-[20px] p-3.5 flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-surface-container-lowest border border-outline-variant/50 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-secondary text-[20px]" data-icon="payments">payments</span>
+</div>
+<span class="font-title-md text-title-md text-on-surface">Driver pay</span>
+</div>
+</div>
+</section>
+<!-- Section: Must finish first -->
+<section class="flex flex-col gap-2.5">
+<h3 class="font-label-md text-label-md text-on-surface-variant">Must finish first</h3>
+<div class="bg-surface-container-lowest border border-outline-variant/70 rounded-[20px] px-4 py-3.5 flex items-center justify-between harbour-shadow">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-xl bg-error-container/60 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-error text-[20px]" data-icon="event_busy">event_busy</span>
+</div>
+<span class="font-body-md-medium text-body-md-medium text-on-surface">1 week still open</span>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant text-[20px]" data-icon="chevron_right">chevron_right</span>
+</div>
+</section>
+<!-- Prominent Soonest Line -->
+<div class="px-1">
+<p class="font-headline-sm text-headline-sm font-bold text-on-surface tracking-tight">Soonest: Mon 18 January</p>
+</div>
+<!-- Green Assurance Row -->
+<div class="bg-primary-fixed/30 border border-primary/20 rounded-[16px] px-4 py-3 flex items-center gap-3">
+<span class="material-symbols-outlined text-primary text-[20px] shrink-0" data-icon="check_circle" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<p class="font-body-sm text-body-sm font-medium text-on-primary-fixed-variant">Old records stay and can be seen</p>
+</div>
+<!-- Field: Why? -->
+<div class="flex flex-col gap-1.5">
+<label class="font-label-md text-label-md text-on-surface" for="why-input">Why?</label>
+<input class="w-full h-[50px] px-4 rounded-[14px] bg-surface-container-lowest border border-outline-variant text-on-surface placeholder:text-outline font-body-md text-body-md focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all" id="why-input" placeholder="Add a short note for the audit log..." type="text"/>
+</div>
+<!-- Stacked Action Buttons -->
+<div class="flex flex-col gap-2.5 pt-1">
+<button class="w-full h-[52px] rounded-[14px] text-on-primary font-title-md text-title-md font-semibold shadow-sm active:scale-[0.98] transition-all duration-150 flex items-center justify-center" style="background-color: #e11d48;" type="button">
+          Turn off both
+        </button>
+<button class="w-full h-[52px] rounded-[14px] bg-surface-container-lowest border border-outline-variant text-on-surface font-title-md text-title-md font-semibold hover:bg-surface-container-low active:scale-[0.98] transition-all duration-150 flex items-center justify-center" type="button">
+          Keep Tolls
+        </button>
+</div>
+</div>
+</div>
+</body></html>

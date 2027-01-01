@@ -24,6 +24,8 @@ import {
 } from '../reportsUi';
 import { PhoneAlert, usePhoneFrame } from '../../phone/PhoneFrame';
 import { PhoneRowList, PhoneSheetRow } from '../../drivers/look/PhoneRows';
+import { useProfit } from '../../../plan/useProfit';
+import { usePlan } from '../../../plan/PlanContext';
 import { AllNumbersRow, ReportNumbers, type ReportNumber } from '../phoneReport';
 
 export function BusinessTab({ ctx }: { ctx: ReportCtx }) {
@@ -31,14 +33,16 @@ export function BusinessTab({ ctx }: { ctx: ReportCtx }) {
   const ops = useCarOps(ctx.period, ctx.compare);
   const b = q.data;
   const phone = usePhoneFrame() !== null;
+  const profit = useProfit();
+  const paid = usePlan().has('driver_pay');
   const vs = (v: number) => `vs ${jmd(v)} in ${ctx.vsLabel}`;
 
   const profitTrend = (
-    <QueryBody q={q} title="Profit over time" tall>
+    <QueryBody q={q} title={`${profit.name} over time`} tall>
       {(d) => (
         <LineChart
           labels={d.trend.map((t) => t.label)}
-          series={[{ name: 'Profit', colour: '#4f46e5', values: d.trend.map((t) => t.profit) }]}
+          series={[{ name: profit.name, colour: '#4f46e5', values: d.trend.map((t) => t.profit) }]}
         />
       )}
     </QueryBody>
@@ -134,8 +138,8 @@ export function BusinessTab({ ctx }: { ctx: ReportCtx }) {
     const numbers: ReportNumber[] = c && p ? [
       { label: 'Money in', value: jmd(c.moneyIn.total), tone: 'good', current: c.moneyIn.total, previous: p.moneyIn.total, before: jmd(p.moneyIn.total) },
       { label: 'Money out', value: jmd(c.moneyOut.total), tone: 'bad', current: c.moneyOut.total, previous: p.moneyOut.total, before: jmd(p.moneyOut.total), higherIsBetter: false },
-      { label: 'Profit', value: jmd(c.profit.fleetProfit), tone: c.profit.fleetProfit >= 0 ? 'good' : 'bad', current: c.profit.fleetProfit, previous: p.profit.fleetProfit, before: jmd(p.profit.fleetProfit), note: c.profit.marginPercent !== null ? `${c.profit.marginPercent}% margin` : undefined },
-      { label: 'Cash still with drivers', value: jmd(c.driverCash.stillHeld), tone: 'brand', note: plural(c.driverCash.drivers, 'driver') },
+      ...(profit.show ? [{ label: profit.name, value: jmd(c.profit.fleetProfit), tone: c.profit.fleetProfit >= 0 ? 'good' : 'bad', current: c.profit.fleetProfit, previous: p.profit.fleetProfit, before: jmd(p.profit.fleetProfit), note: profit.full && c.profit.marginPercent !== null ? `${c.profit.marginPercent}% margin` : undefined } as ReportNumber] : []),
+      ...(paid ? [{ label: 'Cash still with drivers', value: jmd(c.driverCash.stillHeld), tone: 'brand', note: plural(c.driverCash.drivers, 'driver') } as ReportNumber] : []),
     ] : [];
     const cars = ops.data ? carRows(ops.data).filter((x) => x.trips > 0 || x.moneyIn > 0) : [];
     const biggest = (parts: Array<{ name: string; amount: number }>) => [...parts].sort((x, y) => y.amount - x.amount)[0];
@@ -151,11 +155,14 @@ export function BusinessTab({ ctx }: { ctx: ReportCtx }) {
         <PhoneRowList label="Business report">
           <PhoneSheetRow title="Where the money went" sub={topOut ? `Most on ${topOut.name}` : undefined} value={topOut ? jmd(topOut.amount) : undefined} sheetTitle="Where the money went" testId="reports-money-went">{went}</PhoneSheetRow>
           <PhoneSheetRow title="Where the money came from" sub={topIn ? `Most from ${topIn.name}` : undefined} value={topIn ? jmd(topIn.amount) : undefined} sheetTitle="Where the money came from">{cameFrom}</PhoneSheetRow>
+          {profit.show ? <>
           <PhoneSheetRow title="Who earned the profit" sub={`Drivers ${jmd(b.current.profit.driverPay)}`} value={jmd(b.current.profit.fleetProfit)} chip={<span className={cx(r.xs, r.muted)}>fleet</span>} sheetTitle="Who earned the profit">{whoEarned}</PhoneSheetRow>
           <PhoneSheetRow title="Best and worst car" sub={cars[0] ? `${cars[0].plate} made the most` : undefined} value={cars[0] ? jmd(cars[0].profit) : undefined} sheetTitle="Best and worst car">{(close) => bestWorst(close)}</PhoneSheetRow>
-          <PhoneSheetRow title="Profit over time" sub={b.trend.length ? `${b.trend[0].label} to ${b.trend[b.trend.length - 1].label}` : undefined} sheetTitle="Profit over time" testId="reports-profit-trend">{profitTrend}</PhoneSheetRow>
+          <PhoneSheetRow title={`${profit.name} over time`} sub={b.trend.length ? `${b.trend[0].label} to ${b.trend[b.trend.length - 1].label}` : undefined} sheetTitle={`${profit.name} over time`} testId="reports-profit-trend">{profitTrend}</PhoneSheetRow>
+          </> : null}
           <AllNumbersRow items={numbers} ctx={ctx} />
         </PhoneRowList>
+        {profit.show ? null : <NotCounted words={profit.notCounted} />}
       </div>
     );
   }
@@ -166,11 +173,11 @@ export function BusinessTab({ ctx }: { ctx: ReportCtx }) {
         <PhoneAlert key={x.key} id={`report-${x.key}`} wide="header" title={x.text} tone={x.tone === 'blue' ? 'info' : 'warning'} actionLabel={x.button} onAction={() => ctx.onNavigate(x.page)} />
       ))}
 
-      <section className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 sm:gap-6">
+      <section className={cx('grid grid-cols-1 sm:grid-cols-2 gap-4 sm:gap-6', profit.show ? 'lg:grid-cols-4' : 'lg:grid-cols-3')}>
         {q.isLoading ? (
           <HeroSkeleton />
         ) : q.isError || !b ? (
-          <div className={cx(r.card, 'p-6 sm:col-span-2 lg:col-span-4')}>
+          <div className={cx(r.card, 'p-6 col-span-full')}>
             <CardError title="The business numbers" error={q.error} onRetry={() => void q.refetch()} />
           </div>
         ) : (
@@ -200,20 +207,20 @@ export function BusinessTab({ ctx }: { ctx: ReportCtx }) {
               spark={b.trend.map((t) => t.moneyOut)}
               sparkColour="#ba1a1a"
             />
-            <HeroCard
-              label="Profit"
+            {profit.show ? <HeroCard
+              label={profit.name}
               tone="indigo"
               icon={<TrendingUp className="w-5 h-5" />}
               value={jmd(b.current.profit.fleetProfit)}
               valueClass={b.current.profit.fleetProfit >= 0 ? r.green : r.red}
               current={b.current.profit.fleetProfit}
               previous={b.compare.profit.fleetProfit}
-              note={b.current.profit.marginPercent !== null ? `${b.current.profit.marginPercent}% margin` : undefined}
+              note={profit.full && b.current.profit.marginPercent !== null ? `${b.current.profit.marginPercent}% margin` : undefined}
               vsText={vs(b.compare.profit.fleetProfit)}
               showCompare={ctx.showCompare}
               spark={b.trend.map((t) => t.profit)}
-            />
-            <HeroCard
+            /> : null}
+            {paid ? <HeroCard
               label="Cash still with drivers"
               tone="blue"
               icon={<Wallet className="w-5 h-5" />}
@@ -221,18 +228,18 @@ export function BusinessTab({ ctx }: { ctx: ReportCtx }) {
               valueClass={r.blue}
               note={plural(b.current.driverCash.drivers, 'driver')}
               showCompare={false}
-            />
+            /> : null}
           </>
         )}
       </section>
 
-      <Card
-        title={`Profit over the last ${b?.trend.length || 6} ${ctx.period.kind === 'custom' ? 'periods' : `${ctx.period.kind}s`}`}
+      {profit.show ? <Card
+        title={`${profit.name} over the last ${b?.trend.length || 6} ${ctx.period.kind === 'custom' ? 'periods' : `${ctx.period.kind}s`}`}
         right={b && b.trend.length ? <span className={cx(r.small, r.muted)}>{b.trend[0].label} – {b.trend[b.trend.length - 1].label}</span> : null}
         testId="reports-profit-trend"
       >
         {profitTrend}
-      </Card>
+      </Card> : null}
 
       <section className="grid grid-cols-1 lg:grid-cols-2 gap-4 sm:gap-6">
         <Card title="Where the money came from">
@@ -243,6 +250,7 @@ export function BusinessTab({ ctx }: { ctx: ReportCtx }) {
         </Card>
       </section>
 
+      {profit.show ? <>
       <Card title="Who earned the profit">
         {whoEarned}
       </Card>
@@ -250,8 +258,14 @@ export function BusinessTab({ ctx }: { ctx: ReportCtx }) {
       <Card title={`Best and worst car this ${ctx.period.kind === 'custom' ? 'period' : ctx.period.kind}`}>
         {bestWorst()}
       </Card>
+      </> : <NotCounted words={profit.notCounted} />}
     </div>
   );
+}
+
+/** Which costs are not in these numbers. */
+export function NotCounted({ words }: { words: string[] }) {
+  return words.length ? <p className={cx(r.small, r.muted)}>Not counted here: {words.join(', ')}.</p> : null;
 }
 
 function CarBox({

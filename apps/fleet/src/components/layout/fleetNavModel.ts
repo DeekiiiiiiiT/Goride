@@ -476,3 +476,22 @@ const PHONE_TITLE_SHORT: Record<string, string> = {
   inventory: 'Inventory',
 };
 
+/** Takes pages out of the menu, and a group that has nothing left. */
+export function leaveOut(m: FleetNavModel, gone: (page: string) => boolean): FleetNavModel {
+  const keep = <T extends { id: string } | null>(x: T): T | null => (x && gone(x.id) ? null : x);
+  const group = (g: { visible: boolean; items: NavLeaf[] }) => {
+    const items = g.items.filter((i) => !gone(i.id));
+    return { visible: g.visible && items.length > 0, items };
+  };
+  const desk = (d: FleetNavDesk | null) => {
+    const items = d?.items.filter((i) => !gone(i.id)) ?? [];
+    return d && items.length ? { ...d, items } : null;
+  };
+  const fuel = desk(m.fleetOps.fuel), toll = desk(m.fleetOps.toll), rentals = keep(m.fleetOps.rentals);
+  return {
+    dashboard: m.dashboard,
+    fleetOps: { visible: m.fleetOps.visible && !!(fuel || toll || rentals), rentals, fuel, toll },
+    driverOps: group(m.driverOps), money: group(m.money), vehicleOps: group(m.vehicleOps), courierOps: group(m.courierOps),
+    analytics: group(m.analytics), reports: keep(m.reports), businessFinance: group(m.businessFinance), system: group(m.system),
+  };
+}

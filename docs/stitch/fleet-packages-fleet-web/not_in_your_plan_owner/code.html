@@ -1,0 +1,247 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Maintenance — Roam Fleet</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-container": "#ececff",
+            "surface-dim": "#d4d8f7",
+            "tertiary": "#53454e",
+            "inverse-on-surface": "#f0efff",
+            "outline": "#777587",
+            "outline-variant": "#c7c4d8",
+            "primary-container": "#4f46e5",
+            "surface-tint": "#4d44e3",
+            "tertiary-container": "#6b5c66",
+            "on-tertiary-container": "#ead6e2",
+            "inverse-primary": "#c3c0ff",
+            "surface-variant": "#dde1ff",
+            "on-surface-variant": "#464555",
+            "primary-fixed-dim": "#c3c0ff",
+            "surface-container-highest": "#dde1ff",
+            "on-tertiary": "#ffffff",
+            "on-error": "#ffffff",
+            "on-tertiary-fixed": "#231820",
+            "error": "#ba1a1a",
+            "on-secondary-fixed": "#001e2f",
+            "secondary-fixed-dim": "#89ceff",
+            "surface-bright": "#fbf8ff",
+            "surface-container-lowest": "#ffffff",
+            "on-secondary-container": "#004666",
+            "on-primary": "#ffffff",
+            "secondary-fixed": "#c9e6ff",
+            "tertiary-fixed": "#f1dde9",
+            "on-primary-fixed-variant": "#3323cc",
+            "on-error-container": "#93000a",
+            "on-primary-fixed": "#0f0069",
+            "secondary": "#006591",
+            "surface-container-low": "#f3f2ff",
+            "on-secondary": "#ffffff",
+            "on-primary-container": "#dad7ff",
+            "surface-container-high": "#e5e7ff",
+            "primary": "#3525cd",
+            "secondary-container": "#39b8fd",
+            "error-container": "#ffdad6",
+            "tertiary-fixed-dim": "#d5c1cd",
+            "on-surface": "#151a31",
+            "background": "#fbf8ff",
+            "surface": "#fbf8ff",
+            "on-secondary-fixed-variant": "#004c6e",
+            "inverse-surface": "#2a2f47",
+            "on-tertiary-fixed-variant": "#51434c",
+            "primary-fixed": "#e2dfff",
+            "on-background": "#151a31"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "gutter": "1.5rem",
+            "space-md": "1rem",
+            "margin": "2rem",
+            "space-lg": "1.5rem",
+            "space-xl": "2rem",
+            "space-sm": "0.5rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "headline-md": ["Plus Jakarta Sans"],
+            "body-lg": ["Inter"],
+            "body-md": ["Inter"],
+            "body-sm": ["Inter"],
+            "metric-lg": ["Plus Jakarta Sans"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "title-md": ["Plus Jakarta Sans"],
+            "label-lg": ["Inter"],
+            "headline-xl": ["Plus Jakarta Sans"],
+            "label-md": ["Inter"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "headline-xl-mobile": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "headline-md": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "metric-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "title-md": ["17px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "headline-xl": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "label-md": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "headline-sm": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+            "headline-xl-mobile": ["30px", { "lineHeight": "38px", "letterSpacing": "-0.02em", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .roam-canvas-wash {
+      background:
+        radial-gradient(ellipse 65% 45% at 15% 0%, rgba(224, 231, 255, 0.85) 0%, transparent 70%),
+        radial-gradient(ellipse 60% 45% at 50% 0%, rgba(224, 242, 254, 0.85) 0%, transparent 70%),
+        radial-gradient(ellipse 65% 45% at 88% 0%, rgba(252, 231, 243, 0.85) 0%, transparent 70%);
+    }
+    .roam-card-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    @keyframes floatSlow {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .animate-float-tile {
+      animation: floatSlow 3.4s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface font-body-md antialiased min-h-screen relative overflow-x-hidden">
+<!-- Soft pastel top wash fading into canvas -->
+<div class="roam-canvas-wash pointer-events-none absolute inset-x-0 top-0 h-[420px] z-0"></div>
+<!-- TopNavBar -->
+<header class="sticky top-0 z-30 docked full-width top h-14 bg-surface-container-lowest dark:bg-inverse-surface border-b border-outline-variant dark:border-outline">
+<div class="flex justify-between items-center w-full max-w-7xl mx-auto px-8 h-14">
+<!-- Left: Brand Mark & Wordmark + Nav Links -->
+<div class="flex items-center gap-7">
+<a class="flex items-center gap-2.5 shrink-0" href="#">
+<div class="w-7 h-7 rounded-lg bg-gradient-to-br from-primary-container to-secondary-container flex items-center justify-center shadow-sm">
+<svg class="w-4 h-4 text-on-primary" fill="none" stroke="currentColor" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.4" viewbox="0 0 24 24">
+<path d="M5 17H4a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h16a2 2 0 0 1 2 2v10a2 2 0 0 1-2 2h-1"></path>
+<polygon points="12 15 17 21 7 21 12 15"></polygon>
+</svg>
+</div>
+<span class="font-title-md text-title-md font-bold text-on-surface dark:text-inverse-on-surface tracking-tight">Roam Fleet</span>
+</a>
+<nav class="hidden lg:flex items-center gap-1">
+<a class="px-2.5 py-1.5 rounded-lg text-on-surface-variant dark:text-surface-variant font-label-md text-label-md hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-variant active:scale-[0.98] transition-all duration-200 whitespace-nowrap" href="#">Dashboard</a>
+<a class="px-2.5 py-1.5 rounded-lg text-on-surface-variant dark:text-surface-variant font-label-md text-label-md hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-variant active:scale-[0.98] transition-all duration-200 whitespace-nowrap" href="#">Fleet Operations</a>
+<a class="px-2.5 py-1.5 rounded-lg text-on-surface-variant dark:text-surface-variant font-label-md text-label-md hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-variant active:scale-[0.98] transition-all duration-200 whitespace-nowrap" href="#">Driver Operations</a>
+<a class="px-2.5 py-1.5 rounded-lg text-on-surface-variant dark:text-surface-variant font-label-md text-label-md hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-variant active:scale-[0.98] transition-all duration-200 whitespace-nowrap" href="#">Money</a>
+<a class="px-2.5 py-1.5 rounded-lg text-primary dark:text-inverse-primary font-semibold font-label-md text-label-md hover:bg-surface-container-low dark:hover:bg-surface-variant active:scale-[0.98] transition-all duration-200 whitespace-nowrap" href="#">Vehicle Operations</a>
+<a class="px-2.5 py-1.5 rounded-lg text-on-surface-variant dark:text-surface-variant font-label-md text-label-md hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-variant active:scale-[0.98] transition-all duration-200 whitespace-nowrap" href="#">Analytics</a>
+<a class="px-2.5 py-1.5 rounded-lg text-on-surface-variant dark:text-surface-variant font-label-md text-label-md hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-variant active:scale-[0.98] transition-all duration-200 whitespace-nowrap" href="#">Reports</a>
+<a class="px-2.5 py-1.5 rounded-lg text-on-surface-variant dark:text-surface-variant font-label-md text-label-md hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-variant active:scale-[0.98] transition-all duration-200 whitespace-nowrap" href="#">Business Finance</a>
+</nav>
+</div>
+<!-- Right: Notifications & Avatar -->
+<div class="flex items-center gap-3 shrink-0">
+<button aria-label="notifications" class="w-11 h-11 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low active:scale-[0.98] transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[22px]">notifications</span>
+</button>
+<div class="w-10 h-10 rounded-full bg-gradient-to-br from-primary-container to-secondary-container flex items-center justify-center text-on-primary font-label-md text-label-md shadow-sm select-none">
+          MB
+        </div>
+</div>
+</div>
+</header>
+<!-- Main Content -->
+<main class="relative z-10 max-w-[1200px] mx-auto px-8 pt-10 pb-16">
+<!-- Page Title -->
+<div class="mb-10">
+<h1 class="font-headline-xl text-headline-xl text-on-surface tracking-tight">Maintenance</h1>
+</div>
+<!-- Centred Empty State Card -->
+<div class="flex justify-center">
+<section class="w-full max-w-[540px] bg-surface-container-lowest rounded-[24px] border border-outline-variant/40 roam-card-shadow px-10 py-10 text-center">
+<!-- Open Toolbox Illustration with Floating Maintenance Tile -->
+<div class="relative mx-auto w-[260px] h-[180px] mb-6 flex items-center justify-center">
+<!-- Soft ambient glow behind toolbox -->
+<div class="absolute inset-x-8 bottom-4 h-24 rounded-full bg-primary-fixed/60 blur-2xl"></div>
+<svg class="relative w-[240px] h-[170px] overflow-visible" fill="none" viewbox="0 0 240 170" xmlns="http://www.w3.org/2000/svg">
+<!-- Toolbox back lid (open) -->
+<path d="M44 76 L64 46 H176 L196 76 Z" fill="#E2DFFF" stroke="#C7C4D8" stroke-linejoin="round" stroke-width="1.5"></path>
+<!-- Toolbox handle -->
+<path d="M98 46 V38 C98 34.6863 100.686 32 104 32 H136 C139.314 32 142 34.6863 142 38 V46" stroke="#4F46E5" stroke-linecap="round" stroke-width="3"></path>
+<!-- Toolbox interior tray -->
+<rect fill="#F3F2FF" height="22" rx="4" stroke="#C7C4D8" stroke-width="1.5" width="152" x="44" y="76"></rect>
+<!-- Left & Right occupied tool slots (muted) -->
+<rect fill="#DDE1FF" height="12" rx="4" width="34" x="54" y="81"></rect>
+<rect fill="#DDE1FF" height="12" rx="4" width="34" x="152" y="81"></rect>
+<!-- Glowing empty center slot for Maintenance tile -->
+<rect fill="#EEF2FF" height="22" rx="6" stroke="#4F46E5" stroke-dasharray="4 3" stroke-width="1.5" width="48" x="96" y="76"></rect>
+<ellipse cx="120" cy="87" fill="#4F46E5" fill-opacity="0.14" rx="22" ry="7"></ellipse>
+<!-- Toolbox front body -->
+<path d="M44 96 H196 V142 C196 147.523 191.523 152 186 152 H54 C48.4772 152 44 147.523 44 142 V96 Z" fill="#FFFFFF" stroke="#C7C4D8" stroke-width="1.5"></path>
+<!-- Front latch -->
+<rect fill="#4F46E5" height="10" rx="3" width="24" x="108" y="96"></rect>
+<rect fill="#FFFFFF" height="2.5" rx="1.25" width="8" x="116" y="100"></rect>
+<!-- Subtle front panel lines -->
+<line stroke="#ECECFF" stroke-linecap="round" stroke-width="2" x1="60" x2="180" y1="124" y2="124"></line>
+<line stroke="#F3F2FF" stroke-linecap="round" stroke-width="2" x1="76" x2="164" y1="134" y2="134"></line>
+</svg>
+<!-- Floating Maintenance Tile (amber wrench #d97706 on #fef3c7 rounded square) -->
+<div class="animate-float-tile absolute top-[14px] left-1/2 -translate-x-1/2 w-14 h-14 rounded-2xl flex items-center justify-center shadow-lg border border-amber-200/80" style="background-color: #fef3c7;">
+<span class="material-symbols-outlined text-[28px]" style="color: #d97706;">build</span>
+</div>
+</div>
+<!-- Heading -->
+<h2 class="font-headline-md text-headline-md text-on-surface mb-6">Maintenance isn't in your plan</h2>
+<!-- Three short lines with emerald green ticks -->
+<ul class="space-y-3.5 text-left max-w-[340px] mx-auto mb-8">
+<li class="flex items-center gap-3">
+<span class="w-6 h-6 rounded-full flex items-center justify-center shrink-0" style="background-color: #d1fae5;">
+<span class="material-symbols-outlined text-[16px]" style="color: #059669;">check</span>
+</span>
+<span class="font-body-md text-body-md text-on-surface-variant">Know what each car needs next</span>
+</li>
+<li class="flex items-center gap-3">
+<span class="w-6 h-6 rounded-full flex items-center justify-center shrink-0" style="background-color: #d1fae5;">
+<span class="material-symbols-outlined text-[16px]" style="color: #059669;">check</span>
+</span>
+<span class="font-body-md text-body-md text-on-surface-variant">Service papers read from a photo</span>
+</li>
+<li class="flex items-center gap-3">
+<span class="w-6 h-6 rounded-full flex items-center justify-center shrink-0" style="background-color: #d1fae5;">
+<span class="material-symbols-outlined text-[16px]" style="color: #059669;">check</span>
+</span>
+<span class="font-body-md text-body-md text-on-surface-variant">The right part for your exact car</span>
+</li>
+</ul>
+<!-- Action Buttons -->
+<div class="flex flex-col sm:flex-row items-center justify-center gap-3">
+<button class="w-full sm:w-auto min-w-[168px] h-12 px-6 rounded-[14px] bg-gradient-to-r from-primary-container to-secondary-container text-on-primary font-label-lg text-label-lg shadow-sm hover:opacity-95 active:scale-[0.98] transition-all duration-200 cursor-pointer" type="button">
+            Ask for this
+          </button>
+<button class="w-full sm:w-auto min-w-[168px] h-12 px-6 rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant text-on-surface font-label-lg text-label-lg hover:bg-surface-container-low active:scale-[0.98] transition-all duration-200 cursor-pointer" type="button">
+            Back to dashboard
+          </button>
+</div>
+</section>
+</div>
+</main>
+</body></html>

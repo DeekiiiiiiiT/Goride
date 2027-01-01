@@ -11,7 +11,9 @@ import type { ReviewReason } from "./driver_offline_receipts.ts";
 
 type Rec = Record<string, unknown>;
 
-export const WORK_TYPES = ["cash_toll", "manual_trip", "handover", "kit_check", "report_update"] as const;
+export const WORK_TYPES = ["cash_toll", "manual_trip", "handover", "kit_check", "report_update",
+  // Kept because the feature was off or paused (plan_held.ts)
+  "fuel_fill", "split_fill", "toll_receipt", "service_paper", "maintenance_request", "inspection", "car_kit", "question"] as const;
 export type WorkType = typeof WORK_TYPES[number];
 
 export const REVIEW_DESTINATIONS = ["toll_reconciliation", "driver_work_review", "report_detail"] as const;
@@ -50,6 +52,10 @@ export interface WorkReviewRow {
   result_record_id: string | null;
   created_at: string;
   updated_at: string;
+  /** Kept because this feature was off or paused. */
+  feature_key?: string | null;
+  /** The Monday staff moved it to. */
+  later_week?: string | null;
 }
 
 export interface HoldInput {
@@ -114,6 +120,7 @@ export function actionsAllowedFor(row: Pick<WorkReviewRow, "reason_code" | "work
     case "VEHICLE_NOT_YOURS_AT_CAPTURE":
       return ["add_to_captured_car", "dont_add"];
     case "MODULE_DISABLED":
+    case "PAUSED":
       return ["add_anyway", "dont_add"];
     case "AMOUNT_NOT_READ":
       // "Add" with the amount Fleet reads off the receipt photo.
@@ -183,7 +190,7 @@ export function supabaseWorkReviewStore(client: {
   rpc: (fn: string, args: Rec) => any;
 }): WorkReviewStore {
   const COLS =
-    "id, organization_id, user_id, driver_id, client_item_id, work_type, vehicle_id, captured_at, reason_code, destination, existing_record_type, existing_record_id, payload_json, status, resolution_action, resolution_reason, resolved_by, resolved_at, result_record_type, result_record_id, created_at, updated_at";
+    "id, organization_id, user_id, driver_id, client_item_id, work_type, vehicle_id, captured_at, reason_code, destination, existing_record_type, existing_record_id, payload_json, status, resolution_action, resolution_reason, resolved_by, resolved_at, result_record_type, result_record_id, created_at, updated_at, feature_key, later_week";
   return {
     async hold(input) {
       const { data, error } = await client.rpc("driver_work_review_hold", {

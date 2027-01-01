@@ -364,7 +364,7 @@ export async function previewCsv(inner: Inner, csv: string, allowed: Set<string>
 export async function importCsv(
   inner: Inner,
   csv: string,
-  opts: { importId: string; allowed: Set<string>; skipKeys?: Set<string> },
+  opts: { importId: string; allowed: Set<string>; skipKeys?: Set<string>; /** Companies without automatic updates: their lines wait, untouched, for an upload. */ notFor?: Set<string> },
 ): Promise<ImportResult> {
   const out = emptyResult(opts.importId);
   const parsed = parseJaaCsv(csv);
@@ -376,7 +376,7 @@ export async function importCsv(
   out.problems = built.problems;
 
   const twins = await feeTwins(built.lines);
-  const kept = built.lines.filter((l) => !twins.has(keyOf(l)));
+  const kept = built.lines.filter((l) => !twins.has(keyOf(l)) && !(l.kind !== "fee" && opts.notFor?.has(String(l.card?.organizationId || ""))));
   const toClaim = kept.filter((l) => !(l.kind !== "fee" && !l.card && !l.heldReason && opts.skipKeys?.has(l.key.toUpperCase())));
   out.leftOut = kept.length - toClaim.length;
   const claimed = new Set(

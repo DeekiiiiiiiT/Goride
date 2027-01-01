@@ -46,7 +46,7 @@ export function auditKind(action: string): AuditKind {
   if (a.startsWith("toll_platform")) return "toll_platform";
   if (a.startsWith("week_calculator")) return "week_calculator";
   if (a.startsWith("storage")) return "storage";
-  if (a.includes("service_lines") || a.includes("feature_flag") || a.includes("org_modules")) return "feature";
+  if (a.startsWith("plan_") || a.includes("service_lines") || a.includes("feature_flag") || a.includes("org_modules")) return "feature";
   if (a.startsWith("approve_") || a.startsWith("reject_")) return "sign_up";
   if (a.startsWith("suspend_") || a.startsWith("reactivate_") || a.startsWith("delete_") || a.startsWith("full_delete")) return "account";
   if (a.startsWith("staff") || a.endsWith("platform_staff") || a.endsWith("platform_role") || a.startsWith("role.")) return "staff";

@@ -13,6 +13,9 @@ export const TABS: Array<{ key: ReportTabKey; label: string }> = [
   { key: 'year', label: 'Year end' },
 ];
 
+/** The parts a plan covers. */
+export const tabsIn = (has: (feature: string) => boolean) => TABS.filter((t) => !['fuel', 'tolls', 'maintenance'].includes(t.key) || has(t.key));
+
 /** What every tab needs to know. */
 export type ReportCtx = {
   period: ReportPeriod;

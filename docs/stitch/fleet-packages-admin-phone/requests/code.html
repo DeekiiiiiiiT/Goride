@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet Admin — Requests</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-error": "#ffffff",
+            "error": "#ba1a1a",
+            "surface-dim": "#d8dadd",
+            "on-secondary-fixed-variant": "#004c6e",
+            "secondary-fixed-dim": "#89ceff",
+            "inverse-on-surface": "#eff1f4",
+            "surface-container": "#eceef1",
+            "on-tertiary-container": "#f4fffb",
+            "on-primary-fixed": "#00201d",
+            "on-secondary-container": "#004666",
+            "on-primary-container": "#f4fffc",
+            "on-primary": "#ffffff",
+            "on-primary-fixed-variant": "#005049",
+            "on-error-container": "#93000a",
+            "tertiary-fixed-dim": "#4fdbc8",
+            "on-tertiary-fixed-variant": "#005048",
+            "outline-variant": "#bcc9c6",
+            "primary-fixed-dim": "#6bd8cb",
+            "error-container": "#ffdad6",
+            "on-surface-variant": "#3d4947",
+            "on-tertiary-fixed": "#00201c",
+            "surface-tint": "#006a61",
+            "secondary": "#006591",
+            "on-tertiary": "#ffffff",
+            "background": "#f7f9fc",
+            "tertiary": "#00685d",
+            "primary-container": "#008378",
+            "inverse-primary": "#6bd8cb",
+            "secondary-container": "#39b8fd",
+            "outline": "#6d7a77",
+            "surface-container-lowest": "#ffffff",
+            "tertiary-fixed": "#71f8e4",
+            "on-secondary-fixed": "#001e2f",
+            "surface-variant": "#e0e3e6",
+            "surface-bright": "#f7f9fc",
+            "secondary-fixed": "#c9e6ff",
+            "primary-fixed": "#89f5e7",
+            "on-surface": "#191c1e",
+            "surface-container-highest": "#e0e3e6",
+            "primary": "#00685f",
+            "surface": "#f7f9fc",
+            "surface-container-low": "#f2f4f7",
+            "tertiary-container": "#008376",
+            "inverse-surface": "#2d3133",
+            "on-background": "#191c1e",
+            "surface-container-high": "#e6e8eb",
+            "on-secondary": "#ffffff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-md": "1rem",
+            "space-xl": "1.5rem",
+            "gutter": "0.75rem",
+            "space-xs": "0.25rem",
+            "space-lg": "1.25rem",
+            "margin": "1rem",
+            "space-sm": "0.5rem"
+          },
+          "fontFamily": {
+            "title-md": ["Manrope"],
+            "body-md-medium": ["Inter"],
+            "body-md": ["Inter"],
+            "headline-sm": ["Manrope"],
+            "body-sm": ["Inter"],
+            "headline-md": ["Manrope"],
+            "label-sm": ["Inter"],
+            "headline-lg": ["Manrope"],
+            "metric-md": ["Manrope"],
+            "label-md": ["Inter"],
+            "metric-lg": ["Manrope"]
+          },
+          "fontSize": {
+            "title-md": ["16px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "body-md-medium": ["15px", { "lineHeight": "22px", "fontWeight": "500" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "headline-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "metric-md": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "label-md": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "metric-lg": ["32px", { "lineHeight": "38px", "letterSpacing": "-0.02em", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background min-h-screen flex justify-center antialiased">
+<div class="w-full max-w-[390px] bg-background min-h-screen relative pb-24 flex flex-col">
+<header class="bg-surface-container-lowest dark:bg-inverse-surface shadow-sm dark:shadow-none flex justify-between items-center w-full h-16 px-4 sticky top-0 z-40">
+<button aria-label="Menu" class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low transition-all duration-200 active:scale-95" type="button">
+<span class="material-symbols-outlined" data-icon="menu">menu</span>
+</button>
+<span class="text-title-md font-title-md font-bold tracking-tight text-on-surface dark:text-inverse-on-surface">Roam Fleet Admin</span>
+<button aria-label="Search" class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low transition-all duration-200 active:scale-95" type="button">
+<span class="material-symbols-outlined" data-icon="search">search</span>
+</button>
+</header>
+<main class="px-4 pt-5 flex-1 space-y-6">
+<div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Requests</h1>
+</div>
+<section class="space-y-3">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Waiting</h2>
+<div class="bg-surface-container-lowest rounded-[20px] border border-outline-variant/60 p-4 shadow-[0_16px_36px_-16px_rgba(13,148,136,0.18)] space-y-3.5">
+<div class="flex items-center justify-between gap-2">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-10 h-10 rounded-xl bg-primary-fixed/40 text-primary flex items-center justify-center font-title-md text-title-md shrink-0">
+                PW
+              </div>
+<span class="font-title-md text-title-md text-on-surface truncate">Portmore Wheels</span>
+</div>
+<div class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary-fixed/30 text-primary shrink-0">
+<span class="material-symbols-outlined text-[16px]" data-icon="build">build</span>
+<span class="font-label-sm text-label-sm">Maintenance</span>
+</div>
+</div>
+<div class="space-y-1">
+<p class="font-body-md-medium text-body-md-medium text-on-surface">We have 6 cars due for service</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Today, 8:15 AM</p>
+</div>
+<div class="grid grid-cols-2 gap-3 pt-1">
+<button class="h-[46px] rounded-[14px] bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md hover:bg-surface-container-low transition-all duration-200 active:scale-[0.98]" type="button">
+              Say no
+            </button>
+<button class="h-[46px] rounded-[14px] bg-gradient-to-r from-primary to-secondary text-on-primary font-label-md text-label-md shadow-sm hover:opacity-95 transition-all duration-200 active:scale-[0.98]" type="button">
+              Add it
+            </button>
+</div>
+</div>
+<div class="bg-surface-container-lowest rounded-[20px] border border-outline-variant/60 p-4 shadow-[0_16px_36px_-16px_rgba(13,148,136,0.14)] space-y-3.5">
+<div class="flex items-center justify-between gap-2">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-10 h-10 rounded-xl bg-surface-container-high text-on-surface-variant flex items-center justify-center font-title-md text-title-md shrink-0">
+                MB
+              </div>
+<span class="font-title-md text-title-md text-on-surface truncate">Montego Bay Cabs</span>
+</div>
+<div class="inline-flex items-center px-2.5 py-1 rounded-t-lg rounded-b-sm bg-gradient-to-r from-primary to-secondary text-on-primary shrink-0">
+<span class="font-label-sm text-label-sm">Standard</span>
+</div>
+</div>
+<div class="space-y-1">
+<p class="font-body-md-medium text-body-md-medium text-on-surface">Move to Standard</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Sat 9 Jan</p>
+</div>
+<div class="grid grid-cols-2 gap-3 pt-1">
+<button class="h-[46px] rounded-[14px] bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md hover:bg-surface-container-low transition-all duration-200 active:scale-[0.98]" type="button">
+              Say no
+            </button>
+<button class="h-[46px] rounded-[14px] bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md hover:bg-surface-container-low transition-all duration-200 active:scale-[0.98]" type="button">
+              Add it
+            </button>
+</div>
+</div>
+</section>
+<section class="space-y-3">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Answered</h2>
+<div class="space-y-2.5">
+<div class="bg-surface-container-lowest rounded-[18px] border border-outline-variant/60 px-4 py-3.5 flex items-center justify-between gap-3">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-10 h-10 rounded-xl bg-primary-fixed/35 text-primary flex items-center justify-center font-title-md text-title-md shrink-0">
+                KR
+              </div>
+<div class="min-w-0">
+<p class="font-title-md text-title-md text-on-surface truncate">Kingston Rides Ltd</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">500 more photo reads</p>
+</div>
+</div>
+<span class="px-3 py-1 rounded-full bg-primary-fixed/40 text-primary font-label-sm text-label-sm shrink-0">
+              Added
+            </span>
+</div>
+<div class="bg-surface-container-lowest rounded-[18px] border border-outline-variant/60 px-4 py-3.5 flex items-center justify-between gap-3">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-10 h-10 rounded-xl bg-surface-container-high text-on-surface-variant flex items-center justify-center font-title-md text-title-md shrink-0">
+                OR
+              </div>
+<div class="min-w-0">
+<p class="font-title-md text-title-md text-on-surface truncate">Ocho Rios Wheels</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant truncate">Tracking</p>
+</div>
+</div>
+<span class="px-3 py-1 rounded-full bg-surface-container-high text-on-surface-variant font-label-sm text-label-sm shrink-0">
+              Not this time
+            </span>
+</div>
+</div>
+</section>
+</main>
+<nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] z-50 bg-surface-container-lowest dark:bg-inverse-surface shadow-md dark:shadow-none flex justify-around items-center px-2 py-2">
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant px-3 py-1.5 hover:bg-surface-container-low rounded-full transition-all duration-200 active:scale-[0.98]" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="inventory_2">inventory_2</span>
+<span class="font-label-sm text-label-sm mt-0.5">Packages</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant px-3 py-1.5 hover:bg-surface-container-low rounded-full transition-all duration-200 active:scale-[0.98]" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="tune">tune</span>
+<span class="font-label-sm text-label-sm mt-0.5">Features</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant px-3 py-1.5 hover:bg-surface-container-low rounded-full transition-all duration-200 active:scale-[0.98]" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="business">business</span>
+<span class="font-label-sm text-label-sm mt-0.5">Companies</span>
+</a>
+<a class="flex flex-col items-center justify-center bg-gradient-to-r from-primary to-secondary text-on-primary rounded-full px-3 py-1.5 transition-all duration-200 active:scale-[0.98]" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="notifications" style="font-variation-settings: 'FILL' 1;">notifications</span>
+<span class="font-label-sm text-label-sm mt-0.5">Requests</span>
+</a>
+</nav>
+</div>
+</body></html>

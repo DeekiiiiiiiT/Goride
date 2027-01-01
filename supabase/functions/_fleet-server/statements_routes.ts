@@ -10,7 +10,7 @@ import { getServiceClient } from "./service_client.ts";
 import { getOrgId } from "./org_scope.ts";
 import { requireAnyPermission, requireAuth } from "./rbac_middleware.ts";
 import { OPS_HTTP_PREFIX } from "./ops_http_prefix.ts";
-import { compareFor, loadBusinessSlice, orgName, statusFromWeeks, weekStates, type SliceWithCategories } from "./reports_routes.ts";
+import { compareFor, loadBusinessSlice, orgName, reportPlan, statusFromWeeks, weekStates, type SliceWithCategories } from "./reports_routes.ts";
 import {
   daysBetween,
   dayLabel,
@@ -20,6 +20,7 @@ import {
   YMD_RE,
   type ReportPeriod,
 } from "../../../packages/finance-core/src/reportPeriods.ts";
+import { profitLine } from "../../../packages/finance-core/src/profitWords.ts";
 import { buildProfitLoss, type PnlPeriodInput } from "../../../packages/finance-core/src/statements/profitLoss.ts";
 import { buildStatementNotes } from "../../../packages/finance-core/src/statements/notes.ts";
 import { loanBalance } from "../../../packages/finance-core/src/statements/assets.ts";
@@ -76,7 +77,9 @@ export async function buildProfitLossReport(orgId: string, p: ReportPeriod, toda
     loadSetup(orgId),
   ]);
   const status = statusFromWeeks(p, states);
-  const statement = buildProfitLoss(toInput(cur, setup), toInput(prev, setup));
+  const { profit: words } = await reportPlan(orgId);
+  const made = buildProfitLoss(toInput(cur, setup), toInput(prev, setup));
+  const statement = { ...made, sections: made.sections.map((s) => ({ ...s, total: { ...s.total, label: profitLine(s.total.label, words) } })) };
   const view = buildSetupView(setup, today);
   const notes = buildStatementNotes({
     fleetName,
@@ -97,6 +100,7 @@ export async function buildProfitLossReport(orgId: string, p: ReportPeriod, toda
   });
   return {
     fleetName,
+    words,
     period: p,
     title: periodTitle(p),
     compare: { period: cmp, title: periodTitle(cmp) },

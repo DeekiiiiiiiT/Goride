@@ -1,3 +1,4 @@
+import { useFleetPlan } from '../../hooks/useFleetPlan';
 import React, { useEffect, useState } from 'react';
 import { AlertTriangle, Fuel, Signpost, type LucideIcon } from 'lucide-react';
 import { useDriver } from '../../contexts/DriverContext';
@@ -34,6 +35,7 @@ export function HomeBalances() {
     fetcher: () => api.getDriverBalances(),
   });
   const [open, setOpen] = useState<'gas' | 'toll' | null>(null);
+  const plan = useFleetPlan();
 
   // Home stays open for hours: read again when the driver comes back to the app.
   useEffect(() => {
@@ -44,8 +46,8 @@ export function HomeBalances() {
     return () => document.removeEventListener('visibilitychange', on);
   }, [refresh, updatedAt]);
 
-  const gas = data?.gasCard ?? null;
-  const toll = data?.tollTag ?? null;
+  const gas = (plan.has('fuel') && data?.gasCard) || null;
+  const toll = (plan.has('tolls') && data?.tollTag) || null;
   if (!gas && !toll) return null;
 
   return (

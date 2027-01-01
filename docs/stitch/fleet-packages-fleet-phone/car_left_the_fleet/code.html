@@ -1,0 +1,366 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet - Left the fleet</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-secondary-fixed": "#001e2f",
+            "on-tertiary-fixed": "#231820",
+            "primary-container": "#4f46e5",
+            "surface-container-low": "#f3f2ff",
+            "on-surface-variant": "#464555",
+            "secondary": "#006591",
+            "surface-container": "#ececff",
+            "on-tertiary-fixed-variant": "#51434c",
+            "on-error": "#ffffff",
+            "tertiary-fixed": "#f1dde9",
+            "on-primary": "#ffffff",
+            "inverse-primary": "#c3c0ff",
+            "on-primary-fixed": "#0f0069",
+            "inverse-surface": "#2a2f47",
+            "tertiary-container": "#6b5c66",
+            "outline": "#777587",
+            "error-container": "#ffdad6",
+            "on-tertiary-container": "#ead6e2",
+            "secondary-fixed": "#c9e6ff",
+            "on-secondary-fixed-variant": "#004c6e",
+            "on-secondary": "#ffffff",
+            "outline-variant": "#c7c4d8",
+            "on-background": "#151a31",
+            "on-secondary-container": "#004666",
+            "on-error-container": "#93000a",
+            "secondary-container": "#39b8fd",
+            "on-primary-fixed-variant": "#3323cc",
+            "surface": "#fbf8ff",
+            "surface-container-lowest": "#ffffff",
+            "surface-variant": "#dde1ff",
+            "primary": "#3525cd",
+            "primary-fixed-dim": "#c3c0ff",
+            "primary-fixed": "#e2dfff",
+            "surface-bright": "#fbf8ff",
+            "error": "#ba1a1a",
+            "background": "#fbf8ff",
+            "surface-tint": "#4d44e3",
+            "tertiary-fixed-dim": "#d5c1cd",
+            "on-surface": "#151a31",
+            "surface-container-high": "#e5e7ff",
+            "on-tertiary": "#ffffff",
+            "tertiary": "#53454e",
+            "inverse-on-surface": "#f0efff",
+            "secondary-fixed-dim": "#89ceff",
+            "surface-dim": "#d4d8f7",
+            "on-primary-container": "#dad7ff",
+            "surface-container-highest": "#dde1ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-sm": "0.5rem",
+            "space-xs": "0.25rem",
+            "space-lg": "1.25rem",
+            "space-xl": "1.5rem",
+            "gutter": "0.75rem",
+            "margin": "1rem",
+            "space-md": "1rem"
+          },
+          "fontFamily": {
+            "title-lg": [
+              "Plus Jakarta Sans"
+            ],
+            "headline-sm": [
+              "Plus Jakarta Sans"
+            ],
+            "body-lg": [
+              "Inter"
+            ],
+            "title-md": [
+              "Plus Jakarta Sans"
+            ],
+            "label-lg": [
+              "Inter"
+            ],
+            "headline-md": [
+              "Plus Jakarta Sans"
+            ],
+            "body-md": [
+              "Inter"
+            ],
+            "body-sm": [
+              "Inter"
+            ],
+            "label-md": [
+              "Inter"
+            ],
+            "label-sm": [
+              "Inter"
+            ],
+            "headline-lg": [
+              "Plus Jakarta Sans"
+            ]
+          },
+          "fontSize": {
+            "title-lg": [
+              "18px",
+              {
+                "lineHeight": "24px",
+                "fontWeight": "600"
+              }
+            ],
+            "headline-sm": [
+              "20px",
+              {
+                "lineHeight": "26px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "700"
+              }
+            ],
+            "body-lg": [
+              "16px",
+              {
+                "lineHeight": "24px",
+                "fontWeight": "400"
+              }
+            ],
+            "title-md": [
+              "16px",
+              {
+                "lineHeight": "22px",
+                "fontWeight": "600"
+              }
+            ],
+            "label-lg": [
+              "15px",
+              {
+                "lineHeight": "20px",
+                "fontWeight": "600"
+              }
+            ],
+            "headline-md": [
+              "24px",
+              {
+                "lineHeight": "30px",
+                "letterSpacing": "-0.015em",
+                "fontWeight": "700"
+              }
+            ],
+            "body-md": [
+              "15px",
+              {
+                "lineHeight": "22px",
+                "fontWeight": "400"
+              }
+            ],
+            "body-sm": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "fontWeight": "400"
+              }
+            ],
+            "label-md": [
+              "13px",
+              {
+                "lineHeight": "16px",
+                "fontWeight": "600"
+              }
+            ],
+            "label-sm": [
+              "11px",
+              {
+                "lineHeight": "14px",
+                "letterSpacing": "0.02em",
+                "fontWeight": "600"
+              }
+            ],
+            "headline-lg": [
+              "28px",
+              {
+                "lineHeight": "34px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "700"
+              }
+            ]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+    .ambient-card-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .roam-dusk-gradient {
+      background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
+    }
+  </style>
+</head>
+<body class="bg-surface-dim min-h-screen flex justify-center items-start antialiased">
+<!-- 390px Mobile Frame -->
+<div class="relative w-[390px] bg-surface text-on-surface flex flex-col justify-between overflow-hidden shadow-2xl">
+<!-- Background Car Detail Page (Visible & Recognisable Behind Dimmed Overlay) -->
+<div class="flex flex-col w-full pb-8 select-none">
+<!-- TopAppBar -->
+<header class="flex items-center justify-between w-full px-4 h-16 bg-surface-container-lowest border-b border-outline-variant">
+<div class="flex items-center gap-3">
+<button aria-label="Back" class="w-10 h-10 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface" type="button">
+<span class="material-symbols-outlined text-[20px]">arrow_back</span>
+</button>
+<span class="font-headline-sm text-headline-sm text-on-surface tracking-tight">2841GH Nissan Note 2018</span>
+</div>
+<button aria-label="More options" class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant" type="button">
+<span class="material-symbols-outlined text-[22px]">more_vert</span>
+</button>
+</header>
+<!-- Underlying Summary Cards & Records -->
+<div class="px-4 pt-5 space-y-4">
+<div class="bg-surface-container-lowest rounded-3xl p-4 border border-outline-variant/40 ambient-card-shadow">
+<div class="flex items-center justify-between mb-3">
+<span class="font-label-md text-label-md text-on-surface-variant">Monthly summary</span>
+<span class="px-2.5 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-sm text-label-sm">Active</span>
+</div>
+<div class="grid grid-cols-2 gap-3">
+<div class="bg-surface-container-low rounded-2xl p-3">
+<p class="font-body-sm text-body-sm text-on-surface-variant">Fuel &amp; tolls</p>
+<p class="font-headline-sm text-headline-sm text-on-surface mt-1 tabular-nums">$342.80</p>
+</div>
+<div class="bg-surface-container-low rounded-2xl p-3">
+<p class="font-body-sm text-body-sm text-on-surface-variant">Trips logged</p>
+<p class="font-headline-sm text-headline-sm text-on-surface mt-1 tabular-nums">48</p>
+</div>
+</div>
+</div>
+<div class="bg-surface-container-lowest rounded-3xl p-4 border border-outline-variant/40">
+<p class="font-title-md text-title-md text-on-surface mb-3">Recent records</p>
+<div class="space-y-3">
+<div class="flex items-center justify-between py-1 border-b border-outline-variant/40">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-xl bg-surface-container-low flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[18px]">local_gas_station</span>
+</div>
+<div>
+<p class="font-label-md text-label-md text-on-surface">Fuel fill-up</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">09 Jan 2027</p>
+</div>
+</div>
+<span class="font-label-lg text-label-lg text-on-surface tabular-nums">$64.20</span>
+</div>
+<div class="flex items-center justify-between py-1">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-xl bg-surface-container-low flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-[18px]">toll</span>
+</div>
+<div>
+<p class="font-label-md text-label-md text-on-surface">CityLink Toll</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">08 Jan 2027</p>
+</div>
+</div>
+<span class="font-label-lg text-label-lg text-on-surface tabular-nums">$12.50</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Translucent Dimmed Overlay -->
+<div class="absolute inset-0 bg-on-surface/45 backdrop-blur-[1px] z-10"></div>
+<!-- 28px-Rounded White Bottom Sheet -->
+<section class="relative z-20 -mt-36 w-full bg-surface-container-lowest rounded-t-[28px] px-4 pt-3 pb-6 shadow-2xl flex flex-col">
+<!-- Top Grab Handle -->
+<div class="w-10 h-1 bg-outline-variant rounded-full mx-auto mb-5"></div>
+<!-- Centered Car Icon with Small Wave-Out Arrow Inside Soft Tinted Circle -->
+<div class="relative w-16 h-16 rounded-full bg-surface-container-low mx-auto flex items-center justify-center mb-4">
+<span class="material-symbols-outlined text-[30px] text-primary">directions_car</span>
+<span class="absolute -bottom-0.5 -right-0.5 w-6 h-6 rounded-full bg-primary-container text-on-primary flex items-center justify-center border-2 border-surface-container-lowest">
+<span class="material-symbols-outlined text-[14px]">arrow_outward</span>
+</span>
+</div>
+<!-- Title -->
+<h1 class="font-headline-md text-headline-md text-on-surface text-center">Left the fleet</h1>
+<!-- Bordered Plate Box beside Car Name -->
+<div class="flex items-center justify-center gap-2.5 mt-2.5 mb-6">
+<span class="px-2.5 py-1 rounded-lg border border-outline-variant bg-surface text-on-surface font-label-md text-label-md tracking-wider">2841GH</span>
+<span class="font-body-md text-body-md text-on-surface-variant font-medium">Nissan Note 2018</span>
+</div>
+<!-- Field: Which day? -->
+<div class="mb-5">
+<label class="block font-label-md text-label-md text-on-surface mb-2">Which day?</label>
+<div class="h-[52px] rounded-[14px] border border-outline-variant bg-surface-container-lowest px-3.5 flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface font-medium">Mon 11 Jan 2027</span>
+<span class="material-symbols-outlined text-[20px] text-on-surface-variant">calendar_today</span>
+</div>
+</div>
+<!-- Section: What happened? -->
+<div class="mb-5">
+<label class="block font-label-md text-label-md text-on-surface mb-2.5">What happened?</label>
+<div class="grid grid-cols-3 gap-2.5" id="reason-tiles">
+<!-- Selected Tile: Sold -->
+<button class="reason-tile flex flex-col items-center justify-center gap-1.5 py-3.5 px-2 rounded-2xl border-2 border-primary-container bg-surface-container-low text-primary transition-all" data-reason="Sold" type="button">
+<span class="material-symbols-outlined text-[22px]">sell</span>
+<span class="font-label-md text-label-md">Sold</span>
+</button>
+<!-- Unselected Tile: Written off -->
+<button class="reason-tile flex flex-col items-center justify-center gap-1.5 py-3.5 px-2 rounded-2xl border border-outline-variant bg-surface-container-lowest text-on-surface-variant transition-all" data-reason="Written off" type="button">
+<span class="material-symbols-outlined text-[22px]">car_crash</span>
+<span class="font-label-md text-label-md">Written off</span>
+</button>
+<!-- Unselected Tile: Gave it back -->
+<button class="reason-tile flex flex-col items-center justify-center gap-1.5 py-3.5 px-2 rounded-2xl border border-outline-variant bg-surface-container-lowest text-on-surface-variant transition-all" data-reason="Gave it back" type="button">
+<span class="material-symbols-outlined text-[22px]">assignment_return</span>
+<span class="font-label-md text-label-md">Gave it back</span>
+</button>
+</div>
+</div>
+<!-- Two Informational Rows -->
+<div class="bg-surface-container-low rounded-2xl p-3.5 space-y-3 mb-6">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[20px] text-primary">folder</span>
+<span class="font-body-sm text-body-sm text-on-surface font-medium">All its records stay</span>
+</div>
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[20px] text-primary">event_busy</span>
+<span class="font-body-sm text-body-sm text-on-surface font-medium">Not counted from 1 February</span>
+</div>
+</div>
+<!-- Stacked Full-Width Action Buttons -->
+<div class="flex flex-col gap-3">
+<button class="w-full h-[52px] rounded-[14px] roam-dusk-gradient text-on-primary font-label-lg text-label-lg flex items-center justify-center shadow-md active:scale-[0.98] transition-transform" type="button">
+          Save
+        </button>
+<button class="w-full h-[52px] rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant text-on-surface font-label-lg text-label-lg flex items-center justify-center active:scale-[0.98] transition-transform" type="button">
+          Cancel
+        </button>
+</div>
+</section>
+</div>
+<script>
+    const tiles = document.querySelectorAll('.reason-tile');
+    tiles.forEach((tile) => {
+      tile.addEventListener('click', () => {
+        tiles.forEach((t) => {
+          t.classList.remove('border-2', 'border-primary-container', 'bg-surface-container-low', 'text-primary');
+          t.classList.add('border', 'border-outline-variant', 'bg-surface-container-lowest', 'text-on-surface-variant');
+        });
+        tile.classList.remove('border', 'border-outline-variant', 'bg-surface-container-lowest', 'text-on-surface-variant');
+        tile.classList.add('border-2', 'border-primary-container', 'bg-surface-container-low', 'text-primary');
+      });
+    });
+  </script>
+</body></html>

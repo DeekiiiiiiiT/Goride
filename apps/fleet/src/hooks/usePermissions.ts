@@ -17,6 +17,8 @@ import {
   type Permission,
   type Role,
 } from '../utils/permissions';
+import { planAllows } from '../plan/pageFeatures';
+import { usePlan, usePlanPage } from '../plan/PlanContext';
 
 export interface UsePermissionsReturn {
   /** The resolved canonical role, or null if not logged in. */
@@ -61,27 +63,32 @@ export function usePermissions(): UsePermissionsReturn {
   };
   const { resolvedRole, organizationId } = auth;
 
+  // The plan can take a right away, never give one.
+  const plan = usePlan();
+  const here = usePlanPage();
+  const allowed = (r: Role, permission: Permission) => hasPermission(r, permission) && planAllows(permission, plan.stateOf, here);
+
   const role = resolvedRole ?? null;
   const jwtRole = auth.jwtRole ?? role;
 
   const can = (permission: Permission): boolean => {
     if (!role) return false;
-    return hasPermission(role, permission);
+    return allowed(role, permission);
   };
 
   const canAny = (...permissions: Permission[]): boolean => {
     if (!role) return false;
-    return permissions.some((p) => hasPermission(role, p));
+    return permissions.some((p) => allowed(role, p));
   };
 
   const canAll = (...permissions: Permission[]): boolean => {
     if (!role) return false;
-    return permissions.every((p) => hasPermission(role, p));
+    return permissions.every((p) => allowed(role, p));
   };
 
   const canView = (pageId: string): boolean => {
     if (!role) return false;
-    return canViewPage(role, pageId);
+    return canViewPage(role, pageId) && plan.pageOf(pageId)?.state !== 'off';
   };
 
   const isAtLeast = (minimumRole: Role): boolean => {
@@ -89,7 +96,7 @@ export function usePermissions(): UsePermissionsReturn {
     return getRoleLevel(role) >= getRoleLevel(minimumRole);
   };
 
-  const permissions = role ? getPermissions(role) : ([] as const);
+  const permissions = role ? getPermissions(role).filter((p) => allowed(role, p)) : ([] as const);
 
   return { role, organizationId, jwtRole, can, canAny, canAll, canView, isAtLeast, permissions };
 }

@@ -146,7 +146,8 @@ export function odometerOutOfLine(
   recentFills: RecentFill[],
 ): { last: number | null; problem: string | null; reason: string | null } {
   const odo = pos(tx.odometer);
-  const date = str(tx.date).slice(0, 10);
+  // A fill booked into a later week is still compared with the fills before its real day.
+  const date = (str((tx.metadata as Rec | undefined)?.capturedDate) || str(tx.date)).slice(0, 10);
   const earlier = recentFills
     .filter((f) => str(f.date).slice(0, 10) <= date)
     .map((f) => pos(f.odometer))
