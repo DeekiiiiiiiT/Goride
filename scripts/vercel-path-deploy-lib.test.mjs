@@ -1,5 +1,6 @@
 import assert from "node:assert/strict";
 import { describe, it } from "node:test";
+import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
 import {
@@ -120,4 +121,15 @@ describe("appShouldBuild", () => {
       false,
     );
   });
+});
+
+describe("no app makes a deployment on every push", () => {
+  const workflow = readFileSync(join(REPO_ROOT, ".github/workflows/vercel-path-deploy.yml"), "utf8");
+  for (const app of APPS) {
+    it(`${app.label}: Git deploys are off and its Deploy Hook reaches the job`, () => {
+      const settings = JSON.parse(readFileSync(join(REPO_ROOT, app.appDir, "vercel.json"), "utf8"));
+      assert.equal(settings.git?.deploymentEnabled, false);
+      assert.ok(workflow.includes(`${app.secret}: \${{ secrets.${app.secret} }}`), app.secret);
+    });
+  }
 });

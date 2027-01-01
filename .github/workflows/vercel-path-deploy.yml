@@ -12,7 +12,9 @@ on:
     branches: [main]
 
 concurrency:
-  group: vercel-path-deploy-${{ github.ref }}
+  # One group per push: GitHub drops a waiting run when a newer one arrives, and the dropped
+  # push's apps would never deploy.
+  group: vercel-path-deploy-${{ github.sha }}
   cancel-in-progress: false
 
 jobs:
@@ -32,6 +34,9 @@ jobs:
           VERCEL_DEPLOY_HOOK_FLEET: ${{ secrets.VERCEL_DEPLOY_HOOK_FLEET }}
           VERCEL_DEPLOY_HOOK_DRIVER: ${{ secrets.VERCEL_DEPLOY_HOOK_DRIVER }}
           VERCEL_DEPLOY_HOOK_DOMINION: ${{ secrets.VERCEL_DEPLOY_HOOK_DOMINION }}
+          VERCEL_DEPLOY_HOOK_PLUG: ${{ secrets.VERCEL_DEPLOY_HOOK_PLUG }}
+          VERCEL_DEPLOY_HOOK_PLUG_PARTNERS: ${{ secrets.VERCEL_DEPLOY_HOOK_PLUG_PARTNERS }}
+          VERCEL_DEPLOY_HOOK_NEXUS: ${{ secrets.VERCEL_DEPLOY_HOOK_NEXUS }}
           VERCEL_DEPLOY_HOOK_ENTERPRISE: ${{ secrets.VERCEL_DEPLOY_HOOK_ENTERPRISE }}
           VERCEL_DEPLOY_HOOK_HAUL: ${{ secrets.VERCEL_DEPLOY_HOOK_HAUL }}
           VERCEL_DEPLOY_HOOK_RIDES_PASSENGER: ${{ secrets.VERCEL_DEPLOY_HOOK_RIDES_PASSENGER }}

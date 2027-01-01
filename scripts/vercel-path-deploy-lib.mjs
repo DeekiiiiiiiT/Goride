@@ -7,11 +7,14 @@ import { join } from "node:path";
 
 /** @typedef {{ secret: string, paths: string[], label: string, appDir: string }} AppHook */
 
-/** Fleet-core cutover front doors — must never soft-skip when in the fire set. */
+/** Apps in use: a changed one whose Deploy Hook secret is missing fails the job, never a silent skip. */
 export const CRITICAL_SECRETS = new Set([
   "VERCEL_DEPLOY_HOOK_FLEET",
   "VERCEL_DEPLOY_HOOK_DRIVER",
   "VERCEL_DEPLOY_HOOK_DOMINION",
+  "VERCEL_DEPLOY_HOOK_PLUG",
+  "VERCEL_DEPLOY_HOOK_PLUG_PARTNERS",
+  "VERCEL_DEPLOY_HOOK_NEXUS",
 ]);
 
 /** @type {AppHook[]} */
@@ -35,22 +38,21 @@ export const APPS = [
     paths: ["apps/admin/"],
   },
   {
-    // Roam Plug deploys from Vercel's Git link (apps/plug/vercel.json), not a hook; it is listed
-    // so its ignoreCommand skips pushes that don't touch it (an unlisted app always builds).
+    // Deploy Hook only since 1 Jan 2027: a Git-linked app makes a cancelled deployment on every
+    // push, and those count toward Vercel's 100 a day.
     label: "roam-plug",
     secret: "VERCEL_DEPLOY_HOOK_PLUG",
     appDir: "apps/plug",
     paths: ["apps/plug/"],
   },
   {
-    // Deploys from Vercel's Git link (apps/partners/vercel.json), like Roam Plug.
     label: "roam-plug-partners",
     secret: "VERCEL_DEPLOY_HOOK_PLUG_PARTNERS",
     appDir: "apps/partners",
     paths: ["apps/partners/"],
   },
   {
-    // The company website (roamnexus.app). Deploys from Vercel's Git link (apps/nexus/vercel.json), like Roam Plug.
+    // The company website (roamnexus.app).
     label: "roam-nexus",
     secret: "VERCEL_DEPLOY_HOOK_NEXUS",
     appDir: "apps/nexus",
