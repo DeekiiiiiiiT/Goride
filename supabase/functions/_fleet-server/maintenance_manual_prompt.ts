@@ -67,8 +67,11 @@ export function buildManualPagePrompt(args: {
   pageNo: number;
   manualTitle: string;
   market: string;
+  /** Sentences on this page that say when to replace something (`replacementSentences`). */
+  sentences?: readonly string[];
 }): string {
   const title = String(args.manualTitle ?? "").trim().slice(0, 160) || "this car's owner's manual";
+  const sentences = args.sentences ?? [];
   return [
     `You are reading page ${args.pageNo} of the maintenance table in ${title} (market ${args.market}).`,
     "Return JSON only, in this exact shape:",
@@ -123,11 +126,20 @@ export function buildManualPagePrompt(args: {
     "- The page may be printed in Japanese (or another language). The part name must come back in English:",
     "  translate the maker's part name (エンジンオイル -> Engine oil, ブレーキホース -> Brake hose). Keep the",
     "  maker's own wording; do not rename the part to a different part, and keep the numbers out of the name.",
-    "- Skip table headers, notes, footnotes, prices, and the tables that list inspection points or severe-driving",
-    "  conditions (A-F): they print no replacement interval.",
+    "- A sentence or a note outside the tables that says when to replace a part is an object too, exactly like a row.",
+    "- Skip table headers, notes and footnotes that give no replacement interval, prices, and the",
+    "  tables that list inspection points or severe-driving conditions (A-F): they print no replacement interval.",
     "- confidence is high when the page is typed and every figure is clear, medium when part of it is unclear,",
     "  and low when you had to guess.",
     "- Answer with the JSON object only: no prose, no markdown, no code fence.",
+    ...(sentences.length
+      ? [
+        "",
+        "These sentences are printed on this page and say when to replace something. Return an object for each part they",
+        "give an interval for, unless a table on the page already gives that part's interval:",
+        ...sentences.map((sentence) => `  "${sentence}"`),
+      ]
+      : []),
   ].join("\n");
 }
 

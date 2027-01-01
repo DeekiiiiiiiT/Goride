@@ -745,6 +745,42 @@ export function specificationPages(
 }
 
 /**
+ * 1 Jan 2027: every page that prints a table of the car's values (tyres, bulbs, fluid amounts and brands). The reader
+ * picks the pages from each page's first words alone, so a chapter whose pages all start `8-1. 仕様一覧` was picked with
+ * holes: about 150 pages in 54 of 676 books were never read (2021 RAV4: 396 and 400 read, the tyre table on 399 not).
+ * The page's own words decide here, so a table can no longer be skipped. Free: the text is already read.
+ *
+ * Two proofs: the table's own column titles (older books print no chapter heading on a table's second page), or the
+ * chapter's heading at the top with values under it. The jacking and bulb-changing pages print a tyre size or a wattage
+ * in passing and carry neither; the index and the contents pages are left out.
+ */
+export function valueTablePages<T extends { pdf_page: number; text: string }>(pages: T[]): T[] {
+  return pages.filter((page) => {
+    const t = String(page.text ?? "").normalize("NFKC").replace(/\s+/g, " ").trim();
+    const head = t.slice(0, 140);
+    // Older books print their headings with a gap between the letters (指 定 銘 柄), so Japanese words are matched closed up.
+    const closed = t.replace(/ /g, "");
+    const closedHead = closed.slice(0, 120);
+    if (/索引|さくいん|^\d*[あかさたなはまやらわ]行/.test(closedHead)) return false;
+    // The care chapter and the petrol station page print the same figures a second time: two readings of one value.
+    if (/お手入れのしかた|簡単な点検|ガソリンスタンドでの情報/.test(closedHead)) return false;
+    if (/\.{8,}/.test(closed) && !/kPa/.test(closed)) return false;
+    const liquids = /フルード|クーラント|オイル|冷却水|燃料/.test(closed);
+    const columns =
+      (/タイヤサイズ/.test(closed) && /kPa/.test(closed) && /前輪/.test(closed) && /\d{3}\/\d{2}[A-Z]{0,2}R\d{2}|\d{3}R\d{2}/.test(closed) && !/応急用タイヤ(?:に|を)交換/.test(closed)) ||
+      (/指定銘柄/.test(closed) && /容量\[L\]|容量\(L\)/.test(closed)) ||
+      (/電球W\(ワット\)数|電球\(バルブ\).{0,40}W\(ワット\)数/.test(closed) && /ヘッドランプ|ヘッドライト|後退灯|方向指示灯/.test(closed));
+    if (columns) return true;
+    if (!/仕様一覧|メンテナンスデータ|サービスデータ|主要諸元|車両の?仕様/.test(closedHead) && !/(?:^|\s)仕様(?:\s|$|:)|\bspecifications?\b/i.test(head)) return false;
+    const tyres = /\d{3}\/\d{2}[A-Z]{0,2}R\d{2}|\d{3}R\d{2}/.test(closed) && /kPa|空気圧|psi\b/.test(closed);
+    const bulbs = /電球|バルブ|\bbulbs?\b/i.test(t) && /W\(?(?:ワット)?\)?数|\dW(?![a-z])/.test(closed) && !/同じW数の電球/.test(closed);
+    const amounts = (/容量|規定量|使用量|交換量/.test(closed) || /\bcapacity\b/i.test(t)) && /\d\.\d/.test(t) && /\[L\]|\(L\)|\d\s*L\b|ℓ|リットル/.test(t);
+    const brands = /指定銘柄/.test(closed) && liquids;
+    return tyres || bulbs || amounts || brands;
+  });
+}
+
+/**
  * The chapters a navigation / multimedia book is made of, in its own words. Toyota's navigation book (ナビゲーション
  * 取扱書) lists its chapters as ナビゲーション · オーディオ＆ビジュアル · 音声操作 · 情報 · 周辺監視 · ETC · ハンズフリー;
  * an owner's manual lists 運転する前に · 運転するときに · お手入れのしかた · 車両の仕様 instead (BU-ENG-23).
