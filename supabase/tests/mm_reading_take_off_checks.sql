@@ -117,6 +117,16 @@ BEGIN
   PERFORM pg_temp.same('tyre: a person''s own pressure comes back, with no book', pg_temp.tyre(c), '235/40R19 250 kPa book - page -');
   PERFORM pg_temp.same('tyre: its copied size then needs checking', pg_temp.spec(c, 'front_tire_size'), '235/40R19 needs_checking book -');
 
+  -- One size, one condition, two printed labels: each is its own reading.
+  c := pg_temp.car(); a := pg_temp.put(1, c, 'tyre', 'rear', '{"size":"185/75R15","pressure_kpa":"450"}', 'Long van, light load'); b := pg_temp.put(1, c, 'tyre', 'rear', '{"size":"185/75R15","pressure_kpa":"525"}', 'Super long van, light load');
+  PERFORM pg_temp.same('tyre: two labels are on the car', (SELECT count(DISTINCT label) || ' ' || count(DISTINCT condition_code) FROM public.vehicle_tyre WHERE vehicle_catalog_id = c), '2 1');
+  PERFORM pg_temp.off(a, c); PERFORM pg_temp.same('tyre: one label off, the other stays', pg_temp.tyre(c), '185/75R15 525 kPa book 1 page 10');
+  PERFORM pg_temp.off(b, c); PERFORM pg_temp.same('tyre: the other label''s pressure never comes back', pg_temp.tyre(c), 'nothing');
+
+  c := pg_temp.car(); INSERT INTO public.vehicle_bulb (vehicle_catalog_id, position, bulb_ref, wattage_w) VALUES (c, lamp, 'W5W', '14V-1.4');
+  a := pg_temp.put(1, c, 'bulb', lamp, h4); PERFORM pg_temp.off(a, c);
+  PERFORM pg_temp.same('lamp: unusual watts stay watts', (SELECT bulb_ref || '|' || wattage_w FROM public.vehicle_bulb WHERE vehicle_catalog_id = c), 'W5W|14V-1.4');
+
   -- A named figure.
   c := pg_temp.car(); a := pg_temp.put(1, c, 'fluid', 'engine_oil_grade', '{"value":"0W-20"}'); b := pg_temp.put(2, c, 'fluid', 'engine_oil_grade', '{"value":"0W-20"}');
   PERFORM pg_temp.off(b, c); PERFORM pg_temp.same('figure: two books agree, the other keeps it', pg_temp.spec(c, 'engine_oil_grade'), '0W-20 confirmed book 1');

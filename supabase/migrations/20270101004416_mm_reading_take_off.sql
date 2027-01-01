@@ -311,7 +311,15 @@ BEGIN
         SELECT 1 FROM public.vehicle_tyre t
         WHERE t.vehicle_catalog_id = v_car AND t.position = v_pos AND t.size = v_size
           AND t.condition_code IS NOT DISTINCT FROM v_cond AND t.label IS DISTINCT FROM v_label
-          AND concat_ws(' ', t.size, t.pressure_kpa || ' kPa') = v_before));
+          AND concat_ws(' ', t.size, t.pressure_kpa || ' kPa') = v_before)
+      -- That other label's tyre may have changed or come off since: its approval still tells.
+      AND NOT EXISTS (
+        SELECT 1 FROM public.dominion_audit_log a
+        WHERE a.action = 'spec_approve' AND a.table_name = l.table_name AND a.row_id = l.row_id AND a.id < w.id
+          AND a.after ->> 'position' = v_pos AND a.after ->> 'size' = v_size
+          AND NULLIF(a.after ->> 'condition', '') IS NOT DISTINCT FROM v_cond
+          AND NULLIF(a.after ->> 'label', '') IS DISTINCT FROM v_label
+          AND private.mm_line_text(a.table_name, a.after, NULL) = v_before));
 
     SELECT x.id, x.before, x.live INTO w
     FROM (
@@ -354,7 +362,7 @@ BEGIN
         DELETE FROM public.vehicle_bulb b
         WHERE b.vehicle_catalog_id = v_car AND b.position = v_pos AND b.label IS NOT DISTINCT FROM v_label;
       ELSE
-        v_parts := regexp_match(v_restored, '^(?:(.*)\s+)?([0-9][0-9./]*)\s+W$');
+        v_parts := regexp_match(v_restored, '^(?:(.*)\s+)?(\S+)\s+W$');
         UPDATE public.vehicle_bulb b
         SET bulb_ref = CASE WHEN v_parts IS NULL THEN v_restored ELSE btrim(COALESCE(v_parts[1], '')) END,
             wattage_w = v_parts[2], is_led = (v_restored ~* '^LED\M'), grade_note = NULL,
