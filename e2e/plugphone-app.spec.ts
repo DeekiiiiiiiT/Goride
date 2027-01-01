@@ -72,7 +72,7 @@ test("Call, WhatsApp and Directions open the phone's own apps; Back returns", as
 });
 test("Share and both downloads open the phone's own window; closing it is no error", async ({ page }) => {
   const { p } = await driver(); await signIn(page, p); const shut = async (what: string) => { await other(); console.log(`      ${what}: ${inFront()}`); await wait(1000); back(); await ours(); await expect(page.locator(".rp-toast").filter({ hasText: /Couldn't/ })).toHaveCount(0); };
-  await at(page, "/garage/history"); await btn(page, "Download my history").click(); await shut("history"); await at(page, "/me/privacy"); await btn(page, "Download my data").click(); await shut("my data");
+  await at(page, "/garage/spending"); await btn(page, "Download my spending").click(); await shut("spending"); await at(page, "/me/privacy"); await btn(page, "Download my data").click(); await shut("my data");
   await page.context().grantPermissions(["geolocation"]); await page.context().setGeolocation({ latitude: 17.99, longitude: -76.95, accuracy: 12 }); await at(page, "/sos"); await btn(page, "Share where I am").click(); await page.getByRole("dialog").getByRole("button", { name: "Share", exact: true }).click(); await shut("where I am");
 });
 test("opened with no connection, fuel logged, app closed by force, opened again, connected: sent once", async ({ page: first }) => {
