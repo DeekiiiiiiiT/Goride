@@ -508,6 +508,8 @@ export type CarChoices = {
   date: string | null;
   names: Array<{ printed: string; model: string | null }>;
   cars: CarChoice[];
+  /** Ticked by the maker's own list of cars for this note. Older servers send none. */
+  listed?: boolean;
 };
 
 export type UploadStart = {

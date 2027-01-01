@@ -73,6 +73,7 @@ function monthOf(date: string | null): string {
 
 /** How the ticks were chosen. Never "printed by the maker". */
 export function basisLine(choices: CarChoices): string {
+  if (choices.listed) return "Ticked: the versions on the maker's own list for this note.";
   if (choices.basis === "print_date") return `Ticked: the versions on sale when the booklet was printed, ${monthOf(choices.date)}.`;
   if (choices.basis === "first_edition") return `Ticked: the versions on sale at the booklet's first edition, ${monthOf(choices.date)}.`;
   if (choices.basis === "owners_manuals") return "This booklet names no car. Tick the cars whose owner's manual goes with it.";

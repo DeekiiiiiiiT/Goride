@@ -29,7 +29,10 @@ import {
   engineCoversEveryCars,
   gradesFromBookFacts,
   identifiedRecord,
+  type ListedCar,
+  listedCarsOf,
   matchCatalogueFamily,
+  matchListedCars,
   pageEngineCcFromBookFacts,
   parseFileMade,
   parsePageEngineCc,
@@ -561,7 +564,7 @@ async function carChoicesFor(
   supabase: SupabaseClient,
   book: {
     make: unknown; model: unknown; first_edition_date: unknown; printed_date: unknown; model_codes: unknown; engine_codes: unknown;
-    names_no_car?: unknown; powertrain?: unknown;
+    names_no_car?: unknown; powertrain?: unknown; listed?: unknown;
   },
 ): Promise<CarChoices | null> {
   const make = String(book.make ?? "").trim();
@@ -586,7 +589,25 @@ async function carChoicesFor(
     },
     modelCodes: list(book.model_codes),
     engineCodes: list(book.engine_codes),
+    listed: listedCarsIn(book.listed),
   });
+}
+
+/** The maker's list as the browser sends it back; anything that is not one is read as "no list". */
+function listedCarsIn(value: unknown): ListedCar[] | null {
+  if (!Array.isArray(value)) return null;
+  const at = (one: unknown) => (typeof one === "number" && Number.isInteger(one) ? one : null);
+  const out = value.slice(0, 60).map((one) => ({ code: String(one?.code ?? "").trim().toUpperCase(), from: at(one?.from), until: at(one?.until) }))
+    .filter((one) => /^[A-Z0-9]{3,12}$/.test(one.code));
+  return out.length ? out : null;
+}
+
+/** The codes the maker's own list gave this note when it was read; null when the note is not on a list. */
+function listedCodesIn(answer: unknown): string[] | null {
+  const codes = (answer as { listed_codes?: unknown } | null | undefined)?.listed_codes;
+  if (!Array.isArray(codes)) return null;
+  const out = [...new Set(codes.map((code) => String(code ?? "").trim().toUpperCase()).filter((code) => /^[A-Z0-9]{3,12}$/.test(code)))].slice(0, 40);
+  return out.length ? out : null;
 }
 
 /** The make, the model and every printed name a two-name booklet is saved with. */
@@ -619,6 +640,7 @@ async function confirmedCarsOf(
     printed_date: asked.printed_date,
     model_codes: asked.model_codes,
     engine_codes: asked.engine_codes,
+    listed: asked.listed,
   });
   const added = Array.isArray(body.added_car_ids) ? body.added_car_ids.map(String) : [];
   const platformIds = [...new Set((choices?.cars ?? []).map((car) => String(car.platform_id ?? "")).filter(isUuid))];
@@ -1414,7 +1436,11 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
         ? pageEngineCcFromBookFacts(body.book_facts, pageCount.value)
         : parsePageEngineCc(body.page_engine_cc, pageCount.value);
       const families = await loadCatalogueFamilies(supabase);
-      const match = matchCatalogueFamily(
+      // A Toyota maintenance note prints no code: the maker's own list says which cars it is for. A note that names two
+      // cars keeps its own question, where the owner confirms every version.
+      const onList = listedCarsOf({ fileName, make: answer.make, docType: answer.doc_type, printedDate: answer.printed_date });
+      const listed = badgeNames(answer.model).length === 1 ? onList : null;
+      const match = listed ? matchListedCars(families, answer.make, answer.model, listed) : matchCatalogueFamily(
         families,
         answer.make,
         answer.model,
@@ -1442,6 +1468,7 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
           : answer.first_edition_date,
         names_no_car: noCar,
         powertrain: coverPowertrain(cover),
+        listed: onList,
       });
       const choiceRun = carChoices ? runOfChoice(carChoices, answer.market, defaultTicks(carChoices, answer.market)) : null;
       const run = choiceRun ?? match.run;
@@ -1474,6 +1501,8 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
         pages: pagesOut,
         pages_to_read: pagesOut.length,
         model_codes: answer.model_codes,
+        // The cars the maker's own list gives this note. Saved as the book's codes, so no other car of its name joins it.
+        ...(listed ? { listed_codes: listed.map((one) => one.code) } : {}),
         // Step 5a item 1: how many cars of this model took their market from the codes this book prints.
         // The engine the book says it is for, and the model's own engines to choose from (review 2.2).
         engine_codes: answer.engine_codes,
@@ -1894,7 +1923,7 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
         : null;
       // The client merges the identify answer's codes into the facts' own list, so a code only the reader named is never
       // dropped; the facts' list is used when it is the one that has codes.
-      const modelCodes = factsColumns?.modelCodes?.length ? factsColumns.modelCodes : bodyModelCodes;
+      const modelCodes = factsColumns?.modelCodes?.length ? factsColumns.modelCodes : bodyModelCodes?.length ? bodyModelCodes : chosen ? null : listedCodesIn(body.identify_answer);
       // R8-05b: the engine size each specifications page is for (`{ pdf page → cc }`), sent back by the identify answer.
       // Saved on the book so every later placement of its values keeps a page's figure on that engine's car only.
       const pageEngineCc = factsColumns ? factsColumns.pageEngineCc : parsePageEngineCc(body.page_engine_cc, pageCount.value);
@@ -2180,7 +2209,7 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
       const bodyModelCodes = Array.isArray(body.model_codes)
         ? [...new Set((body.model_codes as unknown[]).map((v) => String(v ?? "").trim().toUpperCase()).filter(Boolean))].slice(0, 40)
         : null;
-      const modelCodes = factsColumns?.modelCodes?.length ? factsColumns.modelCodes : bodyModelCodes;
+      const modelCodes = factsColumns?.modelCodes?.length ? factsColumns.modelCodes : bodyModelCodes?.length ? bodyModelCodes : chosen ? null : listedCodesIn(body.identify_answer);
       const pageEngineCc = factsColumns ? factsColumns.pageEngineCc : parsePageEngineCc(body.page_engine_cc, pageCount.value);
 
       const row: Record<string, unknown> = {
