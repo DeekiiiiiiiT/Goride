@@ -3,12 +3,13 @@
 Written 31 Dec 2026. Built 31 Dec 2026, not live.
 
 ## Where we stopped
-- **All six slices are built** (31 Dec 2026), on branch `fleet-rental-plan`, tried on the test copy only. Nothing is live, pushed or in a pull request.
+- **Live on the web since 31 Dec 2026** (PR 318): all six slices, the five database files and the server. No company has Rental until its owner adds it.
 - Second opinion (48 points) worked in: section 14. Drawings (53 phone, 47 desktop): build checklist in section 16.
 - Code reviewed twice; every finding is fixed and has its own check.
-- **Next:** go live, on the owner's word. Live was checked read-only on 31 Dec 2026: the existing functions and rules these files change are the versions they expect, and no rental table is there yet.
+- **Tried on a real phone** (31 Dec 2026, test copy, shrunk like the Play build): a whole hand over and take back with the real camera and a signature. Found and fixed: the phone app could not share or open the agreement, receipt or bill.
+- **Next:** Roam Fleet 16 (1.0.15) goes to Play so phones get Rental. Before a real renter: the lawyer's agreement wording, the insurer's written word, and the accountant on GCT and any licence.
 
-### Going live
+### How it went live
 1. Push the branch and open a pull request. Every GitHub check has to be green.
 2. Set the server secret `RENTAL_LICENCE_KEY`: 32 characters or more, random, kept in a safe place. Never change it afterwards, or stored licence numbers can't be read.
 3. Run the five database files in order, each with its logbook line: `20261231210624`, `20261231211034`, `20261231211430`, `20261231212443`, `20261231213107`. Each stops by itself, with nothing changed, if live isn't what it expects.
