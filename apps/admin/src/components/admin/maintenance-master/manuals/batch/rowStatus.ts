@@ -346,10 +346,12 @@ function dropVersionsCheck(row: BatchRow): void {
   row.engineChoice = null;
 }
 
-/** True for a booklet that names two cars: the owner confirms its versions, and no engine or family is asked. */
+/** True for a booklet that names two cars or none: the owner confirms its versions, and no engine or family is asked. */
 export function asksCarVersions(row: BatchRow): boolean {
   const choices = row.book?.car_choices;
   if (!choices || !row.carVersions || row.placedFamily) return false;
+  // A booklet that names no car is never a car to add to the catalogue.
+  if (choices.basis === "owners_manuals") return true;
   // No family found: still these cars' question (a car in the catalogue is never offered to be added again), unless the
   // booklet prints a model code or engine that none of them has.
   return Boolean(row.book?.families.length) || choices.cars.some((car) => car.state !== "not_named");

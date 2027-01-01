@@ -26,7 +26,7 @@ export function pageErrorText(err: unknown): string {
   return raw;
 }
 import { buildDraftRows } from "./maintenance_manual_draft.ts";
-import { leftOutOf } from "./maintenance_manual_car_choice.ts";
+import { scopeLimitOf } from "./maintenance_manual_car_choice.ts";
 import type { ManualJobDb, ManualRow, PageJobRow } from "./maintenance_manual_job_db.ts";
 import type { CategoryRow } from "./maintenance_manual_match.ts";
 import { pdfPageCutter, PdfProblemError } from "./maintenance_manual_pdf.ts";
@@ -780,14 +780,14 @@ async function processPage(
       // Only the book's own make and model(s): never a badge twin in the same family. A book printed for two badges
       // (BU-ENG-32) reads both of them; a one-badge book asks exactly as it always has.
       const models = Array.isArray(manual.models) ? manual.models : [];
-      const leftOut = leftOutOf(manual);
-      const versionKey = [families.join(","), manual.make ?? "", manual.model ?? "", models.join(","), leftOut.join(",")].join("|");
+      const limit = scopeLimitOf(manual);
+      const versionKey = [families.join(","), manual.make ?? "", manual.model ?? "", models.join(","), limit.leftOut.join(","), limit.onlyCars?.join(",") ?? "any"].join("|");
       if (!cache.versions.has(versionKey)) {
         cache.versions.set(versionKey, await deps.jobDb.loadVersions(families, {
           make: manual.make ?? null,
           model: manual.model ?? null,
           ...(models.length ? { models } : {}),
-          ...(leftOut.length ? { leftOut } : {}),
+          ...(limit.leftOut.length || limit.onlyCars ? limit : {}),
         }));
       }
       const specRows = buildSpecDraftRows({
