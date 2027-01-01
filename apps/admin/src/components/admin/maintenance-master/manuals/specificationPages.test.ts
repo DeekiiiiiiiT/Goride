@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { nameAndSizeSpecBlock, specificationPages, uploadPowertrain } from "./identifyFile";
+import { valueTablePages } from "./bookFacts";
 
 // Text as pdf.js reads it (with the CJK cmaps) from the owner's Japanese C-HR books, 29 Nov (BU-ENG-02).
 const petrolOil = {
@@ -73,5 +74,32 @@ describe("R8-05h: the powertrain saved on the book at upload", () => {
     expect(uploadPowertrain({ powertrain_clue: "hev", model_codes: ["MXPA10"] })).toBeNull();
     expect(uploadPowertrain({ powertrain_clue: "ice", engine_codes: ["8NR-FTS"] })).toBeNull();
     expect(uploadPowertrain({})).toBeNull();
+  });
+});
+
+describe("valueTablePages: a page that prints a table of values is always read (1 Jan 2027)", () => {
+  const picked = (...texts: string[]) => valueTablePages(texts.map((text, i) => ({ pdf_page: i + 1, text }))).map((p) => p.pdf_page);
+  it("the RAV4's tyre table, which the reader left out between two pages it picked", () => {
+    expect(picked("397 8 8-1. 仕様一覧 車両情報 サイズ・空気圧 タイヤサイズ ホイールサイズ タイヤが冷えているときの空気圧 kPa（kg/cm 2 ） 前輪 後輪 235/55R19 101V 19×7 1/2J 230（2.3）")).toEqual([1]);
+  });
+  it("bulbs, brake fluid and washer amounts in the same chapter", () => {
+    expect(picked(
+      "434 8-1. 仕様一覧 電球（バルブ） 電球 W（ワット）数 車外 ヘッドランプ（バルブタイプ：H4） 60 / 55",
+      "483 8 8-1. 仕様一覧 ブレーキフルード 指定銘柄 トヨタ純正ブレーキフルード 2500H-A",
+      "345 8 8-1. 仕様一覧 ウォッシャータンク 容量 [L]（参考値） 2.3",
+    )).toEqual([1, 2, 3]);
+  });
+  it("an older book: letters printed apart, and no chapter heading on the table's second page", () => {
+    expect(picked("348 ブレーキフルード 5.3 2.6 3.8 指 定 銘 柄 容量 [L] (参考値) 項 目 冷却水 ガソリンエンジン用")).toEqual([1]);
+  });
+  it("pages that only mention a size, repeat the values or list page numbers are left alone", () => {
+    expect(picked(
+      "394 7-2. 緊急時の対処法 応急用タイヤに交換する 165/80R17 空気圧 420 kPa",
+      "262 7-2. 簡単な点検・部品交換 タイヤ空気圧の数値 タイヤサイズ 空気圧 kPa 前輪 後輪 185/60R15",
+      "436 ガソリンスタンドでの情報 燃料の容量（参考値） 42L エンジンオイル容量 3.4L 指定銘柄 容量[L]",
+      "410 五十音順さくいん 仕様 タイヤサイズ 容量 [L] 3.4",
+      "375 8-1. 仕様一覧 メンテナンスデータ（指定燃料、オイル量など）......................376",
+      "387 8-1. 仕様一覧 エンジンオイル推奨粘度 下記図に基づき、外気温に適した粘度のもの",
+    )).toEqual([]);
   });
 });
