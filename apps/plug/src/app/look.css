@@ -174,7 +174,7 @@ section + section > .rp-group:first-child { margin-top: 20px; }
 .rp-hero { height: 148px; border-radius: 20px; background: var(--photo); display: flex; align-items: center; justify-content: center; overflow: hidden; position: relative; margin-bottom: 12px; }
 .rp-hero.photo { height: auto; aspect-ratio: 16 / 9; } .rp-hero > img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
 .rp-hero .rp-tile { width: 84px; height: 84px; border-radius: 24px; } .rp-hero .rp-tile img { width: 54px; height: 54px; }
-.rp-signs { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 10px; }
+.rp-signs { display: grid; grid-template-columns: repeat(auto-fit, minmax(92px, 1fr)); gap: 10px; } .rp-signs:has(> :nth-child(4):last-child) { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 .rp-sign { border: 1.5px solid var(--app-border); border-radius: 14px; overflow: hidden; text-align: center; background: var(--app-surface); }
 .rp-sign b { display: block; padding: 7px 4px; color: #fff; background: #0c1630; font: 700 15px/1.2 var(--app-font-heading); overflow-wrap: anywhere; } .rp-sign.g87 b { background: #0f7a43; } .rp-sign.g90 b { background: #c01f2e; } .dark .rp-sign b { box-shadow: inset 0 -1px 0 var(--app-border); }
 .rp-sign strong { display: block; padding: 12px 2px 4px; font: 700 18px/1.2 var(--app-font-numbers); } .rp-sign small { display: block; padding: 0 6px 10px; color: var(--app-muted); font-size: 13px; line-height: 1.3; }
