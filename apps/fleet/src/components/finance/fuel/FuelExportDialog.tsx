@@ -8,6 +8,7 @@ import { Dialog } from '../../reports/Overlay';
 import { cx, num, r } from '../../reports/reportsUi';
 import { Choice } from '../ledgerUi';
 import type { FuelColumn } from './fuelTabModel';
+import { saveFile, wentOut } from '../../../utils/saveFile';
 
 const CAP = 10_000;
 // The server returns at most 1,000 rows per call (max_rows), so ask for that.
@@ -81,13 +82,9 @@ export function FuelExportDialog({
         }
       }
       const csv = buildFuelCsv(rows, columns, ctx);
-      const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `fill-ups-${(filters.startDate || 'all')}-${(filters.endDate || '')}${which === 'page' ? '-page' : ''}.csv`;
-      a.click();
-      URL.revokeObjectURL(a.href);
-      toast.success(`Downloaded ${num(rows.length)} fill-ups`);
+      const out = await saveFile(`fill-ups-${(filters.startDate || 'all')}-${(filters.endDate || '')}${which === 'page' ? '-page' : ''}.csv`, csv);
+      if (!wentOut(out)) return;
+      toast.success(`${out === 'shared' ? 'Shared' : 'Downloaded'} ${num(rows.length)} fill-ups`);
       onClose();
     } catch (e: unknown) {
       toast.error(e instanceof Error ? `The download failed: ${e.message}` : 'The download failed');

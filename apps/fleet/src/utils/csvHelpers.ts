@@ -66,6 +66,7 @@ export const DEFAULT_SYSTEM_FIELDS: FieldDefinition[] = [
 export const DEFAULT_FIELDS = DEFAULT_SYSTEM_FIELDS;
 
 import { FLEET_ORG_UUID, isFleetOrgUuid } from './fleetOrgIdentity';
+import { saveFile, type SaveResult } from './saveFile';
 export { FLEET_ORG_UUID };
 
 /** Never treat fleet Organization UUID (hardcoded or from this import’s org metrics) as a driver. */
@@ -2986,8 +2987,8 @@ export function processData(rows: ParsedRow[], mapping: CsvMapping, availableFie
   });
 }
 
-export const exportToCSV = (data: any[], filename: string) => {
-  if (!data.length) return;
+export const exportToCSV = async (data: any[], filename: string): Promise<SaveResult> => {
+  if (!data.length) return 'saved'; // No rows, no file.
   // Pre-process: Convert ISO date strings to DD/MM/YYYY (Jamaica standard)
   const isoDateRegex = /^\d{4}-\d{2}-\d{2}(T.*)?$/;
   const processed = data.map(row => {
@@ -3008,17 +3009,7 @@ export const exportToCSV = (data: any[], filename: string) => {
     return newRow;
   });
   const csv = Papa.unparse(processed);
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-  const link = document.createElement('a');
-  if (link.download !== undefined) {
-    const url = URL.createObjectURL(blob);
-    link.setAttribute('href', url);
-    link.setAttribute('download', filename);
-    link.style.visibility = 'hidden';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  }
+  return saveFile(filename, csv);
 };
 
 export const downloadTemplate = (fields: FieldDefinition[]) => {
@@ -3029,15 +3020,7 @@ export const downloadTemplate = (fields: FieldDefinition[]) => {
         data: [] 
     });
     
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
-    const url = URL.createObjectURL(blob);
-    link.setAttribute('href', url);
-    link.setAttribute('download', 'roam_import_template.csv');
-    link.style.visibility = 'hidden';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    void saveFile('roam_import_template.csv', csv);
 };
 
 // --- PHASE 2: AI PAYLOAD CONSTRUCTION ---

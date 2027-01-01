@@ -23,6 +23,7 @@ import {
   statusLabel,
   whenParts,
 } from './tripsTabModel';
+import { saveFile, wentOut } from '../../../utils/saveFile';
 
 const TZ = 'America/Jamaica';
 
@@ -301,7 +302,7 @@ export function TripSidePanel({
               )
             }
           >
-            <PaymentLinesPanel tripId={trip.id} batchId={trip.batchId} platform={trip.platform} />
+            <PaymentLinesPanel tripId={trip.id} batchId={trip.batchId} platform={trip.platform} saveCsv={async (name, csv) => wentOut(await saveFile(name, csv))} />
             <p className={cx(r.small, r.muted, 'mt-2')}>
               Uber files sometimes split a trip's money across lines. Check this trip in the Uber driver app if it matters.
             </p>

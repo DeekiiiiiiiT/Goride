@@ -13,6 +13,7 @@ import { api } from '../../../services/api';
 import { BarIcon, NotOnPhone, PageAlerts, PhoneActions, PhoneAlert, usePhoneFrame } from '../../phone/PhoneFrame';
 import { PhoneChoice } from '../../trips/analytics/phoneAnalytics';
 import { usePhoneSections } from '../../phone/PhoneSections';
+import { wentOut } from '../../../utils/saveFile';
 
 export function DriverAnalytics({
   onNavigate,
@@ -171,8 +172,7 @@ export function DriverAnalytics({
         onTierFilter={setTierFilter}
         tierOptions={tierOptions}
         onExport={() => {
-          exportCsv();
-          toast.success('Driver analytics CSV exported');
+          void exportCsv().then((out) => wentOut(out) && toast.success('Driver analytics CSV exported'));
         }}
         phoneFilters={
           phoneParts.show('drivers')

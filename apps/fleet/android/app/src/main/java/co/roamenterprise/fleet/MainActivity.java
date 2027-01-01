@@ -31,6 +31,7 @@ public class MainActivity extends BridgeActivity {
     @Override
     public void onCreate(Bundle savedInstanceState) {
         registerPlugin(PhoneBarsPlugin.class);
+        registerPlugin(PrintPagePlugin.class);
         super.onCreate(savedInstanceState);
         if (getBridge() == null) {
             return;

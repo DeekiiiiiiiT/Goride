@@ -28,9 +28,11 @@ interface PaymentLinesPanelProps {
   tripId: string;
   batchId?: string;
   platform?: string;
+  /** How to save the file where a download link does nothing (the phone app). True when it went somewhere. */
+  saveCsv?: (name: string, csv: string) => Promise<boolean>;
 }
 
-export function PaymentLinesPanel({ tripId, batchId, platform }: PaymentLinesPanelProps) {
+export function PaymentLinesPanel({ tripId, batchId, platform, saveCsv }: PaymentLinesPanelProps) {
   const [lines, setLines] = useState<PaymentLedgerLine[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
@@ -68,17 +70,22 @@ export function PaymentLinesPanel({ tripId, batchId, platform }: PaymentLinesPan
     return null;
   }
 
-  const handleUberExport = () => {
+  const handleUberExport = async () => {
     if (lines.length === 0) {
       toast.error('No payment lines to export');
       return;
     }
     const csv = linesToUberCsv(lines);
+    const name = `uber_payment_lines_${tripId.slice(0, 8)}.csv`;
+    if (saveCsv) {
+      if (await saveCsv(name, csv)) toast.success(`Exported ${lines.length} payment line(s)`);
+      return;
+    }
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
     a.href = url;
-    a.download = `uber_payment_lines_${tripId.slice(0, 8)}.csv`;
+    a.download = name;
     document.body.appendChild(a);
     a.click();
     document.body.removeChild(a);
@@ -95,7 +102,7 @@ export function PaymentLinesPanel({ tripId, batchId, platform }: PaymentLinesPan
         {lines.length > 0 && (
           <button
             type="button"
-            onClick={handleUberExport}
+            onClick={() => void handleUberExport()}
             className="inline-flex items-center gap-1 text-xs text-slate-500 hover:text-slate-700 dark:hover:text-slate-300"
           >
             <Download className="h-3.5 w-3.5" />

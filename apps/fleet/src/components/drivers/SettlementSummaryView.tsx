@@ -27,6 +27,7 @@ import { usePhoneFrame } from '../phone/PhoneFrame';
 import { PhoneStats } from '../phone/PhoneStats';
 import { rowDates, PhoneFacts, PhoneRow, PhoneRowList, PhoneSheetRow } from './look/PhoneRows';
 import { PhoneListOptions } from './look/PhoneMoney';
+import { wentOut } from '../../utils/saveFile';
 
 export type SettlementStatus =
   | 'Settled'
@@ -330,8 +331,7 @@ export function SettlementSummaryView({
         'Already Paid': row.alreadyPaid,
       };
     });
-    exportToCSV(data, `settlement_summary_${driverId}.csv`);
-    toast.success('CSV export completed');
+    void exportToCSV(data, `settlement_summary_${driverId}.csv`).then((out) => wentOut(out) && toast.success('CSV export completed'));
   };
 
   // ── Period detail overlay state ──

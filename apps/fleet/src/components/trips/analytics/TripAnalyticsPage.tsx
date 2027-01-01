@@ -33,6 +33,7 @@ import { usePhoneSections } from '../../phone/PhoneSections';
 import { NotOnPhone, PageAlerts, usePhoneFrame } from '../../phone/PhoneFrame';
 import { btn } from '../../money/moneyLook';
 import './phoneAnalytics.css';
+import { saveFile, wentOut } from '../../../utils/saveFile';
 
 /** Placeholder for one chart / map / list card while the period's numbers load. */
 function SectionSkeleton() {
@@ -131,15 +132,10 @@ export function TripAnalyticsPage({ onNavigate }: { onNavigate?: (page: string) 
       const text = await blob.text();
       const rows = text.trim() ? text.trim().split(/\r?\n/).length - 1 : 0;
       const expected = Math.min(total, 10000);
+      if (!wentOut(await saveFile(`trip-analytics-${state.from}-${state.to}.csv`, text, 'text/csv'))) return;
       setExportNote(rows === expected
         ? `Exported ${rows.toLocaleString()} trips.`
         : `Export has ${rows.toLocaleString()} rows. The table total is ${expected.toLocaleString()}.`);
-      const url = URL.createObjectURL(new Blob([text], { type: 'text/csv' }));
-      const link = document.createElement('a');
-      link.href = url;
-      link.download = `trip-analytics-${state.from}-${state.to}.csv`;
-      link.click();
-      URL.revokeObjectURL(url);
     } catch (err) {
       setExportNote(err instanceof Error ? err.message : 'Export failed');
     } finally {

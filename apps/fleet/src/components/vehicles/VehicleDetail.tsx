@@ -81,6 +81,7 @@ import { useIsMobile } from '../ui/use-mobile';
 import { useActiveTabInView } from '../drivers/look/useActiveTabInView';
 import { PhoneActions, PhoneFixed, PhoneTitle } from '../phone/PhoneFrame';
 import { cn } from '../ui/utils';
+import { wentOut } from '../../utils/saveFile';
 
 interface VehicleDetailProps {
   vehicle: Vehicle;
@@ -474,8 +475,8 @@ export function VehicleDetail({ vehicle, trips, onBack, onAssignDriver, onUpdate
         const { downloadCSV } = await import('../../utils/export');
         const exportRows = formatMasterLogExport(data as any[]);
         const filename = `master_odometer_log_${vId}_${new Date().toISOString().split('T')[0]}`;
-        await downloadCSV(exportRows, filename, { checksum: true });
-        toast.success(`Exported ${exportRows.length} records successfully.`);
+        const out = await downloadCSV(exportRows, filename, { checksum: true });
+        if (wentOut(out)) toast.success(`Exported ${exportRows.length} records successfully.`);
     } catch (error) {
         toast.error("Failed to export master log");
     }
@@ -494,8 +495,8 @@ export function VehicleDetail({ vehicle, trips, onBack, onAssignDriver, onUpdate
         const checkinsOnly = data.filter(d => d.source === 'checkin');
         const exportRows = formatCheckInExport(checkinsOnly as any[]);
         const filename = `checkin_export_${vId}_${new Date().toISOString().split('T')[0]}`;
-        await downloadCSV(exportRows, filename, { checksum: true });
-        toast.success(`Exported ${exportRows.length} check-in records.`);
+        const out = await downloadCSV(exportRows, filename, { checksum: true });
+        if (wentOut(out)) toast.success(`Exported ${exportRows.length} check-in records.`);
     } catch (error) {
         toast.error("Failed to export check-ins");
     }

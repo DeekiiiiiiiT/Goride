@@ -6,6 +6,8 @@ import { formatJmd } from '../../inventoryFormat';
 import { buildAssetRow } from '../../inventoryViewRows';
 import { useGapLoad } from '../../gap/useGapLoad';
 import { useInScreenBase } from './useInShared';
+import { saveFromLink } from '../../../../utils/saveFile';
+import { Capacitor } from '@capacitor/core';
 
 export type AssetLogFilter = 'all' | 'incident' | 'custody';
 
@@ -215,9 +217,11 @@ export function useIn9AssetPageForm() {
   const downloadDocument = (doc: Record<string, unknown>) => {
     const url = docUrl(doc);
     if (!url) return;
+    const name = strField(doc, 'name', 'document');
+    if (Capacitor.isNativePlatform()) return void saveFromLink(name, url);
     const a = document.createElement('a');
     a.href = url;
-    a.download = strField(doc, 'name', 'document');
+    a.download = name;
     a.rel = 'noopener noreferrer';
     a.click();
   };
