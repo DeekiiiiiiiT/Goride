@@ -200,9 +200,9 @@ export async function mockFleetCoreRoute(url: string, method: string, fixtures: 
   if (path.includes("/parts/brakes-overview")) {
     return (fixtures as { brakesOverview?: unknown }).brakesOverview ?? {};
   }
-  if (path.endsWith("/parts/catalog-makers")) {
+  if (path.endsWith("/catalog/v1/logos")) {
     const makers = (fixtures as { makers?: Array<{ make: string; logoUrl: string | null }> }).makers;
-    return { items: makers ?? [] };
+    return { items: (makers ?? []).filter((m) => m.logoUrl).map((m) => ({ group: "car_maker", name: m.make, aliases: [], logo: m.logoUrl })) };
   }
   if (path.includes("/parts/lookup")) {
     if ((fixtures as { brakesOverview?: unknown }).brakesOverview) {

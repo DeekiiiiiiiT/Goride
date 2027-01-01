@@ -902,6 +902,9 @@ importers:
       '@roam/ride-chat':
         specifier: workspace:*
         version: link:../../packages/ride-chat
+      '@roam/roam-shared':
+        specifier: workspace:*
+        version: link:../../packages/roam-shared
       '@roam/street-map':
         specifier: workspace:*
         version: link:../../packages/street-map

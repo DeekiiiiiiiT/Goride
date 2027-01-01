@@ -147,8 +147,8 @@ export function VehicleListCard({
 
       <div className="flex flex-col pt-4">
         <div className="mb-2.5 flex items-center gap-3">
-          <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-full bg-[#eff4ff] shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:bg-[#2a2a2d]">
-            <MakerLogo make={vehicle.make} size={22} />
+          <span className="flex h-9 w-9 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#eff4ff] shadow-[0_1px_2px_rgba(0,0,0,0.04)] dark:bg-[#2a2a2d]">
+            <MakerLogo make={vehicle.make} size={36} />
           </span>
           <div className="flex min-w-0 flex-1 flex-col">
             <div className="flex flex-wrap items-center gap-1.5">

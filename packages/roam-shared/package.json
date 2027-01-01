@@ -9,6 +9,7 @@
     "./ErrorBoundary": "./src/ErrorBoundary.tsx",
     "./fuel": "./src/fuel/jaaFuelStatementMatcher.ts",
     "./fuel/blendedDriverShareRatio": "./src/fuel/blendedDriverShareRatio.ts",
+    "./logos": "./src/logos/companyLogo.tsx",
     "./storage": "./src/storage/uploadToStorage.ts"
   },
   "scripts": {

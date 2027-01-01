@@ -21,6 +21,7 @@ import { TollPlaza } from '../types/toll';
 import { API_ENDPOINTS } from './apiConfig';
 import { announceReconWeekSave, noteReconWeekResponse, withReconWeekHeader } from './reconWeekContext';
 import { catalogPages } from '@roam/api-client';
+import type { CompanyLogo } from '@roam/roam-shared';
 import { tollApiErrorFromResponse } from './tollApiError';
 import { TollV2CommandError } from './tollV2CommandError';
 import type { CompatiblePartsResponse } from '../types/partSourcing';
@@ -3551,10 +3552,11 @@ export const api = {
       return response.json();
   },
 
-  async partsCatalogMakers() {
-      const response = await fetchWithRetry(`${API_ENDPOINTS.fleetCore}/parts/catalog-makers`, { headers: await getHeaders(null) });
-      if (!response.ok) throw new Error("Could not load maker logos");
-      return response.json() as Promise<{ items: Array<{ make: string; logoUrl: string | null }> }>;
+  /** Every company logo Dominion has: car makers, banks, ride apps and the rest. */
+  async companyLogos() {
+      const response = await fetchWithRetry(`${API_ENDPOINTS.fleetCore}/catalog/v1/logos`, { headers: await getHeaders(null) });
+      if (!response.ok) throw new Error("Could not load logos");
+      return (await response.json() as { items: CompanyLogo[] }).items;
   },
 
   async partsComponentFitHints(variantId: string, componentId: string) {
