@@ -1,0 +1,59 @@
+/* Dominion → Logos. Colours and sizes come from the Places look (.pm). */
+.lg-file { position: absolute; width: 1px; height: 1px; opacity: 0; pointer-events: none; }
+.lg-ok { color: var(--pm-ok); }
+.lg-groups { display: grid; grid-template-columns: repeat(auto-fit, minmax(176px, 1fr)); gap: 12px; }
+.lg-group { display: flex; align-items: center; gap: 12px; padding: 12px; text-align: left; }
+.lg-group:hover, .lg-card:hover { border-color: var(--pm-main); }
+.lg-group[aria-pressed="true"] { background: var(--pm-soft); box-shadow: inset 0 0 0 2px var(--pm-main); }
+.lg-grouptext { display: grid; flex: 1; gap: 3px; min-width: 0; }
+.lg-grouptext strong { font-size: 14px; font-weight: 700; line-height: 1.2; }
+.lg-grouptext small { color: var(--pm-muted); font-size: 13px; font-variant-numeric: tabular-nums; }
+.lg-grouptext i { display: block; height: 6px; overflow: hidden; border-radius: 99px; background: var(--pm-line); }
+.lg-grouptext b { display: block; height: 100%; border-radius: 99px; background: var(--pm-ok); transition: width 400ms ease-out; }
+.lg-tools { display: flex; align-items: center; gap: 12px; }
+.lg-tools .pm-search { max-width: 420px; }
+.lg-tools .pm-tab[aria-pressed="true"] { background: var(--pm-main); color: var(--pm-on-main); }
+.lg-tools .pm-tabs { flex: none; }
+.lg-section { display: grid; gap: 10px; }
+.lg-section h2 { font-size: 17px; font-weight: 800; }
+.lg-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(148px, 1fr)); gap: 12px; }
+.lg-card { display: flex; flex-direction: column; align-items: center; justify-content: flex-start; gap: 6px; width: 100%; height: 100%; padding: 16px 10px 12px; text-align: center; }
+.lg-card strong { max-width: 100%; margin-top: 4px; font-size: 14px; font-weight: 700; line-height: 1.25; overflow-wrap: anywhere; }
+.lg-card small, .lg-about { color: var(--pm-muted); font-size: 13px; }
+.lg-letters { display: inline-flex; flex: none; align-items: center; justify-content: center; width: 64px; height: 64px; border-radius: 18px; background: var(--pm-group); color: #33415c; font-family: "Plus Jakarta Sans", Inter, sans-serif; font-size: 20px; font-weight: 800; }
+.lg-letters-big { width: 176px; height: 176px; border-radius: 49px; font-size: 52px; }
+.lg-big { display: flex; justify-content: center; padding-top: 8px; }
+.lg-about { text-align: center; }
+.lg-drop { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 8px; width: 100%; min-height: 280px; padding: 24px; border: 2px dashed var(--pm-control); border-radius: 20px; background: var(--pm-raised); color: var(--pm-muted); }
+.lg-drop strong { color: var(--pm-text); font-size: 17px; }
+.lg-drop:hover, .lg-drop-on { border-color: var(--pm-main); background: var(--pm-soft); }
+.lg-rows { display: grid; gap: 8px; }
+.lg-rows-on { border-radius: 18px; outline: 3px dashed var(--pm-main); outline-offset: 4px; }
+.lg-row { display: flex; align-items: center; gap: 12px; padding: 10px; border: 1px solid var(--pm-line); border-radius: 18px; }
+.lg-rowtext { display: grid; flex: 1; gap: 4px; min-width: 0; }
+.lg-rowtext small { overflow: hidden; color: var(--pm-muted); font-size: 13px; text-overflow: ellipsis; white-space: nowrap; }
+.lg-rowtext select { width: 100%; min-height: var(--pm-touch); padding: 0 12px; border: 1px solid var(--pm-control); border-radius: 12px; background: var(--pm-card); color: var(--pm-text); font-size: 16px; font-weight: 600; }
+.lg-rowtext select:focus-visible { outline: 3px solid var(--pm-main); outline-offset: 1px; }
+.lg-rowtext .lg-ask { border: 2px solid var(--pm-stop); }
+.lg-note { color: var(--pm-muted); font-size: 13px; }
+.lg-bad { color: var(--pm-stop); font-size: 13px; font-weight: 600; }
+.lg-blank { flex: none; width: 64px; height: 64px; border-radius: 18px; background: var(--pm-raised); }
+.lg-busy { animation: pm-breathe 1.4s ease-in-out infinite; }
+.lg-over { position: fixed; inset: 0; z-index: 70; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; background: color-mix(in srgb, var(--pm-main) 88%, transparent); color: var(--pm-on-main); pointer-events: none; }
+.lg-over strong { font-size: 26px; font-weight: 800; }
+
+@media (max-width: 767px) {
+  /* The top bar already says Logos. */
+  .lg-head h1 { position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%); }
+  .lg-head { align-items: center; }
+  .lg-head p { display: block; font-size: 16px; font-weight: 600; }
+  .lg-groups { display: flex; gap: 8px; margin: 0 -16px; padding: 2px 16px; overflow-x: auto; scrollbar-width: none; }
+  .lg-group { flex: none; gap: 10px; padding: 8px 14px 8px 8px; border-radius: 16px; box-shadow: none; }
+  .lg-group[aria-pressed="true"] { box-shadow: inset 0 0 0 2px var(--pm-main); }
+  .lg-tools { flex-direction: column; align-items: stretch; gap: 8px; }
+  .lg-tools .pm-search { flex: none; max-width: none; }
+  .lg-grid { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; }
+  .lg-card { padding: 12px 4px 10px; border-radius: 16px; box-shadow: none; }
+  .lg-card strong { font-size: 13px; }
+  .lg-card small { font-size: 12px; }
+}

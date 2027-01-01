@@ -21,6 +21,7 @@ import { PhoneHelp, usePhoneFrame } from '../../phone/PhoneFrame';
 import { usePhoneSections } from '../../phone/PhoneSections';
 import { PhoneActionSheet } from '../../drivers/look/PhoneActionSheet';
 import { PhoneRow, PhoneRowCard } from '../PhoneRow';
+import { BankLogo } from '../BankLogo';
 
 const HELP = {
   accounts: null,
@@ -120,6 +121,7 @@ export function AccountsTab({
               return (
                 <PhoneRow
                   key={a.id}
+                  lead={<BankLogo bank={a.bankName} />}
                   title={a.isActive ? a.nickname : `${a.nickname} (off)`}
                   sub={
                     <>
@@ -156,6 +158,7 @@ export function AccountsTab({
                     !a.isActive && 'opacity-60',
                   )}
                 >
+                  <BankLogo bank={a.bankName} />
                   <div className="min-w-0 flex-1">
                     <p className={cn('text-[17px] font-semibold lg:text-[15px]', bc.ink)}>
                       {a.nickname}
@@ -501,6 +504,7 @@ export function AccountDialog({
             <div className="flex flex-wrap gap-2" role="group" aria-label="Bank">
               {[...BANKS, 'Other'].map((b) => (
                 <button key={b} type="button" aria-pressed={bank === b} onClick={() => setBank(b)} className={choiceCls(bank === b)}>
+                  <BankLogo bank={b} size={24} logoOnly />
                   {b}
                 </button>
               ))}

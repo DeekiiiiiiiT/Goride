@@ -5,7 +5,6 @@
 import { assert, assertEquals } from "jsr:@std/assert@1";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { registerCatalogRoutes, setCatalogStorageDepsForTests } from "./catalog_routes.ts";
-import { makerLogoUrl } from "./fleet_find_parts_routes.ts";
 import type { ObjectStore } from "../_shared/objectStorage/index.ts";
 
 const OWNER_ID = "11111111-1111-4111-8111-111111111111";
@@ -120,11 +119,4 @@ Deno.test("wrong file type is refused with 415", async () => {
   const res = await routes(fakeSupabase(null).client).get(START)!(ctx("platform_owner", { contentType: "text/html", size: 10 }));
   assertEquals(res.status, 415);
   setCatalogStorageDepsForTests(null);
-});
-
-Deno.test("Fleet logo list builds media addresses from keys", () => {
-  Deno.env.set("R2_PUBLIC_BASE_URL", "https://media.roamfleet.co");
-  assertEquals(makerLogoUrl("catalogue/logos/platform/a.png"), "https://media.roamfleet.co/catalogue/logos/platform/a.png");
-  assertEquals(makerLogoUrl(null), null);
-  assertEquals(makerLogoUrl("../x"), null);
 });

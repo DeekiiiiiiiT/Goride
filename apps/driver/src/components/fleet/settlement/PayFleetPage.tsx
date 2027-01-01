@@ -13,6 +13,8 @@ import { CockpitEmpty, CockpitError, Skeleton } from '../../cockpit/CockpitState
 import { InfoTip } from '../../cockpit/InfoTip';
 import { jmd } from '../../cockpit/money';
 import { MIN_PAY, payableWeeks, pendingToPay, toSend, useDriverPay } from '../../../hooks/useDriverPay';
+import { LogoTile } from '@roam/roam-shared/logos';
+import { useBankLogo } from '../../../hooks/useBankLogo';
 import { api } from '../../../services/api';
 import { uploadPermanentFile } from '../../../services/uploadEvidence';
 import type { DriverPayInfo } from '../../../types/driverPay';
@@ -35,11 +37,12 @@ function CopyButton({ text, what }: { text: string; what: string }) {
   );
 }
 
-function DetailRow({ label, value, testId }: { label: string; value: string; testId?: string }) {
+function DetailRow({ label, value, testId, logo = null }: { label: string; value: string; testId?: string; logo?: string | null }) {
   return (
     <div className="flex items-center gap-1 border-b border-[var(--ck-glass-border)] py-1 last:border-b-0">
       <dt className="shrink-0 text-[14px] ck-muted">{label}</dt>
       <dd className="ck-num ml-2 min-w-0 flex-1 select-all text-right text-[16px] font-bold leading-snug ck-text [overflow-wrap:anywhere]" data-testid={testId}>{value}</dd>
+      {logo ? <dd className="ml-2 shrink-0"><LogoTile src={logo} size={28} /></dd> : null}
       <dd className="shrink-0"><CopyButton text={value} what={label} /></dd>
     </div>
   );
@@ -65,6 +68,7 @@ export function PayFleetPage({ only, onBack, onSent }: { only?: string[]; onBack
 
   const shown = fresh && !offline ? info : null;
   const account = shown?.account ?? null;
+  const bankLogo = useBankLogo(account?.bankName);
   const weeks = payableWeeks(shown, only);
   const { due: total, owed, kept } = toSend(shown, weeks);
   const covered = kept > 0 && total < MIN_PAY;
@@ -154,7 +158,7 @@ export function PayFleetPage({ only, onBack, onSent }: { only?: string[]; onBack
           <section className="ck-glass py-1 pl-5 pr-2" aria-label="Your fleet's account" data-testid="pay-account">
             <dl>
               <DetailRow label="Name" value={account.accountName} />
-              <DetailRow label="Bank" value={account.bankName} />
+              <DetailRow label="Bank" value={account.bankName} logo={bankLogo} />
               <DetailRow label="Branch" value={account.branch} />
               <DetailRow label="Account number" value={account.accountNumber} testId="pay-number" />
               <DetailRow label="Type" value={account.accountType === 'savings' ? 'Savings' : 'Chequing'} />
