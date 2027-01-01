@@ -217,6 +217,19 @@ export function fuelToEngineType(printed: unknown): string | null {
 }
 
 /**
+ * The engine_type a printed row proves. ガソリン beside a hybrid engine is what it burns, so a book proved hybrid (or, in
+ * a book for both, Toyota's FXE / FXS engines) says Hybrid. Keep in step with private.mm_book_row_fuel.
+ */
+export function rowEngineType(row: { fuel: string | null; engine: string | null }, powertrain: string | null | undefined): string | null {
+  const word = fuelToEngineType(row.fuel);
+  if (word !== "Petrol" && word !== "Diesel") return word;
+  if (powertrain === "phev") return "Plug-in Hybrid";
+  if (powertrain === "hev") return "Hybrid";
+  if (!powertrain && word === "Petrol" && /[0-9][A-Z]{1,2}-?FX[A-Z]$/i.test(row.engine ?? "")) return "Hybrid";
+  return word;
+}
+
+/**
  * Item 3: the cars whose empty engine_type a printed row proves.
  *
  * The row must print BOTH the engine code and its fuel — "a code alone is never enough". A car whose engine has two
@@ -237,7 +250,7 @@ export function engineTypeProofs(book: BookFacts, cars: ProofCar[]): EngineTypeP
     if (!engine) continue;
     const matching = rows.filter((row) => compactCode(row.engine) === engine);
     if (!matching.length) continue;
-    const labels = [...new Set(matching.map((row) => fuelToEngineType(row.fuel)).filter((x): x is string => x != null))];
+    const labels = [...new Set(matching.map((row) => rowEngineType(row, book.powertrain)).filter((x): x is string => x != null))];
     if (labels.length !== 1) continue;
     // Prefer the row that printed the car's own code; otherwise the engine's own row in this book.
     const own = matching.find((row) => row.code === printedFormCode(car.chassis_code)) ?? matching[0];
@@ -556,7 +569,7 @@ export async function proveCarsFromBook(
       result.carsAdded += 1;
       // The row printed the fuel: an empty engine_type on the new car is filled from the same proof (item 3).
       const printedFuel = typeCodesOf(book).find((t) => t.code === build.code)?.fuel;
-      const type = fuelToEngineType(printedFuel);
+      const type = rowEngineType({ fuel: printedFuel ?? null, engine: build.engine }, book.powertrain);
       if (type) {
         const { error: typeError } = await supabase.rpc("mm_car_engine_type_set", {
           p_car_id: carId,
