@@ -3,10 +3,9 @@
 Job size: **Full** (new page, one migration). Copy: `C:/Roam/goride-logos-page`, branch `logos-page`.
 
 ## Where we stopped
-- 1 Jan 2027: built and tested on test copy slot A. **Not live**, nothing pushed, no SQL run on production.
-- Going live, in this order: the migration `20270101171720_company_logos.sql` (its logbook line only in the SQL that is run on production), then the merge (deploys `fleet-core`, `platform-catalog`, Dominion and Fleet web).
+- 1 Jan 2027: **live** (#339 the database part, #340 the page). 132 of 154 logos loaded on live through the page; all 132 open from the picture store.
 - Roam Driver and the Fleet phone app show logos after their next store build.
-- Next: the owner drops in logo files. Claude can collect them from the companies' own sites, after a yes to each download.
+- Left: 22 logos. 15 small gas stations (sign photos), Sagicor and First Global (the owner saves them from the banks' sites), Exlantix, Ligier, Solaris, Xcite, SB Nagamochi.
 
 ## 1. Goal
 **The owner puts every company's logo in one place, many at a time, and each app shows it.**

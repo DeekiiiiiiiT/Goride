@@ -80,7 +80,6 @@ Where each app lists its screens (read the file; it's the source of truth):
 
 ## Active jobs
 Who is working on what right now (factory playbook Phase 0, step 5). Each line: job · worktree / branch · what it touches.
-- logos-page · `C:/Roam/goride-logos-page` / `logos-page` · Dominion → Logos: one list of company logos shown in Fleet and Driver (`logo_routes.ts`, one migration, `packages/roam-shared/src/logos`). Built and tested, not live (1 Jan 2027)
 - plug-mechanics · `C:/Roam/goride-plug-mechanics` / `plug-mechanics` · ordering a car service in Roam Plug, sent to a mechanic shop in Partners (`apps/plug`, `apps/partners`, Plug Admin, `partners`, `explorer`, `platform-catalog`). Slice 1 being built (31 Dec 2026)
 - two-car-booklets · `.claude/worktrees/two-car-booklets-faaa6b` / `claude/two-car-booklets-faaa6b` · Dominion "Add car documents": a booklet that names two cars is confirmed version by version (`manuals/batch`, `maintenance_manual_car_choice.ts`, one migration that goes on live before the server). Built and tested, not live (31 Dec 2026)
 - fleet-signup-kind · `.claude/worktrees/fleet-signup-products-b04c89` / `claude/fleet-signup-products-b04c89` · Roam Fleet sign-up asks what you run (`apps/fleet/src/components/auth`, `fleet_owner_provision.ts`, `/signup`). Built and tested, not live (30 Dec 2026)
