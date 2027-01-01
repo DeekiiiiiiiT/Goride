@@ -689,15 +689,21 @@ const BODY_WORDS = new Set([
   "spada",
 ]);
 
-/** Powertrain badges a title prints: e:HEV, e-HEV, HEV, PHEV, Hybrid, Plug-in Hybrid, e:FCEV, Fuel Cell, ハイブリッド. */
+/** Powertrain badges a title prints: e:HEV, e-HEV, HEV, PHEV, Hybrid, Plug-in Hybrid, e:FCEV, Fuel Cell, e-POWER, ハイブリッド. */
 const POWERTRAIN_BADGE =
-  /\bplug[\s\-]*in(?=\s*(?:hybrid|hev)\b)|\be\s*[:：\-]?\s*fcev\b|\bfcev\b|\bfuel\s*cell\b|プラグイン|燃料電池|e\s*[:：\-]?\s*hev\b|\bp?hev\b|\bhybrid\b|ハイブリッド/gi;
+  /\bplug[\s\-]*in(?=\s*(?:hybrid|hev)\b)|\be\s*[:：\-]?\s*fcev\b|\bfcev\b|\bfuel\s*cell\b|プラグイン|燃料電池|\be\s*[\-‐－]?\s*power\b|e\s*[:：\-]?\s*hev\b|\bp?hev\b|\bhybrid\b|ハイブリッド/gi;
+
+/**
+ * Lexus prints the engine into the name: the RX450h, RX350 and RX200t books are all the catalogue's "RX". Only Lexus's own
+ * letters, never letters and digits in general: Nissan's NV200 and NV350 are two cars.
+ */
+const LEXUS_GRADE = /\b(ct|es|gs|gx|hs|is|lc|lm|ls|lx|nx|rc|rx|rz|sc|ux)\s*\d{3}\s*(?:hl|[a-z])?(?=\s|$)/g;
 
 /** A model name without its body words: "Probox Van & Wagon" → "probox". */
 function modelCore(value: string | null | undefined): string {
   // R8-05d: a powertrain badge in the title ("Fit e:HEV", "Fit Hybrid") is the hybrid car of that model, not another
   // model; the petrol / hybrid kind (R8-02) then picks the hybrid car. The exact name is still tried first.
-  return flatModel(String(value ?? "").replace(POWERTRAIN_BADGE, " ")).split(" ").filter((word) => word && !BODY_WORDS.has(word)).join(" ");
+  return flatModel(String(value ?? "").replace(POWERTRAIN_BADGE, " ")).replace(LEXUS_GRADE, "$1").split(" ").filter((word) => word && !BODY_WORDS.has(word)).join(" ");
 }
 
 /** The same letters and digits, so a catalogue's "Townace" is the book's "Town Ace" (BU-ENG-30). */

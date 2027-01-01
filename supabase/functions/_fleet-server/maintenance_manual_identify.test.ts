@@ -1564,3 +1564,16 @@ Deno.test("a body letter after the code, and a car of another name with the same
   const match = matchListedCars([chrFamily("ZRR80G", [chrSpan("2014-1", "2017-6")], "Noah"), chrFamily("ZRR80", [chrSpan("2014-1", "2017-6")], "Voxy")], "Toyota", "Noah", listed);
   assertEquals(match.families.map((f) => f.platform_id), ["ZRR80G"]);
 });
+
+Deno.test("Lexus prints the engine into the name, and Nissan the e-POWER: both are the catalogue's own model (1 Jan 2027)", () => {
+  const lexus = ["RX", "NX", "IS", "IS F", "CT", "LBX", "LS", "LM"].map((model) => ({ model }));
+  for (const [book, model] of [
+    ["RX450h", "RX"], ["RX 350", "RX"], ["RX450hL", "RX"], ["RX450h+", "RX"], ["NX200t", "NX"], ["IS300h", "IS"], ["CT200h", "CT"], ["LS 500h", "LS"], ["LM350h", "LM"], ["LBX HEV", "LBX"], ["IS F", "IS F"],
+  ]) assertEquals(carByModelName(lexus, book)?.model, model, book);
+  const nissan = ["Note", "Note Aura", "Serena", "Kicks", "NV200", "Leaf"].map((model) => ({ model }));
+  for (const [book, model] of [["Note e-POWER", "Note"], ["Serena e-Power", "Serena"], ["Kicks ePOWER", "Kicks"], ["Note Aura e-POWER", "Note Aura"]]) assertEquals(carByModelName(nissan, book)?.model, model, book);
+  // Letters and digits are another car everywhere else.
+  for (const book of ["NV350", "NV350 Caravan", "NV100"]) assertEquals(carByModelName(nissan, book), undefined, book);
+  assertEquals(carByModelName([{ model: "RX-7" }, { model: "CX-5" }], "CX-30"), undefined);
+  assertEquals(carByModelName([{ model: "Corolla" }], "Corolla Axio"), undefined);
+});

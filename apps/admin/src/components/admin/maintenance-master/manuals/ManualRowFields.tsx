@@ -16,21 +16,27 @@ import {
   clearPlacement,
   engineAsks,
   needsPlacement,
+  pickCars,
   placeChoices,
   placeFamily,
   rowBuiltRun,
   rowCar,
+  rowChoices,
   rowCountry,
   rowFamilies,
+  rowTitle,
   setCountry,
   setDocType,
   setPages,
+  tickAllVersions,
   toggleCarVersion,
+  unpickCars,
   type BatchRow,
 } from "./batch/rowStatus";
 import { engineWords } from "./batch/engineWords";
 import { familyWords } from "./batch/batchScreen";
 import { CarVersionsPicker } from "./batch/CarVersionsPicker";
+import { HandPickCar } from "./batch/HandPickCar";
 
 const LABEL = "text-[12px] font-bold uppercase tracking-[0.12em] text-[#797588]";
 
@@ -126,6 +132,7 @@ export function ManualRowFields({
   const asks = engineAsks(row);
   // A booklet that names two cars: its exact versions are confirmed here, and they carry their own engines.
   const versions = asksCarVersions(row) ? row.carVersions ?? null : null;
+  const choices = rowChoices(row);
   const toConfirm = versions?.step === "ask" ? versions.ticks.length : null;
   const showEngine = !versions && book.engines.length > 1;
   const families = rowFamilies(row);
@@ -139,8 +146,20 @@ export function ManualRowFields({
     onChanged();
   };
 
+  // Roam read the wrong car, or none: the owner picks it. Open at once where that is what the row is waiting for.
+  const handPick = (
+    <HandPickCar
+      token={token}
+      catalog={catalog}
+      make={book.make}
+      startOpen={adding || row.status === "wrong_car"}
+      onPicked={(found) => change(() => pickCars(row, found))}
+    />
+  );
+
   return (
     <div className="space-y-6 rounded-b-3xl bg-[#f7f3ff] px-4 pb-6 pt-5 sm:px-6" data-testid="mm-batch-panel">
+      {adding ? handPick : null}
       {place ? (
         <div className="rounded-2xl bg-[#ffffff] p-5 shadow-[0_2px_10px_rgba(109,74,255,0.06)]" data-testid="mm-batch-place-car">
           <p className={LABEL}>Car</p>
@@ -233,14 +252,15 @@ export function ManualRowFields({
       <div>
         <p className={LABEL}>Vehicle</p>
         <div className="mt-2 space-y-2">
-          {versions && book.car_choices ? (
+          {versions && choices ? (
             <CarVersionsPicker
-              choices={book.car_choices}
+              choices={choices}
               ticks={versions.ticks}
               market={market}
               built={run}
               error={versions.error}
               onToggle={(id) => change(() => toggleCarVersion(row, id))}
+              onTickAll={(on) => change(() => tickAllVersions(row, on))}
             />
           ) : families.map((f) => (
             <FactRow
@@ -259,6 +279,12 @@ export function ManualRowFields({
               Change car
             </button>
           ) : null}
+          {row.pickedCars ? (
+            <button type="button" className={BTN_GLASS} onClick={() => change(() => unpickCars(row))} data-testid="mm-batch-hand-undo">
+              <LIcon name="undo" className="text-[18px]" />
+              Use Roam's answer instead
+            </button>
+          ) : adding ? null : handPick}
         </div>
       </div>
 
@@ -349,7 +375,7 @@ export function ManualRowFields({
       <>
       <div>
         <p className={LABEL}>Name</p>
-        <p className="mt-2 text-[15px]">{book.title}</p>
+        <p className="mt-2 text-[15px]">{rowTitle(row)}</p>
       </div>
 
       <div>
