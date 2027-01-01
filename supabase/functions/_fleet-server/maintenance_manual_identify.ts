@@ -1088,6 +1088,15 @@ export function gradesFromBookFacts(facts: unknown): Array<{ pdf_page: number; g
   return out;
 }
 
+/** Whether the book's cars have an oil monitor, as `maintenance_manual.oil_monitor` keeps it. Anything else is unknown. */
+function oilMonitorFromBookFacts(facts: unknown, pageCount: number): { value: string | null; page: number | null } {
+  const value = String(factValue(facts, "oil_monitor") ?? "");
+  if (value === "none") return { value, page: null };
+  const page = Number((facts as { oil_monitor?: { pdf_page?: unknown } }).oil_monitor?.pdf_page);
+  if (!["every_car", "some_cars"].includes(value) || !Number.isInteger(page) || page < 1 || page > pageCount) return { value: null, page: null };
+  return { value, page };
+}
+
 /**
  * R9-2: the columns `upload-url` writes from the facts — the powertrain the book proves (else a quiet book's clue, R8-05h),
  * its 型式 codes and its `{ pdf page → cc }` map — with the same limits every other reader of those values applies.
@@ -1098,6 +1107,8 @@ export type FactsColumns = {
   modelCodes: string[] | null;
   engineCodes: string[] | null;
   pageEngineCc: Record<string, number> | null;
+  /** `every_car` / `some_cars` / `none`, and the PDF page that proves it; null when the book does not say. */
+  oilMonitor: { value: string | null; page: number | null };
 };
 
 export function columnsFromBookFacts(facts: unknown, pageCount: number): FactsColumns | null {
@@ -1121,7 +1132,13 @@ export function columnsFromBookFacts(facts: unknown, pageCount: number): FactsCo
   // code (every Honda book). A book that prints codes keeps the proof alone.
   const wanted = proved ? proofKind : (modelCodes?.length || engineCodes?.length) ? "" : (proofKind || clue);
   const powertrain = ["ice", "mhev", "hev", "phev", "erev", "bev", "fcev"].includes(wanted) ? wanted : null;
-  return { powertrain, modelCodes, engineCodes, pageEngineCc: parsePageEngineCc(factValue(facts, "page_engine_cc"), pageCount) };
+  return {
+    powertrain,
+    modelCodes,
+    engineCodes,
+    pageEngineCc: parsePageEngineCc(factValue(facts, "page_engine_cc"), pageCount),
+    oilMonitor: oilMonitorFromBookFacts(facts, pageCount),
+  };
 }
 
 /**

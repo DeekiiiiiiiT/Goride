@@ -91,6 +91,15 @@ Deno.test("R9-3 (a): a petrol GE Fit book drops the IMA hybrid family and says w
   assert(preview.notes[0].includes("hybrid"), "and the kind of car it is");
 });
 
+Deno.test("a car with no code on file is named by its model and drive, never by its database number", () => {
+  const preview = readScopePreview({
+    row: { platform_id: FIT_GE, make: "Honda", model: "Fit", market: "JP", powertrain: "ice", year_from: 2010, year_to: 2013 },
+    cars: [car({ id: "dec01e6d-b450", model: "Fit", drivetrain: "4WD", platformId: FIT_GE })],
+    facts: { pageEngineCc: null, grades: [] },
+  });
+  assertEquals(preview.line, "Cars this book can fill: Fit 4WD (no code on file)");
+});
+
 Deno.test("R9-3 (a): a family that holds any car of the book's powertrain is kept", () => {
   const petrol = car({ id: "ge-petrol", engineCode: "L13A", engine_displacement_cc: 1339, platformId: FIT_GE });
   const hybrid = car({ id: "ge-hybrid", engineCode: "LDA", engine_displacement_cc: 1339, powertrain: "hev", platformId: FIT_IMA });

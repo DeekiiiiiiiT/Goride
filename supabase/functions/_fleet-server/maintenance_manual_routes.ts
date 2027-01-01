@@ -128,7 +128,7 @@ const MAX_IDENTIFY_BODY_CHARS = 120_000;
 // the add-missing-vehicle re-place, the engine/market re-ticks) reads the book through this list, and the placement rule
 // needs the page's engine size. It is written by upload-url only.
 const MANUAL_COLUMNS =
-  "id, platform_id, extra_platform_ids, make, model, models, market, engine_codes, engine_note, country, powertrain, model_codes, page_engine_cc, title, file_key, file_sha256, stored_sha256, page_count, page_from, page_to, pages, doc_type, page_offset, year_from, year_to, month_from, month_to, printed_date, status, progress_page, uploaded_by, uploaded_at, checked_by, checked_at, reject_reason, stop_reason, car_scope, created_at, updated_at";
+  "id, platform_id, extra_platform_ids, make, model, models, market, engine_codes, engine_note, country, powertrain, model_codes, page_engine_cc, oil_monitor, oil_monitor_page, title, file_key, file_sha256, stored_sha256, page_count, page_from, page_to, pages, doc_type, page_offset, year_from, year_to, month_from, month_to, printed_date, status, progress_page, uploaded_by, uploaded_at, checked_by, checked_at, reject_reason, stop_reason, car_scope, created_at, updated_at";
 
 /**
  * The fields an "Already in library" row draws, and nothing else: country chip (`market`), kind chip (`doc_type`),
@@ -1896,6 +1896,11 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
       // R9-2: the book's own record — `{ v: 1, facts, identify_answer }` — saved in the column that has never been
       // written (`maintenance_manual.identified`). No new column, no migration; an older client saves nothing there.
       const identified = identifiedRecord(body.book_facts, body.identify_answer);
+      // An owner's manual is the proof that its cars have (or do not have) an oil monitor; a booklet only names both kinds.
+      // No answer writes nothing, so a page left open from before this was read never clears what the book already has.
+      const oilMonitor = factsColumns?.oilMonitor.value && docType === "owners_manual"
+        ? { oil_monitor: factsColumns.oilMonitor.value, oil_monitor_page: factsColumns.oilMonitor.page }
+        : {};
 
       const id = crypto.randomUUID();
       const actor = catalogActorId(c);
@@ -1915,6 +1920,7 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
           powertrain,
           model_codes: modelCodes,
           page_engine_cc: pageEngineCc,
+          ...oilMonitor,
           ...(identified ? { identified } : {}),
           country,
           title,
@@ -1983,6 +1989,7 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
                   powertrain,
                   model_codes: modelCodes,
                   page_engine_cc: pageEngineCc,
+                  ...oilMonitor,
                   ...(identified ? { identified } : {}),
                   country,
                   title,
@@ -3863,6 +3870,7 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
         manual: {
           ...row,
           // Every page a person sees is the printed page (DOC-04). The PDF page stays in the row itself.
+          oil_monitor_printed_page: row.oil_monitor_page == null ? null : printedPageOrNull(Number(row.oil_monitor_page), offset),
           printed_pages: listedPages.map((p) => printedPageOrNull(p, offset)).filter((p) => p != null),
           pages_total: pagesTotal,
         },

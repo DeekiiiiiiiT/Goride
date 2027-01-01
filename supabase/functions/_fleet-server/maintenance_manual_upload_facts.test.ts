@@ -378,6 +378,20 @@ Deno.test("R9-2: the upload columns read from the facts, and a client with no fa
   assertEquals(short?.pageEngineCc, null);
 });
 
+Deno.test("the oil monitor answer is saved with its page, and anything else is unknown", () => {
+  const read = (value: unknown, pdf_page: unknown, pages = 484) =>
+    columnsFromBookFacts({ ...FACTS, oil_monitor: { value, pdf_page, rule: "oil-monitor-chapter", sure: true } }, pages)?.oilMonitor;
+  assertEquals(read("every_car", 400), { value: "every_car", page: 400 });
+  assertEquals(read("some_cars", 301), { value: "some_cars", page: 301 });
+  assertEquals(read("none", null), { value: "none", page: null });
+  // No page of this file proves it, or words Roam does not know: unknown.
+  assertEquals(read("every_car", 900), { value: null, page: null });
+  assertEquals(read("every_car", null), { value: null, page: null });
+  assertEquals(read("yes", 4), { value: null, page: null });
+  // An older Dominion sends no such fact.
+  assertEquals(columnsFromBookFacts(FACTS, 484)?.oilMonitor, { value: null, page: null });
+});
+
 Deno.test("R9-2: identifiedRecord is the versioned record, and null without facts", () => {
   assertEquals(identifiedRecord(FACTS, ANSWER), { v: 1, facts: FACTS, identify_answer: ANSWER });
   assertEquals(identifiedRecord(FACTS, "not an answer"), { v: 1, facts: FACTS, identify_answer: null });

@@ -163,6 +163,8 @@ export type PlaceCar = {
   id: string;
   /** The catalogue row in plain words, e.g. "2021-2024 · 2WD · 1KR-FE". */
   label: string;
+  /** The model's own name ("Fit"): how a car with no code on file is named. */
+  model?: string | null;
   yearFrom?: number | null;
   yearTo?: number | null;
   monthFrom?: number | null;

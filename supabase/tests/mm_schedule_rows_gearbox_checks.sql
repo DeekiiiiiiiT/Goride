@@ -26,6 +26,9 @@ INSERT INTO public.maintenance_manual (id, platform_id, extra_platform_ids, mark
 VALUES
   (pg_temp.id(101), pg_temp.id(1), ARRAY[pg_temp.id(2)], 'JP', 'GearMaker', 'One', ARRAY['One', 'Two'], 'Rows per gearbox', 'manuals/gear-1.pdf', repeat('d', 64), 28, 25, 26, 'waiting_check', 'schedule'),
   (pg_temp.id(102), pg_temp.id(1), '{}', 'JP', 'GearMaker', 'One', NULL, 'One automatic row', 'manuals/gear-2.pdf', repeat('e', 64), 28, 25, 26, 'waiting_check', 'schedule');
+-- These cars' own manual never names an oil monitor.
+INSERT INTO public.maintenance_manual (id, platform_id, extra_platform_ids, market, make, model, models, title, file_key, file_sha256, page_count, page_from, page_to, status, doc_type, oil_monitor)
+VALUES (pg_temp.id(103), pg_temp.id(1), ARRAY[pg_temp.id(2)], 'JP', 'GearMaker', 'One', ARRAY['One', 'Two'], 'Owner''s manual', 'manuals/gear-3.pdf', repeat('f', 64), 400, 1, 400, 'checked', 'owners_manual', 'none');
 INSERT INTO public.maintenance_service_categories (id, kind, code, name, status) VALUES
   (pg_temp.id(201), 'component', 'GEAR_TEST_OIL', 'Gear test oil', 'active'), (pg_temp.id(202), 'component', 'GEAR_TEST_BELT', 'Gear test belt', 'active'),
   (pg_temp.id(203), 'component', 'GEAR_TEST_ENGINE', 'Gear test engine oil', 'active'), (pg_temp.id(204), 'component', 'GEAR_TEST_DIFF', 'Gear test diff oil', 'active'),
