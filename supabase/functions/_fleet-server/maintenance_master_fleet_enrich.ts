@@ -9,6 +9,15 @@ function formatInterval(km: number | null, mo: number | null): string {
   return parts.join(" or ");
 }
 
+/** An oil monitor car's book prints only a time: the change is also due the moment the car itself asks for it. */
+export function intervalSentence(km: number | null, mo: number | null, appliesTo: unknown): string {
+  const sentence = formatInterval(km, mo);
+  const remark = String(appliesTo ?? "");
+  return sentence !== "—" && /oil monitor/i.test(remark) && !/\b(not|non|without|except|no)\b/i.test(remark)
+    ? `${sentence}, or when the car's oil monitor says so`
+    : sentence;
+}
+
 const AS_NEEDED_REASON = "As needed: done only when a job calls for it";
 
 /** The printed page of the car maker's document a rule came from (PDF page − the manual's offset). */
@@ -75,7 +84,7 @@ export async function enrichMaintenanceDueItems(
   if (ruleIds.length) {
     const { data: rules } = await supabase
       .from("maintenance_task_templates")
-      .select("id, source_type, status, template_scope, interval_km, interval_months, severe_interval_km, severe_interval_months, updated_at, task_name, manual_id, evidence_page")
+      .select("id, source_type, status, template_scope, interval_km, interval_months, severe_interval_km, severe_interval_months, updated_at, task_name, applies_to, manual_id, evidence_page")
       .in("id", ruleIds);
     for (const r of rules || []) rulesById.set(String(r.id), r as Record<string, unknown>);
   }
@@ -137,7 +146,7 @@ export async function enrichMaintenanceDueItems(
       schedule_status: sched?.schedule_status ?? row.due_status,
       interval_km_used: kmUsed,
       interval_months_used: moUsed,
-      interval_sentence: formatInterval(kmDisplay, moDisplay),
+      interval_sentence: intervalSentence(kmDisplay, moDisplay, rule?.applies_to),
       scope_label: scopeLabel,
       needs_checking: rule?.status === "needs_checking",
       custom_interval_km: sched?.custom_interval_km ?? null,

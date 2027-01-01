@@ -384,6 +384,30 @@ describe("powertrain-clue: the petrol / hybrid clue a quiet book gives (R8-02, R
   });
 });
 
+describe("oil-monitor-chapter: do the book's cars have an oil monitor?", () => {
+  const read = (...pages: Array<[number, string]>) => {
+    const fact = readBookFacts(pages.map(([n, text]) => page(n, text))).oil_monitor;
+    return [fact.value, fact.pdf_page];
+  };
+  it("a chapter of its own: every car, proved by the page the chapter starts on", () => {
+    expect(read(
+      [27, "メンテナンスの前に 395 オイルモニターシステム 398 エンジンルーム 404"],
+      [395, "オイルモニターシステム 398"], [400, "オイルモニター システム"], [401, "オイルモニターシステム情報"], [402, "オイルモニターシステム"],
+    )).toEqual(["every_car", 400]);
+  });
+  it("a chapter marked ✤ (equipment of some versions) or 装着車: some cars only", () => {
+    expect(read([25, "オイルモニターシステム ✤ 299"], [301, "オイルモニターシステム"])[0]).toBe("some_cars");
+    expect(read([301, "オイルモニター システム装着車 1年ごと"])[0]).toBe("some_cars");
+    // ✤ on the display line alone is about the screen, not the monitor.
+    expect(read([103, "オイルモニターシステム表示 標識認識機能表示✤"])[0]).toBe("every_car");
+  });
+  it("never named: none when the book has an engine oil page, unknown when it has not", () => {
+    expect(read([300, "エンジンオイルの点検"])).toEqual(["none", null]);
+    expect(read([300, "Check the engine oil"])).toEqual([null, null]);
+    expect(readBookFacts([]).oil_monitor.value).toBeNull();
+  });
+});
+
 describe("covers-every-engine and navigation-book: the two whole-book tests", () => {
   it("the C-HR multimedia book's own note, and no code anywhere, means every engine (BU-ENG-05)", () => {
     const facts = readBookFacts([

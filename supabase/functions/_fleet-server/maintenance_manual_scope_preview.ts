@@ -276,7 +276,9 @@ export function readScopePreview(args: {
   // The cars the book can fill, in the catalogue's own order, with each one's pages and grades.
   const previewCars: ScopePreviewCar[] = fitted.map((car) => {
     const pages = pagesOfCar(car, facts.pageEngineCc);
-    const code = (shortCarCode(car.modelCode) ?? String(car.trim ?? "").trim()) || `car ${String(car.id).slice(0, 8)}`;
+    const code = (shortCarCode(car.modelCode) ?? String(car.trim ?? "").trim()) ||
+      // No code on file: the car's own words, never its database number.
+      [String(car.model ?? "").trim(), String(car.drivetrain ?? "").trim(), "(no code on file)"].filter(Boolean).join(" ");
     return { id: car.id, code, cc: car.engine_displacement_cc == null ? null : Number(car.engine_displacement_cc), pages, grades: gradesOf(pages, facts) };
   });
 
