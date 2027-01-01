@@ -83,6 +83,7 @@ export function hasPrivilegedJwtRole(user: JwtUser): boolean {
     'fleet_owner',
     'fleet_manager',
     'fleet_accountant',
+    'fleet_rental_desk',
     'fleet_viewer',
     'superadmin',
     'admin',

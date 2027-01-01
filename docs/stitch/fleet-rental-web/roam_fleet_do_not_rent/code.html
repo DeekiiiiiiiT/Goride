@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Do not rent?</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "error": "#ba1a1a",
+            "surface-tint": "#4d44e3",
+            "on-tertiary": "#ffffff",
+            "on-tertiary-fixed": "#23005c",
+            "error-container": "#ffdad6",
+            "on-primary": "#ffffff",
+            "on-primary-container": "#dad7ff",
+            "on-secondary-container": "#004666",
+            "surface-container-lowest": "#ffffff",
+            "inverse-on-surface": "#eff1f5",
+            "secondary-fixed": "#c9e6ff",
+            "tertiary-fixed": "#e9ddff",
+            "on-surface-variant": "#464555",
+            "background": "#f8f9fd",
+            "on-tertiary-container": "#e3d5ff",
+            "on-primary-fixed-variant": "#3323cc",
+            "on-secondary-fixed-variant": "#004c6e",
+            "surface-bright": "#f8f9fd",
+            "on-error": "#ffffff",
+            "outline": "#777587",
+            "primary": "#3525cd",
+            "on-primary-fixed": "#0f0069",
+            "surface-container-high": "#e7e8ec",
+            "primary-fixed": "#e2dfff",
+            "surface-variant": "#e1e2e6",
+            "outline-variant": "#c7c4d8",
+            "tertiary-fixed-dim": "#d0bcff",
+            "on-tertiary-fixed-variant": "#5516be",
+            "surface-dim": "#d9dade",
+            "on-background": "#191c1f",
+            "surface-container-highest": "#e1e2e6",
+            "tertiary": "#571ac0",
+            "primary-container": "#4f46e5",
+            "secondary-fixed-dim": "#89ceff",
+            "on-secondary-fixed": "#001e2f",
+            "on-surface": "#191c1f",
+            "surface-container": "#edeef2",
+            "on-error-container": "#93000a",
+            "secondary-container": "#39b8fd",
+            "inverse-primary": "#c3c0ff",
+            "primary-fixed-dim": "#c3c0ff",
+            "surface": "#f8f9fd",
+            "tertiary-container": "#6f3dd9",
+            "on-secondary": "#ffffff",
+            "secondary": "#006591",
+            "inverse-surface": "#2e3134",
+            "surface-container-low": "#f2f3f7"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-sm": "0.5rem",
+            "space-xl": "1.75rem",
+            "gutter": "1.5rem",
+            "space-md": "1rem",
+            "space-xs": "0.25rem",
+            "space-lg": "1.5rem",
+            "margin": "2rem"
+          },
+          "fontFamily": {
+            "body-md": ["Inter"],
+            "small-print": ["Inter"],
+            "page-title": ["Plus Jakarta Sans"],
+            "numeric-sm": ["Plus Jakarta Sans"],
+            "numeric-lg": ["Plus Jakarta Sans"],
+            "card-title": ["Plus Jakarta Sans"],
+            "page-title-mobile": ["Plus Jakarta Sans"],
+            "section-title": ["Plus Jakarta Sans"],
+            "numeric-md": ["Plus Jakarta Sans"],
+            "label-pill": ["Plus Jakarta Sans"],
+            "body-md-semibold": ["Inter"]
+          },
+          "fontSize": {
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "small-print": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "page-title": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "numeric-sm": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "numeric-lg": ["22px", { "lineHeight": "28px", "fontWeight": "700" }],
+            "card-title": ["17px", { "lineHeight": "24px", "fontWeight": "700" }],
+            "page-title-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "section-title": ["22px", { "lineHeight": "30px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "numeric-md": ["15px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "label-pill": ["13px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "body-md-semibold": ["15px", { "lineHeight": "22px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    .roam-card {
+      border-radius: 24px;
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .roam-modal {
+      border-radius: 24px;
+      box-shadow: 0 24px 60px -15px rgba(25, 28, 31, 0.28);
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background font-body-md text-body-md antialiased min-h-screen relative">
+<!-- Background App Frame (Renter Page for Kevin Walters) -->
+<div class="relative min-h-screen bg-background">
+<!-- Atmospheric Top Wash -->
+<div class="absolute inset-x-0 top-0 h-96 bg-gradient-to-b from-primary-fixed/40 via-secondary-fixed/25 to-background pointer-events-none"></div>
+<!-- TopNavBar -->
+<header class="relative z-10 bg-surface-container-lowest dark:bg-inverse-surface sticky top-0 h-14 border-b border-outline-variant dark:border-outline">
+<div class="flex justify-between items-center w-full max-w-7xl mx-auto px-8 h-14">
+<div class="flex items-center gap-8">
+<a class="font-section-title text-section-title text-on-surface dark:text-inverse-on-surface tracking-tight" href="#">Roam Fleet</a>
+<nav class="hidden md:flex items-center gap-6">
+<a class="text-on-surface-variant dark:text-surface-variant font-body-md text-body-md hover:text-on-surface dark:hover:text-inverse-on-surface px-2 py-1 rounded-lg transition-all duration-150" href="#">Dashboard</a>
+<a class="text-primary dark:text-inverse-primary font-body-md-semibold text-body-md-semibold border-b-2 border-primary dark:border-inverse-primary pb-1 px-2 py-1 transition-all duration-150" href="#">Fleet Operations</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-body-md text-body-md hover:text-on-surface dark:hover:text-inverse-on-surface px-2 py-1 rounded-lg transition-all duration-150" href="#">Driver Operations</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-body-md text-body-md hover:text-on-surface dark:hover:text-inverse-on-surface px-2 py-1 rounded-lg transition-all duration-150" href="#">Money</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-body-md text-body-md hover:text-on-surface dark:hover:text-inverse-on-surface px-2 py-1 rounded-lg transition-all duration-150" href="#">Vehicle Operations</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-body-md text-body-md hover:text-on-surface dark:hover:text-inverse-on-surface px-2 py-1 rounded-lg transition-all duration-150" href="#">Analytics</a>
+</nav>
+</div>
+<div class="flex items-center gap-3">
+<button aria-label="Notifications" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+</button>
+<div class="w-9 h-9 rounded-full bg-gradient-to-br from-primary-fixed to-secondary-fixed flex items-center justify-center font-label-pill text-label-pill text-primary">
+            MB
+          </div>
+</div>
+</div>
+</header>
+<!-- Main Content (1440px Desktop Grid) -->
+<main class="relative z-10 max-w-7xl mx-auto px-8 py-8 space-y-6">
+<!-- Back Arrow & Page Title -->
+<div class="flex items-center gap-3">
+<button class="w-10 h-10 rounded-full bg-surface-container-lowest border border-outline-variant/60 flex items-center justify-center text-on-surface" type="button">
+<span class="material-symbols-outlined text-[20px]">arrow_back</span>
+</button>
+<h1 class="font-page-title text-page-title text-on-surface">Renter</h1>
+</div>
+<!-- Soft Gradient Header Card -->
+<section class="roam-card bg-gradient-to-r from-surface-container-lowest via-primary-fixed/30 to-secondary-fixed/30 border border-outline-variant/40 p-7 flex items-center justify-between">
+<div class="flex items-center gap-5">
+<div class="w-16 h-16 rounded-full bg-gradient-to-br from-primary-fixed to-secondary-fixed flex items-center justify-center font-section-title text-section-title text-primary">
+            KW
+          </div>
+<div>
+<div class="flex items-center gap-3">
+<h2 class="font-section-title text-section-title text-on-surface">Kevin Walters</h2>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-pill text-label-pill">
+<span class="material-symbols-outlined text-[16px]">verified</span>
+                Verified
+              </span>
+</div>
+<p class="text-on-surface-variant font-body-md text-body-md mt-1">Member since March 2024 • Melbourne, VIC</p>
+</div>
+</div>
+<div class="flex items-center gap-3">
+<button class="h-12 px-5 rounded-[14px] bg-surface-container-lowest border border-outline-variant font-body-md-semibold text-body-md-semibold text-on-surface" type="button">
+            Message
+          </button>
+<button class="h-12 px-5 rounded-[14px] bg-error-container text-on-error-container font-body-md-semibold text-body-md-semibold" type="button">
+            Do not rent
+          </button>
+</div>
+</section>
+<!-- Summary Tiles -->
+<section class="grid grid-cols-1 md:grid-cols-3 gap-6">
+<div class="roam-card bg-surface-container-lowest border border-outline-variant/40 p-6">
+<p class="text-on-surface-variant font-small-print text-small-print">Total Rentals</p>
+<p class="font-numeric-lg text-numeric-lg text-on-surface tabular-nums mt-1">14</p>
+</div>
+<div class="roam-card bg-surface-container-lowest border border-outline-variant/40 p-6">
+<p class="text-on-surface-variant font-small-print text-small-print">Lifetime Spend</p>
+<p class="font-numeric-lg text-numeric-lg text-on-surface tabular-nums mt-1">$4,820.00</p>
+</div>
+<div class="roam-card bg-surface-container-lowest border border-outline-variant/40 p-6">
+<p class="text-on-surface-variant font-small-print text-small-print">Late Returns</p>
+<p class="font-numeric-lg text-numeric-lg text-error tabular-nums mt-1">1 (6 days)</p>
+</div>
+</section>
+<!-- Lower Bento Grid: Rentals Card + Licence & Contact Cards -->
+<section class="grid grid-cols-1 lg:grid-cols-12 gap-6">
+<!-- Rentals Card -->
+<div class="lg:col-span-7 roam-card bg-surface-container-lowest border border-outline-variant/40 p-7 space-y-5">
+<div class="flex items-center justify-between">
+<h3 class="font-card-title text-card-title text-on-surface">Rentals</h3>
+<span class="font-small-print text-small-print text-on-surface-variant">Recent activity</span>
+</div>
+<div class="divide-y divide-outline-variant/40">
+<div class="py-4 flex items-center justify-between">
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 rounded-xl bg-surface-container flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[22px]">directions_car</span>
+</div>
+<div>
+<p class="font-body-md-semibold text-body-md-semibold text-on-surface">2023 Toyota Corolla</p>
+<p class="font-small-print text-small-print text-on-surface-variant">12 Oct – 18 Oct 2024 • Returned 6 days late</p>
+</div>
+</div>
+<span class="font-numeric-md text-numeric-md text-on-surface tabular-nums">$640.00</span>
+</div>
+<div class="py-4 flex items-center justify-between">
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 rounded-xl bg-surface-container flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[22px]">directions_car</span>
+</div>
+<div>
+<p class="font-body-md-semibold text-body-md-semibold text-on-surface">2024 Hyundai i30</p>
+<p class="font-small-print text-small-print text-on-surface-variant">02 Sep – 06 Sep 2024 • Completed</p>
+</div>
+</div>
+<span class="font-numeric-md text-numeric-md text-on-surface tabular-nums">$410.00</span>
+</div>
+</div>
+</div>
+<!-- Licence and Contact Cards -->
+<div class="lg:col-span-5 space-y-6">
+<div class="roam-card bg-surface-container-lowest border border-outline-variant/40 p-7 space-y-4">
+<h3 class="font-card-title text-card-title text-on-surface">Licence</h3>
+<div class="w-full h-24 rounded-2xl bg-surface-container flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[28px]">badge</span>
+</div>
+<div class="flex items-center justify-between text-small-print font-small-print">
+<span class="text-on-surface-variant">VIC Driver Licence</span>
+<span class="font-numeric-sm text-numeric-sm text-on-surface tabular-nums">•••• 8492</span>
+</div>
+</div>
+<div class="roam-card bg-surface-container-lowest border border-outline-variant/40 p-7 space-y-3">
+<h3 class="font-card-title text-card-title text-on-surface">Contact</h3>
+<div class="flex items-center gap-3 text-body-md font-body-md text-on-surface-variant">
+<span class="material-symbols-outlined text-[18px]">mail</span>
+<span>kevin.walters@example.com</span>
+</div>
+<div class="flex items-center gap-3 text-body-md font-body-md text-on-surface-variant">
+<span class="material-symbols-outlined text-[18px]">call</span>
+<span class="tabular-nums">+61 412 345 678</span>
+</div>
+</div>
+</div>
+</section>
+</main>
+</div>
+<!-- Soft Blurred Scrim & Centered Modal -->
+<div class="fixed inset-0 z-50 bg-on-surface/25 backdrop-blur-sm flex items-center justify-center p-6">
+<div aria-labelledby="modal-title" aria-modal="true" class="roam-modal w-full max-w-[480px] bg-surface-container-lowest border border-outline-variant/40 p-7 space-y-6" role="dialog">
+<!-- Modal Header -->
+<div class="flex items-center gap-4">
+<div class="w-12 h-12 rounded-full bg-error-container text-error flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[24px]">block</span>
+</div>
+<h2 class="font-section-title text-section-title text-on-surface" id="modal-title">Do not rent?</h2>
+</div>
+<!-- Renter Row -->
+<div class="flex items-center gap-3.5 p-3.5 rounded-2xl bg-surface-container-low">
+<div class="w-10 h-10 rounded-full bg-gradient-to-br from-primary-fixed to-secondary-fixed flex items-center justify-center font-label-pill text-label-pill text-primary shrink-0">
+          KW
+        </div>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Kevin Walters</span>
+</div>
+<!-- Why Field -->
+<div class="space-y-2">
+<label class="block font-label-pill text-label-pill text-on-surface" for="why-reason">Why</label>
+<textarea class="w-full rounded-[14px] bg-surface-container-lowest border border-outline-variant px-4 py-3 font-body-md text-body-md text-on-surface focus:outline-none focus:border-primary resize-none" id="why-reason" rows="3">Kept the car 6 days late and didn't answer calls</textarea>
+</div>
+<!-- Quiet Privacy Row -->
+<div class="flex items-center gap-2 text-on-surface-variant font-small-print text-small-print">
+<span class="material-symbols-outlined text-[16px]">lock</span>
+<span>Only your company sees this</span>
+</div>
+<!-- Footer Buttons -->
+<div class="flex items-center justify-end gap-3 pt-1">
+<button class="h-12 px-6 rounded-[14px] bg-surface-container-lowest border border-outline-variant font-body-md-semibold text-body-md-semibold text-on-surface hover:bg-surface-container-low transition-colors duration-150" type="button">
+          Cancel
+        </button>
+<button class="h-12 px-6 rounded-[14px] bg-error text-on-error font-body-md-semibold text-body-md-semibold hover:opacity-95 transition-opacity duration-150" type="button">
+          Mark do not rent
+        </button>
+</div>
+</div>
+</div>
+</body></html>

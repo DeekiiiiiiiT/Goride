@@ -1,0 +1,622 @@
+ROAM FLEET — RENTALS — PHONE (APP) — FULL DESIGN PROMPT (GOOGLE STITCH)
+
+HOW TO USE THIS FILE
+0) In Stitch, start a brand NEW project, choose "App" and "Balanced". Don't reuse an older Roam Fleet project.
+1) First paste everything from the line "FIRST PASTE" down to the line "END OF FIRST PASTE" (the brand, the rules, SCREEN 1 and SCREEN 2).
+2) Then paste one SCREEN block at a time, in order, from SCREEN 3 to SCREEN 53. Each block stands alone.
+3) Never paste the last section ("FOR CLAUDE — DO NOT PASTE").
+4) Finished means 53 drawings, one for each SCREEN number.
+
+
+==================================== FIRST PASTE ====================================
+
+Roam Fleet - Rentals (390 wide):
+
+Roam Fleet is the app a Jamaican car-fleet owner and their managers use to run their cars, drivers and money. This set designs a brand-new section, Rentals: renting the fleet's cars to people by the day, week or month. Staff see which cars are free, book a car, hand it over with photos and a signature, take it back, charge what is owed and close it. The people using it stand beside a car with the renter waiting, so every screen must be quick, clear and hard to get wrong. Concept: every rental is a boarding pass. One big card holds the car, the renter, "Out" on the left, "Back" on the right and a line between them, and that same pass follows the rental from booking to close. Design it as a bright, colourful, premium consumer app in the spirit of the newest Airbnb, Revolut and airline apps: an airy colour-washed canvas, crisp white cards, big confident type, big obvious buttons. Never an old admin table. Every screen is a phone, 390px wide, light mode, tall enough to show everything, with no inner scrolling and nothing cut off. Built with phone parts (cards, bottom sheets, one step per screen, full-width buttons), never a squeezed desktop. Draw only the screens asked for in this message.
+
+
+BRAND IDENTITY
+
+- Canvas: #f7f8fc with a soft colour wash across the top 280px from periwinkle #e0e7ff through sky #e0f2fe to blush #fce7f3, fading into the canvas, and a soft violet #8b5cf6 glow at 10% top right.
+- Cards: pure white, 24px rounded, 1px #eef0f6 border, soft colourful shadow 0 20px 40px -20px rgba(79,70,229,0.25), 20px padding, 16px between cards. Inner panels are light lavender #f5f6fe with 16px corners.
+- Primary: the "Roam dusk" gradient from electric indigo #4f46e5 to bright sky #0ea5e9, for the one main button, the selected tab and key numbers, with a soft glow 0 10px 24px -8px rgba(79,70,229,0.45). Headings #0b1026. Body #475569. Small print #64748b. Lines #e9ecf5.
+- Boarding pass card: a white 28px rounded card with a Roam dusk gradient band across the top holding the plate, the car and the status chip in white; under it "Out" on the left and "Back" on the right, each with the day in 20px extra bold and the time under it, joined by a dotted line with a small car icon in the middle and the length above it; then a perforated edge (a dashed #d7dbe8 line with a small half-circle notch cut into each side), and the renter and the money below the perforation.
+- Rental colours, always with the word: Booked = indigo #4338ca on #e0e7ff, calendar icon. Out = emerald #047857 on #d1fae5, key icon. Overdue = rose #be123c on #ffe4e6, alarm icon. Returned = sky #0369a1 on #e0f2fe, return-arrow icon. Closed = slate #334155 on #f1f5f9, tick icon. Cancelled and Not picked up = slate #334155 on #f1f5f9, crossed-circle icon. In the shop = amber #b45309 on #fef3c7, wrench icon. Off the road = violet #6d28d9 on #ede9fe, pause icon.
+- Money: what the renter owes in rose #be123c; paid or coming in in emerald #047857; a deposit in violet #6d28d9 with a shield icon, because it is held for the renter and is not the fleet's money. The word is always beside the number.
+- Type: Plus Jakarta Sans for headings and every number, with tabular figures; Inter for body. Top bar title 20px bold; card title 17px bold; body 15px; small print 13px, never below 12px. No monospace.
+- Frame for main pages: a solid white 64px top bar with the screen's own name at the left, then at the right a 48px round search icon and one 48px bell with a small amber count. Under it a fixed row of four tabs, "Calendar", "Bookings", "Renters", "Prices", in a light lavender pill track; the selected one is a Roam dusk gradient pill with white text. At the bottom a solid white bar, edge to edge, with a hairline top line, holding Dashboard, Drivers, Vehicles and More; More is selected. Nothing shows behind, beside or under it.
+- Frame for steps (booking, hand over, take back): a solid white 64px top bar with a round X at the left and the screen name; under it a slim progress line in equal parts with the finished parts in the gradient, and "Step 2 of 4" beside it. A solid white bar fixed at the bottom holds "Back" (secondary, narrow) and the main button (wide). No tabs and no bottom menu on these screens.
+- Frame for a detail page: the same 64px top bar with a round back arrow, the name, and a 48px "⋯" More button. One main button fixed in a solid white bar at the bottom.
+- Buttons: 52px tall, 14px rounded, never plain links. Primary = Roam dusk gradient, white text. Secondary = white with a 1.5px #d7dbe8 border and ink text. Danger = white with a 1.5px rose #f43f5e border and rose text. Never two primary buttons on one screen or sheet.
+- Bottom sheets: white, 28px top corners, a grey grab handle, 24px side padding, over a soft blurred ink scrim, buttons stacked full width at the bottom.
+- Inputs: 52px tall, 14px rounded, 1.5px #d7dbe8 border, the label always above in 14px semibold ink. Choices are big 52px tiles with an icon and a word; the selected tile has an indigo #e0e7ff fill, an indigo border and a tick.
+- Chips: fully rounded pills, 13px semibold, an icon and a word, never wrapping. Plates sit in a small white rounded box with a 1px #d7dbe8 border and bold ink text.
+- Icons: rounded Material Symbols outline. No other company logos.
+- NO PICTURES: no people, faces, hands or human figures anywhere. No generated pictures of cars, licences or anything else. Every photo spot is a plain light-grey #eef0f5 rounded box with a small outline icon and its label. Avatars are initials on a soft gradient.
+- Sample data (use it exactly): today is Monday 11 January 2027, 9:20 AM. Fleet "Roam Jamaica Ltd". Signed in: Marcia Bennett (MB), Owner. Money is always J$ with commas.
+- The six rental cars: 5138KT Toyota Roomy 2019 · 1482PA Toyota Probox 2020 · 2841GH Nissan Note 2018 · 4023CD Toyota Axio 2019 · 7710QT Honda Fit 2021 · 6218FY Toyota Voxy 2017.
+- The rentals: R-1042 Shanice Morgan, 5138KT, Booked, Mon 11 Jan 2:00 PM to Thu 14 Jan 2:00 PM. R-1038 Omar Fletcher, 1482PA, Out, back today at 10:00 AM. R-1035 Kerry-Ann Douglas, 4023CD, Overdue since Sun 10 Jan 9:00 AM. R-1040 Devon Pryce, 6218FY, Out until Sat 16 Jan 8:00 AM. R-1043 Tanya Reid, 7710QT, Booked Wed 13 to Sat 23 Jan. R-1044 Marlon Gayle, 4023CD, Booked Tue 12 to Fri 15 Jan.
+
+
+DESIGN PRINCIPLES
+- One job per screen, and one main button where the eye ends.
+- Little text. An explanation sits behind a small round (i) button, never as a sentence under a title.
+- Plain short words a person would say out loud.
+- Every number has its word and its unit: days, km, litres, J$.
+- Status is always a word and an icon, never colour alone. Every tap target is 48px or more.
+- Names, dates and amounts match on every screen that shows the same rental.
+- One view per screen. Do not invent extra sections, buttons, numbers or warnings.
+
+
+SCREEN 1: CALENDAR (390 wide)
+Same Roam Fleet frame, colours, cards and style as described above.
+Main page frame, top bar name "Rentals", Calendar tab selected.
+- Three small number tiles in one row, each tappable: "1 Going out today" (indigo, key icon), "1 Due back today" (emerald, return-arrow icon), "1 Overdue" (rose, alarm icon).
+- A day strip: seven round-cornered day buttons, "Mon 11" selected in the gradient, then "Tue 12", "Wed 13", "Thu 14", "Fri 15", "Sat 16", "Sun 17", with a small left and right arrow, and a 48px filter icon button at the right of the row title "January 2027".
+- Six car cards, 84px tall, each with a grey car icon box, the plate box, the car, and one line saying who has it, with the status chip at the right:
+  "5138KT · Toyota Roomy 2019" · "Shanice Morgan, from 2:00 PM" · Booked
+  "1482PA · Toyota Probox 2020" · "Omar Fletcher, until 10:00 AM" · Out
+  "4023CD · Toyota Axio 2019" · "Kerry-Ann Douglas, due Sun 10 Jan" · Overdue
+  "6218FY · Toyota Voxy 2017" · "Devon Pryce, until Sat 16 Jan" · Out
+  "7710QT · Honda Fit 2021" · "Free until Wed 13 Jan" · an emerald outline chip "Free"
+  "2841GH · Nissan Note 2018" · "Back Tue 12 Jan, 5:00 PM" · In the shop
+- Main button "New booking" with a plus icon, full width, fixed just above the bottom menu.
+
+
+SCREEN 2: BOOKINGS (390 wide)
+Same Roam Fleet frame, colours, cards and style as described above.
+Main page frame, top bar name "Rentals", Bookings tab selected.
+- One row of filter pills that scrolls sideways: "All 38" (selected), "Booked 3", "Out 2", "Overdue 1", "To check 4" (amber), and a 48px filter icon button fixed at the right.
+- Eight rental cards, 92px tall. Each has the renter's name 16px bold, a second line with the plate and dates, the status chip at the top right, and the money at the bottom right:
+  "Marlon Gayle" · "4023CD · Tue 12 – Fri 15 Jan" · Booked, with an amber chip "Car not back yet" · owes J$21,000
+  "Tanya Reid" · "7710QT · Wed 13 – Sat 23 Jan" · Booked · owes J$57,500
+  "Shanice Morgan" · "5138KT · Mon 11 – Thu 14 Jan" · Booked · owes J$18,000
+  "Devon Pryce" · "6218FY · Sat 9 – Sat 16 Jan" · Out · owes J$26,390
+  "Omar Fletcher" · "1482PA · Fri 8 – Mon 11 Jan" · Out · Paid up
+  "Rohan Bailey" · "2841GH · Fri 8 – Sun 10 Jan" · Cancelled · amber "J$8,000 to give back"
+  "Kerry-Ann Douglas" · "4023CD · Wed 6 – Sun 10 Jan" · Overdue · Paid up
+  "Paul Hinds" · "5138KT · Sat 2 – Thu 7 Jan" · Returned · violet "Deposit held J$25,000"
+- Small slate "1–25 of 38" and a secondary "Show more" button at the end of the list.
+- Main button "New booking", full width, fixed just above the bottom menu.
+
+
+==================================== END OF FIRST PASTE ====================================
+
+
+SCREEN 3: FILTER BOOKINGS — SHEET (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project: airy colour-washed canvas, white 24px cards, Roam dusk gradient from #4f46e5 to #0ea5e9, Plus Jakarta Sans numbers, Inter body. No people and no generated pictures: every photo spot is a plain light-grey box with an outline icon. Phone 390 wide, tall enough to show everything, no inner scrolling.
+Behind the blurred scrim: the Bookings list. A bottom sheet covers the lower 75%.
+- Title "Filter" and a small secondary "Clear" button.
+- "Status": choice tiles in two columns with counts: "Booked 3", "Out 2", "Overdue 1" (selected), "Returned 1", "Closed 29", "Cancelled 1", "Not picked up 1".
+- "Money": two tiles, "Money owed 4" and "Money to settle 1".
+- Primary "Show 1 rental", then secondary "Download list" with a download icon.
+
+
+SCREEN 4: NEW BOOKING, STEP 1: DATES (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project: airy colour-washed canvas, white 24px cards, Roam dusk gradient from #4f46e5 to #0ea5e9, Plus Jakarta Sans numbers, Inter body. No people and no generated pictures: every photo spot is a plain light-grey box with an outline icon. Phone 390 wide, tall enough to show everything, no inner scrolling.
+Step frame, name "New booking", "Step 1 of 4". Main button "Next".
+- Heading "When?" 22px bold.
+- Two big side-by-side panels: "Out" with "Fri 15 Jan" 24px extra bold and "10:00 AM"; "Back" with "Mon 25 Jan" and "10:00 AM". Each panel has a small calendar icon. The Back panel is active with an indigo border.
+- A month calendar for January 2027 with the 15th and 25th as gradient circles and the days between softly tinted indigo; days before the 11th greyed.
+- A time row "Back at" with a stepper showing "10:00 AM".
+- A light lavender strip with a clock icon: "10 days".
+
+
+SCREEN 5: NEW BOOKING, STEP 2: CAR (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project: airy colour-washed canvas, white 24px cards, Roam dusk gradient from #4f46e5 to #0ea5e9, Plus Jakarta Sans numbers, Inter body. No people and no generated pictures: every photo spot is a plain light-grey box with an outline icon. Phone 390 wide, tall enough to show everything, no inner scrolling.
+Step frame, name "New booking", "Step 2 of 4". Main button "Next".
+- Heading "Which car?" with a neutral chip "10 days · Fri 15 – Mon 25 Jan".
+- Two free car cards, each with a grey car icon box, the plate box, the car, the total in 22px extra bold and "Deposit J$25,000" in violet with a shield icon:
+  "5138KT · Toyota Roomy 2019" · "J$53,000" · "1 week + 3 days" (selected: indigo border and a tick)
+  "2841GH · Nissan Note 2018" · "J$48,500" · "1 week + 3 days"
+- A closed row "4 cars not free" with a down arrow, drawn open, showing four quiet rows with the reason:
+  "1482PA Toyota Probox" · "Off the road Sun 17 – Mon 18 Jan"
+  "4023CD Toyota Axio" · "Overdue, not back yet"
+  "6218FY Toyota Voxy" · "Out until Sat 16 Jan"
+  "7710QT Honda Fit" · "Booked by Tanya Reid until Sat 23 Jan"
+
+
+SCREEN 6: NEW BOOKING, STEP 3: RENTER (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project: airy colour-washed canvas, white 24px cards, Roam dusk gradient from #4f46e5 to #0ea5e9, Plus Jakarta Sans numbers, Inter body. No people and no generated pictures: every photo spot is a plain light-grey box with an outline icon. Phone 390 wide, tall enough to show everything, no inner scrolling.
+Step frame, name "New booking", "Step 3 of 4". Main button "Next".
+- Heading "Who is renting?".
+- A search box holding "876 555 02" with one match under it: "Natalie Brooks" · "876 555 0213" · emerald chip "Licence good to 3 Mar 2030", selected with a tick.
+- A secondary button "New renter" with a plus icon.
+- "Who else will drive?" with one added row: "Craig Brooks" · "Licence good to 19 Aug 2028" and a small remove button, then a secondary button "Add driver".
+
+
+SCREEN 7: NEW RENTER (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project: airy colour-washed canvas, white 24px cards, Roam dusk gradient from #4f46e5 to #0ea5e9, Plus Jakarta Sans numbers, Inter body. No people and no generated pictures: every photo spot is a plain light-grey box with an outline icon. Phone 390 wide, tall enough to show everything, no inner scrolling.
+A full screen over the booking with a round X and the name "New renter". Fields in one column, short ones in pairs. One button fixed at the bottom: primary "Save renter".
+- Heading "Licence from" with two choice tiles: "Jamaica" (selected) and "Another country".
+- Two photo boxes side by side, "Front" and "Back", grey with a licence card icon and a small emerald tick; under them one small emerald chip "Read from the photo. Check each line".
+- Fields, filled in: Full name "Natalie Brooks" · Date of birth "22 Jun 1994" · Licence number "118 402 936" · Class "General" · First issued "14 May 2015" · Good until "3 Mar 2030" · Phone "876 555 0213" · Email "Not required" as grey hint text · Address "14 Hope Road, Kingston 6" · Emergency contact "Joan Brooks" and "876 555 0244".
+
+
+SCREEN 8: NEW BOOKING, STEP 4: CHECK (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project: airy colour-washed canvas, white 24px cards, Roam dusk gradient from #4f46e5 to #0ea5e9, Plus Jakarta Sans numbers, Inter body. No people and no generated pictures: every photo spot is a plain light-grey box with an outline icon. Phone 390 wide, tall enough to show everything, no inner scrolling.
+Step frame, name "New booking", "Step 4 of 4". Main button "Save booking".
+- The boarding pass, filled in: "5138KT · Toyota Roomy 2019", Out "Fri 15 Jan 10:00 AM", Back "Mon 25 Jan 10:00 AM", "10 days", renter "Natalie Brooks", second driver "Craig Brooks".
+- Price panel, one line each with the amount right-aligned: "1 week" J$35,000 · "3 days at J$6,000" J$18,000 · "Discount, long rental" −J$3,000 with a small edit icon · a line · "Total" J$50,000 24px extra bold · "Deposit, given back after" J$25,000 in violet.
+- Two small rows with edit icons: "Fee if cancelled" J$3,000 · "Fee if not picked up" J$3,000.
+- Field "Pickup place" "Office, 22 Half Way Tree Road" and field "Note" empty with the hint "Anything staff should know".
+
+
+SCREEN 9: RENTAL PAGE, CAR IS OUT (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project: airy colour-washed canvas, white 24px cards, Roam dusk gradient from #4f46e5 to #0ea5e9, Plus Jakarta Sans numbers, Inter body. No people and no generated pictures: every photo spot is a plain light-grey box with an outline icon. Phone 390 wide, tall enough to show everything, no inner scrolling.
+Detail page frame, name "R-1040", with the ⋯ button.
+- At the top the boarding pass: "6218FY · Toyota Voxy 2017", chip Out, Out "Sat 9 Jan 8:00 AM", Back "Sat 16 Jan 8:00 AM", "7 days", renter "Devon Pryce" with a round call button "876 555 0179", and a quiet map-pin line "Last seen 9:12 AM, Half Way Tree Road".
+- A row of five tabs in a lavender track: "Money" (selected), "Trip", "Papers", "Tolls", "History".
+- Money card: "Week" J$56,000 · "Toll, Sun 10 Jan" J$390 · a line · "Total" J$56,390 · "Paid" J$30,000 in emerald · "Owes" J$26,390 in rose, 28px extra bold. Under it a violet strip with a shield icon: "Deposit held J$40,000".
+- "Payments" with two rows: "Rent · Cash · Sat 9 Jan" J$30,000 · "Deposit · Bank transfer · Sat 9 Jan" J$40,000, each with a receipt icon button and a three-dot button.
+- Fixed at the bottom: primary "Take back".
+
+
+SCREEN 10: RENTAL PAGE, TRIP TAB (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project: airy colour-washed canvas, white 24px cards, Roam dusk gradient from #4f46e5 to #0ea5e9, Plus Jakarta Sans numbers, Inter body. No people and no generated pictures: every photo spot is a plain light-grey box with an outline icon. Phone 390 wide, tall enough to show everything, no inner scrolling.
+Detail page frame, name "R-1040". The slim top of the boarding pass: "6218FY · Toyota Voxy 2017", chip Out, Out "Sat 9 Jan 8:00 AM", Back "Sat 16 Jan 8:00 AM", "7 days", renter "Devon Pryce" with a round call button "876 555 0179". Five tabs with "Trip" selected.
+- Two stacked cards. First "Picked up" "Sat 9 Jan, 8:06 AM", "72,418 km", fuel "Full", "6 photos", "1 mark", shown as three small number tiles and a row of six grey photo boxes labelled Front, Back, Left, Right, Inside, Dashboard. Second card: "Return" "Sat 16 Jan, 8:00 AM" in light grey with "Not back yet".
+- Fixed at the bottom: primary "Take back".
+
+
+SCREEN 11: RENTAL PAGE, PAPERS TAB (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project: airy colour-washed canvas, white 24px cards, Roam dusk gradient from #4f46e5 to #0ea5e9, Plus Jakarta Sans numbers, Inter body. No people and no generated pictures: every photo spot is a plain light-grey box with an outline icon. Phone 390 wide, tall enough to show everything, no inner scrolling.
+Detail page frame, name "R-1040". The slim top of the boarding pass: "6218FY · Toyota Voxy 2017", chip Out, Out "Sat 9 Jan 8:00 AM", Back "Sat 16 Jan 8:00 AM", "7 days", renter "Devon Pryce" with a round call button "876 555 0179". Five tabs with "Papers" selected.
+- One card: an agreement row with a signed-document icon, "Agreement", "Signed Sat 9 Jan, 8:01 AM", emerald chip "Signed", buttons "Open" and "Share"; and "Drivers" with one row "Devon Pryce" · "Licence ends in 715 · good to 30 Nov 2028" · chip "Renter".
+- Fixed at the bottom: primary "Take back".
+
+
+SCREEN 12: RENTAL PAGE, TOLLS TAB (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project: airy colour-washed canvas, white 24px cards, Roam dusk gradient from #4f46e5 to #0ea5e9, Plus Jakarta Sans numbers, Inter body. No people and no generated pictures: every photo spot is a plain light-grey box with an outline icon. Phone 390 wide, tall enough to show everything, no inner scrolling.
+Detail page frame, name "R-1040". The slim top of the boarding pass: "6218FY · Toyota Voxy 2017", chip Out, Out "Sat 9 Jan 8:00 AM", Back "Sat 16 Jan 8:00 AM", "7 days", renter "Devon Pryce" with a round call button "876 555 0179". Five tabs with "Tolls" selected.
+- One card: one row "Portmore Toll Plaza" · "Sun 10 Jan, 6:42 PM" · "Cost J$390" · "Renter charged J$390" with a road icon; and a dashed box "No tickets" with a secondary button "Add ticket".
+- Fixed at the bottom: primary "Take back".
+
+
+SCREEN 13: RENTAL PAGE, HISTORY TAB (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project: airy colour-washed canvas, white 24px cards, Roam dusk gradient from #4f46e5 to #0ea5e9, Plus Jakarta Sans numbers, Inter body. No people and no generated pictures: every photo spot is a plain light-grey box with an outline icon. Phone 390 wide, tall enough to show everything, no inner scrolling.
+Detail page frame, name "R-1040". The slim top of the boarding pass: "6218FY · Toyota Voxy 2017", chip Out, Out "Sat 9 Jan 8:00 AM", Back "Sat 16 Jan 8:00 AM", "7 days", renter "Devon Pryce" with a round call button "876 555 0179". Five tabs with "History" selected.
+- One card: a timeline, newest first: "Toll added, J$390" "Mon 11 Jan, 6:05 AM · Roam" · "Car handed over" "Sat 9 Jan, 8:06 AM · Marcia Bennett" · "Agreement signed" "Sat 9 Jan, 8:01 AM · Devon Pryce" · "J$30,000 and deposit taken" "Sat 9 Jan, 7:55 AM · Marcia Bennett" · "Booked" "Thu 7 Jan, 3:20 PM · Marcia Bennett".
+- Fixed at the bottom: primary "Take back".
+
+
+SCREEN 14: MORE ACTIONS (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project: airy colour-washed canvas, white 24px cards, Roam dusk gradient from #4f46e5 to #0ea5e9, Plus Jakarta Sans numbers, Inter body. No people and no generated pictures: every photo spot is a plain light-grey box with an outline icon. Phone 390 wide, tall enough to show everything, no inner scrolling.
+Behind the blurred scrim: the rental page R-1040. A bottom sheet with the quiet heading "R-1040 · Devon Pryce" and eight rows, 52px tall, each with an icon: "Take payment" (wallet), "Change dates" (calendar), "Change car" (swap arrows), "Add charge" (plus), "Add ticket" (ticket), "Give money back" (return arrow), "Open agreement" (document), "Call renter" (phone). A secondary "Close" at the bottom.
+
+
+SCREEN 15: HAND OVER, STEP 1: PAPERS (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project: airy colour-washed canvas, white 24px cards, Roam dusk gradient from #4f46e5 to #0ea5e9, Plus Jakarta Sans numbers, Inter body. No people and no generated pictures: every photo spot is a plain light-grey box with an outline icon. Phone 390 wide, tall enough to show everything, no inner scrolling.
+Step frame, name "Hand over", "Step 1 of 6". The rental: R-1042, Shanice Morgan, 5138KT Toyota Roomy 2019, Mon 11 Jan 2:00 PM to Thu 14 Jan 2:00 PM, 3 days.
+- Heading "Ready to go" with a big emerald tick circle.
+- Panel "Renter", four rows each with an emerald tick: "Licence good to 12 Aug 2029" · "Age 29" · "Nothing owed from before" · "No do-not-rent mark".
+- Panel "Car", five rows each with an emerald tick: "Safe to drive" · "Fitness and registration to 30 Sep 2027" · "Insurance to 14 Jun 2027, covers renting" · "No driver on this car" · "Not in the shop".
+- Main button "Next".
+
+
+SCREEN 16: HAND OVER, STEP 1: PAPERS WITH A STOP (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project: airy colour-washed canvas, white 24px cards, Roam dusk gradient from #4f46e5 to #0ea5e9, Plus Jakarta Sans numbers, Inter body. No people and no generated pictures: every photo spot is a plain light-grey box with an outline icon. Phone 390 wide, tall enough to show everything, no inner scrolling.
+Step frame, name "Hand over", "Step 1 of 6". The rental: R-1043, Tanya Reid, 7710QT Honda Fit 2021, Wed 13 to Sat 23 Jan.
+- Heading "Can't go out yet" with a big rose alert circle.
+- One rose-tinted card at the top: "Insurance ends Wed 20 Jan" bold, "This rental is back Sat 23 Jan" under it, and a secondary button "Open car papers".
+- One amber-tinted card: "Renter is 20" bold, "Youngest is 21" under it, and a secondary button "Allow with a reason".
+- Under them a quiet closed row "7 checks passed" with an emerald tick and a down arrow.
+- Main button "Next", drawn grey and disabled.
+
+
+SCREEN 17: HAND OVER, STEP 2: PHOTOS (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project: airy colour-washed canvas, white 24px cards, Roam dusk gradient from #4f46e5 to #0ea5e9, Plus Jakarta Sans numbers, Inter body. No people and no generated pictures: every photo spot is a plain light-grey box with an outline icon. Phone 390 wide, tall enough to show everything, no inner scrolling.
+Step frame, name "Hand over", "Step 2 of 6". The rental: R-1042, Shanice Morgan, 5138KT Toyota Roomy 2019, Mon 11 Jan 2:00 PM to Thu 14 Jan 2:00 PM, 3 days.
+- Heading "Six photos" with a neutral chip "4 of 6".
+- Six photo boxes in a grid, grey with a car outline seen from that side and the label under each: "Front", "Back", "Left", "Right" are done, each with an emerald tick; one of them, "Right", also has a small amber chip "Not sent yet". "Inside" is next, with an indigo dashed border and a camera icon. "Dashboard" is empty with a camera icon.
+- Main button "Take photo: Inside" with a camera icon.
+
+
+SCREEN 18: HAND OVER, STEP 3: KM AND FUEL (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project: airy colour-washed canvas, white 24px cards, Roam dusk gradient from #4f46e5 to #0ea5e9, Plus Jakarta Sans numbers, Inter body. No people and no generated pictures: every photo spot is a plain light-grey box with an outline icon. Phone 390 wide, tall enough to show everything, no inner scrolling.
+Step frame, name "Hand over", "Step 3 of 6". The rental: R-1042, Shanice Morgan, 5138KT Toyota Roomy 2019, Mon 11 Jan 2:00 PM to Thu 14 Jan 2:00 PM, 3 days.
+- A wide grey photo box with a dashboard gauge icon, labelled "Dashboard photo".
+- Field "Km on the car" with "61,240" in 32px extra bold and the unit "km" at the right.
+- "Fuel" as a big half-circle gauge in the gradient with the needle at full, the word "Full" in the middle, and a round minus and plus button on each side; eight small marks on the arc.
+- Main button "Next".
+
+
+SCREEN 19: HAND OVER, STEP 4: MARKS ALREADY THERE (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project: airy colour-washed canvas, white 24px cards, Roam dusk gradient from #4f46e5 to #0ea5e9, Plus Jakarta Sans numbers, Inter body. No people and no generated pictures: every photo spot is a plain light-grey box with an outline icon. Phone 390 wide, tall enough to show everything, no inner scrolling.
+Step frame, name "Hand over", "Step 4 of 6". The rental: R-1042, Shanice Morgan, 5138KT Toyota Roomy 2019, Mon 11 Jan 2:00 PM to Thu 14 Jan 2:00 PM, 3 days.
+- Heading "Marks already there" with a neutral chip "1".
+- A simple line drawing of a car seen from above, light grey lines on lavender, with one numbered gradient dot "1" on the back bumper at the right.
+- One row under it: a small grey photo box, "1 · Scratch, back bumper", "From the last return, Thu 7 Jan".
+- A secondary button "Add a mark" with a plus icon.
+- Main button "Next".
+
+
+SCREEN 20: HAND OVER, STEP 5: MONEY (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project: airy colour-washed canvas, white 24px cards, Roam dusk gradient from #4f46e5 to #0ea5e9, Plus Jakarta Sans numbers, Inter body. No people and no generated pictures: every photo spot is a plain light-grey box with an outline icon. Phone 390 wide, tall enough to show everything, no inner scrolling.
+Step frame, name "Hand over", "Step 5 of 6". The rental: R-1042, Shanice Morgan, 5138KT Toyota Roomy 2019, Mon 11 Jan 2:00 PM to Thu 14 Jan 2:00 PM, 3 days.
+- Two panels. "Rental" J$18,000: field "Taking now" "J$18,000", and choice tiles "Cash" (selected), "Card machine", "Bank transfer".
+- "Deposit" J$25,000 in violet with a shield icon: field "Taking now" "J$25,000", the same three tiles with "Card machine" selected, and two small fields "Last 4 digits" "4417" and "Approval code" "083921".
+- A bold total row: "Taking today" J$43,000.
+- Main button "Next".
+
+
+SCREEN 21: HAND OVER, STEP 6: AGREEMENT AND SIGNATURES (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project: airy colour-washed canvas, white 24px cards, Roam dusk gradient from #4f46e5 to #0ea5e9, Plus Jakarta Sans numbers, Inter body. No people and no generated pictures: every photo spot is a plain light-grey box with an outline icon. Phone 390 wide, tall enough to show everything, no inner scrolling.
+Step frame, name "Hand over", "Step 6 of 6". The rental: R-1042, Shanice Morgan, 5138KT Toyota Roomy 2019, Mon 11 Jan 2:00 PM to Thu 14 Jan 2:00 PM, 3 days.
+- A white paper-like panel, "Rental agreement" 17px bold, with grey placeholder lines for the wording and a fade at the bottom, and a secondary button "Read all".
+- Two signature boxes, dashed border, 120px tall: "Shanice Morgan, renter" with an indigo ink squiggle signature and an emerald chip "Signed"; "Andrew Morgan, driver" empty with a pen icon and the words "Sign here", and small secondary buttons "Clear" and "Sign".
+- Main button "Hand over car", drawn grey and disabled until both have signed.
+
+
+SCREEN 22: CAR HANDED OVER (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project: airy colour-washed canvas, white 24px cards, Roam dusk gradient from #4f46e5 to #0ea5e9, Plus Jakarta Sans numbers, Inter body. No people and no generated pictures: every photo spot is a plain light-grey box with an outline icon. Phone 390 wide, tall enough to show everything, no inner scrolling.
+Full screen, no tabs and no bottom menu. Buttons stacked at the bottom.
+- A big emerald circle with a car key icon, soft confetti in the brand colours, and "Handed over" 28px extra bold.
+- The boarding pass: "5138KT · Toyota Roomy 2019", chip Out, Out "Mon 11 Jan 2:04 PM", Back "Thu 14 Jan 2:00 PM", renter "Shanice Morgan", "Paid up", "Deposit held J$25,000".
+- Buttons: primary "Share agreement" with a share icon, secondary "Open rental".
+
+
+SCREEN 23: TAKE BACK, STEP 1: TIME (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project: airy colour-washed canvas, white 24px cards, Roam dusk gradient from #4f46e5 to #0ea5e9, Plus Jakarta Sans numbers, Inter body. No people and no generated pictures: every photo spot is a plain light-grey box with an outline icon. Phone 390 wide, tall enough to show everything, no inner scrolling.
+Step frame, name "Take back", "Step 1 of 6". The rental: R-1038, Omar Fletcher, 1482PA Toyota Probox 2020, out Fri 8 Jan 10:00 AM, due Mon 11 Jan 10:00 AM.
+- Heading "Back when?".
+- One big panel: "Today, Mon 11 Jan" and "10:05 AM" 32px extra bold, with an emerald chip "On time".
+- A secondary button "It came back earlier" with a clock icon.
+- Main button "Next".
+
+
+SCREEN 24: TAKE BACK, STEP 4: COMPARE (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project: airy colour-washed canvas, white 24px cards, Roam dusk gradient from #4f46e5 to #0ea5e9, Plus Jakarta Sans numbers, Inter body. No people and no generated pictures: every photo spot is a plain light-grey box with an outline icon. Phone 390 wide, tall enough to show everything, no inner scrolling.
+Step frame, name "Take back", "Step 4 of 6". The rental: R-1038, Omar Fletcher, 1482PA Toyota Probox 2020, out Fri 8 Jan 10:00 AM, due Mon 11 Jan 10:00 AM. The two photo boxes are stacked, one above the other.
+- A row of six small tabs: "Front", "Back", "Left" (selected, with a rose dot), "Right", "Inside", "Dashboard".
+- Two grey photo boxes of the same side, labelled "Pickup, Fri 8 Jan" and "Return, today". On the return one, a rose ring marks a spot on the back door.
+- "New damage" with one card: a small grey photo box, "Dent, left back door", and two choice tiles "Cost now" (selected) and "Cost to come", with the field "Cost" "J$12,000".
+- A secondary button "Add new damage" with a plus icon.
+- Main button "Next".
+
+
+SCREEN 25: TAKE BACK, STEP 5: CHARGES (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project: airy colour-washed canvas, white 24px cards, Roam dusk gradient from #4f46e5 to #0ea5e9, Plus Jakarta Sans numbers, Inter body. No people and no generated pictures: every photo spot is a plain light-grey box with an outline icon. Phone 390 wide, tall enough to show everything, no inner scrolling.
+Step frame, name "Take back", "Step 5 of 6". The rental: R-1038, Omar Fletcher, 1482PA Toyota Probox 2020, out Fri 8 Jan 10:00 AM, due Mon 11 Jan 10:00 AM.
+- Heading "Extra charges".
+- Four rows, each with a tinted icon, the name, how it was worked out in small print, the amount right-aligned and a small edit icon: "Extra km" J$3,800 with "95 km over at J$40" under it · "Fuel" J$2,500 with "2 eighths short, 12.5 litres at J$200" · "Damage, left back door" J$12,000 · "Toll, Portmore, Sat 9 Jan" J$390.
+- A quiet row "Late" with "On time" and "J$0".
+- A bold total row: "Extra charges" J$18,690 28px extra bold.
+- A secondary button "Add charge" with a plus icon.
+- Main button "Next".
+
+
+SCREEN 26: TAKE BACK, STEP 6: WHERE THE CAR GOES NEXT (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project: airy colour-washed canvas, white 24px cards, Roam dusk gradient from #4f46e5 to #0ea5e9, Plus Jakarta Sans numbers, Inter body. No people and no generated pictures: every photo spot is a plain light-grey box with an outline icon. Phone 390 wide, tall enough to show everything, no inner scrolling.
+Step frame, name "Take back", "Step 6 of 6". The rental: R-1038, Omar Fletcher, 1482PA Toyota Probox 2020, out Fri 8 Jan 10:00 AM, due Mon 11 Jan 10:00 AM.
+- Heading "Where does the car go next?".
+- Three tall choice cards, each with a 56px tinted icon circle and two words: "Ready to rent" (emerald, key icon), "Needs cleaning" (sky, water-drop icon, selected with a tick), "To the shop" (amber, wrench icon).
+- Main button "Take back car".
+
+
+SCREEN 27: CLOSE RENTAL (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project: airy colour-washed canvas, white 24px cards, Roam dusk gradient from #4f46e5 to #0ea5e9, Plus Jakarta Sans numbers, Inter body. No people and no generated pictures: every photo spot is a plain light-grey box with an outline icon. Phone 390 wide, tall enough to show everything, no inner scrolling.
+Detail page frame, name "Close rental". Fixed at the bottom: primary "Use deposit, J$18,690", and beside the title the ⋯ button that holds Take payment, Write off and Print bill.
+- The boarding pass: R-1038, "1482PA · Toyota Probox 2020", chip Returned, Out "Fri 8 Jan 10:00 AM", Back "Mon 11 Jan 10:05 AM", renter "Omar Fletcher".
+- "Final bill" card, one line each with the amount right-aligned: "3 days at J$5,500" J$16,500 · "Extra km" J$3,800 · "Fuel" J$2,500 · "Damage" J$12,000 · "Toll" J$390 · a line · "Total" J$35,190 · "Paid" J$16,500 in emerald · "Owes" J$18,690 in rose, 28px extra bold.
+- A violet deposit card with a shield icon: "Deposit held" J$25,000 28px extra bold, and under it "After the bill J$6,310 goes back".
+- A quiet row with a road icon and an (i): "Tolls can still arrive until Mon 18 Jan".
+- Three small steps in a row: "1 Use deposit" (current), "2 Return the rest", "3 Close".
+
+
+SCREEN 28: TAKE PAYMENT (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project: airy colour-washed canvas, white 24px cards, Roam dusk gradient from #4f46e5 to #0ea5e9, Plus Jakarta Sans numbers, Inter body. No people and no generated pictures: every photo spot is a plain light-grey box with an outline icon. Phone 390 wide, tall enough to show everything, no inner scrolling.
+Behind the blurred scrim: the rental page R-1040 for Devon Pryce and his Toyota Voxy. A bottom sheet with a emerald wallet icon circle and the title "Take payment".
+- Two choice tiles: "Rental" (selected) with "Owes J$26,390", and "Deposit" with "Fully paid".
+- Field "Amount" with "J$26,390" 32px extra bold.
+- Tiles "Cash", "Card machine", "Bank transfer" (selected).
+- Fields "Date" "Mon 11 Jan 2027" and "Reference" "TRF 4482".
+- A dashed box "Add receipt photo" with a camera icon.
+- Buttons: secondary "Cancel", primary "Save payment".
+
+
+SCREEN 29: RECEIPT (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project: airy colour-washed canvas, white 24px cards, Roam dusk gradient from #4f46e5 to #0ea5e9, Plus Jakarta Sans numbers, Inter body. No people and no generated pictures: every photo spot is a plain light-grey box with an outline icon. Phone 390 wide, tall enough to show everything, no inner scrolling.
+Behind the blurred scrim: the rental page R-1040 for Devon Pryce and his Toyota Voxy. A bottom sheet with a emerald tick icon circle and the title "Payment saved".
+- A paper-like receipt card with a scalloped bottom edge: "Receipt 214", "Roam Jamaica Ltd", "Mon 11 Jan 2027, 9:24 AM", "From Devon Pryce", "For rental R-1040", "Bank transfer, TRF 4482", then "J$26,390" 36px extra bold and an emerald chip "Paid". Under it "Now owes J$0".
+- Buttons: secondary "Close", primary "Share receipt" with a share icon. A small danger-outline button "Undo" sits apart at the left.
+
+
+SCREEN 30: CHANGE DATES (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project: airy colour-washed canvas, white 24px cards, Roam dusk gradient from #4f46e5 to #0ea5e9, Plus Jakarta Sans numbers, Inter body. No people and no generated pictures: every photo spot is a plain light-grey box with an outline icon. Phone 390 wide, tall enough to show everything, no inner scrolling.
+Behind the blurred scrim: the rental page R-1040 for Devon Pryce and his Toyota Voxy. A bottom sheet with a indigo calendar icon circle and the title "Change dates".
+- Two panels: "Back now" "Sat 16 Jan, 8:00 AM" in grey, an arrow, and "New" "Tue 19 Jan, 8:00 AM" with an indigo border.
+- A January 2027 month calendar with the 16th outlined and the 19th in the gradient.
+- An emerald chip "Car is free".
+- A price panel: "10 days, 1 week + 3 days" J$84,500 · "Already charged" J$56,000 · a line · "Extra to pay" J$28,500 24px extra bold.
+- Buttons: secondary "Cancel", primary "Save new dates".
+
+
+SCREEN 31: CHANGE CAR BEFORE PICKUP (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project: airy colour-washed canvas, white 24px cards, Roam dusk gradient from #4f46e5 to #0ea5e9, Plus Jakarta Sans numbers, Inter body. No people and no generated pictures: every photo spot is a plain light-grey box with an outline icon. Phone 390 wide, tall enough to show everything, no inner scrolling.
+Behind the blurred scrim: the rental page R-1044 for Marlon Gayle, Tue 12 to Fri 15 Jan. A bottom sheet with a indigo swap-arrows icon circle and the title "Change car".
+- An amber strip: "4023CD Toyota Axio isn't back yet".
+- One free car card, selected with a tick: "1482PA · Toyota Probox 2020" · "J$16,500" · an emerald chip "J$4,500 less". Under it a small amber line with a clock icon, "Due back today, 10:00 AM".
+- A closed quiet row "4 cars not free" with a down arrow.
+- Buttons: secondary "Cancel", primary "Change car".
+
+
+SCREEN 32: CHANGE CAR WHILE IT IS OUT (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project: airy colour-washed canvas, white 24px cards, Roam dusk gradient from #4f46e5 to #0ea5e9, Plus Jakarta Sans numbers, Inter body. No people and no generated pictures: every photo spot is a plain light-grey box with an outline icon. Phone 390 wide, tall enough to show everything, no inner scrolling.
+Step-style full screen, round X, name "Change car", no progress line. The rental: R-1040, Devon Pryce. The two car panels are stacked with the swap arrow between them.
+- Two car panels joined by a big swap arrow. Left, "Coming in": "6218FY · Toyota Voxy 2017", fields "Km in" "72,905" and "Fuel" a small gauge at "Half", and a chip "6 photos" with an emerald tick. Right, "Going out": "1482PA · Toyota Probox 2020", fields "Km out" "48,905" and "Fuel" a small gauge at "Three quarters", and a chip "2 of 6 photos" in amber with a camera button.
+- Field "Why" "Voxy air conditioning stopped".
+- A lavender strip: "The price stays the same".
+- Main button "Change car", drawn grey and disabled until the photos are done.
+
+
+SCREEN 33: ADD TICKET (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project: airy colour-washed canvas, white 24px cards, Roam dusk gradient from #4f46e5 to #0ea5e9, Plus Jakarta Sans numbers, Inter body. No people and no generated pictures: every photo spot is a plain light-grey box with an outline icon. Phone 390 wide, tall enough to show everything, no inner scrolling.
+Behind the blurred scrim: the rental page R-1040 for Devon Pryce and his Toyota Voxy. A bottom sheet with a amber ticket icon circle and the title "Add ticket".
+- A wide grey photo box with a ticket icon, "Photo of the ticket", with an emerald tick.
+- Fields "Ticket number" "7730418" · "Date of the offence" "Sun 10 Jan 2027" · "Time" "4:15 PM" · "Amount" "J$5,000".
+- An emerald strip with a key icon: "Devon Pryce had the car then".
+- Buttons: secondary "Cancel", primary "Add ticket".
+
+
+SCREEN 34: ADD OR LOWER A CHARGE (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project: airy colour-washed canvas, white 24px cards, Roam dusk gradient from #4f46e5 to #0ea5e9, Plus Jakarta Sans numbers, Inter body. No people and no generated pictures: every photo spot is a plain light-grey box with an outline icon. Phone 390 wide, tall enough to show everything, no inner scrolling.
+Behind the blurred scrim: the rental page R-1040 for Devon Pryce and his Toyota Voxy. A bottom sheet with a indigo plus icon circle and the title "Add charge".
+- Choice tiles in two columns: "Late", "Extra km", "Fuel", "Damage", "Cleaning" (selected), "Other".
+- Fields "Amount" "J$3,500" and "Why" "Sand all through the back seats".
+- A dashed box "Add photo" with a camera icon.
+- Buttons: secondary "Cancel", primary "Add charge".
+
+
+SCREEN 35: GIVE MONEY BACK (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project: airy colour-washed canvas, white 24px cards, Roam dusk gradient from #4f46e5 to #0ea5e9, Plus Jakarta Sans numbers, Inter body. No people and no generated pictures: every photo spot is a plain light-grey box with an outline icon. Phone 390 wide, tall enough to show everything, no inner scrolling.
+Behind the blurred scrim: the rental page R-1026 for Althea Grant, Returned. A bottom sheet with a emerald return-arrow icon circle and the title "Give money back".
+- A lavender panel: "Paid ahead" J$6,000.
+- Field "Giving back" "J$6,000" 32px extra bold with a small "All of it" button inside.
+- Tiles "Cash", "Card machine", "Bank transfer" (selected). Fields "Reference" "TRF 4490" and "Why" "Paid twice by mistake".
+- Buttons: secondary "Cancel", primary "Give back J$6,000".
+
+
+SCREEN 36: CANCEL BOOKING (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project: airy colour-washed canvas, white 24px cards, Roam dusk gradient from #4f46e5 to #0ea5e9, Plus Jakarta Sans numbers, Inter body. No people and no generated pictures: every photo spot is a plain light-grey box with an outline icon. Phone 390 wide, tall enough to show everything, no inner scrolling.
+Behind the blurred scrim: the rental page R-1043 for Tanya Reid, Booked. A bottom sheet with a rose crossed-circle icon circle and the title "Cancel booking?".
+- One row: "Tanya Reid · 7710QT · Wed 13 – Sat 23 Jan".
+- Field "Fee" "J$3,000" with "Agreed fee J$3,000" as small print.
+- Field "Why" with three quick chips "Changed plans" (selected), "Found another car", "Can't reach them".
+- Buttons: secondary "Keep booking", then a solid rose #e11d48 button with white text "Cancel booking". No gradient button.
+
+
+SCREEN 37: SETTLE A CANCELLED BOOKING (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project: airy colour-washed canvas, white 24px cards, Roam dusk gradient from #4f46e5 to #0ea5e9, Plus Jakarta Sans numbers, Inter body. No people and no generated pictures: every photo spot is a plain light-grey box with an outline icon. Phone 390 wide, tall enough to show everything, no inner scrolling.
+Behind the blurred scrim: the Bookings list. A bottom sheet with a indigo scales icon circle and the title "Settle R-1036".
+- One row: "Rohan Bailey · 2841GH · Fri 8 – Sun 10 Jan", chip Cancelled.
+- Sum panel: "Paid" J$11,000 · "Fee kept" −J$3,000 with a small edit icon · a line · "Give back" J$8,000 28px extra bold. Then "Deposit held" J$0 in slate.
+- Tiles "Cash" (selected), "Card machine", "Bank transfer". Field "Reference" empty.
+- Buttons: secondary "Cancel", primary "Settle and give back J$8,000".
+
+
+SCREEN 38: TO CHECK (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project: airy colour-washed canvas, white 24px cards, Roam dusk gradient from #4f46e5 to #0ea5e9, Plus Jakarta Sans numbers, Inter body. No people and no generated pictures: every photo spot is a plain light-grey box with an outline icon. Phone 390 wide, tall enough to show everything, no inner scrolling.
+Main page frame, top bar name "Rentals", Bookings tab selected, and the filter pill row with "To check 4" selected in amber.
+- A three-part switch: "Tolls 2" (selected), "Costs 1", "Clashes 1".
+- Two cards, one per toll, each with a road icon circle, the amount at the top right in 20px bold, and two buttons side by side, secondary "Not a renter" and secondary "Pick renter":
+  "Portmore Toll Plaza" · "1482PA · Fri 8 Jan" · amber chip "No time given" · J$390
+  "Vineyards East" · "5138KT · Thu 7 Jan" · amber chip "No time given" · J$840
+Leave the rest of the screen empty.
+
+
+SCREEN 39: PICK THE RENTER FOR A TOLL (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project: airy colour-washed canvas, white 24px cards, Roam dusk gradient from #4f46e5 to #0ea5e9, Plus Jakarta Sans numbers, Inter body. No people and no generated pictures: every photo spot is a plain light-grey box with an outline icon. Phone 390 wide, tall enough to show everything, no inner scrolling.
+Behind the blurred scrim: the To check list. A bottom sheet with a slate road icon circle and the title "Whose toll is this?".
+- A lavender panel: "Portmore Toll Plaza", "Fri 8 Jan 2027", "1482PA Toyota Probox", J$390.
+- "Who had the car that day": a choice row "Omar Fletcher" · "from 10:00 AM" · selected with a tick; a choice row "Nobody, before 10:00 AM".
+- Buttons: secondary "Cancel", primary "Charge Omar J$390".
+
+
+SCREEN 40: RENTERS (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project: airy colour-washed canvas, white 24px cards, Roam dusk gradient from #4f46e5 to #0ea5e9, Plus Jakarta Sans numbers, Inter body. No people and no generated pictures: every photo spot is a plain light-grey box with an outline icon. Phone 390 wide, tall enough to show everything, no inner scrolling.
+Main page frame, top bar name "Rentals", Renters tab selected.
+- Filter pills "All 31" (selected), "Owes money 4", "Do not rent 1".
+- Six renter cards, 84px tall, initials avatar, name, phone, then last rental and money at the right:
+  "Shanice Morgan" · "876 555 0148" · "Licence ends in 482" · "Rental today" · owes J$18,000
+  "Omar Fletcher" · "876 555 0131" · "Licence ends in 207" · "Has a car now" · Paid up
+  "Devon Pryce" · "876 555 0179" · "Licence ends in 715" · "Has a car now" · owes J$26,390
+  "Kerry-Ann Douglas" · "876 555 0162" · "Licence ends in 069" · "Overdue" · Paid up
+  "Paul Hinds" · "876 555 0190" · "Licence ends in 338" · "Last rental 7 Jan" · Paid up
+  "Kevin Walters" · "876 555 0107" · "Licence ends in 551" · "Last rental 24 Nov" · a rose chip "Do not rent" · Paid up
+- Main button "New renter", full width, fixed just above the bottom menu.
+
+
+SCREEN 41: RENTER PAGE (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project: airy colour-washed canvas, white 24px cards, Roam dusk gradient from #4f46e5 to #0ea5e9, Plus Jakarta Sans numbers, Inter body. No people and no generated pictures: every photo spot is a plain light-grey box with an outline icon. Phone 390 wide, tall enough to show everything, no inner scrolling.
+Detail page frame, name "Renter", with the ⋯ button. Under the header card a three-part switch "Rentals" (selected), "Licence", "Contact": show only the Rentals rows below it, and leave the Licence and Contact cards out of this drawing. Fixed at the bottom: primary "Book a car".
+- A soft gradient header card: a 64px avatar "DP", "Devon Pryce" 24px extra bold, "876 555 0179", and round call and message buttons.
+- Three small tiles: "4 Rentals", "J$26,390 Owes" in rose, "Has a car now" with a key icon.
+- "Licence" card: a grey photo box with a licence card icon and a lock, "Ends in 715", "General", "Good to 30 Nov 2028" with an emerald chip "Good", and a secondary button "Show licence" with an eye icon.
+- "Contact" card: "18 Barbican Road, Kingston 8" · Emergency "Marva Pryce, 876 555 0180".
+- "Rentals" card with four rows: "R-1040 · Toyota Voxy · Sat 9 – Sat 16 Jan" Out · "R-0988 · Toyota Axio · 4 – 8 Nov" Closed · "R-0951 · Honda Fit · 12 – 15 Sep" Closed · "R-0907 · Toyota Axio · 1 – 6 Aug" Closed.
+
+
+SCREEN 42: RENTER PAGE, LICENCE TAB (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project: airy colour-washed canvas, white 24px cards, Roam dusk gradient from #4f46e5 to #0ea5e9, Plus Jakarta Sans numbers, Inter body. No people and no generated pictures: every photo spot is a plain light-grey box with an outline icon. Phone 390 wide, tall enough to show everything, no inner scrolling.
+Detail page frame, name "Renter". The same gradient header card for Devon Pryce. The three-part switch with "Licence" selected.
+- One card: two grey photo boxes "Front" and "Back" with a licence card icon and a lock over each, "Number ends in 715", "Class General", "Good to 30 Nov 2028" with an emerald chip "Good", and a secondary button "Show licence" with an eye icon and an (i).
+- Fixed at the bottom: primary "Book a car".
+
+
+SCREEN 43: DO NOT RENT (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project: airy colour-washed canvas, white 24px cards, Roam dusk gradient from #4f46e5 to #0ea5e9, Plus Jakarta Sans numbers, Inter body. No people and no generated pictures: every photo spot is a plain light-grey box with an outline icon. Phone 390 wide, tall enough to show everything, no inner scrolling.
+Behind the blurred scrim: the renter page for Kevin Walters. A bottom sheet with a rose raised-block icon circle and the title "Do not rent?".
+- One row: "Kevin Walters" with his avatar.
+- Field "Why" "Kept the car 6 days late and didn't answer calls".
+- A quiet row with a lock icon: "Only your company sees this".
+- Buttons: secondary "Cancel", then a solid rose button with white text "Mark do not rent". No gradient button.
+
+
+SCREEN 44: PRICES (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project: airy colour-washed canvas, white 24px cards, Roam dusk gradient from #4f46e5 to #0ea5e9, Plus Jakarta Sans numbers, Inter body. No people and no generated pictures: every photo spot is a plain light-grey box with an outline icon. Phone 390 wide, tall enough to show everything, no inner scrolling.
+Main page frame, top bar name "Rentals", Prices tab selected.
+- Six car cards, 104px tall: plate box and car on the first line with a small green switch at the right; on the second line three small columns labelled "Day", "Week", "30 days" with the prices in 16px bold; the deposit in violet small print. In this order of day, week, 30 days, deposit, switch:
+  "5138KT · Toyota Roomy 2019" · J$6,000 · J$35,000 · J$130,000 · deposit J$25,000 · On
+  "1482PA · Toyota Probox 2020" · J$5,500 · J$32,000 · J$120,000 · deposit J$25,000 · On
+  "2841GH · Nissan Note 2018" · J$5,500 · J$32,000 · J$120,000 · deposit J$25,000 · On
+  "4023CD · Toyota Axio 2019" · J$7,000 · J$41,000 · J$150,000 · deposit J$25,000 · On
+  "7710QT · Honda Fit 2021" · J$6,500 · J$38,000 · J$140,000 · deposit J$25,000 · On, with an amber chip "Insurance ends 20 Jan"
+  "6218FY · Toyota Voxy 2017" · J$9,500 · J$56,000 · J$205,000 · deposit J$40,000 · On
+- Main button "Offer a car for rent" with a plus icon, full width, fixed just above the bottom menu.
+
+
+SCREEN 45: PRICE OF ONE CAR (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project: airy colour-washed canvas, white 24px cards, Roam dusk gradient from #4f46e5 to #0ea5e9, Plus Jakarta Sans numbers, Inter body. No people and no generated pictures: every photo spot is a plain light-grey box with an outline icon. Phone 390 wide, tall enough to show everything, no inner scrolling.
+A full screen with a round X and the name "Car price". Fields in pairs. Fixed at the bottom: primary "Save", and a "⋯" button in the top bar that holds "Copy to other cars".
+- "5138KT · Toyota Roomy 2019" with a green switch "For rent".
+- "Prices": fields "Day" J$6,000 · "Week" J$35,000 · "30 days" J$130,000 · "Deposit" J$25,000.
+- A lavender example strip with three small tiles: "3 days J$18,000" · "10 days J$53,000" · "28 days J$130,000", with an (i).
+- "Km": two tiles "Limit" (selected) and "No limit"; fields "Km a day" 200 · "Each extra km" J$40 · "Fuel tank" 36 litres.
+- "Insurance covers renting": two tiles "Yes" (selected) and "No", and a small grey photo box "Insurance paper" with an emerald tick.
+
+
+SCREEN 46: RENTAL SETTINGS (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project: airy colour-washed canvas, white 24px cards, Roam dusk gradient from #4f46e5 to #0ea5e9, Plus Jakarta Sans numbers, Inter body. No people and no generated pictures: every photo spot is a plain light-grey box with an outline icon. Phone 390 wide, tall enough to show everything, no inner scrolling.
+Detail page frame, name "Rental settings", back arrow, no ⋯ button. The four cards stacked, one row per setting. Fixed at the bottom: primary "Save".
+- "Time" card: rows with a stepper each: "Free time before late starts" 60 minutes · "Keep free between rentals" 2 hours · "Missed pickup lets the car go after" 24 hours.
+- "Renters and money" card: "Youngest renter" 21 years · "Keep deposit for late tolls" 7 days · "Fuel price" J$200 a litre · "Usual fee for cancelling" J$3,000 · "Usual fee for not picking up" J$3,000.
+- "Agreement" card: a small paper preview with grey lines, "Company name" "Roam Jamaica Ltd", "Phone" "876 555 0100", and a secondary button "Edit wording".
+- "Tax" card: "Registered for GCT?" with two tiles "Yes" and "No" (selected).
+
+
+SCREEN 47: EDIT AGREEMENT WORDING (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project: airy colour-washed canvas, white 24px cards, Roam dusk gradient from #4f46e5 to #0ea5e9, Plus Jakarta Sans numbers, Inter body. No people and no generated pictures: every photo spot is a plain light-grey box with an outline icon. Phone 390 wide, tall enough to show everything, no inner scrolling.
+A full screen with a round X and the name "Agreement". A two-part switch "Write" (selected) and "Preview": show the text box and chips, and leave the preview sheet out of this drawing. Fixed at the bottom: primary "Save wording".
+- A large text box holding a few readable lines: "The renter returns the car with the same fuel." "The renter pays all tolls and tickets while they have the car." "Only the people who signed may drive." then grey placeholder lines.
+- A row of small tappable chips labelled "Add": "Renter name", "Car", "Dates", "Price", "Deposit".
+- A preview of the finished page, a white paper sheet with "Roam Jamaica Ltd" at the top, grey lines and two signature lines at the bottom.
+
+
+SCREEN 48: OFF THE ROAD (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project: airy colour-washed canvas, white 24px cards, Roam dusk gradient from #4f46e5 to #0ea5e9, Plus Jakarta Sans numbers, Inter body. No people and no generated pictures: every photo spot is a plain light-grey box with an outline icon. Phone 390 wide, tall enough to show everything, no inner scrolling.
+Behind the blurred scrim: the Rentals calendar. A bottom sheet with a violet pause icon circle and the title "Off the road".
+- A car row: "1482PA · Toyota Probox 2020" with a down arrow.
+- Two panels: "From" "Sun 17 Jan, 8:00 AM" and "Until" "Mon 18 Jan, 6:00 PM".
+- Quick reason tiles: "Own use" (selected), "Waiting on parts", "Papers", "Other".
+- An emerald chip "No bookings in the way".
+- Buttons: secondary "Cancel", primary "Take off the road".
+
+
+SCREEN 49: NO RENTAL CARS YET (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project: airy colour-washed canvas, white 24px cards, Roam dusk gradient from #4f46e5 to #0ea5e9, Plus Jakarta Sans numbers, Inter body. No people and no generated pictures: every photo spot is a plain light-grey box with an outline icon. Phone 390 wide, tall enough to show everything, no inner scrolling.
+Main page frame, top bar name "Rentals", Calendar tab selected, no number tiles and no day strip. Buttons stacked, full width.
+- In the middle, a simple outline drawing in the brand colours of a car key on a blank boarding pass with no words on it. "No cars to rent yet" 24px extra bold.
+- Two buttons: primary "Offer a car for rent" with a key icon, secondary "Add a new car" with a plus icon.
+
+
+SCREEN 50: ADD RENTAL IN SETTINGS (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project: airy colour-washed canvas, white 24px cards, Roam dusk gradient from #4f46e5 to #0ea5e9, Plus Jakarta Sans numbers, Inter body. No people and no generated pictures: every photo spot is a plain light-grey box with an outline icon. Phone 390 wide, tall enough to show everything, no inner scrolling.
+Behind the blurred scrim: the Settings page with its "Services" card showing "Rideshare" with an emerald chip "On". A bottom sheet with a gradient car-key icon circle and the title "Add Rental".
+- A 64px gradient circle with a car key icon and the title "Add Rental".
+- Three short rows with icons: calendar "Book your cars by the day, week or month" · camera "Photos and a signature every time" · wallet "Deposits and charges worked out for you".
+- One question: "Registered for GCT?" with tiles "Yes" and "No" (selected).
+- Buttons: secondary "Not now", primary "Add Rental".
+
+
+SCREEN 51: CAR PAGE, RENTAL TAB (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project: airy colour-washed canvas, white 24px cards, Roam dusk gradient from #4f46e5 to #0ea5e9, Plus Jakarta Sans numbers, Inter body. No people and no generated pictures: every photo spot is a plain light-grey box with an outline icon. Phone 390 wide, tall enough to show everything, no inner scrolling.
+Detail page frame, name "6218FY". A slim car header "Toyota Voxy 2017" with a grey car icon box. A tab row "Overview", "Papers", "Service", "Rental" (selected). No fixed main button.
+- "Now" card: a small boarding pass, "Devon Pryce", chip Out, "Back Sat 16 Jan, 8:00 AM", button "Open rental".
+- "For rent" card: a green switch On, "Day J$9,500 · Week J$56,000 · 30 days J$205,000", secondary button "Change price".
+- "Past rentals" card with three rows: "Rohan Bailey · 20 – 27 Dec" J$56,000 · "Paul Hinds · 5 – 8 Dec" J$28,500 · "Simone Clarke · 14 – 16 Nov" J$19,000.
+
+
+SCREEN 52: MATCH A BANK LINE TO RENTAL MONEY (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project: airy colour-washed canvas, white 24px cards, Roam dusk gradient from #4f46e5 to #0ea5e9, Plus Jakarta Sans numbers, Inter body. No people and no generated pictures: every photo spot is a plain light-grey box with an outline icon. Phone 390 wide, tall enough to show everything, no inner scrolling.
+Behind the blurred scrim: the Bank & Cards page with its list of bank lines. A bottom sheet with a emerald bank icon circle and the title "Rental money".
+- A lavender panel for the bank line: "Deposit · Mon 11 Jan" and "J$46,500" 28px extra bold in emerald.
+- "Rental payments not banked yet" with tick boxes: "Devon Pryce · R-1040 · Cash" J$30,000 ticked · "Omar Fletcher · R-1038 · Cash" J$16,500 ticked · "Kerry-Ann Douglas · R-1035 · Cash" J$28,000 not ticked.
+- A bold row: "Picked" J$46,500 with an emerald chip "Matches".
+- Buttons: secondary "Cancel", primary "Match 2 payments".
+
+
+SCREEN 53: DASHBOARD FOR A RENTAL-ONLY COMPANY (390 wide)
+Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project: airy colour-washed canvas, white 24px cards, Roam dusk gradient from #4f46e5 to #0ea5e9, Plus Jakarta Sans numbers, Inter body. No people and no generated pictures: every photo spot is a plain light-grey box with an outline icon. Phone 390 wide, tall enough to show everything, no inner scrolling.
+Top bar name "Dashboard" with search icon and bell, no tabs. The bottom menu is there with Dashboard selected, not More. The four tiles are a 2 × 2 grid.
+- "Good morning, Marcia" 24px extra bold.
+- Four tiles: "1 Going out today" (indigo) · "1 Due back today" (emerald) · "1 Overdue" (rose) · "J$122,890 Owed" (rose, wallet icon).
+- "Today" card, three rows in time order with a time at the left: "10:00 AM" "Omar Fletcher brings back 1482PA" button "Take back" · "2:00 PM" "Shanice Morgan picks up 5138KT" button "Hand over" · "Now" "Kerry-Ann Douglas is overdue, 4023CD" in rose, button "Call". All three buttons are secondary.
+- "Cars" card: a ring gauge "3 of 6 out" in the gradient, with a key: "Out 3", "Free 2", "In the shop 1".
+
+
+==================================== FOR CLAUDE — DO NOT PASTE ====================================
+
+Plan: docs/plans/fleet-rental.md (section 6 screens, section 7 rules). The plan wins over a drawing on facts and behaviour.
+
+NOT DRAWN, REUSE WHAT FLEET HAS
+- Loading, couldn't load, no match, no signal: Fleet's built shared states. Words: Bookings "No bookings yet" · Renters "No renters yet" · To check "Nothing to check" · no match "Nothing matches" with Clear.
+- Take back steps 2 and 3 = the Hand over photo and km screens, with "Step 2 of 6" in the frame.
+- Rental page by status, same page, other main button: Booked = Hand over; Out or Overdue = Take back; Returned = Close rental; Cancelled or Not picked up with money = Settle. Overdue: the pass band is rose and says "1 day late".
+- More on a Booked rental: Change dates, Change car, Take payment, Not picked up, Cancel booking (danger, last).
+- Renter from another country: country, who issued it, passport number and photo in place of the class and the photo reading.
+- Same small form as a drawn one: Enter cost (= Add charge, one field), Return deposit (= Give money back), Undo and Write off (= Do not rent, reason needed), Allow again, Not a renter, Move to another car, Remove personal details, Discount.
+- Renter already on file, "Is this the same person?", "Keep the extra for later days?", "Is this right?" (km): Fleet's confirm pop-up.
+- Statements lines, the "Rental" tag on Tolls, Rental in sign-up: small additions to screens that exist.
+- Renter page Contact tab = the desktop Contact card. Agreement Preview = the desktop preview sheet. Costs and Clashes on To check = the toll card with one button.
+
+BUILD NOTES
+- Follow the six phone rules: nothing pushes the page down; "Not sent yet" and no-signal live on the bell and on the photo itself.
+- Rental desk staff don't see Prices, Rental settings, Show licence, Write off, or Allow with a reason. Accountant and Viewer see no Hand over, Take back or New booking.
+- Saving buttons lock after one tap. No money shows as saved before the server answers.
+- (i) words: example prices "The cheapest mix of 30 days, weeks and days"; late tolls "Tolls from while they had the car can come in late"; Show licence "Who looked is written down".
+
+Screen / plan
+1 CALENDAR · S1
+2 BOOKINGS · S2
+3 FILTER BOOKINGS — SHEET · S2
+4 NEW BOOKING, STEP 1: DATES · S3
+5 NEW BOOKING, STEP 2: CAR · S3
+6 NEW BOOKING, STEP 3: RENTER · S3
+7 NEW RENTER · S9
+8 NEW BOOKING, STEP 4: CHECK · S3
+9 RENTAL PAGE, CAR IS OUT · S4
+10 RENTAL PAGE, TRIP TAB · S4
+11 RENTAL PAGE, PAPERS TAB · S4
+12 RENTAL PAGE, TOLLS TAB · S4
+13 RENTAL PAGE, HISTORY TAB · S4
+14 MORE ACTIONS · S4
+15 HAND OVER, STEP 1: PAPERS · S5
+16 HAND OVER, STEP 1: PAPERS WITH A STOP · S5
+17 HAND OVER, STEP 2: PHOTOS · S5, S6
+18 HAND OVER, STEP 3: KM AND FUEL · S5, S6
+19 HAND OVER, STEP 4: MARKS ALREADY THERE · S5
+20 HAND OVER, STEP 5: MONEY · S5
+21 HAND OVER, STEP 6: AGREEMENT AND SIGNATURES · S5
+22 CAR HANDED OVER · S5
+23 TAKE BACK, STEP 1: TIME · S6
+24 TAKE BACK, STEP 4: COMPARE · S6
+25 TAKE BACK, STEP 5: CHARGES · S6
+26 TAKE BACK, STEP 6: WHERE THE CAR GOES NEXT · S6
+27 CLOSE RENTAL · S7
+28 TAKE PAYMENT · S8
+29 RECEIPT · S8
+30 CHANGE DATES · S4
+31 CHANGE CAR BEFORE PICKUP · S16
+32 CHANGE CAR WHILE IT IS OUT · S16
+33 ADD TICKET · S16
+34 ADD OR LOWER A CHARGE · S4
+35 GIVE MONEY BACK · S16
+36 CANCEL BOOKING · S4
+37 SETTLE A CANCELLED BOOKING · S14
+38 TO CHECK · S15
+39 PICK THE RENTER FOR A TOLL · S15
+40 RENTERS · S10a
+41 RENTER PAGE · S10
+42 RENTER PAGE, LICENCE TAB · S10
+43 DO NOT RENT · S10
+44 PRICES · S11
+45 PRICE OF ONE CAR · S11
+46 RENTAL SETTINGS · S12
+47 EDIT AGREEMENT WORDING · S12
+48 OFF THE ROAD · S16
+49 NO RENTAL CARS YET · S1
+50 ADD RENTAL IN SETTINGS · S13
+51 CAR PAGE, RENTAL TAB · S13
+52 MATCH A BANK LINE TO RENTAL MONEY · S13
+53 DASHBOARD FOR A RENTAL-ONLY COMPANY · S13

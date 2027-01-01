@@ -65,6 +65,8 @@ export type BalanceSheetInput = {
   billsPaidAhead?: number;
   /** The same on the day before the books start: part of what the business had then. */
   billsPaidAheadAtStart?: number;
+  /** Rental, from booksStart to asAt. Missing = the company doesn't rent cars. */
+  rental?: { notBanked: number; owedByRenters: number; deposits: number; paidAhead: number } | null;
   /** Profit before tax from booksStart to asAt (the P&L for that range). */
   profitSinceStart: number;
   /** Expense Hub payments made with "My own money" between booksStart and asAt. */
@@ -155,7 +157,21 @@ export function buildBalanceSheet(i: BalanceSheetInput): BalanceSheet {
     shortTerm.push({ key: 'parts', label: 'Parts in store', note: 'Parts and supplies not fitted yet', amount: r2(n(i.partsInStore)), page: 'inventory' });
   }
 
+  const rental = i.rental;
+  if (rental && Math.abs(n(rental.notBanked)) > 0.005) {
+    shortTerm.push({ key: 'rentalMoney', label: 'Rental money not banked yet', note: 'Paid by renters and not matched to a bank line', amount: r2(n(rental.notBanked)), page: 'fleet-financials' });
+  }
+  if (rental && n(rental.owedByRenters) > 0.005) {
+    shortTerm.push({ key: 'renters', label: 'Owed by renters', note: 'Days used and charges not paid yet', amount: r2(n(rental.owedByRenters)), page: 'rentals' });
+  }
+
   const owesLines: BsLine[] = [];
+  if (rental && n(rental.deposits) > 0.005) {
+    owesLines.push({ key: 'deposits', label: "Renters' deposits", note: 'Goes back to the renter when the car is back and paid', amount: r2(n(rental.deposits)), page: 'rentals' });
+  }
+  if (rental && n(rental.paidAhead) > 0.005) {
+    owesLines.push({ key: 'paidAhead', label: 'Paid ahead by renters', note: 'Paid for days not used yet', amount: r2(n(rental.paidAhead)), page: 'rentals' });
+  }
   if (n(i.owedToDrivers) > 0.005) {
     owesLines.push({ key: 'drivers', label: 'Owed to drivers', note: 'Driver pay worked out and not paid yet', amount: r2(n(i.owedToDrivers)), page: 'driver-settlements' });
   }

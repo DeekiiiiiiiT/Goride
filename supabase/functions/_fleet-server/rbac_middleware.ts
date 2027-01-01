@@ -33,6 +33,7 @@ export type Role =
   | 'fleet_owner'
   | 'fleet_manager'
   | 'fleet_accountant'
+  | 'fleet_rental_desk'
   | 'fleet_viewer'
   | 'driver'
   | 'unassigned';
@@ -72,7 +73,8 @@ export type Permission =
   | 'expenses.approve' | 'expenses.pay' | 'expenses.manage_vendors'
   | 'recon.view' | 'recon.prepare' | 'recon.approve' | 'recon.external_sources'
   | 'inventory.view' | 'inventory.move' | 'inventory.adjust' | 'inventory.approve'
-  | 'inventory.kits.manage' | 'inventory.purchasing' | 'inventory.report' | 'inventory.export';
+  | 'inventory.kits.manage' | 'inventory.purchasing' | 'inventory.report' | 'inventory.export'
+  | 'rentals.view' | 'rentals.manage' | 'rentals.money' | 'rentals.licence' | 'rentals.override' | 'rentals.settings';
 
 export interface RbacUser {
   userId: string;
@@ -93,7 +95,7 @@ export interface RbacUser {
 
 const VALID_ROLES = new Set<string>([
   'platform_owner', 'platform_support', 'platform_catalog_editor', 'platform_analyst',
-  'fleet_owner', 'fleet_manager', 'fleet_accountant', 'fleet_viewer',
+  'fleet_owner', 'fleet_manager', 'fleet_accountant', 'fleet_rental_desk', 'fleet_viewer',
   'driver', 'unassigned',
 ]);
 
@@ -342,6 +344,7 @@ const ROLE_LEVELS: Record<Role, number> = {
   fleet_owner:      900,
   fleet_manager:    700,
   fleet_accountant: 500,
+  fleet_rental_desk: 400,
   fleet_viewer:     300,
   unassigned:       0,
   driver:           100,

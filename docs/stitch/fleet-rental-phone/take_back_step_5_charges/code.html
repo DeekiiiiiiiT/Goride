@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Take back - Step 5: Charges | Roam Fleet</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-container": "#ececff",
+            "inverse-primary": "#c3c0ff",
+            "surface-variant": "#dde1ff",
+            "primary-fixed-dim": "#c3c0ff",
+            "surface": "#fbf8ff",
+            "surface-container-highest": "#dde1ff",
+            "inverse-on-surface": "#f0efff",
+            "on-tertiary": "#ffffff",
+            "on-primary-fixed": "#0f0069",
+            "on-surface-variant": "#464555",
+            "outline-variant": "#c7c4d8",
+            "primary-fixed": "#e2dfff",
+            "on-tertiary-fixed-variant": "#5516be",
+            "on-tertiary-container": "#e3d5ff",
+            "background": "#fbf8ff",
+            "on-secondary-container": "#004666",
+            "on-tertiary-fixed": "#23005c",
+            "on-error": "#ffffff",
+            "surface-container-low": "#f3f2ff",
+            "on-primary-container": "#dad7ff",
+            "error": "#ba1a1a",
+            "on-background": "#151a31",
+            "surface-tint": "#4d44e3",
+            "surface-container-lowest": "#ffffff",
+            "secondary-fixed-dim": "#89ceff",
+            "on-primary": "#ffffff",
+            "on-secondary-fixed": "#001e2f",
+            "surface-dim": "#d4d8f7",
+            "tertiary-container": "#6f3dd9",
+            "secondary-container": "#39b8fd",
+            "surface-bright": "#fbf8ff",
+            "on-surface": "#151a31",
+            "tertiary-fixed-dim": "#d0bcff",
+            "on-secondary": "#ffffff",
+            "on-error-container": "#93000a",
+            "on-secondary-fixed-variant": "#004c6e",
+            "secondary-fixed": "#c9e6ff",
+            "primary-container": "#4f46e5",
+            "outline": "#777587",
+            "error-container": "#ffdad6",
+            "secondary": "#006591",
+            "tertiary": "#571ac0",
+            "on-primary-fixed-variant": "#3323cc",
+            "inverse-surface": "#2a2f47",
+            "tertiary-fixed": "#e9ddff",
+            "primary": "#3525cd",
+            "surface-container-high": "#e5e7ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin": "1.25rem",
+            "space-md": "1rem",
+            "space-xs": "0.25rem",
+            "space-xl": "1.5rem",
+            "space-lg": "1.25rem",
+            "space-sm": "0.5rem",
+            "gutter": "1rem"
+          },
+          "fontFamily": {
+            "title-sm": ["Plus Jakarta Sans"],
+            "label-lg": ["Plus Jakarta Sans"],
+            "body-sm": ["Inter"],
+            "card-title": ["Plus Jakarta Sans"],
+            "top-bar-title": ["Plus Jakarta Sans"],
+            "display-lg": ["Plus Jakarta Sans"],
+            "body-md": ["Inter"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "small-print": ["Inter"],
+            "label-chip": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "title-sm": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "card-title": ["17px", { "lineHeight": "22px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "top-bar-title": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "display-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "headline-lg": ["24px", { "lineHeight": "30px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "small-print": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "label-chip": ["13px", { "lineHeight": "16px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .roam-card-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .roam-primary-glow {
+      box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      user-select: none;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface antialiased min-h-screen flex justify-center">
+<div class="w-full max-w-[390px] bg-background min-h-screen px-margin pt-4 pb-8 flex flex-col gap-gutter">
+<!-- Top Step Frame -->
+<header class="flex flex-col gap-3">
+<div class="relative flex items-center justify-center h-12">
+<button aria-label="Go back" class="absolute left-0 w-10 h-10 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[22px]">arrow_back</span>
+</button>
+<div class="text-center">
+<h1 class="font-top-bar-title text-top-bar-title text-on-surface">Take back</h1>
+<p class="font-small-print text-small-print text-on-surface-variant">Step 5 of 6</p>
+</div>
+</div>
+<!-- 6-segment horizontal progress bar (5 of 6 filled) -->
+<div aria-valuemax="6" aria-valuemin="1" aria-valuenow="5" class="grid grid-cols-6 gap-1.5" role="progressbar">
+<div class="h-1.5 rounded-full bg-gradient-to-r from-primary-container to-secondary-container"></div>
+<div class="h-1.5 rounded-full bg-gradient-to-r from-primary-container to-secondary-container"></div>
+<div class="h-1.5 rounded-full bg-gradient-to-r from-primary-container to-secondary-container"></div>
+<div class="h-1.5 rounded-full bg-gradient-to-r from-primary-container to-secondary-container"></div>
+<div class="h-1.5 rounded-full bg-gradient-to-r from-primary-container to-secondary-container"></div>
+<div class="h-1.5 rounded-full bg-surface-container-high"></div>
+</div>
+<!-- Compact Rental Summary Card -->
+<section class="bg-surface-container-lowest rounded-3xl p-space-lg border border-surface-container roam-card-shadow flex flex-col gap-2.5">
+<div class="flex items-center justify-between">
+<h2 class="font-card-title text-card-title text-on-surface">R-1038 · Omar Fletcher</h2>
+</div>
+<div class="flex flex-col gap-1.5">
+<div class="flex items-center gap-2 text-on-surface-variant">
+<span class="material-symbols-outlined text-[18px] text-primary-container">directions_car</span>
+<span class="font-body-sm text-body-sm">1482PA · Toyota Probox 2020</span>
+</div>
+<div class="flex items-center gap-2 text-on-surface-variant">
+<span class="material-symbols-outlined text-[18px] text-primary-container">calendar_today</span>
+<span class="font-small-print text-small-print">Out Fri 8 Jan 10:00 AM – Due Mon 11 Jan 10:00 AM</span>
+</div>
+</div>
+</section>
+</header>
+<!-- Main Content -->
+<main class="flex flex-col gap-gutter">
+<h2 class="font-card-title text-card-title text-on-surface px-1">Extra charges</h2>
+<!-- Itemized Charges Card -->
+<section class="bg-surface-container-lowest rounded-3xl p-space-lg border border-surface-container roam-card-shadow flex flex-col">
+<!-- Row 1: Extra km -->
+<div class="flex items-center justify-between gap-3 pb-3.5 border-b border-surface-container">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-10 h-10 rounded-xl bg-surface-container-low flex items-center justify-center shrink-0 text-primary-container">
+<span class="material-symbols-outlined text-[20px]">speed</span>
+</div>
+<div class="min-w-0">
+<p class="font-title-sm text-title-sm text-on-surface">Extra km</p>
+<p class="font-small-print text-small-print text-on-surface-variant">95 km over at J$40</p>
+</div>
+</div>
+<div class="flex items-center gap-2 shrink-0">
+<span class="font-title-sm text-title-sm text-on-surface">J$3,800</span>
+<button aria-label="Edit Extra km" class="edit-charge-btn w-7 h-7 rounded-full flex items-center justify-center text-outline hover:bg-surface-container-low hover:text-primary-container active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[16px]">edit</span>
+</button>
+</div>
+</div>
+<!-- Row 2: Fuel -->
+<div class="flex items-center justify-between gap-3 py-3.5 border-b border-surface-container">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-10 h-10 rounded-xl bg-secondary-fixed flex items-center justify-center shrink-0 text-on-secondary-container">
+<span class="material-symbols-outlined text-[20px]">local_gas_station</span>
+</div>
+<div class="min-w-0">
+<p class="font-title-sm text-title-sm text-on-surface">Fuel</p>
+<p class="font-small-print text-small-print text-on-surface-variant">2 eighths short, 12.5 litres at J$200</p>
+</div>
+</div>
+<div class="flex items-center gap-2 shrink-0">
+<span class="font-title-sm text-title-sm text-on-surface">J$2,500</span>
+<button aria-label="Edit Fuel" class="edit-charge-btn w-7 h-7 rounded-full flex items-center justify-center text-outline hover:bg-surface-container-low hover:text-primary-container active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[16px]">edit</span>
+</button>
+</div>
+</div>
+<!-- Row 3: Damage, left back door -->
+<div class="flex items-center justify-between gap-3 py-3.5 border-b border-surface-container">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-10 h-10 rounded-xl bg-error-container flex items-center justify-center shrink-0 text-error">
+<span class="material-symbols-outlined text-[20px]">car_crash</span>
+</div>
+<div class="min-w-0">
+<p class="font-title-sm text-title-sm text-on-surface">Damage, left back door</p>
+</div>
+</div>
+<div class="flex items-center gap-2 shrink-0">
+<span class="font-title-sm text-title-sm text-on-surface">J$12,000</span>
+<button aria-label="Edit Damage, left back door" class="edit-charge-btn w-7 h-7 rounded-full flex items-center justify-center text-outline hover:bg-surface-container-low hover:text-primary-container active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[16px]">edit</span>
+</button>
+</div>
+</div>
+<!-- Row 4: Toll, Portmore, Sat 9 Jan -->
+<div class="flex items-center justify-between gap-3 py-3.5 border-b border-surface-container">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-10 h-10 rounded-xl bg-tertiary-fixed flex items-center justify-center shrink-0 text-tertiary">
+<span class="material-symbols-outlined text-[20px]">receipt_long</span>
+</div>
+<div class="min-w-0">
+<p class="font-title-sm text-title-sm text-on-surface">Toll, Portmore, Sat 9 Jan</p>
+</div>
+</div>
+<div class="flex items-center gap-2 shrink-0">
+<span class="font-title-sm text-title-sm text-on-surface">J$390</span>
+<button aria-label="Edit Toll, Portmore, Sat 9 Jan" class="edit-charge-btn w-7 h-7 rounded-full flex items-center justify-center text-outline hover:bg-surface-container-low hover:text-primary-container active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[16px]">edit</span>
+</button>
+</div>
+</div>
+<!-- Quiet muted row: Late -->
+<div class="flex items-center justify-between gap-3 pt-3.5 text-on-surface-variant opacity-80">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-10 h-10 rounded-xl bg-surface-container-low flex items-center justify-center shrink-0 text-outline">
+<span class="material-symbols-outlined text-[20px]">schedule</span>
+</div>
+<div class="min-w-0">
+<p class="font-body-sm text-body-sm font-medium text-on-surface-variant">Late</p>
+<p class="font-small-print text-small-print text-outline">On time</p>
+</div>
+</div>
+<div class="flex items-center pr-9 shrink-0">
+<span class="font-body-sm text-body-sm font-medium text-on-surface-variant">J$0</span>
+</div>
+</div>
+</section>
+<!-- Bold Total Row -->
+<div class="flex items-baseline justify-between px-1 pt-1">
+<span class="font-card-title text-card-title text-on-surface">Extra charges</span>
+<span class="font-display-lg text-display-lg font-extrabold text-on-surface">J$18,690</span>
+</div>
+<!-- Actions -->
+<div class="flex flex-col gap-3 pt-1">
+<button class="w-full h-[52px] rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant text-on-surface font-label-lg text-label-lg flex items-center justify-center gap-2 hover:bg-surface-container-low active:scale-[0.98] transition-all" type="button">
+<span class="material-symbols-outlined text-[20px]">add</span>
+<span>Add charge</span>
+</button>
+<button class="w-full h-[52px] rounded-[14px] bg-gradient-to-r from-primary-container to-secondary-container text-on-primary font-label-lg text-label-lg flex items-center justify-center roam-primary-glow hover:opacity-95 active:scale-[0.98] transition-all" type="button">
+          Next
+        </button>
+</div>
+</main>
+</div>
+<script>
+    document.querySelectorAll('.edit-charge-btn').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        btn.classList.add('bg-surface-container-low', 'text-primary-container');
+        setTimeout(() => {
+          btn.classList.remove('bg-surface-container-low', 'text-primary-container');
+        }, 200);
+      });
+    });
+  </script>
+</body></html>

@@ -3,6 +3,7 @@
  */
 import { requireAuthHeaders } from '../utils/authHeaders';
 import { API_ENDPOINTS } from './apiConfig';
+import type { BankChoice } from './rentalsService';
 
 const BASE = `${API_ENDPOINTS.fleetOps}/bank-cards`;
 
@@ -447,6 +448,10 @@ export const bankCardsService = {
   neverCame: (p: Pick<NotSeenPayment, 'kind' | 'id' | 'amount'>, reason: string) =>
     post<{ success: true; updating?: boolean }>('/not-seen/never-came', { kind: p.kind, id: p.id, amount: p.amount, reason }),
   cashLodged: (id: string) => post<{ success: true }>(`/lines/${encodeURIComponent(id)}/cash-lodged`, {}),
+  /** Rental payments not on a bank line yet, and tying the ones on this line to it. */
+  rentalOptions: (id: string) => call<{ payments: BankChoice[] }>(`/lines/${encodeURIComponent(id)}/rental-options`),
+  rentalMoney: (id: string, paymentIds: string[], commandId: string) =>
+    post<{ success: true }>(`/lines/${encodeURIComponent(id)}/rental-money`, { paymentIds, commandId }),
   restore: (id: string) => post<{ success: true }>(`/lines/${encodeURIComponent(id)}/restore`, {}),
   acceptSuggested: (ids: string[]) =>
     post<{ success: boolean; done: string[]; failed: Array<{ id: string; error: string }> }>('/lines/accept-suggested', { ids }),

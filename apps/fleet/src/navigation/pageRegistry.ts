@@ -24,6 +24,7 @@ export const FLEET_PAGE_REGISTRY: Record<string, FleetPageDef> = {
     permission: 'inventory.view',
   },
   'trip-analytics': { id: 'trip-analytics', path: '/trip-analytics', permission: 'nav.trips' },
+  rentals: { id: 'rentals', path: '/rentals', permission: 'rentals.view' },
   reports: { id: 'reports', path: '/reports', permission: 'nav.reports' },
   earnings: { id: 'earnings', path: '/earnings', permission: 'nav.tier_config' },
   'earnings-policy': {

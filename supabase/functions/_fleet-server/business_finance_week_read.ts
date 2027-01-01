@@ -221,7 +221,7 @@ export function registerBusinessFinanceRoutes(app: {
         return c.json({ error: "from and to are required" }, 400);
       }
       const scopeRaw = String(c.req.query("scope") || "");
-      const serviceLine = scopeRaw === "rideshare" || scopeRaw === "rush_delivery" ? scopeRaw : null;
+      const serviceLine = scopeRaw === "rideshare" || scopeRaw === "rush_delivery" || scopeRaw === "rental" ? scopeRaw : null;
       try {
         const data = await loadBusinessFinanceSummary(orgId, from, to, serviceLine);
         return c.json({ success: true, data });
@@ -237,7 +237,8 @@ export function registerBusinessFinanceRoutes(app: {
 /**
  * What tolls really cost the company in the dates (ledger.toll_fleet_cost_by_day: each toll
  * counted once; the old toll system wrote every payback twice, so row sums over-recovered).
- * Tolls are rideshare-only: a delivery-only view returns null and keeps the row sum (zero).
+ * Tolls are rideshare or rental: a toll charged to a renter is rental's cost, every other one rideshare's.
+ * A delivery-only view returns null and keeps the row sum (zero).
  */
 export async function loadTollFleetCost(
   orgId: string,
@@ -245,15 +246,20 @@ export async function loadTollFleetCost(
   to: string,
   serviceLine: string | null,
 ): Promise<number | null> {
-  if (serviceLine && serviceLine !== "all" && serviceLine !== "rideshare") return null;
-  const { data, error } = await getServiceClient().rpc("ledger_toll_fleet_cost_by_day", {
-    p_org: orgId,
-    p_from: from,
-    p_to: to,
-  });
+  const line = serviceLine && serviceLine !== "all" ? serviceLine : null;
+  if (line === "rush_delivery") return null;
+  const range = { p_org: orgId, p_from: from, p_to: to };
+  const none = Promise.resolve({ data: null, error: null });
+  const [all, rental] = await Promise.all([
+    line === "rental" ? none : getServiceClient().rpc("ledger_toll_fleet_cost_by_day", range),
+    line ? getServiceClient().rpc("ledger_toll_rental_cost", range) : none,
+  ]);
+  const error = all.error || rental.error;
   if (error) throw new Error(`toll cost failed: ${error.message}`);
-  let minor = 0;
-  for (const r of (data || []) as Array<{ cost_minor: number | string }>) minor += Number(r.cost_minor) || 0;
+  const rentalMinor = Number(rental.data) || 0;
+  if (line === "rental") return Math.round(rentalMinor) / 100;
+  let minor = -rentalMinor;
+  for (const r of (all.data || []) as Array<{ cost_minor: number | string }>) minor += Number(r.cost_minor) || 0;
   return Math.round(minor) / 100;
 }
 

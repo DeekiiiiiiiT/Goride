@@ -11,9 +11,10 @@ describe('what a fleet runs', () => {
     );
   });
 
-  it('only Rideshare can be picked', () => {
+  it('Rideshare and Rental can be picked, the rest are coming soon', () => {
     expect(openKind('rideshare')).toBe('rideshare');
-    for (const v of ['delivery', 'rush_delivery', 'taxi', 'rental', 'trucking', 'shipping', 'junk', '', null, undefined, {}]) {
+    expect(openKind('rental')).toBe('rental');
+    for (const v of ['delivery', 'rush_delivery', 'taxi', 'trucking', 'shipping', 'junk', '', null, undefined, {}]) {
       expect(openKind(v)).toBeNull();
     }
   });

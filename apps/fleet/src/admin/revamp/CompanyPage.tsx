@@ -327,12 +327,12 @@ function OverviewTab({
       <div className="grid grid-cols-2 gap-6">
         <Card title="Service lines" titleIcon={<IconCircle tone="teal" icon="layers" size={32} />}>
           <div className="space-y-3">
-            {(['rideshare', 'rush_delivery'] as const).map((l) => {
+            {(['rideshare', 'rush_delivery', 'rental'] as const).map((l) => {
               const on = lines.includes(l);
               return (
                 <div key={l} className="flex items-center justify-between rounded-[14px] border border-[#e2e8f0] px-4 py-3">
                   <span className="flex items-center gap-3 text-[15px] font-semibold text-[#0f172a]">
-                    <Icon name={l === 'rideshare' ? 'directions_car' : 'inventory_2'} className="text-[20px] text-[#0f766e]" />
+                    <Icon name={l === 'rideshare' ? 'directions_car' : l === 'rental' ? 'car_rental' : 'inventory_2'} className="text-[20px] text-[#0f766e]" />
                     {LINE_LABEL[l]}
                   </span>
                   <Chip tone={on ? 'emerald' : 'neutral'}>{on ? 'On' : 'Off'}</Chip>

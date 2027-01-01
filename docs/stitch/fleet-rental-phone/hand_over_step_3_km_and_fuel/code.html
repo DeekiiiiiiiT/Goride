@@ -1,0 +1,280 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Hand over - Step 3: Km and fuel | Roam Fleet</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-dim": "#d4d8f7",
+            "inverse-on-surface": "#f0efff",
+            "on-tertiary-fixed": "#23005c",
+            "secondary": "#006591",
+            "on-error-container": "#93000a",
+            "on-tertiary-container": "#e3d5ff",
+            "surface-bright": "#fbf8ff",
+            "on-surface-variant": "#464555",
+            "on-secondary-fixed": "#001e2f",
+            "tertiary-fixed-dim": "#d0bcff",
+            "inverse-primary": "#c3c0ff",
+            "outline": "#777587",
+            "tertiary": "#571ac0",
+            "surface-container": "#ececff",
+            "on-primary-fixed": "#0f0069",
+            "on-secondary": "#ffffff",
+            "error": "#ba1a1a",
+            "surface": "#fbf8ff",
+            "secondary-fixed": "#c9e6ff",
+            "on-secondary-container": "#004666",
+            "primary": "#3525cd",
+            "error-container": "#ffdad6",
+            "on-secondary-fixed-variant": "#004c6e",
+            "on-primary": "#ffffff",
+            "primary-fixed": "#e2dfff",
+            "outline-variant": "#c7c4d8",
+            "secondary-fixed-dim": "#89ceff",
+            "surface-tint": "#4d44e3",
+            "surface-container-high": "#e5e7ff",
+            "background": "#fbf8ff",
+            "surface-container-lowest": "#ffffff",
+            "on-surface": "#151a31",
+            "primary-fixed-dim": "#c3c0ff",
+            "on-background": "#151a31",
+            "primary-container": "#4f46e5",
+            "on-tertiary": "#ffffff",
+            "on-primary-fixed-variant": "#3323cc",
+            "tertiary-container": "#6f3dd9",
+            "inverse-surface": "#2a2f47",
+            "on-tertiary-fixed-variant": "#5516be",
+            "surface-container-highest": "#dde1ff",
+            "on-primary-container": "#dad7ff",
+            "on-error": "#ffffff",
+            "surface-container-low": "#f3f2ff",
+            "secondary-container": "#39b8fd",
+            "tertiary-fixed": "#e9ddff",
+            "surface-variant": "#dde1ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-lg": "1.25rem",
+            "margin": "1.25rem",
+            "space-sm": "0.5rem",
+            "space-md": "1rem",
+            "space-xs": "0.25rem",
+            "space-xl": "1.5rem",
+            "gutter": "1rem"
+          },
+          "fontFamily": {
+            "headline-lg": ["Plus Jakarta Sans"],
+            "label-chip": ["Plus Jakarta Sans"],
+            "display-lg": ["Plus Jakarta Sans"],
+            "small-print": ["Inter"],
+            "card-title": ["Plus Jakarta Sans"],
+            "body-md": ["Inter"],
+            "title-sm": ["Plus Jakarta Sans"],
+            "label-lg": ["Plus Jakarta Sans"],
+            "body-sm": ["Inter"],
+            "top-bar-title": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "headline-lg": ["24px", { "lineHeight": "30px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "label-chip": ["13px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "display-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "small-print": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "card-title": ["17px", { "lineHeight": "22px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "title-sm": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "top-bar-title": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .roam-dusk-gradient {
+      background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
+    }
+    .roam-card-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .roam-btn-shadow {
+      box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+    }
+    .km-display-text {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 32px;
+      line-height: 38px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="bg-surface-container-low min-h-screen flex justify-center items-start">
+<main class="w-[390px] bg-background min-h-screen px-margin pt-space-lg pb-space-xl flex flex-col gap-gutter">
+<!-- 1. Step Frame Header -->
+<header class="flex flex-col gap-3">
+<div class="flex items-center gap-3">
+<button aria-label="Go back" class="w-10 h-10 rounded-full bg-surface-container-lowest border border-surface-container flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[20px]">arrow_back</span>
+</button>
+<div class="flex flex-col">
+<h1 class="font-top-bar-title text-top-bar-title text-on-surface">Hand over</h1>
+<p class="font-small-print text-small-print text-on-surface-variant">Step 3 of 6</p>
+</div>
+</div>
+<!-- 6-Segment Progress Bar -->
+<div aria-valuemax="6" aria-valuemin="1" aria-valuenow="3" class="grid grid-cols-6 gap-1.5" role="progressbar">
+<div class="h-1.5 rounded-full roam-dusk-gradient"></div>
+<div class="h-1.5 rounded-full roam-dusk-gradient"></div>
+<div class="h-1.5 rounded-full roam-dusk-gradient"></div>
+<div class="h-1.5 rounded-full bg-primary-fixed"></div>
+<div class="h-1.5 rounded-full bg-primary-fixed"></div>
+<div class="h-1.5 rounded-full bg-primary-fixed"></div>
+</div>
+</header>
+<!-- 2. Compact Rental Summary Card -->
+<section class="bg-surface-container-lowest rounded-[24px] p-space-lg border border-surface-container roam-card-shadow flex flex-col gap-2.5">
+<div class="font-card-title text-card-title text-on-surface">
+        R-1042 · Shanice Morgan
+      </div>
+<div class="flex items-center gap-2 text-on-surface-variant">
+<span class="material-symbols-outlined text-[18px] text-primary-container">directions_car</span>
+<span class="font-body-sm text-body-sm">5138KT · Toyota Roomy 2019</span>
+</div>
+<div class="flex items-center gap-2 text-on-surface-variant">
+<span class="material-symbols-outlined text-[18px] text-primary-container">calendar_today</span>
+<span class="font-body-sm text-body-sm">Mon 11 Jan 2:00 PM – Thu 14 Jan 2:00 PM · 3 days</span>
+</div>
+</section>
+<!-- 3. Wide Grey Photo Box -->
+<section class="flex flex-col gap-2">
+<button class="w-full h-28 rounded-[16px] bg-surface-container-high/60 border border-outline-variant/50 flex flex-col items-center justify-center gap-1.5 hover:bg-surface-container-high active:scale-[0.99] transition-all" type="button">
+<span class="material-symbols-outlined text-[32px] text-on-surface-variant/80">speed</span>
+<span class="font-small-print text-small-print text-on-surface-variant font-medium">Dashboard photo</span>
+</button>
+</section>
+<!-- 4. "Km on the car" Card -->
+<section class="bg-surface-container-lowest rounded-[24px] p-space-lg border border-surface-container roam-card-shadow flex flex-col gap-3">
+<label class="font-title-sm text-title-sm text-on-surface" for="km-input">Km on the car</label>
+<div class="bg-surface-container-low rounded-[14px] px-4 py-3 border border-outline-variant/60 focus-within:border-primary-container flex items-baseline justify-between transition-colors">
+<input aria-label="Kilometers on the car" class="km-display-text text-on-surface bg-transparent border-0 p-0 focus:ring-0 w-full" id="km-input" inputmode="numeric" type="text" value="61,240"/>
+<span class="font-label-lg text-label-lg text-on-surface-variant ml-2 shrink-0">km</span>
+</div>
+</section>
+<!-- 5. "Fuel" Card -->
+<section class="bg-surface-container-lowest rounded-[24px] p-space-lg border border-surface-container roam-card-shadow flex flex-col gap-3">
+<div class="font-title-sm text-title-sm text-on-surface">Fuel</div>
+<div class="flex items-center justify-between gap-2 pt-1">
+<!-- Minus Button -->
+<button aria-label="Decrease fuel level" class="w-11 h-11 rounded-full bg-surface-container-lowest border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all shrink-0" id="fuel-minus" type="button">
+<span class="material-symbols-outlined text-[20px]">remove</span>
+</button>
+<!-- Half-Circle Gauge -->
+<div class="relative flex flex-col items-center justify-end w-48 h-28">
+<svg aria-hidden="true" class="w-full h-full overflow-visible" viewbox="0 0 200 115">
+<defs>
+<lineargradient id="roamDuskArc" x1="0%" x2="100%" y1="0%" y2="0%">
+<stop offset="0%" stop-color="#4f46e5"></stop>
+<stop offset="100%" stop-color="#0ea5e9"></stop>
+</lineargradient>
+</defs>
+<!-- Background Arc -->
+<path d="M 20 100 A 80 80 0 0 1 180 100" fill="none" stroke="#e5e7ff" stroke-linecap="round" stroke-width="16"></path>
+<!-- Active Gradient Arc -->
+<path class="transition-all duration-300" d="M 20 100 A 80 80 0 0 1 180 100" fill="none" id="fuel-arc" stroke="url(#roamDuskArc)" stroke-dasharray="251.33" stroke-dashoffset="0" stroke-linecap="round" stroke-width="16"></path>
+<!-- 8 Tick Marks along the arc -->
+<g opacity="0.85" stroke="#ffffff" stroke-linecap="round" stroke-width="2">
+<line x1="27.4" x2="34.2" y1="71.4" y2="74.2"></line>
+<line x1="43.4" x2="48.9" y1="43.4" y2="48.9"></line>
+<line x1="69.4" x2="72.4" y1="26.1" y2="33.5"></line>
+<line x1="100" x2="100" y1="20" y2="28"></line>
+<line x1="130.6" x2="127.6" y1="26.1" y2="33.5"></line>
+<line x1="156.6" x2="151.1" y1="43.4" y2="48.9"></line>
+<line x1="172.6" x2="165.8" y1="71.4" y2="74.2"></line>
+<line x1="180" x2="172" y1="100" y2="100"></line>
+</g>
+<!-- Needle (rotates around 100, 100; 90deg = Full right, -90deg = Empty left) -->
+<g class="transition-transform duration-300" id="fuel-needle" transform="rotate(90 100 100)">
+<line stroke="#151a31" stroke-linecap="round" stroke-width="3.5" x1="100" x2="100" y1="100" y2="32"></line>
+<circle cx="100" cy="100" fill="#151a31" r="6"></circle>
+</g>
+</svg>
+<span class="font-card-title text-card-title text-on-surface -mt-2" id="fuel-label">Full</span>
+</div>
+<!-- Plus Button -->
+<button aria-label="Increase fuel level" class="w-11 h-11 rounded-full bg-surface-container-lowest border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all shrink-0" id="fuel-plus" type="button">
+<span class="material-symbols-outlined text-[20px]">add</span>
+</button>
+</div>
+</section>
+<!-- 6. Main Button "Next" -->
+<div class="mt-auto pt-2">
+<button class="w-full h-[52px] rounded-[14px] roam-dusk-gradient roam-btn-shadow text-on-primary font-label-lg text-label-lg flex items-center justify-center active:scale-[0.98] transition-all" type="button">
+        Next
+      </button>
+</div>
+</main>
+<script>
+    (function () {
+      const levels = [
+        { label: "Empty", angle: -90, offset: 251.33 },
+        { label: "1/8", angle: -67.5, offset: 219.91 },
+        { label: "1/4", angle: -45, offset: 188.50 },
+        { label: "3/8", angle: -22.5, offset: 157.08 },
+        { label: "1/2", angle: 0, offset: 125.66 },
+        { label: "5/8", angle: 22.5, offset: 94.25 },
+        { label: "3/4", angle: 45, offset: 62.83 },
+        { label: "7/8", angle: 67.5, offset: 31.42 },
+        { label: "Full", angle: 90, offset: 0 }
+      ];
+
+      let currentIndex = 8; // Start at Full
+      const needle = document.getElementById("fuel-needle");
+      const arc = document.getElementById("fuel-arc");
+      const label = document.getElementById("fuel-label");
+      const minusBtn = document.getElementById("fuel-minus");
+      const plusBtn = document.getElementById("fuel-plus");
+
+      function updateGauge() {
+        const state = levels[currentIndex];
+        needle.setAttribute("transform", `rotate(${state.angle} 100 100)`);
+        arc.setAttribute("stroke-dashoffset", state.offset);
+        label.textContent = state.label;
+      }
+
+      minusBtn.addEventListener("click", () => {
+        if (currentIndex > 0) {
+          currentIndex--;
+          updateGauge();
+        }
+      });
+
+      plusBtn.addEventListener("click", () => {
+        if (currentIndex < levels.length - 1) {
+          currentIndex++;
+          updateGauge();
+        }
+      });
+    })();
+  </script>
+</body></html>

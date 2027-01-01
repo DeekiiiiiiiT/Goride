@@ -99,6 +99,8 @@ import { PendingCatalogRequestsDrawer } from './PendingCatalogRequestsDrawer';
 import './look/vehiclePage.css';
 import { ListChecks } from 'lucide-react';
 import { BarIcon, NotOnPhone, PageAlerts, PhoneActions, PhoneAlert, PhoneFixed, PhoneFooter, PhoneSearch } from '../phone/PhoneFrame';
+import { useRental } from '../rentals/rentalUse';
+import { addDays, today as todayInJamaica } from '../rentals/rentalTime';
 import { PhoneActionSheet, type PhoneSheetAction } from '../drivers/look/PhoneActionSheet';
 
 export function VehiclesPage({
@@ -113,17 +115,18 @@ export function VehiclesPage({
   const { v } = useVocab();
   const { can } = usePermissions();
   const queryClient = useQueryClient();
-  const { rideshareVisible, rushVisible, serviceLines: orgServiceLines } = useServiceLineScope();
+  const { rideshareVisible, rushVisible, rentalVisible, serviceLines: orgServiceLines } = useServiceLineScope();
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [phoneMenu, setPhoneMenu] = useState<{ id: string; onDetailPage: boolean } | null>(null);
 
-  type VehicleLineTab = 'rideshare' | 'delivery';
+  type VehicleLineTab = 'rideshare' | 'delivery' | 'rental';
   const availableLines = useMemo((): VehicleLineTab[] => {
     const lines: VehicleLineTab[] = [];
     if (rideshareVisible) lines.push('rideshare');
     if (rushVisible) lines.push('delivery');
+    if (rentalVisible) lines.push('rental');
     return lines.length ? lines : ['rideshare'];
-  }, [rideshareVisible, rushVisible]);
+  }, [rideshareVisible, rushVisible, rentalVisible]);
   const showLineTabs = availableLines.length > 1;
 
   const readLineFromUrl = (): VehicleLineTab => {
@@ -131,6 +134,7 @@ export function VehiclesPage({
       const raw = new URLSearchParams(window.location.search).get('line');
       if (raw === 'delivery' && availableLines.includes('delivery')) return 'delivery';
       if (raw === 'rideshare' && availableLines.includes('rideshare')) return 'rideshare';
+      if (raw === 'rental' && availableLines.includes('rental')) return 'rental';
     } catch {
       /* ignore */
     }
@@ -145,7 +149,7 @@ export function VehiclesPage({
   }, [availableLines, activeLineTab]);
 
   const activeServiceLine: VehicleServiceLine =
-    activeLineTab === 'delivery' ? 'rush_delivery' : 'rideshare';
+    activeLineTab === 'delivery' ? 'rush_delivery' : activeLineTab;
 
   const setLineTab = (next: VehicleLineTab) => {
     setActiveLineTab(next);
@@ -255,6 +259,14 @@ export function VehiclesPage({
   /** What to say about a car Roam hasn't matched: waiting, sent back, or not sent. */
   const requestWords = (vehicle: Vehicle) => REQUEST_WORDS[carRequestState(catalogPendingByFleetId.get(vehicle.id), requestsKnown)];
 
+  // A rental car works by being out on rent, not by trips.
+  const week = { from: addDays(todayInJamaica(), -7), to: todayInJamaica() };
+  const { data: rentedWeek } = useRental('calendar', week, { on: rentalVisible && can('rentals.view') });
+  const rentedLately = useMemo(
+    () => new Set((rentedWeek?.cars ?? []).filter((c) => c.bars.some((b) => b.rental && b.rental.status !== 'booked')).map((c) => c.id)),
+    [rentedWeek],
+  );
+
   // Transform Trips into Rich Vehicle Objects
   const vehicles: Vehicle[] = useMemo(() => {
     // 1. Group trips by Vehicle to calculate metrics
@@ -309,7 +321,7 @@ export function VehiclesPage({
             utilizationRate = Math.min((activeMinutesToday / (24 * 60)) * 100, 100);
         }
         
-        const isInactive = lastTrip ? new Date(lastTrip.date) < subDays(today, 7) : true;
+        const isInactive = !rentedLately.has(vehicle.id) && (lastTrip ? new Date(lastTrip.date) < subDays(today, 7) : true);
         // Parked vehicles (no catalog match yet) must NEVER be derived to
         // 'Active' client-side, even if recent trips exist (legacy data).
         const parked = isVehicleParked(vehicle);
@@ -334,12 +346,12 @@ export function VehiclesPage({
             }
         };
     });
-  }, [trips, manualVehicles, vehicleMetrics]);
+  }, [trips, manualVehicles, vehicleMetrics, rentedLately]);
 
   // Apply Filters
   const filteredVehicles = useMemo(() => {
       return vehicles.filter(vehicle => {
-          if (showLineTabs || rushVisible || rideshareVisible) {
+          if (showLineTabs || rushVisible || rideshareVisible || rentalVisible) {
             if (!vehicleMatchesLine(vehicle, activeServiceLine)) return false;
           }
 
@@ -371,6 +383,7 @@ export function VehiclesPage({
     showLineTabs,
     rushVisible,
     rideshareVisible,
+    rentalVisible,
   ]);
 
   const parkedVehicles = useMemo(() => vehicles.filter(isVehicleParked), [vehicles]);
@@ -384,9 +397,9 @@ export function VehiclesPage({
   const vehiclesInLine = useMemo(
     () =>
       vehicles.filter(
-        (veh) => !(showLineTabs || rushVisible || rideshareVisible) || vehicleMatchesLine(veh, activeServiceLine),
+        (veh) => !(showLineTabs || rushVisible || rideshareVisible || rentalVisible) || vehicleMatchesLine(veh, activeServiceLine),
       ).length,
-    [vehicles, showLineTabs, rushVisible, rideshareVisible, activeServiceLine],
+    [vehicles, showLineTabs, rushVisible, rideshareVisible, rentalVisible, activeServiceLine],
   );
   const pageCount = Math.max(1, Math.ceil(filteredVehicles.length / pageSize));
   const currentPage = Math.min(page, pageCount);
@@ -662,7 +675,7 @@ export function VehiclesPage({
         toast.success("Vehicle deleted successfully");
     } catch (error) {
         console.error("Failed to delete vehicle", error);
-        toast.error("Failed to delete vehicle");
+        toast.error(error instanceof Error ? error.message : "Failed to delete vehicle");
     } finally {
         setVehicleToDelete(null);
     }
@@ -791,9 +804,7 @@ export function VehiclesPage({
         }}
         existingVehicles={manualVehicles}
         defaultServiceLines={[activeServiceLine]}
-        orgServiceLines={orgServiceLines.filter(
-          (l): l is VehicleServiceLine => l === 'rideshare' || l === 'rush_delivery',
-        )}
+        orgServiceLines={orgServiceLines}
       />
     );
   }
@@ -839,7 +850,7 @@ export function VehiclesPage({
             <div
               role="tablist"
               aria-label="Service line"
-              className="grid grid-cols-2 rounded-full bg-white p-1 ring-1 ring-[#e9ecf5] md:inline-grid md:w-[300px]"
+              className={cn('grid rounded-full bg-white p-1 ring-1 ring-[#e9ecf5] md:inline-grid', availableLines.length > 2 ? 'grid-cols-3 md:w-[420px]' : 'grid-cols-2 md:w-[300px]')}
             >
               {availableLines.map((line) => {
                 const selected = activeLineTab === line;
@@ -851,13 +862,13 @@ export function VehiclesPage({
                     aria-selected={selected}
                     onClick={() => setLineTab(line)}
                     className={cn(
-                      'min-h-[44px] rounded-full px-6 text-[15px] font-semibold transition',
+                      'min-h-[44px] rounded-full px-3 text-[15px] font-semibold transition',
                       selected
                         ? 'bg-gradient-to-r from-indigo-600 to-sky-500 text-white shadow-[0_10px_24px_-8px_rgba(79,70,229,0.45)]'
                         : 'text-slate-700 hover:bg-slate-50',
                     )}
                   >
-                    {line === 'rideshare' ? 'Rideshare' : 'Delivery'}
+                    {line === 'rideshare' ? 'Rideshare' : line === 'delivery' ? 'Delivery' : 'Rental'}
                   </button>
                 );
               })}

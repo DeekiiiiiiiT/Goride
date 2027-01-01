@@ -45,6 +45,7 @@ export type Role =
   | 'fleet_owner'
   | 'fleet_manager'
   | 'fleet_accountant'
+  | 'fleet_rental_desk'
   | 'fleet_viewer'
   // Driver
   | 'driver'
@@ -208,6 +209,12 @@ export const ROLE_META: Record<Role, RoleMeta> = {
     level: 500,
     label: 'Fleet Accountant',
     description: 'View-only access to financial data, fuel logs, reports, and transactions.',
+    tier: 'customer',
+  },
+  fleet_rental_desk: {
+    level: 400,
+    label: 'Rental desk',
+    description: 'Books rentals, hands cars over, takes them back and takes payments.',
     tier: 'customer',
   },
   fleet_viewer: {
@@ -382,7 +389,14 @@ export type Permission =
   | 'inventory.kits.manage'
   | 'inventory.purchasing'
   | 'inventory.report'
-  | 'inventory.export';
+  | 'inventory.export'
+  // Car rental (docs/plans/fleet-rental.md section 3)
+  | 'rentals.view'
+  | 'rentals.manage'
+  | 'rentals.money'
+  | 'rentals.licence'
+  | 'rentals.override'
+  | 'rentals.settings';
 
 // ---------------------------------------------------------------------------
 // 4. Role → Permissions map
@@ -454,6 +468,7 @@ const ALL_CUSTOMER_PERMISSIONS: Permission[] = [
   // Write-off approvals were removed (5 Nov cut-down); approve now guards reverse,
   // driver-report resolve and alert actions, which owners/managers must be able to do.
   'inventory.approve',
+  'rentals.view', 'rentals.manage', 'rentals.money', 'rentals.licence', 'rentals.override', 'rentals.settings',
 ];
 
 /** Expense Hub permissions. Owner and manager get all; accountant gets view + export. */
@@ -519,6 +534,17 @@ const FLEET_ACCOUNTANT_PERMISSIONS: Permission[] = [
   'inventory.approve',
   'inventory.purchasing',
   'inventory.export',
+  'rentals.view',
+  'rentals.money',
+];
+
+/** Counter staff at a rental company: rentals and nothing else about money or people. */
+const FLEET_RENTAL_DESK_PERMISSIONS: Permission[] = [
+  'nav.dashboard',
+  'vehicles.view',
+  'rentals.view',
+  'rentals.manage',
+  'rentals.money',
 ];
 
 const FLEET_VIEWER_PERMISSIONS: Permission[] = [
@@ -529,6 +555,7 @@ const FLEET_VIEWER_PERMISSIONS: Permission[] = [
   'inventory.view',
   'toll.view',
   'nav.toll_tag_inventory',
+  'rentals.view',
 ];
 
 /**
@@ -572,6 +599,7 @@ export const ROLE_PERMISSIONS: Record<Role, readonly Permission[]> = {
   fleet_owner: ALL_CUSTOMER_PERMISSIONS,
   fleet_manager: FLEET_MANAGER_PERMISSIONS,
   fleet_accountant: FLEET_ACCOUNTANT_PERMISSIONS,
+  fleet_rental_desk: FLEET_RENTAL_DESK_PERMISSIONS,
   fleet_viewer: FLEET_VIEWER_PERMISSIONS,
 
   unassigned: [],
@@ -685,6 +713,7 @@ export const PAGE_PERMISSION_MAP: Record<string, Permission> = {
   'maintenance-hub':    'nav.maintenance',
   'fleet':              'nav.fleet',
   'inventory':          'inventory.view',
+  'rentals':            'rentals.view',
   'fuel-management':    'nav.fuel_reports',
   'fuel-overview':      'nav.fuel_reports',
   'fuel-analytics':     'nav.fuel_reports',

@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Take back (Step 1 of 6)</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-container-highest": "#dde1ff",
+            "on-surface-variant": "#464555",
+            "on-primary-container": "#dad7ff",
+            "surface-variant": "#dde1ff",
+            "surface": "#fbf8ff",
+            "surface-container-high": "#e5e7ff",
+            "secondary": "#006591",
+            "on-tertiary-container": "#e3d5ff",
+            "on-error": "#ffffff",
+            "surface-bright": "#fbf8ff",
+            "secondary-container": "#39b8fd",
+            "error": "#ba1a1a",
+            "inverse-surface": "#2a2f47",
+            "surface-dim": "#d4d8f7",
+            "tertiary": "#571ac0",
+            "on-secondary-container": "#004666",
+            "on-background": "#151a31",
+            "primary": "#3525cd",
+            "surface-container-low": "#f3f2ff",
+            "secondary-fixed": "#c9e6ff",
+            "on-tertiary": "#ffffff",
+            "inverse-primary": "#c3c0ff",
+            "on-surface": "#151a31",
+            "primary-container": "#4f46e5",
+            "primary-fixed": "#e2dfff",
+            "outline-variant": "#c7c4d8",
+            "outline": "#777587",
+            "surface-container-lowest": "#ffffff",
+            "inverse-on-surface": "#f0efff",
+            "on-tertiary-fixed-variant": "#5516be",
+            "tertiary-fixed": "#e9ddff",
+            "on-error-container": "#93000a",
+            "primary-fixed-dim": "#c3c0ff",
+            "on-secondary": "#ffffff",
+            "error-container": "#ffdad6",
+            "on-primary": "#ffffff",
+            "tertiary-fixed-dim": "#d0bcff",
+            "tertiary-container": "#6f3dd9",
+            "on-primary-fixed-variant": "#3323cc",
+            "on-secondary-fixed-variant": "#004c6e",
+            "surface-container": "#ececff",
+            "secondary-fixed-dim": "#89ceff",
+            "background": "#fbf8ff",
+            "on-secondary-fixed": "#001e2f",
+            "on-tertiary-fixed": "#23005c",
+            "surface-tint": "#4d44e3",
+            "on-primary-fixed": "#0f0069"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-sm": "0.5rem",
+            "space-md": "1rem",
+            "space-lg": "1.25rem",
+            "margin": "1.25rem",
+            "space-xl": "1.5rem",
+            "space-xs": "0.25rem",
+            "gutter": "1rem"
+          },
+          "fontFamily": {
+            "top-bar-title": ["Plus Jakarta Sans"],
+            "label-lg": ["Plus Jakarta Sans"],
+            "body-sm": ["Inter"],
+            "body-md": ["Inter"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "label-chip": ["Plus Jakarta Sans"],
+            "small-print": ["Inter"],
+            "display-lg": ["Plus Jakarta Sans"],
+            "card-title": ["Plus Jakarta Sans"],
+            "title-sm": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "top-bar-title": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "headline-lg": ["24px", { "lineHeight": "30px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "label-chip": ["13px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "small-print": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "display-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "card-title": ["17px", { "lineHeight": "22px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "title-sm": ["15px", { "lineHeight": "20px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .roam-dusk-gradient {
+      background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
+    }
+    .roam-card-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .roam-primary-glow {
+      box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+    }
+    .chip-on-time {
+      background-color: #ecfdf5;
+      color: #047857;
+      border: 1px solid #a7f3d0;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background min-h-screen flex justify-center items-start antialiased">
+<div class="w-full max-w-[390px] min-h-screen bg-background flex flex-col justify-between px-margin pt-4 pb-6 relative">
+<!-- Top & Middle Content -->
+<div class="flex flex-col">
+<!-- Step Frame Header -->
+<header class="flex items-center justify-between h-14 mb-3">
+<button aria-label="Go back" class="w-10 h-10 -ml-2 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[22px]">arrow_back</span>
+</button>
+<div class="flex flex-col items-center text-center">
+<h1 class="font-top-bar-title text-top-bar-title text-on-surface">Take back</h1>
+<p class="font-small-print text-small-print text-on-surface-variant">Step 1 of 6</p>
+</div>
+<div aria-hidden="true" class="w-10 h-10"></div>
+</header>
+<!-- 6-Segment Horizontal Progress Bar -->
+<div aria-valuemax="6" aria-valuemin="1" aria-valuenow="1" class="grid grid-cols-6 gap-1.5 mb-6" role="progressbar">
+<div class="h-1.5 rounded-full roam-dusk-gradient"></div>
+<div class="h-1.5 rounded-full bg-surface-container-high"></div>
+<div class="h-1.5 rounded-full bg-surface-container-high"></div>
+<div class="h-1.5 rounded-full bg-surface-container-high"></div>
+<div class="h-1.5 rounded-full bg-surface-container-high"></div>
+<div class="h-1.5 rounded-full bg-surface-container-high"></div>
+</div>
+<!-- Compact Rental Summary Card -->
+<section class="bg-surface-container-lowest rounded-[24px] p-space-lg border border-outline-variant/40 roam-card-shadow mb-6">
+<div class="flex items-center justify-between mb-3">
+<h2 class="font-card-title text-card-title text-on-surface">R-1038 · Omar Fletcher</h2>
+</div>
+<div class="flex flex-col gap-2">
+<div class="flex items-center gap-2.5 text-on-surface-variant">
+<span class="material-symbols-outlined text-[18px] text-primary-container">directions_car</span>
+<span class="font-body-sm text-body-sm">1482PA · Toyota Probox 2020</span>
+</div>
+<div class="flex items-start gap-2.5 text-on-surface-variant">
+<span class="material-symbols-outlined text-[18px] text-primary-container mt-0.5">calendar_today</span>
+<span class="font-body-sm text-body-sm">Out Fri 8 Jan 10:00 AM – Due Mon 11 Jan 10:00 AM</span>
+</div>
+</div>
+</section>
+<!-- Main Content -->
+<main class="flex flex-col">
+<h2 class="font-headline-lg text-headline-lg text-on-surface mb-4">Back when?</h2>
+<!-- Big White 24px Rounded Panel -->
+<div class="bg-surface-container-lowest rounded-[24px] p-6 border border-outline-variant/40 roam-card-shadow flex flex-col items-center text-center mb-4">
+<p class="font-body-md text-body-md text-on-surface-variant mb-2">Today, Mon 11 Jan</p>
+<p class="font-display-lg text-[32px] leading-[38px] font-extrabold tracking-tight text-on-surface mb-4">10:05 AM</p>
+<span class="chip-on-time inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full font-label-chip text-label-chip">
+<span class="material-symbols-outlined text-[16px]">check_circle</span>
+            On time
+          </span>
+</div>
+<!-- Secondary Outlined/Tinted Button -->
+<button class="w-full h-[52px] rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant text-on-surface font-label-lg text-label-lg flex items-center justify-center gap-2 hover:bg-surface-container-low active:scale-[0.98] transition-all duration-200" id="earlierBtn" type="button">
+<span class="material-symbols-outlined text-[20px] text-primary-container">schedule</span>
+          It came back earlier
+        </button>
+</main>
+</div>
+<!-- Bottom Primary Action -->
+<div class="pt-6">
+<button class="w-full h-[52px] rounded-[14px] roam-dusk-gradient text-on-primary font-label-lg text-label-lg roam-primary-glow flex items-center justify-center active:scale-[0.98] transition-all duration-200" type="button">
+        Next
+      </button>
+</div>
+</div>
+</body></html>

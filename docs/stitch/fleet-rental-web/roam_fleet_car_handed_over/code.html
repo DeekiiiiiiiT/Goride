@@ -1,0 +1,261 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Car Handed Over</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-primary-fixed-variant": "#3323cc",
+            "secondary-fixed-dim": "#89ceff",
+            "background": "#f8f9fd",
+            "primary-fixed-dim": "#c3c0ff",
+            "outline": "#777587",
+            "on-primary-container": "#dad7ff",
+            "surface-container-highest": "#e1e2e6",
+            "on-secondary-fixed": "#001e2f",
+            "tertiary-fixed-dim": "#d0bcff",
+            "on-secondary-container": "#004666",
+            "secondary-container": "#39b8fd",
+            "primary-container": "#4f46e5",
+            "primary-fixed": "#e2dfff",
+            "on-background": "#191c1f",
+            "outline-variant": "#c7c4d8",
+            "surface-container-low": "#f2f3f7",
+            "surface-variant": "#e1e2e6",
+            "on-surface": "#191c1f",
+            "error": "#ba1a1a",
+            "inverse-on-surface": "#eff1f5",
+            "on-tertiary-container": "#e3d5ff",
+            "surface-container-high": "#e7e8ec",
+            "on-error": "#ffffff",
+            "on-tertiary-fixed-variant": "#5516be",
+            "inverse-surface": "#2e3134",
+            "inverse-primary": "#c3c0ff",
+            "on-secondary-fixed-variant": "#004c6e",
+            "tertiary-fixed": "#e9ddff",
+            "surface-dim": "#d9dade",
+            "secondary": "#006591",
+            "on-primary": "#ffffff",
+            "primary": "#3525cd",
+            "on-tertiary-fixed": "#23005c",
+            "surface-tint": "#4d44e3",
+            "on-secondary": "#ffffff",
+            "error-container": "#ffdad6",
+            "surface-container-lowest": "#ffffff",
+            "surface": "#f8f9fd",
+            "on-surface-variant": "#464555",
+            "on-tertiary": "#ffffff",
+            "on-primary-fixed": "#0f0069",
+            "surface-container": "#edeef2",
+            "surface-bright": "#f8f9fd",
+            "tertiary-container": "#6f3dd9",
+            "secondary-fixed": "#c9e6ff",
+            "tertiary": "#571ac0",
+            "on-error-container": "#93000a"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xl": "1.75rem",
+            "space-lg": "1.5rem",
+            "margin": "2rem",
+            "space-md": "1rem",
+            "space-sm": "0.5rem",
+            "space-xs": "0.25rem",
+            "gutter": "1.5rem"
+          },
+          "fontFamily": {
+            "section-title": ["Plus Jakarta Sans"],
+            "card-title": ["Plus Jakarta Sans"],
+            "label-pill": ["Plus Jakarta Sans"],
+            "body-md": ["Inter"],
+            "numeric-sm": ["Plus Jakarta Sans"],
+            "body-md-semibold": ["Inter"],
+            "numeric-md": ["Plus Jakarta Sans"],
+            "page-title-mobile": ["Plus Jakarta Sans"],
+            "small-print": ["Inter"],
+            "numeric-lg": ["Plus Jakarta Sans"],
+            "page-title": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "section-title": ["22px", { "lineHeight": "30px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "card-title": ["17px", { "lineHeight": "24px", "fontWeight": "700" }],
+            "label-pill": ["13px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "numeric-sm": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "body-md-semibold": ["15px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "numeric-md": ["15px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "page-title-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "small-print": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "numeric-lg": ["22px", { "lineHeight": "28px", "fontWeight": "700" }],
+            "page-title": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "800" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+    .canvas-wash {
+      background-image:
+        radial-gradient(circle at 20% 0%, rgba(79, 70, 229, 0.08) 0%, transparent 45%),
+        radial-gradient(circle at 80% 0%, rgba(14, 165, 233, 0.09) 0%, transparent 45%),
+        linear-gradient(180deg, rgba(226, 223, 255, 0.35) 0%, rgba(248, 249, 253, 0) 360px);
+    }
+    .roam-card-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .roam-dusk-btn {
+      background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
+      box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+    }
+    .roam-dusk-btn:hover {
+      filter: brightness(1.04);
+      box-shadow: 0 12px 28px -8px rgba(79, 70, 229, 0.55);
+    }
+    .emerald-badge {
+      background: linear-gradient(135deg, #10b981 0%, #059669 100%);
+      box-shadow: 0 12px 28px -8px rgba(16, 185, 129, 0.42);
+    }
+    .confetti-emerald {
+      background-color: #10b981;
+    }
+    .confetti-sky {
+      background-color: #0ea5e9;
+    }
+    .status-out-chip {
+      background-color: #ecfdf5;
+      color: #047857;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface antialiased min-h-screen flex flex-col canvas-wash">
+<header class="sticky top-0 z-30 w-full h-14 bg-surface-container-lowest dark:bg-inverse-surface border-b border-outline-variant dark:border-outline">
+<div class="flex justify-between items-center w-full max-w-7xl mx-auto px-8 h-14">
+<div class="flex items-center gap-8">
+<a class="font-section-title text-section-title text-on-surface dark:text-inverse-on-surface tracking-tight" href="#">
+          Roam Fleet
+        </a>
+<nav aria-label="Primary Navigation" class="hidden md:flex items-center gap-6">
+<a class="text-on-surface-variant dark:text-surface-variant font-body-md text-body-md hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high px-2 py-1 rounded-lg transition-all duration-150" href="#">
+            Dashboard
+          </a>
+<a aria-current="page" class="text-primary dark:text-inverse-primary font-body-md-semibold text-body-md-semibold border-b-2 border-primary dark:border-inverse-primary pb-1 pt-1 transition-all duration-150" href="#">
+            Fleet Operations
+          </a>
+<a class="text-on-surface-variant dark:text-surface-variant font-body-md text-body-md hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high px-2 py-1 rounded-lg transition-all duration-150" href="#">
+            Driver Operations
+          </a>
+<a class="text-on-surface-variant dark:text-surface-variant font-body-md text-body-md hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high px-2 py-1 rounded-lg transition-all duration-150" href="#">
+            Money
+          </a>
+<a class="text-on-surface-variant dark:text-surface-variant font-body-md text-body-md hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high px-2 py-1 rounded-lg transition-all duration-150" href="#">
+            Vehicle Operations
+          </a>
+<a class="text-on-surface-variant dark:text-surface-variant font-body-md text-body-md hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high px-2 py-1 rounded-lg transition-all duration-150" href="#">
+            Analytics
+          </a>
+</nav>
+</div>
+<div class="flex items-center gap-3">
+<button aria-label="notifications" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+</button>
+<div class="w-9 h-9 rounded-full bg-primary-fixed text-on-primary-fixed-variant flex items-center justify-center font-label-pill text-label-pill select-none">
+          MB
+        </div>
+</div>
+</div>
+</header>
+<main class="flex-1 flex items-center justify-center px-8 py-12">
+<section class="w-full max-w-[560px] bg-surface-container-lowest rounded-[24px] border border-outline-variant/40 p-7 roam-card-shadow">
+<div class="flex flex-col items-center text-center pt-2 pb-7">
+<div class="relative w-32 h-24 flex items-center justify-center mb-4">
+<span class="absolute top-1 left-6 w-2.5 h-2.5 rounded-full bg-primary-container opacity-80"></span>
+<span class="absolute top-3 right-5 w-2 h-2 rounded-full confetti-sky opacity-90"></span>
+<span class="absolute bottom-3 left-4 w-2 h-2 rounded-full confetti-emerald opacity-80"></span>
+<span class="absolute bottom-2 right-7 w-2.5 h-2.5 rounded-full bg-tertiary-container opacity-75"></span>
+<span class="absolute top-8 left-2 w-3 h-1 rounded-full bg-tertiary-fixed-dim -rotate-45"></span>
+<span class="absolute top-7 right-2 w-3 h-1 rounded-full bg-primary-fixed-dim rotate-45"></span>
+<span class="absolute bottom-6 left-9 w-1.5 h-1.5 rounded-full bg-secondary-container"></span>
+<span class="absolute top-0 right-11 w-1.5 h-1.5 rounded-full confetti-emerald"></span>
+<div class="w-[72px] h-[72px] rounded-full emerald-badge flex items-center justify-center text-on-primary">
+<span class="material-symbols-outlined text-[34px]">key</span>
+</div>
+</div>
+<h1 class="font-page-title-mobile text-page-title-mobile text-on-surface">
+          Handed over
+        </h1>
+</div>
+<div class="bg-surface-container-low rounded-[16px] border border-outline-variant/30 overflow-hidden">
+<div class="px-6 py-5 flex items-center justify-between gap-4">
+<div class="flex items-center gap-2.5">
+<span class="font-card-title text-card-title text-on-surface tabular-nums">
+              5138KT · Toyota Roomy 2019
+            </span>
+</div>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full font-label-pill text-label-pill status-out-chip shrink-0">
+<span class="material-symbols-outlined text-[16px]">directions_car</span>
+            Out
+          </span>
+</div>
+<div class="relative flex items-center">
+<div class="w-3.5 h-7 rounded-r-full bg-surface-container-lowest border-y border-r border-outline-variant/30 -ml-px"></div>
+<div class="flex-1 border-t border-dashed border-outline-variant"></div>
+<div class="w-3.5 h-7 rounded-l-full bg-surface-container-lowest border-y border-l border-outline-variant/30 -mr-px"></div>
+</div>
+<div class="px-6 py-5 space-y-3.5">
+<div class="flex items-center justify-between gap-4">
+<span class="font-body-md text-body-md text-on-surface-variant">Out</span>
+<span class="font-numeric-md text-numeric-md text-on-surface tabular-nums">Mon 11 Jan 2:04 PM</span>
+</div>
+<div class="flex items-center justify-between gap-4">
+<span class="font-body-md text-body-md text-on-surface-variant">Back</span>
+<span class="font-numeric-md text-numeric-md text-on-surface tabular-nums">Thu 14 Jan 2:00 PM</span>
+</div>
+<div class="flex items-center justify-between gap-4">
+<span class="font-body-md text-body-md text-on-surface-variant">Renter</span>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Shanice Morgan</span>
+</div>
+<div class="flex items-center justify-between gap-4">
+<span class="font-body-md text-body-md text-on-surface-variant">Payment status</span>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Paid up</span>
+</div>
+<div class="flex items-center justify-between gap-4 pt-1 border-t border-outline-variant/40">
+<span class="font-body-md text-body-md text-on-surface-variant">Deposit</span>
+<span class="font-numeric-md text-numeric-md text-on-surface tabular-nums">Deposit held J$25,000</span>
+</div>
+</div>
+</div>
+<div class="mt-6 grid grid-cols-2 gap-3.5">
+<button class="h-12 px-5 rounded-[14px] roam-dusk-btn text-on-primary font-body-md-semibold text-body-md-semibold flex items-center justify-center gap-2 active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[20px]">share</span>
+<span>Share agreement</span>
+</button>
+<button class="h-12 px-5 rounded-[14px] bg-surface-container-lowest border border-outline-variant text-on-surface font-body-md-semibold text-body-md-semibold flex items-center justify-center hover:bg-surface-container-low active:scale-95 transition-all duration-150" type="button">
+          Open rental
+        </button>
+</div>
+</section>
+</main>
+</body></html>

@@ -1,0 +1,395 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Add Charge</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-variant": "#dde1ff",
+            "tertiary-fixed-dim": "#d0bcff",
+            "surface-container-low": "#f3f2ff",
+            "on-error-container": "#93000a",
+            "on-tertiary-fixed-variant": "#5516be",
+            "tertiary-container": "#6f3dd9",
+            "on-primary-fixed": "#0f0069",
+            "primary-container": "#4f46e5",
+            "on-secondary-fixed": "#001e2f",
+            "on-surface": "#151a31",
+            "on-primary": "#ffffff",
+            "on-tertiary-container": "#e3d5ff",
+            "surface-container": "#ececff",
+            "error": "#ba1a1a",
+            "secondary-container": "#39b8fd",
+            "on-surface-variant": "#464555",
+            "secondary-fixed": "#c9e6ff",
+            "on-tertiary-fixed": "#23005c",
+            "inverse-surface": "#2a2f47",
+            "on-secondary-fixed-variant": "#004c6e",
+            "on-secondary-container": "#004666",
+            "tertiary-fixed": "#e9ddff",
+            "on-primary-fixed-variant": "#3323cc",
+            "primary": "#3525cd",
+            "secondary": "#006591",
+            "on-error": "#ffffff",
+            "surface-bright": "#fbf8ff",
+            "on-primary-container": "#dad7ff",
+            "tertiary": "#571ac0",
+            "surface-container-high": "#e5e7ff",
+            "primary-fixed-dim": "#c3c0ff",
+            "on-tertiary": "#ffffff",
+            "outline-variant": "#c7c4d8",
+            "error-container": "#ffdad6",
+            "inverse-primary": "#c3c0ff",
+            "on-secondary": "#ffffff",
+            "on-background": "#151a31",
+            "secondary-fixed-dim": "#89ceff",
+            "surface-container-lowest": "#ffffff",
+            "surface": "#fbf8ff",
+            "inverse-on-surface": "#f0efff",
+            "surface-container-highest": "#dde1ff",
+            "outline": "#777587",
+            "surface-tint": "#4d44e3",
+            "background": "#fbf8ff",
+            "primary-fixed": "#e2dfff",
+            "surface-dim": "#d4d8f7"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-md": "1rem",
+            "space-xs": "0.25rem",
+            "space-xl": "1.5rem",
+            "gutter": "1rem",
+            "margin": "1.25rem",
+            "space-sm": "0.5rem",
+            "space-lg": "1.25rem"
+          },
+          "fontFamily": {
+            "headline-lg": [
+              "Plus Jakarta Sans"
+            ],
+            "top-bar-title": [
+              "Plus Jakarta Sans"
+            ],
+            "card-title": [
+              "Plus Jakarta Sans"
+            ],
+            "title-sm": [
+              "Plus Jakarta Sans"
+            ],
+            "display-lg": [
+              "Plus Jakarta Sans"
+            ],
+            "small-print": [
+              "Inter"
+            ],
+            "body-sm": [
+              "Inter"
+            ],
+            "label-lg": [
+              "Plus Jakarta Sans"
+            ],
+            "label-chip": [
+              "Plus Jakarta Sans"
+            ],
+            "body-md": [
+              "Inter"
+            ]
+          },
+          "fontSize": {
+            "headline-lg": [
+              "24px",
+              {
+                "lineHeight": "30px",
+                "letterSpacing": "-0.015em",
+                "fontWeight": "700"
+              }
+            ],
+            "top-bar-title": [
+              "20px",
+              {
+                "lineHeight": "26px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "700"
+              }
+            ],
+            "card-title": [
+              "17px",
+              {
+                "lineHeight": "22px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "700"
+              }
+            ],
+            "title-sm": [
+              "15px",
+              {
+                "lineHeight": "20px",
+                "fontWeight": "600"
+              }
+            ],
+            "display-lg": [
+              "28px",
+              {
+                "lineHeight": "34px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "700"
+              }
+            ],
+            "small-print": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "fontWeight": "400"
+              }
+            ],
+            "body-sm": [
+              "14px",
+              {
+                "lineHeight": "20px",
+                "fontWeight": "400"
+              }
+            ],
+            "label-lg": [
+              "15px",
+              {
+                "lineHeight": "20px",
+                "fontWeight": "600"
+              }
+            ],
+            "label-chip": [
+              "13px",
+              {
+                "lineHeight": "16px",
+                "fontWeight": "600"
+              }
+            ],
+            "body-md": [
+              "15px",
+              {
+                "lineHeight": "22px",
+                "fontWeight": "400"
+              }
+            ]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .ambient-card-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .primary-btn-glow {
+      box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+    }
+    .roam-dusk-gradient {
+      background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
+    }
+    .sheet-shadow {
+      box-shadow: 0 -16px 48px -12px rgba(21, 26, 49, 0.18);
+    }
+  </style>
+</head>
+<body class="bg-surface-container-low min-h-screen flex justify-center items-start font-body-md text-on-surface antialiased">
+<div class="relative w-full max-w-[390px] min-h-screen bg-background overflow-hidden flex flex-col justify-end shadow-2xl">
+<!-- Background Rental Page (R-1040 · Devon Pryce · Toyota Voxy) -->
+<div aria-hidden="true" class="absolute inset-0 flex flex-col bg-background pointer-events-none select-none">
+<!-- TopAppBar -->
+<header class="bg-surface-container-lowest flex justify-between items-center w-full h-16 px-margin">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-on-surface-variant">arrow_back</span>
+<span class="text-top-bar-title font-top-bar-title text-on-surface">R-1040</span>
+</div>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant text-label-chip font-label-chip">
+<span class="material-symbols-outlined text-base">directions_car</span>
+          Out
+        </span>
+</header>
+<!-- Rental Details Content Behind Scrim -->
+<div class="px-margin pt-4 space-y-4">
+<div class="bg-surface-container-lowest rounded-3xl p-space-lg border border-outline-variant/40 ambient-card-shadow">
+<div class="flex items-center gap-3.5">
+<div class="w-12 h-12 rounded-2xl bg-surface-container-high flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined">directions_car</span>
+</div>
+<div>
+<h2 class="text-card-title font-card-title text-on-surface">Toyota Voxy</h2>
+<p class="text-body-sm font-body-sm text-on-surface-variant">Devon Pryce · 7-seater</p>
+</div>
+</div>
+<div class="mt-4 pt-4 border-t border-outline-variant/30 flex justify-between items-center">
+<span class="text-small-print font-small-print text-on-surface-variant">Balance due</span>
+<span class="text-card-title font-card-title text-on-surface">J$18,500</span>
+</div>
+</div>
+<div class="bg-surface-container-lowest rounded-3xl p-space-lg border border-outline-variant/40">
+<div class="flex justify-between items-center mb-3">
+<span class="text-title-sm font-title-sm text-on-surface">Charges &amp; extras</span>
+<span class="text-label-chip font-label-chip text-primary">+ Add</span>
+</div>
+<div class="bg-surface-container-low rounded-2xl p-3 flex justify-between items-center">
+<span class="text-body-sm font-body-sm text-on-surface-variant">Base rental (3 days)</span>
+<span class="text-title-sm font-title-sm text-on-surface">J$15,000</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Blurred Scrim -->
+<div class="absolute inset-0 bg-on-surface/35 backdrop-blur-sm z-10"></div>
+<!-- Bottom Sheet: Add charge (tall enough to show everything with no inner scrolling) -->
+<section class="relative z-20 w-full bg-surface-container-lowest rounded-t-3xl sheet-shadow px-margin pt-3 pb-6 flex flex-col">
+<!-- Drag Handle -->
+<div class="w-10 h-1 rounded-full bg-outline-variant mx-auto mb-4"></div>
+<!-- Header -->
+<div class="flex items-center gap-3.5 mb-5">
+<div class="w-11 h-11 rounded-full bg-primary-container flex items-center justify-center text-on-primary shrink-0">
+<span class="material-symbols-outlined">add</span>
+</div>
+<div class="min-w-0">
+<h1 class="text-headline-lg font-headline-lg text-on-surface">Add charge</h1>
+<p class="text-small-print font-small-print text-on-surface-variant truncate">R-1040 · Devon Pryce · Toyota Voxy</p>
+</div>
+</div>
+<!-- Choice Tiles (Two-column grid) -->
+<div class="grid grid-cols-2 gap-2.5 mb-5" id="charge-type-grid">
+<!-- 1. Late -->
+<button class="choice-tile flex items-center justify-between px-3.5 py-3 rounded-2xl border border-outline-variant/60 bg-surface-container-lowest text-left transition-all duration-150 hover:bg-surface-container-low active:scale-[0.98]" data-choice="Late" type="button">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[20px] text-on-surface-variant">schedule</span>
+<span class="text-title-sm font-title-sm text-on-surface">Late</span>
+</div>
+</button>
+<!-- 2. Extra km -->
+<button class="choice-tile flex items-center justify-between px-3.5 py-3 rounded-2xl border border-outline-variant/60 bg-surface-container-lowest text-left transition-all duration-150 hover:bg-surface-container-low active:scale-[0.98]" data-choice="Extra km" type="button">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[20px] text-on-surface-variant">speed</span>
+<span class="text-title-sm font-title-sm text-on-surface">Extra km</span>
+</div>
+</button>
+<!-- 3. Fuel -->
+<button class="choice-tile flex items-center justify-between px-3.5 py-3 rounded-2xl border border-outline-variant/60 bg-surface-container-lowest text-left transition-all duration-150 hover:bg-surface-container-low active:scale-[0.98]" data-choice="Fuel" type="button">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[20px] text-on-surface-variant">local_gas_station</span>
+<span class="text-title-sm font-title-sm text-on-surface">Fuel</span>
+</div>
+</button>
+<!-- 4. Damage -->
+<button class="choice-tile flex items-center justify-between px-3.5 py-3 rounded-2xl border border-outline-variant/60 bg-surface-container-lowest text-left transition-all duration-150 hover:bg-surface-container-low active:scale-[0.98]" data-choice="Damage" type="button">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[20px] text-on-surface-variant">car_crash</span>
+<span class="text-title-sm font-title-sm text-on-surface">Damage</span>
+</div>
+</button>
+<!-- 5. Cleaning (Selected State) -->
+<button aria-pressed="true" class="choice-tile flex items-center justify-between px-3.5 py-3 rounded-2xl border-2 border-primary-container bg-primary-fixed/50 text-left transition-all duration-150 active:scale-[0.98]" data-choice="Cleaning" type="button">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[20px] text-primary">cleaning_services</span>
+<span class="text-title-sm font-title-sm text-primary">Cleaning</span>
+</div>
+<span class="material-symbols-outlined text-[18px] text-primary" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</button>
+<!-- 6. Other -->
+<button class="choice-tile flex items-center justify-between px-3.5 py-3 rounded-2xl border border-outline-variant/60 bg-surface-container-lowest text-left transition-all duration-150 hover:bg-surface-container-low active:scale-[0.98]" data-choice="Other" type="button">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[20px] text-on-surface-variant">more_horiz</span>
+<span class="text-title-sm font-title-sm text-on-surface">Other</span>
+</div>
+</button>
+</div>
+<!-- Form Fields -->
+<div class="space-y-3.5 mb-4">
+<!-- Amount Field -->
+<div>
+<label class="block text-label-chip font-label-chip text-on-surface-variant mb-1.5" for="amount-input">Amount</label>
+<input class="w-full h-[52px] px-4 rounded-xl bg-surface-container-low border border-outline-variant text-card-title font-card-title text-on-surface focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-colors" id="amount-input" type="text" value="J$3,500"/>
+</div>
+<!-- Why Field -->
+<div>
+<label class="block text-label-chip font-label-chip text-on-surface-variant mb-1.5" for="why-input">Why</label>
+<input class="w-full h-[52px] px-4 rounded-xl bg-surface-container-low border border-outline-variant text-body-md font-body-md text-on-surface focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-colors" id="why-input" type="text" value="Sand all through the back seats"/>
+</div>
+</div>
+<!-- Photo Upload Area -->
+<button class="w-full py-4 px-4 mb-6 rounded-2xl border-2 border-dashed border-outline-variant bg-surface-container-low/60 flex items-center justify-center gap-2.5 text-on-surface-variant hover:bg-surface-container-low transition-colors active:scale-[0.99]" type="button">
+<span class="material-symbols-outlined text-[22px]">photo_camera</span>
+<span class="text-label-lg font-label-lg">Add photo</span>
+</button>
+<!-- Bottom Action Buttons -->
+<div class="grid grid-cols-2 gap-3">
+<button class="h-[52px] rounded-xl bg-surface-container-lowest border border-outline-variant text-label-lg font-label-lg text-on-surface hover:bg-surface-container-low transition-all active:scale-[0.98]" type="button">
+          Cancel
+        </button>
+<button class="h-[52px] rounded-xl roam-dusk-gradient primary-btn-glow text-label-lg font-label-lg text-on-primary transition-all hover:opacity-95 active:scale-[0.98]" type="button">
+          Add charge
+        </button>
+</div>
+</section>
+</div>
+<script>
+    // Interactive choice tile selection
+    const tiles = document.querySelectorAll('.choice-tile');
+    tiles.forEach(tile => {
+      tile.addEventListener('click', () => {
+        tiles.forEach(t => {
+          t.setAttribute('aria-pressed', 'false');
+          t.classList.remove('border-2', 'border-primary-container', 'bg-primary-fixed/50');
+          t.classList.add('border', 'border-outline-variant/60', 'bg-surface-container-lowest');
+          const icon = t.querySelector('.material-symbols-outlined');
+          const label = t.querySelector('span:last-of-type');
+          if (icon) {
+            icon.classList.remove('text-primary');
+            icon.classList.add('text-on-surface-variant');
+          }
+          if (label && !label.classList.contains('material-symbols-outlined')) {
+            label.classList.remove('text-primary');
+            label.classList.add('text-on-surface');
+          }
+          const check = t.querySelector('[data-check]');
+          if (check) check.remove();
+          // Also remove static check_circle if present
+          const staticCheck = t.querySelectorAll('.material-symbols-outlined')[1];
+          if (staticCheck && staticCheck.textContent.trim() === 'check_circle') {
+            staticCheck.remove();
+          }
+        });
+
+        tile.setAttribute('aria-pressed', 'true');
+        tile.classList.remove('border', 'border-outline-variant/60', 'bg-surface-container-lowest');
+        tile.classList.add('border-2', 'border-primary-container', 'bg-primary-fixed/50');
+        const icon = tile.querySelector('.material-symbols-outlined');
+        const label = tile.querySelector('div > span:last-of-type');
+        if (icon) {
+          icon.classList.remove('text-on-surface-variant');
+          icon.classList.add('text-primary');
+        }
+        if (label) {
+          label.classList.remove('text-on-surface');
+          label.classList.add('text-primary');
+        }
+
+        const checkIcon = document.createElement('span');
+        checkIcon.className = 'material-symbols-outlined text-[18px] text-primary';
+        checkIcon.style.fontVariationSettings = "'FILL' 1";
+        checkIcon.setAttribute('data-check', 'true');
+        checkIcon.textContent = 'check_circle';
+        tile.appendChild(checkIcon);
+      });
+    });
+  </script>
+</body></html>

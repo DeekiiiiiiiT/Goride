@@ -1,0 +1,262 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet - Add Rental</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "tertiary-container": "#6f3dd9",
+            "surface-container-low": "#f3f2ff",
+            "on-tertiary-fixed-variant": "#5516be",
+            "surface-container-lowest": "#ffffff",
+            "tertiary-fixed-dim": "#d0bcff",
+            "on-error-container": "#93000a",
+            "on-primary-fixed": "#0f0069",
+            "inverse-surface": "#2a2f47",
+            "surface-container-high": "#e5e7ff",
+            "error-container": "#ffdad6",
+            "primary": "#3525cd",
+            "inverse-on-surface": "#f0efff",
+            "on-primary-container": "#dad7ff",
+            "on-tertiary-fixed": "#23005c",
+            "secondary-fixed-dim": "#89ceff",
+            "on-primary-fixed-variant": "#3323cc",
+            "primary-container": "#4f46e5",
+            "surface-container-highest": "#dde1ff",
+            "on-background": "#151a31",
+            "surface-bright": "#fbf8ff",
+            "on-surface": "#151a31",
+            "secondary-container": "#39b8fd",
+            "on-secondary-fixed-variant": "#004c6e",
+            "on-tertiary-container": "#e3d5ff",
+            "inverse-primary": "#c3c0ff",
+            "on-error": "#ffffff",
+            "surface-container": "#ececff",
+            "surface-dim": "#d4d8f7",
+            "tertiary-fixed": "#e9ddff",
+            "on-primary": "#ffffff",
+            "on-secondary": "#ffffff",
+            "primary-fixed-dim": "#c3c0ff",
+            "outline": "#777587",
+            "primary-fixed": "#e2dfff",
+            "on-tertiary": "#ffffff",
+            "on-secondary-container": "#004666",
+            "on-surface-variant": "#464555",
+            "secondary": "#006591",
+            "surface": "#fbf8ff",
+            "surface-tint": "#4d44e3",
+            "error": "#ba1a1a",
+            "surface-variant": "#dde1ff",
+            "secondary-fixed": "#c9e6ff",
+            "outline-variant": "#c7c4d8",
+            "on-secondary-fixed": "#001e2f",
+            "tertiary": "#571ac0",
+            "background": "#fbf8ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-lg": "1.25rem",
+            "space-xs": "0.25rem",
+            "space-xl": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-md": "1rem",
+            "gutter": "1rem",
+            "margin": "1.25rem"
+          },
+          "fontFamily": {
+            "label-lg": ["Plus Jakarta Sans"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "label-chip": ["Plus Jakarta Sans"],
+            "top-bar-title": ["Plus Jakarta Sans"],
+            "body-md": ["Inter"],
+            "card-title": ["Plus Jakarta Sans"],
+            "body-sm": ["Inter"],
+            "title-sm": ["Plus Jakarta Sans"],
+            "display-lg": ["Plus Jakarta Sans"],
+            "small-print": ["Inter"]
+          },
+          "fontSize": {
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "headline-lg": ["24px", { "lineHeight": "30px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "label-chip": ["13px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "top-bar-title": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "card-title": ["17px", { "lineHeight": "22px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "title-sm": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "display-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "small-print": ["13px", { "lineHeight": "18px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .roam-dusk-gradient {
+      background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
+    }
+    .roam-card-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .roam-primary-glow {
+      box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+    }
+    .roam-sheet-shadow {
+      box-shadow: 0 -16px 48px -12px rgba(21, 26, 49, 0.16);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface min-h-screen flex items-center justify-center antialiased">
+<div class="relative w-[390px] min-h-[844px] bg-background overflow-hidden flex flex-col justify-between shadow-2xl">
+<!-- Blurred Background: Settings Page -->
+<div aria-hidden="true" class="absolute inset-0 flex flex-col px-margin pt-6 pb-8 pointer-events-none select-none">
+<!-- Top App Bar -->
+<header class="flex justify-between items-center h-14 mb-4">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface">
+<span class="material-symbols-outlined text-[22px]">arrow_back</span>
+</div>
+<h1 class="font-top-bar-title text-top-bar-title text-on-surface">Settings</h1>
+</div>
+<div class="w-10 h-10 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[22px]">notifications</span>
+</div>
+</header>
+<!-- Services Card -->
+<div class="bg-surface-container-lowest rounded-[24px] p-space-lg border border-outline-variant/40 roam-card-shadow mb-4">
+<div class="flex items-center justify-between mb-3">
+<h2 class="font-card-title text-card-title text-on-surface">Services</h2>
+<span class="font-label-chip text-label-chip text-primary-container">Manage</span>
+</div>
+<div class="bg-surface-container-low rounded-[16px] p-4 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-surface-container-lowest flex items-center justify-center text-primary-container">
+<span class="material-symbols-outlined text-[20px]">local_taxi</span>
+</div>
+<div>
+<p class="font-title-sm text-title-sm text-on-surface">Rideshare</p>
+<p class="font-small-print text-small-print text-on-surface-variant">Weekly fleet billing</p>
+</div>
+</div>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant font-label-chip text-label-chip">
+<span class="material-symbols-outlined text-[16px]">check_circle</span>
+            On
+          </span>
+</div>
+</div>
+<!-- Secondary Blurred Account Card -->
+<div class="bg-surface-container-lowest rounded-[24px] p-space-lg border border-outline-variant/40 opacity-80">
+<h2 class="font-card-title text-card-title text-on-surface mb-3">Workspace</h2>
+<div class="space-y-3">
+<div class="flex items-center justify-between py-1">
+<span class="font-body-md text-body-md text-on-surface-variant">Tax &amp; Billing</span>
+<span class="material-symbols-outlined text-[20px] text-outline">chevron_right</span>
+</div>
+<div class="h-px bg-outline-variant/30"></div>
+<div class="flex items-center justify-between py-1">
+<span class="font-body-md text-body-md text-on-surface-variant">Team Members</span>
+<span class="material-symbols-outlined text-[20px] text-outline">chevron_right</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Soft Blurred Scrim -->
+<div class="absolute inset-0 bg-on-surface/20 backdrop-blur-[6px] z-10"></div>
+<!-- Bottom Sheet -->
+<main class="relative z-20 mt-auto w-full bg-surface-container-lowest rounded-t-[28px] px-margin pt-3 pb-7 roam-sheet-shadow flex flex-col">
+<!-- Drag Handle -->
+<div class="w-10 h-1.5 rounded-full bg-outline-variant/70 mx-auto mb-6"></div>
+<!-- Hero Icon & Title -->
+<div class="flex flex-col items-center text-center mb-6">
+<div class="w-16 h-16 rounded-full roam-dusk-gradient flex items-center justify-center text-on-primary roam-primary-glow mb-4">
+<span class="material-symbols-outlined text-[30px]">vpn_key</span>
+</div>
+<h2 class="font-headline-lg text-headline-lg text-on-surface">Add Rental</h2>
+</div>
+<!-- Feature Rows -->
+<div class="bg-surface-container-low rounded-[16px] p-4 space-y-4 mb-6">
+<div class="flex items-center gap-3.5">
+<div class="w-9 h-9 rounded-xl bg-surface-container-lowest flex items-center justify-center text-primary-container shrink-0">
+<span class="material-symbols-outlined text-[20px]">calendar_today</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface">Book your cars by the day, week or month</p>
+</div>
+<div class="flex items-center gap-3.5">
+<div class="w-9 h-9 rounded-xl bg-surface-container-lowest flex items-center justify-center text-primary-container shrink-0">
+<span class="material-symbols-outlined text-[20px]">photo_camera</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface">Photos and a signature every time</p>
+</div>
+<div class="flex items-center gap-3.5">
+<div class="w-9 h-9 rounded-xl bg-surface-container-lowest flex items-center justify-center text-primary-container shrink-0">
+<span class="material-symbols-outlined text-[20px]">account_balance_wallet</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface">Deposits and charges worked out for you</p>
+</div>
+</div>
+<!-- GCT Question -->
+<div class="mb-7">
+<p class="font-title-sm text-title-sm text-on-surface mb-3">Registered for GCT?</p>
+<div class="grid grid-cols-2 gap-3" id="gct-options">
+<!-- Yes Tile (Unselected) -->
+<button class="gct-tile flex items-center justify-between px-4 h-[52px] rounded-[14px] border border-outline-variant bg-surface-container-lowest text-on-surface transition-all duration-150" data-choice="yes" type="button">
+<span class="font-label-lg text-label-lg">Yes</span>
+<span class="gct-indicator w-5 h-5 rounded-full border-2 border-outline-variant flex items-center justify-center"></span>
+</button>
+<!-- No Tile (Selected by default) -->
+<button class="gct-tile flex items-center justify-between px-4 h-[52px] rounded-[14px] border-2 border-primary-container bg-surface-container-low text-primary transition-all duration-150" data-choice="no" type="button">
+<span class="font-label-lg text-label-lg">No</span>
+<span class="gct-indicator w-5 h-5 rounded-full bg-primary-container text-on-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-[14px]">check</span>
+</span>
+</button>
+</div>
+</div>
+<!-- Bottom Action Buttons -->
+<div class="grid grid-cols-2 gap-3">
+<button class="h-[52px] rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant text-on-surface font-label-lg text-label-lg flex items-center justify-center active:scale-[0.98] transition-transform duration-150" type="button">
+          Not now
+        </button>
+<button class="h-[52px] rounded-[14px] roam-dusk-gradient text-on-primary font-label-lg text-label-lg roam-primary-glow flex items-center justify-center active:scale-[0.98] transition-transform duration-150" type="button">
+          Add Rental
+        </button>
+</div>
+</main>
+</div>
+<script>
+    const tiles = document.querySelectorAll('.gct-tile');
+    tiles.forEach((tile) => {
+      tile.addEventListener('click', () => {
+        tiles.forEach((t) => {
+          t.classList.remove('border-2', 'border-primary-container', 'bg-surface-container-low', 'text-primary');
+          t.classList.add('border', 'border-outline-variant', 'bg-surface-container-lowest', 'text-on-surface');
+          const ind = t.querySelector('.gct-indicator');
+          ind.className = 'gct-indicator w-5 h-5 rounded-full border-2 border-outline-variant flex items-center justify-center';
+          ind.innerHTML = '';
+        });
+
+        tile.classList.remove('border', 'border-outline-variant', 'bg-surface-container-lowest', 'text-on-surface');
+        tile.classList.add('border-2', 'border-primary-container', 'bg-surface-container-low', 'text-primary');
+        const activeInd = tile.querySelector('.gct-indicator');
+        activeInd.className = 'gct-indicator w-5 h-5 rounded-full bg-primary-container text-on-primary flex items-center justify-center';
+        activeInd.innerHTML = '<span class="material-symbols-outlined text-[14px]">check</span>';
+      });
+    });
+  </script>
+</body></html>

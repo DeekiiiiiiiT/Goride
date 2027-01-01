@@ -12,6 +12,7 @@ export type DashboardRole =
   | "fleet_owner"
   | "fleet_manager"
   | "fleet_accountant"
+  | "fleet_rental_desk"
   | "fleet_viewer"
   | "driver"
   | "unassigned";
@@ -55,6 +56,7 @@ const STAFF_NAMES = new Set([
   "fleet_owner",
   "fleet_manager",
   "fleet_accountant",
+  "fleet_rental_desk",
   "fleet_viewer",
   "enterprise_owner",
   "enterprise_dispatcher",
@@ -68,6 +70,7 @@ const PORTAL = new Set<DashboardRole>([
   "fleet_owner",
   "fleet_manager",
   "fleet_accountant",
+  "fleet_rental_desk",
   "fleet_viewer",
 ]);
 
@@ -88,6 +91,8 @@ export function dashboardRole(raw: string): DashboardRole {
     case "fleet_accountant":
     case "enterprise_finance":
       return "fleet_accountant";
+    case "fleet_rental_desk":
+      return "fleet_rental_desk";
     case "viewer":
     case "fleet_viewer":
     case "enterprise_viewer":

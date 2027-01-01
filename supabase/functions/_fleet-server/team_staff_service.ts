@@ -33,6 +33,7 @@ export type StaffSeat = {
 const STAFF_ROLE_NAMES = [
   "fleet_manager",
   "fleet_accountant",
+  "fleet_rental_desk",
   "fleet_viewer",
   "enterprise_dispatcher",
   "enterprise_customs",
@@ -394,6 +395,7 @@ const MIRRORED_STAFF = new Set([
   "fleet_owner",
   "fleet_manager",
   "fleet_accountant",
+  "fleet_rental_desk",
   "fleet_viewer",
   "enterprise_owner",
   "enterprise_dispatcher",

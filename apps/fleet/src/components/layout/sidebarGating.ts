@@ -15,8 +15,9 @@ export function canSeeCourierOps(input: {
 export function hasSharedOps(input: {
   rushVisible: boolean;
   rideshareVisible: boolean;
+  rentalVisible?: boolean;
 }): boolean {
-  return input.rushVisible || input.rideshareVisible;
+  return input.rushVisible || input.rideshareVisible || input.rentalVisible === true;
 }
 
 export function canSeeEarningsPolicy(input: {

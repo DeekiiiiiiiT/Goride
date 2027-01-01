@@ -19,7 +19,7 @@ export type FleetAdminCustomer = {
   businessType: string;
   productLine: string;
   organizationId?: string;
-  serviceLines?: Array<'rideshare' | 'rush_delivery'>;
+  serviceLines?: Array<'rideshare' | 'rush_delivery' | 'rental'>;
   accountStatus: string | null;
   /** The company name saved on the organization (screens fall back to the owner name). */
   companyName?: string | null;
@@ -49,7 +49,7 @@ export async function fetchFleetAdminCustomers(
 export async function patchFleetOrgServiceLines(
   accessToken: string,
   orgId: string,
-  serviceLines: Array<'rideshare' | 'rush_delivery'>,
+  serviceLines: Array<'rideshare' | 'rush_delivery' | 'rental'>,
 ): Promise<{ serviceLines: string[]; businessType: string }> {
   const res = await fetch(
     `${API_ENDPOINTS.admin}/fleet-admin/organizations/${encodeURIComponent(orgId)}/service-lines`,

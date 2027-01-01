@@ -16,7 +16,7 @@ export const TRANSPORT_KINDS: readonly TransportKind[] = [
   { id: "rideshare", label: "Rideshare", line: "rideshare" },
   { id: "delivery", label: "Delivery", line: null },
   { id: "taxi", label: "Taxi", line: null },
-  { id: "rental", label: "Rental", line: null },
+  { id: "rental", label: "Rental", line: "rental" },
   { id: "trucking", label: "Trucking", line: null },
   { id: "shipping", label: "Shipping", line: null },
 ];
@@ -56,7 +56,7 @@ export function checkSignupKinds(sent: unknown): SignupKindsCheck {
       ok: false,
       status: 403,
       code: "coming_soon",
-      error: `${closed.label} is coming soon. Pick Rideshare for now.`,
+      error: `${closed.label} is coming soon. Pick another kind for now.`,
     };
   }
   return { ok: true, lines: [...new Set(kinds.map((k) => k.line as string))] };

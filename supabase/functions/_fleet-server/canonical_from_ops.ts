@@ -345,7 +345,9 @@ function resolveFuelExpensePaymentSource(entry: Record<string, unknown>): string
 /** Fuel entry KV shape — amount & driverId required */
 export function buildCanonicalFuelExpenseEvent(entry: Record<string, unknown>): Record<string, unknown> | null {
   const id = String(entry.id ?? "").trim();
-  const driverId = String(entry.driverId ?? "").trim();
+  // A fill on a car out with a renter has no driver: it is the fleet's own rental cost.
+  const onRental = !String(entry.driverId ?? "").trim() && String(entry.serviceLine ?? entry.service_line ?? "") === "rental";
+  const driverId = onRental ? "fleet" : String(entry.driverId ?? "").trim();
   if (!id || !driverId) return null;
   // A declined card swipe bought no fuel; a card fee is Roam's own bill, never fleet fuel.
   if (isDeclinedOrFeeRow(entry)) return null;
@@ -383,6 +385,7 @@ export function buildCanonicalFuelExpenseEvent(entry: Record<string, unknown>): 
       : "Fuel expense",
     metadata: {
       fuelEntryId: id,
+      ...(onRental ? { serviceLine: "rental" } : {}),
       ...(paymentSource ? { paymentSource } : {}),
     },
   };

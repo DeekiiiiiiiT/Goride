@@ -72,6 +72,7 @@ sql_paths = [
   "./seeds/testcopy_fleet_company.sql",
   "./seeds/testcopy_parts.sql",
   "./seeds/testcopy_partners.sql",
+  "./seeds/testcopy_rental.sql",
 ]
 
 [db.network_restrictions]

@@ -35,6 +35,10 @@ export type FinanceTotalsMoney = {
   maintenance: number;
   operating: number;
   otherIncome: number;
+  /** Rental: hire and charges, less discounts. Missing from an older database read = 0. */
+  rentalIncome?: number;
+  /** Fuel bought for rented cars: no driver week holds it. Part of fuelGross. */
+  rentalFuel?: number;
   rowCount: number;
 };
 
@@ -75,7 +79,7 @@ export type BusinessFinanceSummary = {
   from: string;
   to: string;
   weekStatus: 'Closed' | 'Open';
-  moneyIn: { fares: number; tips: number; otherIncome: number; total: number };
+  moneyIn: { fares: number; tips: number; otherIncome: number; rentalIncome: number; total: number };
   moneyOut: {
     fuel: number;
     tolls: number;
@@ -170,13 +174,17 @@ export function buildBusinessFinanceSummary(input: {
   const fares = round2(recognized.gross - recognized.fees - recognized.tips);
   const tips = recognized.tips;
   const otherIncome = round2(n(money.otherIncome));
-  const moneyInTotal = round2(fares + tips + otherIncome);
+  const rentalIncome = round2(n(money.rentalIncome));
+  const moneyInTotal = round2(fares + tips + otherIncome + rentalIncome);
 
-  const fuelNet = fuelNetFromTotals(money);
+  // Fuel for rented cars is always the fleet's own cost, so it sits beside the driver weeks, never inside them.
+  const rentalFuel = round2(Math.max(0, n(money.rentalFuel)));
+  const fuelNet = fuelNetFromTotals({ ...money, fuelGross: n(money.fuelGross) - rentalFuel });
   const engine = n(weekRead?.engineCompanyShare);
-  const fuel = weekRead
+  const driverFuel = weekRead
     ? round2(weekRead.companyFuelSealed ? n(weekRead.sealedCompanyShare) : engine > 0.005 ? engine : fuelNet.net)
     : fuelNet.net;
+  const fuel = round2(driverFuel + rentalFuel);
   if (fuelNet.clipped) notes.push('Fuel paid back was more than fuel bought. Fuel shows J$0.');
 
   const tollFleetRebates = Math.max(0, Math.round(Number(input.tollFleetRebatesMinor) || 0));
@@ -208,7 +216,7 @@ export function buildBusinessFinanceSummary(input: {
     from: input.from,
     to: input.to,
     weekStatus: weekRead?.weekStatus ?? 'Open',
-    moneyIn: { fares, tips, otherIncome, total: moneyInTotal },
+    moneyIn: { fares, tips, otherIncome, rentalIncome, total: moneyInTotal },
     moneyOut: {
       fuel,
       tolls: tollNet.net,

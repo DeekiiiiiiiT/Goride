@@ -1,0 +1,234 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Hand over - Step 5: Money</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface": "#fbf8ff",
+            "surface-container-high": "#e5e7ff",
+            "surface-dim": "#d4d8f7",
+            "error-container": "#ffdad6",
+            "surface-tint": "#4d44e3",
+            "on-tertiary-container": "#e3d5ff",
+            "on-error": "#ffffff",
+            "on-secondary-fixed": "#001e2f",
+            "surface-container-low": "#f3f2ff",
+            "surface-container-highest": "#dde1ff",
+            "on-background": "#151a31",
+            "surface-container-lowest": "#ffffff",
+            "surface-variant": "#dde1ff",
+            "on-tertiary-fixed": "#23005c",
+            "on-primary-fixed-variant": "#3323cc",
+            "primary-container": "#4f46e5",
+            "primary": "#3525cd",
+            "on-tertiary": "#ffffff",
+            "inverse-on-surface": "#f0efff",
+            "on-surface": "#151a31",
+            "inverse-surface": "#2a2f47",
+            "on-secondary-fixed-variant": "#004c6e",
+            "secondary": "#006591",
+            "on-primary-container": "#dad7ff",
+            "inverse-primary": "#c3c0ff",
+            "on-surface-variant": "#464555",
+            "secondary-fixed": "#c9e6ff",
+            "primary-fixed": "#e2dfff",
+            "background": "#fbf8ff",
+            "on-secondary-container": "#004666",
+            "on-primary": "#ffffff",
+            "tertiary-fixed-dim": "#d0bcff",
+            "on-primary-fixed": "#0f0069",
+            "error": "#ba1a1a",
+            "outline-variant": "#c7c4d8",
+            "on-secondary": "#ffffff",
+            "tertiary": "#571ac0",
+            "secondary-container": "#39b8fd",
+            "surface-bright": "#fbf8ff",
+            "outline": "#777587",
+            "tertiary-fixed": "#e9ddff",
+            "tertiary-container": "#6f3dd9",
+            "surface-container": "#ececff",
+            "primary-fixed-dim": "#c3c0ff",
+            "on-tertiary-fixed-variant": "#5516be",
+            "on-error-container": "#93000a",
+            "secondary-fixed-dim": "#89ceff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-sm": "0.5rem",
+            "margin": "1.25rem",
+            "gutter": "1rem",
+            "space-lg": "1.25rem",
+            "space-md": "1rem",
+            "space-xs": "0.25rem",
+            "space-xl": "1.5rem"
+          },
+          "fontFamily": {
+            "display-lg": ["Plus Jakarta Sans"],
+            "body-sm": ["Inter"],
+            "label-lg": ["Plus Jakarta Sans"],
+            "small-print": ["Inter"],
+            "body-md": ["Inter"],
+            "title-sm": ["Plus Jakarta Sans"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "top-bar-title": ["Plus Jakarta Sans"],
+            "label-chip": ["Plus Jakarta Sans"],
+            "card-title": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "display-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "small-print": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "title-sm": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "headline-lg": ["24px", { "lineHeight": "30px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "top-bar-title": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "label-chip": ["13px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "card-title": ["17px", { "lineHeight": "22px", "letterSpacing": "-0.01em", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-background text-on-surface min-h-screen flex justify-center antialiased">
+<main class="w-full max-w-[390px] bg-gradient-to-b from-background via-surface-container-low to-background px-margin py-space-lg flex flex-col gap-gutter">
+<!-- Header / Step frame -->
+<header class="flex flex-col gap-space-md">
+<div class="flex items-center gap-space-sm">
+<button aria-label="Back" class="w-10 h-10 -ml-2 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container-high transition-colors" type="button">
+<span class="material-symbols-outlined">arrow_back</span>
+</button>
+<div class="flex flex-col">
+<h1 class="font-top-bar-title text-top-bar-title text-on-surface">Hand over</h1>
+<p class="font-small-print text-small-print text-on-surface-variant">Step 5 of 6</p>
+</div>
+</div>
+<!-- 6-segment horizontal progress bar -->
+<div aria-valuemax="6" aria-valuemin="1" aria-valuenow="5" class="grid grid-cols-6 gap-1.5" role="progressbar">
+<div class="h-1.5 rounded-full bg-gradient-to-r from-primary-container to-secondary-container"></div>
+<div class="h-1.5 rounded-full bg-gradient-to-r from-primary-container to-secondary-container"></div>
+<div class="h-1.5 rounded-full bg-gradient-to-r from-primary-container to-secondary-container"></div>
+<div class="h-1.5 rounded-full bg-gradient-to-r from-primary-container to-secondary-container"></div>
+<div class="h-1.5 rounded-full bg-gradient-to-r from-primary-container to-secondary-container"></div>
+<div class="h-1.5 rounded-full bg-surface-container-high"></div>
+</div>
+</header>
+<!-- Compact rental summary card -->
+<section class="bg-surface-container-lowest rounded-[24px] p-space-lg border border-surface-container-high shadow-[0_20px_40px_-20px_rgba(79,70,229,0.25)] flex flex-col gap-space-sm">
+<h2 class="font-card-title text-card-title text-on-surface">R-1042 · Shanice Morgan</h2>
+<div class="flex items-center gap-space-sm text-on-surface-variant">
+<span class="material-symbols-outlined text-[18px]">directions_car</span>
+<span class="font-body-sm text-body-sm">5138KT · Toyota Roomy 2019</span>
+</div>
+<div class="flex items-center gap-space-sm text-on-surface-variant">
+<span class="material-symbols-outlined text-[18px]">calendar_today</span>
+<span class="font-body-sm text-body-sm">Mon 11 Jan 2:00 PM – Thu 14 Jan 2:00 PM · 3 days</span>
+</div>
+</section>
+<!-- 1. Rental panel -->
+<section class="bg-surface-container-lowest rounded-[24px] p-space-lg border border-surface-container-high shadow-[0_20px_40px_-20px_rgba(79,70,229,0.25)] flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<h3 class="font-card-title text-card-title text-on-surface">Rental</h3>
+<span class="font-card-title text-card-title text-on-surface">J$18,000</span>
+</div>
+<div class="flex flex-col gap-space-xs">
+<label class="font-small-print text-small-print text-on-surface-variant" for="rental-taking-now">Taking now</label>
+<input class="w-full h-[52px] rounded-[14px] bg-surface-container-low border border-outline-variant px-space-md font-body-md text-body-md text-on-surface focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-colors" id="rental-taking-now" type="text" value="J$18,000"/>
+</div>
+<div class="grid grid-cols-3 gap-space-sm" data-tile-group="rental">
+<button aria-pressed="true" class="flex flex-col items-center justify-center gap-1 py-3 px-2 rounded-[14px] border-2 border-primary-container bg-primary-fixed/40 text-primary transition-all" data-tile="true" type="button">
+<span class="material-symbols-outlined text-[20px]">payments</span>
+<span class="font-label-chip text-label-chip">Cash</span>
+</button>
+<button aria-pressed="false" class="flex flex-col items-center justify-center gap-1 py-3 px-2 rounded-[14px] border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low transition-all" data-tile="true" type="button">
+<span class="material-symbols-outlined text-[20px]">credit_card</span>
+<span class="font-label-chip text-label-chip">Card machine</span>
+</button>
+<button aria-pressed="false" class="flex flex-col items-center justify-center gap-1 py-3 px-2 rounded-[14px] border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low transition-all" data-tile="true" type="button">
+<span class="material-symbols-outlined text-[20px]">account_balance</span>
+<span class="font-label-chip text-label-chip">Bank transfer</span>
+</button>
+</div>
+</section>
+<!-- 2. Deposit panel -->
+<section class="bg-surface-container-lowest rounded-[24px] p-space-lg border border-surface-container-high shadow-[0_20px_40px_-20px_rgba(79,70,229,0.25)] flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-sm text-tertiary">
+<span class="material-symbols-outlined text-[20px]">shield</span>
+<h3 class="font-card-title text-card-title">Deposit</h3>
+</div>
+<span class="font-card-title text-card-title text-tertiary">J$25,000</span>
+</div>
+<div class="flex flex-col gap-space-xs">
+<label class="font-small-print text-small-print text-on-surface-variant" for="deposit-taking-now">Taking now</label>
+<input class="w-full h-[52px] rounded-[14px] bg-surface-container-low border border-outline-variant px-space-md font-body-md text-body-md text-on-surface focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-colors" id="deposit-taking-now" type="text" value="J$25,000"/>
+</div>
+<div class="grid grid-cols-3 gap-space-sm" data-tile-group="deposit">
+<button aria-pressed="false" class="flex flex-col items-center justify-center gap-1 py-3 px-2 rounded-[14px] border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low transition-all" data-tile="true" type="button">
+<span class="material-symbols-outlined text-[20px]">payments</span>
+<span class="font-label-chip text-label-chip">Cash</span>
+</button>
+<button aria-pressed="true" class="flex flex-col items-center justify-center gap-1 py-3 px-2 rounded-[14px] border-2 border-primary-container bg-primary-fixed/40 text-primary transition-all" data-tile="true" type="button">
+<span class="material-symbols-outlined text-[20px]">credit_card</span>
+<span class="font-label-chip text-label-chip">Card machine</span>
+</button>
+<button aria-pressed="false" class="flex flex-col items-center justify-center gap-1 py-3 px-2 rounded-[14px] border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low transition-all" data-tile="true" type="button">
+<span class="material-symbols-outlined text-[20px]">account_balance</span>
+<span class="font-label-chip text-label-chip">Bank transfer</span>
+</button>
+</div>
+<div class="grid grid-cols-2 gap-space-sm">
+<div class="flex flex-col gap-space-xs">
+<label class="font-small-print text-small-print text-on-surface-variant" for="last-4-digits">Last 4 digits</label>
+<input class="w-full h-[52px] rounded-[14px] bg-surface-container-low border border-outline-variant px-space-md font-body-md text-body-md text-on-surface focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-colors" id="last-4-digits" maxlength="4" type="text" value="4417"/>
+</div>
+<div class="flex flex-col gap-space-xs">
+<label class="font-small-print text-small-print text-on-surface-variant" for="approval-code">Approval code</label>
+<input class="w-full h-[52px] rounded-[14px] bg-surface-container-low border border-outline-variant px-space-md font-body-md text-body-md text-on-surface focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container transition-colors" id="approval-code" type="text" value="083921"/>
+</div>
+</div>
+</section>
+<!-- 3. Total row -->
+<section class="flex items-center justify-between px-space-xs py-space-sm">
+<span class="font-card-title text-card-title text-on-surface">Taking today</span>
+<span class="font-headline-lg text-headline-lg text-on-surface" id="taking-today-total">J$43,000</span>
+</section>
+<!-- Bottom Action -->
+<button class="w-full h-[52px] rounded-[14px] bg-gradient-to-r from-primary-container to-secondary-container text-on-primary font-label-lg text-label-lg shadow-[0_10px_24px_-8px_rgba(79,70,229,0.45)] active:scale-[0.98] transition-transform" type="button">
+      Next
+    </button>
+</main>
+<script>
+    document.querySelectorAll('[data-tile-group]').forEach(group => {
+      const tiles = group.querySelectorAll('[data-tile="true"]');
+      tiles.forEach(tile => {
+        tile.addEventListener('click', () => {
+          tiles.forEach(t => {
+            t.setAttribute('aria-pressed', 'false');
+            t.className = 'flex flex-col items-center justify-center gap-1 py-3 px-2 rounded-[14px] border border-outline-variant bg-surface-container-lowest text-on-surface-variant hover:bg-surface-container-low transition-all';
+          });
+          tile.setAttribute('aria-pressed', 'true');
+          tile.className = 'flex flex-col items-center justify-center gap-1 py-3 px-2 rounded-[14px] border-2 border-primary-container bg-primary-fixed/40 text-primary transition-all';
+        });
+      });
+    });
+  </script>
+</body></html>

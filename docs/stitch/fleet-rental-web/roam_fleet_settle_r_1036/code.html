@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Settle R-1036</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "secondary": "#006591",
+            "surface-container-low": "#f2f3f7",
+            "on-primary": "#ffffff",
+            "on-primary-fixed": "#0f0069",
+            "outline": "#777587",
+            "on-secondary-fixed": "#001e2f",
+            "on-surface-variant": "#464555",
+            "inverse-primary": "#c3c0ff",
+            "tertiary-fixed": "#e9ddff",
+            "on-secondary": "#ffffff",
+            "surface-tint": "#4d44e3",
+            "tertiary": "#571ac0",
+            "primary": "#3525cd",
+            "on-error-container": "#93000a",
+            "background": "#f8f9fd",
+            "primary-fixed-dim": "#c3c0ff",
+            "error-container": "#ffdad6",
+            "error": "#ba1a1a",
+            "secondary-fixed-dim": "#89ceff",
+            "surface-container-highest": "#e1e2e6",
+            "secondary-container": "#39b8fd",
+            "on-error": "#ffffff",
+            "on-tertiary-container": "#e3d5ff",
+            "on-secondary-fixed-variant": "#004c6e",
+            "secondary-fixed": "#c9e6ff",
+            "surface-container": "#edeef2",
+            "surface": "#f8f9fd",
+            "primary-fixed": "#e2dfff",
+            "on-background": "#191c1f",
+            "surface-variant": "#e1e2e6",
+            "on-primary-fixed-variant": "#3323cc",
+            "on-tertiary-fixed-variant": "#5516be",
+            "surface-container-high": "#e7e8ec",
+            "tertiary-container": "#6f3dd9",
+            "on-secondary-container": "#004666",
+            "outline-variant": "#c7c4d8",
+            "tertiary-fixed-dim": "#d0bcff",
+            "primary-container": "#4f46e5",
+            "inverse-surface": "#2e3134",
+            "on-tertiary-fixed": "#23005c",
+            "on-tertiary": "#ffffff",
+            "on-surface": "#191c1f",
+            "surface-bright": "#f8f9fd",
+            "surface-dim": "#d9dade",
+            "inverse-on-surface": "#eff1f5",
+            "surface-container-lowest": "#ffffff",
+            "on-primary-container": "#dad7ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xl": "1.75rem",
+            "space-sm": "0.5rem",
+            "gutter": "1.5rem",
+            "space-lg": "1.5rem",
+            "space-xs": "0.25rem",
+            "space-md": "1rem",
+            "margin": "2rem"
+          },
+          "fontFamily": {
+            "label-pill": ["Plus Jakarta Sans"],
+            "numeric-sm": ["Plus Jakarta Sans"],
+            "numeric-lg": ["Plus Jakarta Sans"],
+            "page-title": ["Plus Jakarta Sans"],
+            "section-title": ["Plus Jakarta Sans"],
+            "body-md-semibold": ["Inter"],
+            "page-title-mobile": ["Plus Jakarta Sans"],
+            "card-title": ["Plus Jakarta Sans"],
+            "numeric-md": ["Plus Jakarta Sans"],
+            "body-md": ["Inter"],
+            "small-print": ["Inter"]
+          },
+          "fontSize": {
+            "label-pill": ["13px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "numeric-sm": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "numeric-lg": ["22px", { "lineHeight": "28px", "fontWeight": "700" }],
+            "page-title": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "section-title": ["22px", { "lineHeight": "30px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "body-md-semibold": ["15px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "page-title-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "card-title": ["17px", { "lineHeight": "24px", "fontWeight": "700" }],
+            "numeric-md": ["15px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "small-print": ["13px", { "lineHeight": "18px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .roam-canvas-wash {
+      background: linear-gradient(180deg, rgba(226, 223, 255, 0.45) 0%, rgba(201, 230, 255, 0.25) 220px, rgba(248, 249, 253, 1) 380px);
+    }
+    .roam-dusk-btn {
+      background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
+      box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+    }
+    .roam-card-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body-md text-body-md antialiased min-h-screen relative overflow-x-hidden">
+<!-- Background App Frame: Roam Fleet Bookings List Page -->
+<div class="roam-canvas-wash min-h-screen w-full">
+<!-- TopNavBar -->
+<header class="bg-surface-container-lowest dark:bg-inverse-surface docked full-width top-0 h-14 sticky z-20">
+<div class="flex justify-between items-center w-full max-w-7xl mx-auto px-8 h-14">
+<div class="flex items-center gap-8">
+<span class="font-section-title text-section-title text-on-surface dark:text-inverse-on-surface tracking-tight">Roam Fleet</span>
+<nav class="hidden md:flex items-center gap-6">
+<a class="text-on-surface-variant dark:text-surface-variant font-body-md text-body-md hover:text-on-surface transition-colors" href="#">Dashboard</a>
+<a class="text-primary dark:text-inverse-primary font-body-md-semibold text-body-md-semibold border-b-2 border-primary dark:border-inverse-primary pb-1" href="#">Fleet Operations</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-body-md text-body-md hover:text-on-surface transition-colors" href="#">Driver Operations</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-body-md text-body-md hover:text-on-surface transition-colors" href="#">Money</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-body-md text-body-md hover:text-on-surface transition-colors" href="#">Vehicle Operations</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-body-md text-body-md hover:text-on-surface transition-colors" href="#">Analytics</a>
+</nav>
+</div>
+<div class="flex items-center gap-4">
+<button class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low transition-colors" type="button">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+</button>
+<div class="w-9 h-9 rounded-full bg-primary-fixed text-primary font-label-pill text-label-pill flex items-center justify-center">MB</div>
+</div>
+</div>
+</header>
+<!-- Bookings List Page Content (Behind Scrim) -->
+<main class="max-w-7xl mx-auto px-8 py-8">
+<div class="flex items-center justify-between mb-6">
+<div>
+<h1 class="font-page-title text-page-title text-on-surface">Bookings</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">Manage active rentals, upcoming pickups, and settlement balances.</p>
+</div>
+<button class="roam-dusk-btn h-12 px-6 rounded-[14px] text-on-primary font-body-md-semibold text-body-md-semibold flex items-center gap-2" type="button">
+<span class="material-symbols-outlined text-[20px]">add</span>
+<span>New booking</span>
+</button>
+</div>
+<!-- Summary Bento Row -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+<div class="bg-surface-container-lowest rounded-[24px] border border-outline-variant/40 p-6 roam-card-shadow">
+<span class="font-small-print text-small-print text-on-surface-variant">Active rentals</span>
+<div class="font-numeric-lg text-numeric-lg text-on-surface tabular-nums mt-2">24</div>
+</div>
+<div class="bg-surface-container-lowest rounded-[24px] border border-outline-variant/40 p-6 roam-card-shadow">
+<span class="font-small-print text-small-print text-on-surface-variant">Pending settlements</span>
+<div class="font-numeric-lg text-numeric-lg text-primary tabular-nums mt-2">3</div>
+</div>
+<div class="bg-surface-container-lowest rounded-[24px] border border-outline-variant/40 p-6 roam-card-shadow">
+<span class="font-small-print text-small-print text-on-surface-variant">Weekly revenue</span>
+<div class="font-numeric-lg text-numeric-lg text-on-surface tabular-nums mt-2">J$412,500</div>
+</div>
+</div>
+<!-- Bookings Table Card -->
+<div class="bg-surface-container-lowest rounded-[24px] border border-outline-variant/40 p-7 roam-card-shadow">
+<div class="flex items-center justify-between mb-5">
+<h2 class="font-section-title text-section-title text-on-surface">Recent bookings</h2>
+<div class="flex items-center gap-3">
+<div class="h-10 px-4 rounded-[14px] border border-outline-variant bg-surface-container-lowest flex items-center gap-2 text-on-surface-variant font-small-print text-small-print">
+<span class="material-symbols-outlined text-[18px]">search</span>
+<span>Search booking or plate...</span>
+</div>
+</div>
+</div>
+<div class="divide-y divide-outline-variant/40">
+<!-- Row 1 -->
+<div class="py-4 flex items-center justify-between">
+<div class="flex items-center gap-4">
+<span class="font-numeric-md text-numeric-md text-on-surface tabular-nums">R-1038</span>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Marcus Reid</span>
+<span class="px-2.5 py-1 rounded-lg border border-outline-variant bg-surface-container-lowest font-numeric-sm text-numeric-sm text-on-surface tabular-nums">4912JK</span>
+</div>
+<div class="flex items-center gap-6">
+<span class="font-small-print text-small-print text-on-surface-variant">Mon 11 – Thu 14 Jan</span>
+<span class="px-3 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-pill text-label-pill">Active</span>
+</div>
+</div>
+<!-- Row 2 -->
+<div class="py-4 flex items-center justify-between">
+<div class="flex items-center gap-4">
+<span class="font-numeric-md text-numeric-md text-on-surface tabular-nums">R-1037</span>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Tasha Campbell</span>
+<span class="px-2.5 py-1 rounded-lg border border-outline-variant bg-surface-container-lowest font-numeric-sm text-numeric-sm text-on-surface tabular-nums">1104AB</span>
+</div>
+<div class="flex items-center gap-6">
+<span class="font-small-print text-small-print text-on-surface-variant">Sat 9 – Mon 11 Jan</span>
+<span class="px-3 py-1 rounded-full bg-primary-fixed text-on-primary-fixed font-label-pill text-label-pill">Completed</span>
+</div>
+</div>
+<!-- Row 3 -->
+<div class="py-4 flex items-center justify-between">
+<div class="flex items-center gap-4">
+<span class="font-numeric-md text-numeric-md text-on-surface tabular-nums">R-1036</span>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Rohan Bailey</span>
+<span class="px-2.5 py-1 rounded-lg border border-outline-variant bg-surface-container-lowest font-numeric-sm text-numeric-sm text-on-surface tabular-nums">2841GH</span>
+</div>
+<div class="flex items-center gap-6">
+<span class="font-small-print text-small-print text-on-surface-variant">Fri 8 – Sun 10 Jan</span>
+<span class="px-3 py-1 rounded-full bg-error-container text-on-error-container font-label-pill text-label-pill">Cancelled</span>
+</div>
+</div>
+</div>
+</div>
+</main>
+</div>
+<!-- Soft Blurred Scrim + Centered Modal -->
+<div class="fixed inset-0 z-40 bg-on-surface/20 backdrop-blur-sm flex items-center justify-center p-6">
+<div aria-labelledby="modal-title" aria-modal="true" class="w-full max-w-[560px] bg-surface-container-lowest rounded-[24px] border border-outline-variant/40 p-7 roam-card-shadow" role="dialog">
+<!-- Modal Header -->
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-3.5">
+<div class="w-11 h-11 rounded-full bg-primary-fixed text-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-[22px]">balance</span>
+</div>
+<h2 class="font-section-title text-section-title text-on-surface" id="modal-title">Settle R-1036</h2>
+</div>
+<button aria-label="Close" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low transition-colors" type="button">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</div>
+<!-- Booking Summary Row -->
+<div class="mt-4 flex items-center justify-between gap-3">
+<p class="font-body-md text-body-md text-on-surface-variant">Rohan Bailey · 2841GH · Fri 8 – Sun 10 Jan</p>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-error-container text-on-error-container font-label-pill text-label-pill shrink-0">
+<span class="material-symbols-outlined text-[16px]">cancel</span>
+<span>Cancelled</span>
+</span>
+</div>
+<!-- Sum Panel -->
+<div class="mt-5 bg-surface-container-low rounded-[16px] p-5 space-y-3">
+<div class="flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface-variant">Paid</span>
+<span class="font-numeric-md text-numeric-md text-on-surface tabular-nums">J$11,000</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface-variant">Fee kept</span>
+<div class="flex items-center gap-2">
+<span class="font-numeric-md text-numeric-md text-on-surface tabular-nums">−J$3,000</span>
+<button aria-label="Edit fee kept" class="w-6 h-6 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">edit</span>
+</button>
+</div>
+</div>
+<hr class="border-t border-outline-variant/60 my-1"/>
+<div class="flex items-baseline justify-between pt-1">
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Give back</span>
+<span class="font-page-title-mobile text-page-title-mobile text-on-surface tabular-nums">J$8,000</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="font-small-print text-small-print text-on-surface-variant">Deposit held</span>
+<span class="font-numeric-sm text-numeric-sm text-on-surface-variant tabular-nums">J$0</span>
+</div>
+</div>
+<!-- Payment Method Selection Tiles -->
+<div class="mt-6">
+<span class="block font-body-md-semibold text-body-md-semibold text-on-surface mb-3">Payment method</span>
+<div class="grid grid-cols-3 gap-3" id="payment-methods">
+<button class="payment-tile relative flex flex-col items-start justify-between p-3.5 rounded-[14px] border-2 border-primary-container bg-primary-fixed/30 text-left transition-all" data-method="cash" type="button">
+<div class="w-full flex items-center justify-between mb-2">
+<span class="material-symbols-outlined text-[20px] text-primary">payments</span>
+<span class="material-symbols-outlined text-[18px] text-primary" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</div>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Cash</span>
+</button>
+<button class="payment-tile relative flex flex-col items-start justify-between p-3.5 rounded-[14px] border border-outline-variant bg-surface-container-lowest text-left hover:border-outline transition-all" data-method="card" type="button">
+<div class="w-full flex items-center justify-between mb-2">
+<span class="material-symbols-outlined text-[20px] text-on-surface-variant">point_of_sale</span>
+</div>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Card machine</span>
+</button>
+<button class="payment-tile relative flex flex-col items-start justify-between p-3.5 rounded-[14px] border border-outline-variant bg-surface-container-lowest text-left hover:border-outline transition-all" data-method="transfer" type="button">
+<div class="w-full flex items-center justify-between mb-2">
+<span class="material-symbols-outlined text-[20px] text-on-surface-variant">account_balance</span>
+</div>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Bank transfer</span>
+</button>
+</div>
+</div>
+<!-- Reference Input Field -->
+<div class="mt-5">
+<label class="block font-body-md-semibold text-body-md-semibold text-on-surface mb-2" for="reference-input">Reference</label>
+<input class="w-full h-12 px-4 rounded-[14px] border border-outline-variant bg-surface-container-lowest text-on-surface font-body-md text-body-md focus:border-primary-container focus:ring-0 focus:outline-none transition-colors" id="reference-input" placeholder="" type="text"/>
+</div>
+<!-- Footer Buttons -->
+<div class="mt-7 flex items-center justify-end gap-3">
+<button class="h-12 px-5 rounded-[14px] border border-outline-variant bg-surface-container-lowest text-on-surface font-body-md-semibold text-body-md-semibold hover:bg-surface-container-low transition-colors" type="button">
+          Cancel
+        </button>
+<button class="roam-dusk-btn h-12 px-6 rounded-[14px] text-on-primary font-body-md-semibold text-body-md-semibold hover:opacity-95 active:scale-95 transition-all" type="button">
+          Settle and give back J$8,000
+        </button>
+</div>
+</div>
+</div>
+</body></html>

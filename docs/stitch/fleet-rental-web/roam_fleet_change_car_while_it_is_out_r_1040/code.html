@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=1440, initial-scale=1.0" name="viewport"/>
+<title>Change car, R-1040 — Roam Fleet</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "secondary": "#006591",
+            "on-primary": "#ffffff",
+            "on-surface-variant": "#464555",
+            "on-secondary": "#ffffff",
+            "background": "#f8f9fd",
+            "outline-variant": "#c7c4d8",
+            "on-tertiary-fixed": "#23005c",
+            "primary": "#3525cd",
+            "primary-fixed-dim": "#c3c0ff",
+            "secondary-fixed": "#c9e6ff",
+            "on-error": "#ffffff",
+            "outline": "#777587",
+            "tertiary-container": "#6f3dd9",
+            "surface-bright": "#f8f9fd",
+            "surface-dim": "#d9dade",
+            "tertiary-fixed": "#e9ddff",
+            "surface": "#f8f9fd",
+            "surface-variant": "#e1e2e6",
+            "tertiary-fixed-dim": "#d0bcff",
+            "on-primary-fixed-variant": "#3323cc",
+            "inverse-primary": "#c3c0ff",
+            "surface-tint": "#4d44e3",
+            "on-primary-fixed": "#0f0069",
+            "secondary-container": "#39b8fd",
+            "on-primary-container": "#dad7ff",
+            "on-tertiary-container": "#e3d5ff",
+            "surface-container-highest": "#e1e2e6",
+            "error": "#ba1a1a",
+            "primary-fixed": "#e2dfff",
+            "on-tertiary-fixed-variant": "#5516be",
+            "on-tertiary": "#ffffff",
+            "surface-container": "#edeef2",
+            "on-background": "#191c1f",
+            "on-secondary-fixed": "#001e2f",
+            "primary-container": "#4f46e5",
+            "surface-container-lowest": "#ffffff",
+            "on-secondary-fixed-variant": "#004c6e",
+            "surface-container-low": "#f2f3f7",
+            "on-surface": "#191c1f",
+            "on-error-container": "#93000a",
+            "secondary-fixed-dim": "#89ceff",
+            "inverse-surface": "#2e3134",
+            "error-container": "#ffdad6",
+            "inverse-on-surface": "#eff1f5",
+            "on-secondary-container": "#004666",
+            "surface-container-high": "#e7e8ec",
+            "tertiary": "#571ac0"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xl": "1.75rem",
+            "margin": "2rem",
+            "space-lg": "1.5rem",
+            "space-md": "1rem",
+            "space-xs": "0.25rem",
+            "gutter": "1.5rem",
+            "space-sm": "0.5rem"
+          },
+          "fontFamily": {
+            "small-print": ["Inter"],
+            "numeric-md": ["Plus Jakarta Sans"],
+            "numeric-sm": ["Plus Jakarta Sans"],
+            "page-title-mobile": ["Plus Jakarta Sans"],
+            "label-pill": ["Plus Jakarta Sans"],
+            "section-title": ["Plus Jakarta Sans"],
+            "body-md": ["Inter"],
+            "numeric-lg": ["Plus Jakarta Sans"],
+            "page-title": ["Plus Jakarta Sans"],
+            "body-md-semibold": ["Inter"],
+            "card-title": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "small-print": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "numeric-md": ["15px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "numeric-sm": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "page-title-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "label-pill": ["13px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "section-title": ["22px", { "lineHeight": "30px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "numeric-lg": ["22px", { "lineHeight": "28px", "fontWeight": "700" }],
+            "page-title": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "body-md-semibold": ["15px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "card-title": ["17px", { "lineHeight": "24px", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    .roam-dusk-gradient {
+      background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
+    }
+    .roam-ambient-wash {
+      background: linear-gradient(180deg, rgba(226, 223, 255, 0.45) 0%, rgba(201, 230, 255, 0.25) 45%, rgba(248, 249, 253, 0) 100%);
+    }
+    .roam-card-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .roam-btn-glow {
+      box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body-md text-body-md min-h-screen relative antialiased">
+<!-- Gentle Atmospheric Pastel Wash -->
+<div class="roam-ambient-wash absolute top-0 left-0 right-0 h-[360px] pointer-events-none z-0"></div>
+<!-- Top Navigation Bar -->
+<header class="bg-surface-container-lowest dark:bg-inverse-surface docked full-width top-0 h-14 border-b border-outline-variant dark:border-outline relative z-20">
+<div class="flex justify-between items-center w-full max-w-7xl mx-auto px-8 h-14">
+<!-- Brand Logo -->
+<a class="flex items-center gap-2.5" href="#">
+<div class="w-8 h-8 rounded-lg roam-dusk-gradient flex items-center justify-center text-on-primary">
+<span class="material-symbols-outlined text-[18px]">directions_car</span>
+</div>
+<span class="font-section-title text-section-title text-on-surface dark:text-inverse-on-surface">Roam Fleet</span>
+</a>
+<!-- Navigation Links -->
+<nav class="hidden md:flex items-center gap-6 h-full">
+<a class="text-on-surface-variant dark:text-surface-variant font-body-md text-body-md hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high px-2 py-1 rounded-lg transition-all duration-150" href="#">Dashboard</a>
+<a class="text-primary dark:text-inverse-primary font-body-md-semibold text-body-md-semibold border-b-2 border-primary dark:border-inverse-primary pb-1 h-full flex items-center" href="#">Fleet Operations</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-body-md text-body-md hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high px-2 py-1 rounded-lg transition-all duration-150" href="#">Driver Operations</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-body-md text-body-md hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high px-2 py-1 rounded-lg transition-all duration-150" href="#">Money</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-body-md text-body-md hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high px-2 py-1 rounded-lg transition-all duration-150" href="#">Vehicle Operations</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-body-md text-body-md hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high px-2 py-1 rounded-lg transition-all duration-150" href="#">Analytics</a>
+</nav>
+<!-- Trailing Actions -->
+<div class="flex items-center gap-3">
+<button aria-label="notifications" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+</button>
+<div class="w-9 h-9 rounded-full bg-primary-fixed text-primary font-label-pill text-label-pill flex items-center justify-center select-none">
+          MB
+        </div>
+</div>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="relative z-10 max-w-[1440px] mx-auto px-8 py-8 flex flex-col items-center">
+<!-- Centered Header -->
+<div class="w-[960px] max-w-full flex items-center justify-between mb-6">
+<div class="flex items-center gap-4">
+<button aria-label="Close" class="w-10 h-10 rounded-full bg-surface-container-lowest border border-outline-variant flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+<div>
+<h1 class="font-page-title text-page-title text-on-surface">Change car, R-1040</h1>
+<p class="font-body-md text-body-md text-on-surface-variant">Devon Pryce's rental</p>
+</div>
+</div>
+</div>
+<!-- Centered Main Card (960px wide) -->
+<section class="w-[960px] max-w-full bg-surface-container-lowest rounded-[24px] border border-outline-variant/50 roam-card-shadow p-7 flex flex-col gap-6">
+<!-- 1. Two Car Panels Side by Side + Swap Arrow -->
+<div class="grid grid-cols-[1fr_auto_1fr] items-stretch gap-4">
+<!-- Left Panel: Coming in -->
+<div class="bg-surface-container-low rounded-[16px] p-5 flex flex-col justify-between gap-5 border border-outline-variant/40">
+<div class="flex flex-col gap-4">
+<div class="flex items-center justify-between">
+<span class="font-label-pill text-label-pill text-on-surface-variant uppercase tracking-wider">Coming in</span>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container-lowest border border-outline-variant/60 font-label-pill text-label-pill text-on-surface">
+<span class="material-symbols-outlined text-[16px] text-secondary" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+                6 photos
+              </span>
+</div>
+<!-- Vehicle Title + Plain Light-Grey Icon Box -->
+<div class="flex items-center gap-3.5">
+<div class="w-12 h-12 rounded-xl bg-surface-container-high flex items-center justify-center text-on-surface-variant shrink-0">
+<span class="material-symbols-outlined text-[24px]">directions_car</span>
+</div>
+<div>
+<div class="font-card-title text-card-title text-on-surface tabular-nums">6218FY · Toyota Voxy 2017</div>
+<div class="font-small-print text-small-print text-on-surface-variant">Returning vehicle</div>
+</div>
+</div>
+</div>
+<!-- Fields: Km in & Fuel -->
+<div class="grid grid-cols-2 gap-3 pt-2 border-t border-outline-variant/50">
+<div class="bg-surface-container-lowest rounded-xl px-3.5 py-2.5 border border-outline-variant/50">
+<div class="font-small-print text-small-print text-on-surface-variant">Km in</div>
+<div class="font-numeric-lg text-numeric-lg text-on-surface tabular-nums mt-0.5">72,905</div>
+</div>
+<div class="bg-surface-container-lowest rounded-xl px-3.5 py-2.5 border border-outline-variant/50 flex flex-col justify-between">
+<div class="flex items-center justify-between">
+<span class="font-small-print text-small-print text-on-surface-variant">Fuel</span>
+<span class="font-numeric-sm text-numeric-sm text-on-surface">Half</span>
+</div>
+<!-- Small Fuel Gauge: Half (2 of 4) -->
+<div aria-label="Fuel level: Half" class="grid grid-cols-4 gap-1.5 mt-2">
+<div class="h-2 rounded-full bg-primary-container"></div>
+<div class="h-2 rounded-full bg-primary-container"></div>
+<div class="h-2 rounded-full bg-surface-container-high"></div>
+<div class="h-2 rounded-full bg-surface-container-high"></div>
+</div>
+</div>
+</div>
+</div>
+<!-- Middle Swap Arrow Icon -->
+<div class="flex items-center justify-center px-1">
+<div class="w-12 h-12 rounded-full bg-primary-fixed text-primary flex items-center justify-center shadow-sm">
+<span class="material-symbols-outlined text-[26px]">swap_horiz</span>
+</div>
+</div>
+<!-- Right Panel: Going out -->
+<div class="bg-surface-container-low rounded-[16px] p-5 flex flex-col justify-between gap-5 border border-outline-variant/40">
+<div class="flex flex-col gap-4">
+<div class="flex items-center justify-between">
+<span class="font-label-pill text-label-pill text-on-surface-variant uppercase tracking-wider">Going out</span>
+<div class="flex items-center gap-2">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-error-container/70 text-on-error-container font-label-pill text-label-pill" id="going-out-photo-chip">
+<span class="material-symbols-outlined text-[16px]">schedule</span>
+                  2 of 6 photos
+                </span>
+<button class="w-8 h-8 rounded-full bg-surface-container-lowest border border-outline-variant flex items-center justify-center text-on-surface hover:bg-primary-fixed hover:text-primary hover:border-primary-fixed-dim active:scale-95 transition-all duration-150" id="take-photos-btn" title="Add remaining photos" type="button">
+<span class="material-symbols-outlined text-[18px]">photo_camera</span>
+</button>
+</div>
+</div>
+<!-- Vehicle Title + Plain Light-Grey Icon Box -->
+<div class="flex items-center gap-3.5">
+<div class="w-12 h-12 rounded-xl bg-surface-container-high flex items-center justify-center text-on-surface-variant shrink-0">
+<span class="material-symbols-outlined text-[24px]">directions_car</span>
+</div>
+<div>
+<div class="font-card-title text-card-title text-on-surface tabular-nums">1482PA · Toyota Probox 2020</div>
+<div class="font-small-print text-small-print text-on-surface-variant">Replacement vehicle</div>
+</div>
+</div>
+</div>
+<!-- Fields: Km out & Fuel -->
+<div class="grid grid-cols-2 gap-3 pt-2 border-t border-outline-variant/50">
+<div class="bg-surface-container-lowest rounded-xl px-3.5 py-2.5 border border-outline-variant/50">
+<div class="font-small-print text-small-print text-on-surface-variant">Km out</div>
+<div class="font-numeric-lg text-numeric-lg text-on-surface tabular-nums mt-0.5">48,905</div>
+</div>
+<div class="bg-surface-container-lowest rounded-xl px-3.5 py-2.5 border border-outline-variant/50 flex flex-col justify-between">
+<div class="flex items-center justify-between">
+<span class="font-small-print text-small-print text-on-surface-variant">Fuel</span>
+<span class="font-numeric-sm text-numeric-sm text-on-surface">Three quarters</span>
+</div>
+<!-- Small Fuel Gauge: Three quarters (3 of 4) -->
+<div aria-label="Fuel level: Three quarters" class="grid grid-cols-4 gap-1.5 mt-2">
+<div class="h-2 rounded-full bg-primary-container"></div>
+<div class="h-2 rounded-full bg-primary-container"></div>
+<div class="h-2 rounded-full bg-primary-container"></div>
+<div class="h-2 rounded-full bg-surface-container-high"></div>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- 2. Field "Why" -->
+<div class="bg-surface-container-lowest rounded-[16px] px-4 py-3.5 border border-outline-variant/70 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[20px] text-on-surface-variant">help_outline</span>
+<div>
+<div class="font-small-print text-small-print text-on-surface-variant">Why</div>
+<div class="font-body-md-semibold text-body-md-semibold text-on-surface">Voxy air conditioning stopped</div>
+</div>
+</div>
+</div>
+<!-- 3. Lavender Strip -->
+<div class="bg-primary-fixed/60 rounded-[16px] px-4 py-3 flex items-center gap-3 text-on-primary-fixed-variant">
+<span class="material-symbols-outlined text-[20px]">payments</span>
+<span class="font-body-md-semibold text-body-md-semibold">The price stays the same</span>
+</div>
+<!-- 4. Bottom Action Area -->
+<div class="pt-2 flex items-center justify-between">
+<span class="font-small-print text-small-print text-on-surface-variant" id="action-helper-text">
+          Complete all 6 photos for 1482PA to enable car change.
+        </span>
+<button class="h-12 px-6 rounded-[14px] bg-surface-container-high text-on-surface-variant font-body-md-semibold text-body-md-semibold cursor-not-allowed transition-all duration-200 flex items-center gap-2" disabled="" id="change-car-btn" type="button">
+<span class="material-symbols-outlined text-[20px]">swap_horiz</span>
+          Change car
+        </button>
+</div>
+</section>
+</main>
+<script>
+    const takePhotosBtn = document.getElementById('take-photos-btn');
+    const photoChip = document.getElementById('going-out-photo-chip');
+    const changeCarBtn = document.getElementById('change-car-btn');
+    const helperText = document.getElementById('action-helper-text');
+
+    takePhotosBtn.addEventListener('click', () => {
+      photoChip.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container-lowest border border-outline-variant/60 font-label-pill text-label-pill text-on-surface';
+      photoChip.innerHTML = '<span class="material-symbols-outlined text-[16px] text-secondary" style="font-variation-settings: \'FILL\' 1;">check_circle</span> 6 photos';
+      takePhotosBtn.classList.add('hidden');
+
+      changeCarBtn.disabled = false;
+      changeCarBtn.className = 'h-12 px-6 rounded-[14px] roam-dusk-gradient roam-btn-glow text-on-primary font-body-md-semibold text-body-md-semibold cursor-pointer active:scale-95 transition-all duration-200 flex items-center gap-2';
+      helperText.textContent = 'All photos verified. Ready to swap vehicles.';
+    });
+  </script>
+</body></html>
