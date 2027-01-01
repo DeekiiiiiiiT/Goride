@@ -21,7 +21,7 @@ export type CompanyPlanState = {
   from: "live" | "copy" | "none";
 };
 
-const TTL_MS = Number(Deno.env.get("PLAN_CACHE_MS")) || 60_000; // the test copy uses a few seconds
+const ttlMs = () => Number(Deno.env.get("PLAN_CACHE_MS")) || 60_000; // the test copy uses a few seconds; read when used, not when the file loads
 const SHORT_MS = 10_000;
 const cache = new Map<string, { until: number; plan: CompanyPlanState }>();
 
@@ -47,7 +47,7 @@ export async function companyPlan(orgId: string, read: PlanReader = readPlan): P
   const known = cache.get(orgId);
   if (known && known.until > Date.now()) return known.plan;
   let plan: CompanyPlanState;
-  let keep = TTL_MS;
+  let keep = ttlMs();
   try {
     const live = await read("svc_plan_state", orgId);
     if (live.error) throw new Error(live.error.message);
