@@ -332,7 +332,7 @@ The stethoscope / raw-JSON diagnostic leaves this toolbar entirely (R-43, see 5.
 | **Time metrics** | donut with **412.50** centre and **Hours online** | **How the driver's online time was spent.** | — ; legend words **Waiting**, **To pickup**, **On trip**, **Unavailable** |
 | **Tolls** | `J$1,240.00` | **Tolls charged to the driver this settlement week.** | — ; breakdown **Toll paid by tag**, **Toll credited**, **Toll paid in cash**, **Driver's own tolls** |
 
-- Screen reader on a clickable card hears **Period earnings: J$5,519.63. Open breakdown.** (R-31); the ⓘ is a real button named **How this is worked out**, placed outside the card's clickable area (R-31).
+- Screen reader on a clickable card hears **Period earnings: J$•••. Open breakdown.** (R-31); the ⓘ is a real button named **How this is worked out**, placed outside the card's clickable area (R-31).
 - Every money figure is right-aligned under its heading, even-width digits (R-30).
 - Loading: the card keeps its shape with a grey bar where the number goes. Failed: a dash and **Couldn't load — Try again** inside the card. Empty period: **No trips this period** instead of `J$0.00` (R-07).
 - An empty platform inside a pop-up says **No Uber trips this period** (R-28).
@@ -779,7 +779,7 @@ Every redesign item, where it is handled, and its after-state in one line.
 | R-28 | Cards explain the database | 5.3.2, 5.9.1, 5.9.2 | Plain titles and one sentence per card; technical detail behind **How is this worked out?**; no cut last row; **No Uber trips this period**. |
 | R-29 | Card grid has an empty hole | 5.3.2, 5.6 | **Period earnings** spans two columns; Service Quality uses four cards in two columns. No empty cell. |
 | R-30 | Money doesn't line up | 4.5 | Even-width digits, right-aligned, the title is the heading. |
-| R-31 | The card's hidden name hides the amount | 5.3.2 | Screen readers hear **Period earnings: J$5,519.63. Open breakdown.**; the ⓘ sits outside the clickable card. |
+| R-31 | The card's hidden name hides the amount | 5.3.2 | Screen readers hear **Period earnings: J$•••. Open breakdown.**; the ⓘ sits outside the clickable card. |
 | R-32 | Finance words no manager uses | 5.4.3, 5.4.4, 5.9.4 | **Fare**, **Driver's share**, **Fuel**, **Fleet owes**, **Cash still held**, **Who owes whom**; no Ledger Gross / True Settlement / Net Take-Home / SSOT. |
 | R-33 | Service Quality labels | 5.6 | **Rating**, **Trips completed**, **Trips accepted**, **Cancellations**; **Target 95%** / **Target under 5%**; dates not trip ids; **Great job** gone. |
 | R-34 | Cash Wallet buttons all look the same | 5.7.3, 5.7.5 | One primary colour; green only means settled; **Write off cash** is dangerous; a disabled button says **Nothing owed this week**. |

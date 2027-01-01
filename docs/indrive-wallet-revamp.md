@@ -3,7 +3,7 @@
 11 Dec 2026. Business Finance › InDrive Wallet (apps/fleet).
 
 ## What was wrong
-1. **1,000-row cut.** The fleet wallet read the whole year of ledger rows through PostgREST, which stops at 1,000 rows. Keron showed −J$4,367 when the true figure was −J$1,567.
+1. **1,000-row cut.** The fleet wallet read the whole year of ledger rows through PostgREST, which stops at 1,000 rows. Keron showed −J$••• when the true figure was −J$•••.
 2. **Bonus-paid fees logged as 0.** When InDrive takes its fee from the bonus balance, the trip screen shows the fee as J$0.00 but still prints the %. Roam had no way to record that.
 3. **One pot instead of two.** InDrive keeps a main balance and a bonus balance; Roam added them together.
 4. **52-week window.** Top-ups older than a year dropped out of the count.
@@ -28,7 +28,7 @@
   - new "Check balance" button and dialog (with earlier checks and Remove).
 
 ## Live check (11 Dec)
-- Keron: balance −J$2,616.46, bonus J$1,049, total −J$1,567.46.
+- Keron: balance −J$•••, bonus J$•••, total −J$•••.
 - Server log: `IndriveWalletFleet … 113ms`, no row cut.
 
 ## Still to do

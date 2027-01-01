@@ -10,8 +10,8 @@ Scope: Business Finance Overview, Expense Hub, and the sections that feed them. 
   - Recon worker rev `00010` at 22:07 UTC.
 - **Fuel:** ledger = fuel records in all 13 weeks (Jul 27 → Oct 19).
 - **Uber:** ledger + corrections = Uber's total in every week from Jul 13 to Oct 12.
-  - Aug 3 is 63,479.40 and Aug 24 is 74,006.18, which match the Uber files.
-- **Payouts check:** Oct 12 owed $17,183.53 = paid.
+  - Aug 3 is ••• and Aug 24 is •••, which match the Uber files.
+- **Payouts check:** Oct 12 owed $••• = paid.
 - **Access:** the week-money functions are service-role only. The `fleet` schema isn't exposed to the API.
 
 ## 2. Left

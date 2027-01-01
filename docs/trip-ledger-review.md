@@ -5,7 +5,7 @@
 - Stitch prompt: [docs/stitch/trip-ledger-fleet-prompt.txt](stitch/trip-ledger-fleet-prompt.txt). Its "FOR CLAUDE" section holds the components, interactions and the screen → code table.
 - Stitch screens: [docs/stitch/trip-ledger/](stitch/trip-ledger/) (19 screens + DESIGN.md).
 - App: Roam Fleet only (`apps/fleet`, shared `packages/platform-ops-ui` trip ledger, fleet-core trips routes).
-- Real data behind it (2026 so far): 395 trips typed in, almost all InDrive cash, about 5–6 a day; 0 Uber trips typed in (3,158 come from the upload).
+- Real data behind it (2026 so far): trips typed in are almost all InDrive cash, a few a day; no Uber trips are typed in (they come from the upload).
 
 ## 1. Round 1: screens vs plan (Keep / Drop / Add)
 

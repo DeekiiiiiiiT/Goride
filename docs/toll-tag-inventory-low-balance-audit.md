@@ -33,7 +33,7 @@ Related: [`tag-inventory-audit.md`](./tag-inventory-audit.md) (Tag *Detail* page
 | Tests | ✅ `toll_route_auth.test.ts` 6/6 (new mutating routes added to the inventory and forced through `toll.manage`), fleet toll tests 15/15 (incl. new `tollLoadFailure.test.tsx`), `toll-core/tollTagWrite.test.ts` 4/4. |
 | Fleet `tsc` | ✅ No new errors in any touched toll file. Total is 504 against the recorded 500 baseline; the +4 come from other uncommitted work (the `api.ts:4755` error is fuel code, and the `useTollLogs.ts:43` error predates this change). |
 | Migration in production | ✅ `20261005180000_toll_tag_inventory_hardening` is applied: 5 RPCs, `fleet.toll_tag_assignments` with both no-overlap exclusion constraints, unique `(organization_id, lower(tag_number))` index, `fleet-toll-low-balance` cron job. |
-| Balance correctness (B1) | ✅ Verified on real data for tag `212100200451`: top-ups **J$25,000** − tag usage **J$23,030** = **J$1,970**, matching the server RPC. The 200+ cash tolls on the same vehicle are correctly excluded. The old J$550 figure was just a stale browser cache. Tag, vehicle and assignment rows agree (`vehicle_id = 5138KT`, 1 open assignment window). |
+| Balance correctness (B1) | ✅ Verified on real data for tag `212100200451`: top-ups **J$•••** − tag usage **J$•••** = **J$•••**, matching the server RPC. The 200+ cash tolls on the same vehicle are correctly excluded. The old J$••• figure was just a stale browser cache. Tag, vehicle and assignment rows agree (`vehicle_id = 5138KT`, 1 open assignment window). |
 | Error states (F1–F3) | ✅ Both pages show a `TollLoadError` panel with Retry; KPIs show "—" on failure; the all-clear text only renders after a successful load. Errors keep status, server message and request ID (`X-Request-Id` is in `CORS_EXPOSE_HEADERS`, so the browser can read it). |
 | Security (S1–S6) | ✅ Org checks on every tag/plaza write (`belongsToOrgStrict`), field allow-list (`packages/toll-core/src/tollTagWrite.ts`), client ID honoured only for new records, soft retire with reason + audit log + "unassign first" rule, `toll.view` on reads, SQL-side org filter, concurrency token required on PATCH/DELETE/top-up-requested. |
 
@@ -84,10 +84,10 @@ Legend: ✅ closed and verified · ⚠️ closed with a residual note · ❌ ope
 
 | # | Finding | Status | Notes |
 |---|---|---|---|
-| B1 | Balance was a browser cache, refreshed on view only | ✅ | `fleet.toll_tag_balance_rows` RPC; `GET /toll-tags` returns the ledger balance; `kv.set` on `toll_ledger:*` refreshes the tag; daily cron backfills. Tag Detail no longer writes `lastCalculatedBalance` or `tollBalance` on view. Verified on real data (J$1,970). |
+| B1 | Balance was a browser cache, refreshed on view only | ✅ | `fleet.toll_tag_balance_rows` RPC; `GET /toll-tags` returns the ledger balance; `kv.set` on `toll_ledger:*` refreshes the tag; daily cron backfills. Tag Detail no longer writes `lastCalculatedBalance` or `tollBalance` on view. Verified on real data (J$•••). |
 | B2 | Missing balance counted as J$0 / "Empty" | ✅ | New `unknown` ring, KPI tile and badge |
 | B3 | Two different "low" rules | ✅ | `classifyTagBalance` / `isLowBalance` / `resolveLowBalanceThreshold` in `tollTagBurnRate.ts`, used by List, Inventory counts and server (same `<=0 / <t / <2t` bands) |
-| B4 | J$500 hardcoded, no fleet default | ⚠️ | Server and cron resolve tag → org `tollLowBalanceDefaultJmd` → 500. **Residuals:** (a) no UI sets `tollLowBalanceDefaultJmd` (only read, in `register_fleet_bank_routes.ts` / controller / migration), so the org default is unreachable; (b) Tag Detail calls `resolveLowBalanceThreshold(tag.lowBalanceThreshold)` without `resolvedLowBalanceThreshold` (`TollTagDetail.tsx:82`), so its alert can disagree with the list once an org default exists. |
+| B4 | J$••• hardcoded, no fleet default | ⚠️ | Server and cron resolve tag → org `tollLowBalanceDefaultJmd` → 500. **Residuals:** (a) no UI sets `tollLowBalanceDefaultJmd` (only read, in `register_fleet_bank_routes.ts` / controller / migration), so the org default is unreachable; (b) Tag Detail calls `resolveLowBalanceThreshold(tag.lowBalanceThreshold)` without `resolvedLowBalanceThreshold` (`TollTagDetail.tsx:82`), so its alert can disagree with the list once an org default exists. |
 | B5 | "Days to empty" was dead code | ✅ | Computed server-side from usage span; "Days left" and "Trips left" columns; queue sorted by days-to-empty |
 | B6 | Pull-only, no alerting or action | ✅ | `fleet-toll-low-balance` cron (11:15 UTC daily) writes `alert:toll-low:*`; "Record top-up" and "Mark requested" inline; alert clears when topped up |
 
@@ -165,8 +165,8 @@ from logs where source='function_edge_logs'
 group by 1,2;
 ```
 
-- **Tag Inventory:** lists `212100200451 · T-Tag · Active · 5138KT` with balance **J$1,970**.
-- **Low balance:** Needs attention **0**. J$1,970 is above 2 × J$500, so the tag is "healthy" and correctly not queued.
+- **Tag Inventory:** lists `212100200451 · T-Tag · Active · 5138KT` with balance **J$•••**.
+- **Low balance:** Needs attention **0**. J$••• is above 2 × J$•••, so the tag is "healthy" and correctly not queued.
 - **Failure path:** block `fleet-toll` in DevTools. Both pages must show the error panel with Retry and a `ref` ID, never "No tags found" or the all-clear text.
 - **Admin:** after R2, Toll Settings and Toll Live Monitor show plazas.
 - **Write path:** assign → unassign → retire one test tag. Expect one row per window in `fleet.toll_tag_assignments`, the vehicle's `toll_tag_id` cleared, and a `toll_tag.retire` audit entry.

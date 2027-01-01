@@ -1,9 +1,9 @@
 # Gas Card — Unlogged Transaction Audit
 
-**Status:** Rev 9 — V9–V12 closed (§0.13–§0.15). Cash remediation **$9,884.82 reversed, net $0**. August week statements restated to ops-only `driver_share` / `postedDriverShare`. Aug 24 left locked (ops-only already matched). **Sep 14–20 not closed yet** — Fuel Week Reconciliation still has open wizard gates (not operationally ready); adopted ops row `2f809b08-…` present; flag remains pilot-only.
+**Status:** Rev 9 — V9–V12 closed (§0.13–§0.15). Cash remediation **$••• reversed, net $0**. August week statements restated to ops-only `driver_share` / `postedDriverShare`. Aug 24 left locked (ops-only already matched). **Sep 14–20 not closed yet** — Fuel Week Reconciliation still has open wizard gates (not operationally ready); adopted ops row `2f809b08-…` present; flag remains pilot-only.
 **Date:** 2026-09-25 (Rev 1–8 as before · **Rev 9 V12 week restate**)
 
-> **Two Rev 6 header claims did not hold** and are corrected in §0.10: "V8 allowlist cleared" (it was not — the flag was turned globally ON instead), and "Sep 14 $4,000 Accept after deploy + re-arm" (it was already adopted before this was written).
+> **Two Rev 6 header claims did not hold** and are corrected in §0.10: "V8 allowlist cleared" (it was not — the flag was turned globally ON instead), and "Sep 14 $••• Accept after deploy + re-arm" (it was already adopted before this was written).
 **Question:** A charge happens on a Roam Fuels (JAA) gas card. The driver never logs the fill. The charge arrives in the Dominion CSV. How does the system handle it today, and what should it do?
 
 > **§0 is the implementation record** — §0.1–0.5 Rev 2 review, §0.6 Rev 3 close-out, §0.7 Rev 4 sealed-week finding, §0.8 Rev 5 verification, §0.10 Rev 6 product close-out, §0.11 Rev 7 verification, §0.13 Rev 8 verification, **§0.15 Rev 9 V12 week restate (read this for current state)**.
@@ -13,12 +13,12 @@
 
 | | |
 |---|---|
-| Card statement, card `00002920RN2783`, week Sep 14–20 | `2026-09-16 20:41:45` · **Fuel** · **$4,000.00** · APPR-NEAR COMPANY C… · SUPER LUBE SERVICE CE… · E10-87 · 17.29 L · receipt `ZZ0029119109` · assigned Keron Gabriel Rowland · **no `Matched` badge** |
-| Transaction Logs, same week | No 9/16 gas-card row at all. 9/16 shows only a **Cash $3,000** Jampet fill. |
-| Card statement totals | Rows 4 · Fuel spend **$9,344** · 40.4 L (= $4,000 + $5,343.70) |
-| Transaction Logs totals | Fills 7 · Spend **$26,344** · Imbalanced 0 · "Ledger healthy" |
+| Card statement, card `00002920RN2783`, week Sep 14–20 | `2026-09-16 20:41:45` · **Fuel** · **$•••** · APPR-NEAR COMPANY C… · SUPER LUBE SERVICE CE… · E10-87 · 17.29 L · receipt `ZZ0029119109` · assigned Keron Gabriel Rowland · **no `Matched` badge** |
+| Transaction Logs, same week | No 9/16 gas-card row at all. 9/16 shows only a **Cash $•••** Jampet fill. |
+| Card statement totals | Rows 4 · Fuel spend **$•••** · 40.4 L (= $••• + $•••) |
+| Transaction Logs totals | Fills 7 · Spend **$•••** · Imbalanced 0 · "Ledger healthy" |
 
-$4,000 of company money left the account on 9/16. Every ops surface in the fleet app reports the week as healthy. That is the bug this document is about.
+$••• of company money left the account on 9/16. Every ops surface in the fleet app reports the week as healthy. That is the bug this document is about.
 
 ---
 
@@ -171,7 +171,7 @@ The flag being OFF means none of this is live, so nothing here is an incident �
 |---|---|---|
 | **V1** | Regenerated [fleet-fuel/routes.generated.json](supabase/functions/fleet-fuel/routes.generated.json) (196 → 200 routes). Other manifests were timestamp-only changes and were reverted. | `check:edge-manifest` ok for all 6 functions; `check:edge-overlap` 0 live collisions. |
 | **V2** | [fuel_jaa_adopt.ts](supabase/functions/_fleet-server/fuel_jaa_adopt.ts) `isOrgFuelWeekSealed` resolves `getFleetTimezone("fleet")` and passes it to `weekKeyForDateStr`, matching `fuel_split_cash_rehome.ts`. Also fixed a second Rev 2 type error in [weekSnapshotEngine.ts](packages/fuel-core/src/weekSnapshotEngine.ts) (`WeekSnapEntry.metadata` is `unknown`). | `deno check fuel_jaa_adopt.ts`: 36 → 34 errors, **none** in `fuel_jaa_adopt.ts`, `weekSnapshotEngine.ts` or any gas-card file. All remaining errors are pre-existing, in `toll_controller.tsx`, `fuel_posted_guarantee.ts`, `evidence_storage.ts`, `custodyCarry.ts` and `dispute_refund_controller.tsx`. `deno check fuel_week_closable_gate.ts`: clean. |
-| **V3** | Option 1. [jaaUnlinkedCardCharge.ts](packages/roam-shared/src/fuel/jaaUnlinkedCardCharge.ts): matched pairs contribute nothing to drift. `drift = unlinkedTotal − orphanOpsTotal`. New `isOrphanOpsGasCardSpend` (gas-card ops money with no `jaaMatchedStatementId`) and `gasCardStatementDriftBlocks` (= `unlinkedCount > 0 \|\| orphanOpsCount > 0`). Gross totals kept for the Card Inventory tile, which now shows `unlinkedTotal`. The gate passes row ids + totals into a new `cardStatementDriftDetail` input so the blocker message names the rows. No `reviewed_at` discharge was added. | 5 new regression tests: straddle with only the statement in scope, straddle with only the ops row in scope, orphan ops named by id, $0 awaiting anchor is not an orphan, $4,000 blocks then clears after adopt. Blocker-message test in `evaluateFuelWeekClosable.test.ts`. |
+| **V3** | Option 1. [jaaUnlinkedCardCharge.ts](packages/roam-shared/src/fuel/jaaUnlinkedCardCharge.ts): matched pairs contribute nothing to drift. `drift = unlinkedTotal − orphanOpsTotal`. New `isOrphanOpsGasCardSpend` (gas-card ops money with no `jaaMatchedStatementId`) and `gasCardStatementDriftBlocks` (= `unlinkedCount > 0 \|\| orphanOpsCount > 0`). Gross totals kept for the Card Inventory tile, which now shows `unlinkedTotal`. The gate passes row ids + totals into a new `cardStatementDriftDetail` input so the blocker message names the rows. No `reviewed_at` discharge was added. | 5 new regression tests: straddle with only the statement in scope, straddle with only the ops row in scope, orphan ops named by id, $0 awaiting anchor is not an orphan, $••• blocks then clears after adopt. Blocker-message test in `evaluateFuelWeekClosable.test.ts`. |
 | **V4** | Pure logic moved to [jaaStatementAdoption.ts](packages/roam-shared/src/fuel/jaaStatementAdoption.ts): `validateAdoptPreconditions`, `buildAdoptedOpsEntry`, `unlinkOpsFromDeletedStatement`, `planStatementPurge`. `fuel_jaa_adopt.ts` keeps only I/O. | [jaaStatementAdoption.test.ts](packages/roam-shared/src/fuel/jaaStatementAdoption.test.ts), 17 tests. Purge covers: 409 on adopted child, matched log unlinked + money reversed, no survivor holds money from a deleted statement, and rows outside the purge set are untouched. Adopt covers: 409 on already linked or dismissed, 400 on no reason / fee / declined, 404 on missing, Anchor vs Floating + `odometerMissing`, `admin-manual`, no `usageCategory`, no import keys. **Pin:** after `applyFuelMatchLinks` the adopted row is still not `isJaaStatementLedgerRow`. |
 | **V5** | `persistFuelMatchPair` wrapped in `try/catch`; the adopted row is deleted on throw as well as on `ok: false`. The statement is re-read and re-validated immediately before the write, and the **fresh** copy is persisted, so a concurrent match or dismissal is refused rather than overwritten. | Code review; covered by the precondition tests. |
 | **V6** | Dropped the unused `fuel_statement_adopt` case from [FeatureFlagContext.tsx](apps/fleet/src/components/auth/FeatureFlagContext.tsx). The UI reads `fuelStatementAdoptEnabled` via `isFuelStatementAdoptEnabled`. | — |
@@ -186,14 +186,14 @@ The §9 Q5 check ran read-only against production (32 sealed driver-weeks, Jan 1
 
 | week | frozen total | statement rows inside it | ops-only total |
 |---|---|---|---|
-| Aug 3 | $36,704.80 | $404.80 fee · $4,500 declined · $4,500 approved with no log | $27,300 (+ $4,500 if adopted) |
-| Aug 10 | $62,087.60 | $12,090 declined (×2) · $14,998.80 duplicates of matched logs | $34,998.80 |
-| Aug 17 | $56,500.00 | $5,000 declined · $15,000 duplicates of matched logs | $36,500.00 |
-| Aug 24 | $34,996.60 | $5,000 declined in the settled list; total came from the report, not the list | not determinable from the list |
+| Aug 3 | $••• | $••• fee · $••• declined · $••• approved with no log | $••• (+ $••• if adopted) |
+| Aug 10 | $••• | $••• declined (×2) · $••• duplicates of matched logs | $••• |
+| Aug 17 | $••• | $••• declined · $••• duplicates of matched logs | $••• |
+| Aug 24 | $••• | $••• declined in the settled list; total came from the report, not the list | not determinable from the list |
 
-**Money actually posted to Keron:** 6 duplicate `Fuel Deduction` transactions (Aug 11–19, **$9,135.19**), where each matched fill was deducted once via its ops log and again via its statement row (distinct transactions, distinct `sourceId`). Plus 1 × $749.64 (Aug 5) against an approved card fill with no log — probably real fuel, never reviewed. Declined / fee rows produced **no** deductions (`countsInGasCardSpend` blocked them). None of these reached `ledger.entries`.
+**Money actually posted to Keron:** 6 duplicate `Fuel Deduction` transactions (Aug 11–19, **$•••**), where each matched fill was deducted once via its ops log and again via its statement row (distinct transactions, distinct `sourceId`). Plus 1 × $••• (Aug 5) against an approved card fill with no log — probably real fuel, never reviewed. Declined / fee rows produced **no** deductions (`countsInGasCardSpend` blocked them). None of these reached `ledger.entries`.
 
-The closed settlements used the frozen driver share, which was computed on the inflated totals: Aug 10 `fuel_deduction` $17,942.61, Aug 17 $18,082.63, against roughly $5–8k in normal weeks. All 4 periods are `closed` (Aug 3 and 17 settled, Aug 10 and 24 driver_owes).
+The closed settlements used the frozen driver share, which was computed on the inflated totals: Aug 10 `fuel_deduction` $•••, Aug 17 $•••, against roughly $•••–8k in normal weeks. All 4 periods are `closed` (Aug 3 and 17 settled, Aug 10 and 24 driver_owes).
 
 **Root cause.** Two writers post driver deductions per entry with no statement-row guard. Both were still live:
 - Client: `fuelFinalizeService` builds its week list from `entriesBelongingToDriverWeekReport` (no statement filter) → `settlementService.commitWeeklyStatement`.
@@ -217,7 +217,7 @@ Tests: two new cases in `settlementService.test.ts` (an unmatched statement row 
 2. **Re-finalize fuel.** The re-finalize reverses every Enterprise_Fuel_Sync row for the driver-week (duplicates included) with offsetting entries, then reposts from the corrected ops-only totals.
 3. **Close** the week again.
 
-Decide separately whether the Aug 3 $4,500 approved-no-log charge should be adopted before its week is re-finalized.
+Decide separately whether the Aug 3 $••• approved-no-log charge should be adopted before its week is re-finalized.
 
 ---
 
@@ -277,8 +277,8 @@ This is live, not theoretical. The pilot org has two open unlinked charges right
 
 | date | amount | receipt | note |
 |---|---|---|---|
-| 2026-09-16 | $4,000 | `ZZ0029119109` | the worked example at the top of this document |
-| 2026-08-05 | $4,500 | `ZZ0028966858` | the Aug 3 week's approved-no-log charge from §0.7 |
+| 2026-09-16 | $••• | `ZZ0029119109` | the worked example at the top of this document |
+| 2026-08-05 | $••• | `ZZ0028966858` | the Aug 3 week's approved-no-log charge from §0.7 |
 
 So the pilot org's Sep 14–20 week is blocked from closing with no in-app way to clear it. (The Aug 5 row sits in a closed week, where the period lock correctly refuses adoption anyway — consistent with §0.7's note to decide it before re-finalize.)
 
@@ -294,7 +294,7 @@ There is a second reason to clear the list: the adopt **routes** gate on the sam
 
 1. **V8** — clear the allowlist. One KV write. Unblocks the pilot's week close and removes the route exposure.
 2. **Deploy** — edge functions (manifest now green) and the fleet frontend, so the Rev 4 settlement fix is actually live on both writers.
-3. **Remediate the 4 sealed weeks** via Reopen → re-finalize → Close, per §0.7. Decide the Aug 3 $4,500 first.
+3. **Remediate the 4 sealed weeks** via Reopen → re-finalize → Close, per §0.7. Decide the Aug 3 $••• first.
 4. **Re-arm the pilot** — allowlist *and* org module together. Read the drift numbers before widening.
 5. Watch for a persistent orphan-ops row (§0.8 residual).
 
@@ -319,13 +319,13 @@ There is a second reason to clear the list: the adopt **routes** gate on the sam
 | row | id | finding |
 |---|---|---|
 | Live statement | `ae5b4982-…` · receipt `ZZ0028966858` · Super Lube 20:24 | Was Unmatched (`jaaMatchedDriverEntryId` null) |
-| Ops log | `e8702f82-…` · same receipt · Jampet · $4500 already on log | Pointed at **deleted** statement id `98995976-…` (re-import orphan — F4 class) |
+| Ops log | `e8702f82-…` · same receipt · Jampet · $••• already on log | Pointed at **deleted** statement id `98995976-…` (re-import orphan — F4 class) |
 
 Matcher skips any log that already has `jaaMatchedStatementId`, so after CSV purge/re-import the new statement never auto-matched. **Not** a scoring miss (card/vehicle/time would have scored ≥55).
 
 **Data heal applied:** restored bidirectional link statement ↔ ops for `ZZ0028966858`. Card Unmatched for Aug 5 should clear on refresh.
 
-**Sep 14–20 $4,000** (`ZZ0029119109` / `d1e8f425-…`): still Unmatched, **no ops log**, week `open`. After deploy + re-arm: Accept (Adopt) from Transaction Logs, then close.
+**Sep 14–20 $•••** (`ZZ0029119109` / `d1e8f425-…`): still Unmatched, **no ops log**, week `open`. After deploy + re-arm: Accept (Adopt) from Transaction Logs, then close.
 
 #### Keron sealed-week remediation (still operator-driven)
 
@@ -336,11 +336,11 @@ Periods `2026-08-03` / `08-10` / `08-17` / `08-24` remain `locked`. App path onl
 3. Re-finalize → Close.
 4. Confirm no duplicate `Enterprise_Fuel_Sync` / Fuel Deduction for matched fills.
 
-Aug 3 $4,500 is now linked (heal above); re-finalize still required so frozen `gas_card_spend` / driver share use ops-only totals under Rev 4 writers.
+Aug 3 $••• is now linked (heal above); re-finalize still required so frozen `gas_card_spend` / driver share use ops-only totals under Rev 4 writers.
 
 > **Rev 7 correction — two statements above were overtaken by later actions:**
 > - *"V8 done … enabledForOrgs cleared to `[]` (global still `enabled: false`)"* — true when written, then **reversed**. A later write (`updatedBy: cursor-agent-global-on`, 15:10:59Z) set `enabled: true` and re-added the pilot org. See V9.
-> - *"Sep 14–20 $4,000 … still Unmatched, no ops log … After deploy + re-arm: Accept"* — it was **adopted at 15:15:56Z**, five minutes after that flag write and before any deploy. See §0.11.
+> - *"Sep 14–20 $••• … still Unmatched, no ops log … After deploy + re-arm: Accept"* — it was **adopted at 15:15:56Z**, five minutes after that flag write and before any deploy. See §0.11.
 
 ---
 
@@ -348,7 +348,7 @@ Aug 3 $4,500 is now linked (heal above); re-finalize still required so frozen `g
 
 #### The headline: the worked example is resolved in production
 
-The $4,000 Sep 16 charge that opens this document is now a real fill in Transaction Logs, and **every guardrail from §6.6 held under a real adoption**:
+The $••• Sep 16 charge that opens this document is now a real fill in Transaction Logs, and **every guardrail from §6.6 held under a real adoption**:
 
 | field | value | guardrail |
 |---|---|---|
@@ -380,16 +380,16 @@ The odometer `185265` matches the 9/16 reading in the original screenshot, so th
 
 #### Remediation — confirmed still outstanding
 
-> **CLOSED (Rev 7 close-out):** 7 statement-sourced `Fuel Deduction` rows (**$9,884.82**) now have append-only reversals; statement+reversal net **$0**. Period `fuel_deduction` reduced on Aug 3 / 10 / 17. Aug 24 had no statement-sourced deductions in the join.
+> **CLOSED (Rev 7 close-out):** 7 statement-sourced `Fuel Deduction` rows (**$•••**) now have append-only reversals; statement+reversal net **$0**. Period `fuel_deduction` reduced on Aug 3 / 10 / 17. Aug 24 had no statement-sourced deductions in the join.
 
 Measured by joining each deduction to the row that sourced it (pre-remediation):
 
 | source row kind | deductions | total |
 |---|---|---|
-| ops row (correct) | 41 | $28,161.09 |
-| **statement row — should never move driver money** | **7** | **$9,884.82** |
+| ops row (correct) | 41 | $••• |
+| **statement row — should never move driver money** | **7** | **$•••** |
 
-Zero reversals exist — every August `Fuel Deduction` has `reversesTransactionId = null`. This reconciles with §0.7 ($9,135.19 duplicates + $749.64 Aug 5 = $9,884.83), confirming Rev 4's arithmetic. **The money is still wrongly deducted from Keron.**
+Zero reversals exist — every August `Fuel Deduction` has `reversesTransactionId = null`. This reconciles with §0.7 ($••• duplicates + $••• Aug 5 = $•••), confirming Rev 4's arithmetic. **The money is still wrongly deducted from Keron.**
 
 ---
 
@@ -416,7 +416,7 @@ Zero reversals exist — every August `Fuel Deduction` has `reversesTransactionI
 | 1. V10 seal on `/jaa/apply-matches` | ✅ `refuseIfMatchPairWeekSealed` before write; client toast on soft skip; tests in `jaaMatchSeal` |
 | 2. Commit + deploy injection + Rev 4 | ✅ commit `951dcbfd`; `fleet-fuel` + `fleet-core` deployed; Vercel path deploy fired `roam-fleet` |
 | 3. Flag deliberate | ✅ P0 global OFF+clear; after deploy P3 `enabled:false` + pilot allowlist only |
-| 4. Remediate $9,884.82 | ✅ 7 append-only reversals; statement net $0; period `fuel_deduction` reduced on Aug 3/10/17 |
+| 4. Remediate $••• | ✅ 7 append-only reversals; statement net $0; period `fuel_deduction` reduced on Aug 3/10/17 |
 | 5. Sep 14 close | ⏳ still open — see §0.15 (wizard gates; do not force-close) |
 | 6. V11 actor | ✅ adopt/link/dismiss require RBAC user id; ignore body actor |
 | 7. Doc + Aug 5 provenance | ✅ this section; Aug 5 pair stamped `manualLinkReason` / `manualLinkedBy` / `manualLinkedAt` |
@@ -424,7 +424,7 @@ Zero reversals exist — every August `Fuel Deduction` has `reversesTransactionI
 1. ~~**V10** — seal guard on `/jaa/apply-matches`.~~
 2. ~~**Commit + deploy** the flag injection (V9) and confirm the Rev 4 settlement fix is live on both writers.~~
 3. ~~**Set the flag deliberately** once deployed.~~
-4. ~~**Remediate the $9,884.82**~~ (reversals posted; full reopen→re-finalize still available if you want snap rebuild).
+4. ~~**Remediate the $•••**~~ (reversals posted; full reopen→re-finalize still available if you want snap rebuild).
 5. **Close the Sep 14 week in the app** when the week is operationally ready.
 6. ~~**V11** — pin the adopting actor.~~
 7. ~~Correct §0.7 Aug 5 description / §0.8 orphan residual.~~ See below.
@@ -451,12 +451,12 @@ Zero reversals exist — every August `Fuel Deduction` has `reversesTransactionI
 | `check:edge-manifest` | ✅ ok all 6, fleet-fuel 200 |
 | `deno check fuel_jaa_adopt.ts` | ✅ **34** — the pre-existing baseline, none in gas-card files |
 
-**Cash remediation is real.** 7 statement-sourced deductions, 7 matching reversals, $9,884.82 each way — net **$0**. The 41 ops-sourced deductions ($28,161.09) correctly stand.
+**Cash remediation is real.** 7 statement-sourced deductions, 7 matching reversals, $••• each way — net **$0**. The 41 ops-sourced deductions ($•••) correctly stand.
 
 | source | deductions | reversals | net |
 |---|---|---|---|
-| ops row | 41 · $28,161.09 | 0 | $28,161.09 ✅ |
-| statement row | 7 · $9,884.82 | 7 · $9,884.82 | **$0** ✅ |
+| ops row | 41 · $••• | 0 | $••• ✅ |
+| statement row | 7 · $••• | 7 · $••• | **$0** ✅ |
 
 ---
 
@@ -468,10 +468,10 @@ Pre-restate (Rev 8) figures for the record:
 
 | week | `total_spend` | `driver_share` | overstated by |
 |---|---|---|---|
-| Aug 3 | $36,704.80 | $6,114.51 | **$749.64** |
-| Aug 10 | $62,087.60 | $17,942.61 | **$4,334.48** |
-| Aug 17 | $56,500.00 | $18,082.63 | **$4,800.70** |
-| Aug 24 | $34,996.60 | $5,304.82 | — |
+| Aug 3 | $••• | $••• | **$•••** |
+| Aug 10 | $••• | $••• | **$•••** |
+| Aug 17 | $••• | $••• | **$•••** |
+| Aug 24 | $••• | $••• | — |
 
 > The pattern this document keeps hitting: **fixing the money rows is not the same as fixing the record that explains them.** Same shape as F2 (ledger right, snapshot wrong) and the toll orphan events.
 
@@ -481,7 +481,7 @@ Pre-restate (Rev 8) figures for the record:
 
 1. ~~**V12** — reopen → re-finalize → close Aug 3 / 10 / 17; decide Aug 24.~~ ✅ §0.15
 2. ~~**Clear or complete `reopen_reason`** on those periods so the record matches reality.~~ ✅ P0 + V12 trail
-3. **Close the Sep 14 week** in-app when Fuel Week Reconciliation gates are clear — Rev 4 writers are live, so the adopted $4,000 settles once, on the ops row (`2f809b08-…`, never statement `d1e8f425-…`).
+3. **Close the Sep 14 week** in-app when Fuel Week Reconciliation gates are clear — Rev 4 writers are live, so the adopted $••• settles once, on the ops row (`2f809b08-…`, never statement `d1e8f425-…`).
 4. Watch the pilot's drift numbers before widening the flag beyond `enabledForOrgs` — **flag still pilot-only** (`enabled: false`, `enabledForOrgs: [8cfa606a-…]`).
 
 ---
@@ -492,24 +492,24 @@ Pre-restate (Rev 8) figures for the record:
 
 | week | `driver_share` / `postedDriverShare` | `total_spend` | statement rows in `settledEntries` | notes |
 |---|---|---|---|---|
-| Aug 3 | **$5,364.87** | **$32,204.80** | 0 of 13 remaining | −$749.64 vs pre-restate; DFP `fuel_deduction` $5,364.87 |
-| Aug 10 | **$13,608.12** | **$47,088.80** | 0 of 12 (removed 5) | −$4,334.48; DFP $13,608.13 |
-| Aug 17 | **$13,281.93** | **$41,500.00** | 0 of 10 (removed 4) | −$4,800.70; DFP $13,281.93 |
-| Aug 24 | **$5,304.82** | **$34,996.60** | 0 (unchanged) | **No full path** — ops-only spend $34,996.60 already matched snap; no statement-sourced wallet deductions; DFP re-closed after calendar cascade |
+| Aug 3 | **$•••** | **$•••** | 0 of 13 remaining | −$••• vs pre-restate; DFP `fuel_deduction` $••• |
+| Aug 10 | **$•••** | **$•••** | 0 of 12 (removed 5) | −$•••; DFP $••• |
+| Aug 17 | **$•••** | **$•••** | 0 of 10 (removed 4) | −$•••; DFP $••• |
+| Aug 24 | **$•••** | **$•••** | 0 (unchanged) | **No full path** — ops-only spend $••• already matched snap; no statement-sourced wallet deductions; DFP re-closed after calendar cascade |
 
 Wallet: statement+reversal net still **$0**; ops deductions intact.
 
 #### Aug 24 disposition
 
-Read-only compare: period/snap `total_spend` = ops-ish week spend **$34,996.60**; `driver_share` = DFP `fuel_deduction` **$5,304.82**. Left **locked**. Did not reuse `scripts/rev4-stage0-heal-2026-08-24.ts`.
+Read-only compare: period/snap `total_spend` = ops-ish week spend **$•••**; `driver_share` = DFP `fuel_deduction` **$•••**. Left **locked**. Did not reuse `scripts/rev4-stage0-heal-2026-08-24.ts`.
 
 #### Sep 14–20 — not closed (operator)
 
-Preconditions held: Rev 4 live; adopt flag **pilot-only**; adopted ops `2f809b08-c27b-4c40-b8da-c8e28e8e1553` ($4,000, `fillOrigin: statement_adopted` ← `d1e8f425-…`); period `open`; **no Sep Fuel Deduction txs yet**.
+Preconditions held: Rev 4 live; adopt flag **pilot-only**; adopted ops `2f809b08-c27b-4c40-b8da-c8e28e8e1553` ($•••, `fillOrigin: statement_adopted` ← `d1e8f425-…`); period `open`; **no Sep Fuel Deduction txs yet**.
 
-**Why Close Week was not forced:** Week Reconciliation (roamfleet.co) shows Sep 14 outstanding with **data quality 8 flagged fills**, **fuel gaps 1 to review**, **unexplained ≈ $30,343.70**, **1 exception**, and older **Sep 7** still open ahead of it. Emergency `buildFuelPeriodSnapshots` returns `missing_category_costs` — wizard path required. Plan rule: no surgical money close.
+**Why Close Week was not forced:** Week Reconciliation (roamfleet.co) shows Sep 14 outstanding with **data quality 8 flagged fills**, **fuel gaps 1 to review**, **unexplained ≈ $•••**, **1 exception**, and older **Sep 7** still open ahead of it. Emergency `buildFuelPeriodSnapshots` returns `missing_category_costs` — wizard path required. Plan rule: no surgical money close.
 
-**When ready:** Fuel → walk Sep 14 (and earlier open weeks as needed) → Finalize/lock → Close Week. Verify **exactly one** Fuel Deduction for the $4,000 sourced from ops `2f809b08-…`, never statement `d1e8f425-…`.
+**When ready:** Fuel → walk Sep 14 (and earlier open weeks as needed) → Finalize/lock → Close Week. Verify **exactly one** Fuel Deduction for the $••• sourced from ops `2f809b08-…`, never statement `d1e8f425-…`.
 
 ---
 
@@ -567,7 +567,7 @@ Every row is classified into one of three kinds ([classifyJaaRawRow :97-134](app
 | `fee` | issuer fee vendors, or `(None)` fuel type with zero fuel | **no** |
 | `approved_fuel` | quantity > 0 or fuel amount > 0 (includes `APPR-NEAR COMPANY CREDIT LIMIT`) | **yes** |
 
-The two `$7,001.70 · INVALID DRIVER ID` / `GAS BUDGET EXCEEDED` rows at 20:36 and 20:37 in the screenshot classify as `declined` and are correctly excluded. The `$4,000` at 20:41 classifies as `approved_fuel`. The classifier is working.
+The two `$••• · INVALID DRIVER ID` / `GAS BUDGET EXCEEDED` rows at 20:36 and 20:37 in the screenshot classify as `declined` and are correctly excluded. The `$•••` at 20:41 classifies as `approved_fuel`. The classifier is working.
 
 ### 2b. Trust boundary
 
@@ -629,13 +629,13 @@ Accept threshold **≥ 55**. Top two within 10 points → `ambiguous`, not appli
 - both become `reconciliationStatus: 'Verified'`
 - `persistFuelMatchPair` then re-stamps cycle metadata and auto-attaches the verified station when the merchant is unique ([fuel_jaa_match.ts:205-368](supabase/functions/_fleet-server/fuel_jaa_match.ts#L205-L368))
 
-That is what produced the `Matched` badge on the 9/15 `$5,343.70` row.
+That is what produced the `Matched` badge on the 9/15 `$•••` row.
 
 ---
 
 ## 3. The dual-ledger rule
 
-This is the spine of the whole design, and it is the reason the $4,000 is invisible:
+This is the spine of the whole design, and it is the reason the $••• is invisible:
 
 > **Card Inventory owns statement rows. Transaction Logs owns driver/admin fills. A statement row is never an ops row.**
 
@@ -657,11 +657,11 @@ The rule is correct and should be preserved. Money is counted once, on the ops r
 
 ---
 
-## 4. What actually happens to the $4,000
+## 4. What actually happens to the $•••
 
 | system | result |
 |---|---|
-| Card Inventory drawer | Visible. `Fuel` badge, no `Matched` badge. Counted in the card's $9,344 fuel spend. |
+| Card Inventory drawer | Visible. `Fuel` badge, no `Matched` badge. Counted in the card's $••• fuel spend. |
 | Transaction Logs list | **Invisible** — filtered at `FuelLogTable.tsx:377`. |
 | Logs KPIs (Fills / Spend / Imbalanced) | **Excluded** — `summarizeFuelLogEntries` drops it. Week reads "Ledger healthy". |
 | Fuel Analytics, JMD/L | **Excluded** — `isFuelOpsLogEntry` false. |
@@ -694,15 +694,15 @@ An `approved_fuel` statement row satisfies every condition: `countsInFuelSpend: 
 
 Two consequences:
 
-**(a) Double count on every matched pair.** After a match, the statement row *and* the driver log both hold the same `amount`, both are `Verified`, both have `countsInFuelSpend: true`. `loadWeekFuelEntries` returns both. The 9/15 `$5,343.70` fill can be counted as $10,687.40 of gas-card spend in the server-built snapshot.
+**(a) Double count on every matched pair.** After a match, the statement row *and* the driver log both hold the same `amount`, both are `Verified`, both have `countsInFuelSpend: true`. `loadWeekFuelEntries` returns both. The 9/15 `$•••` fill can be counted as $••• of gas-card spend in the server-built snapshot.
 
-**(b) Silent settlement of unmatched rows.** The $4,000 settles against Keron with no odometer, no station verification, no review, and no UI trace.
+**(b) Silent settlement of unmatched rows.** The $••• settles against Keron with no odometer, no station verification, no review, and no UI trace.
 
 Reached by `buildFuelPeriodSnapshotsFull` ([fuel_week_engine.ts:199](supabase/functions/_fleet-server/fuel_week_engine.ts#L199)), whose engine mode defaults to `"full"` ([:33-36](supabase/functions/_fleet-server/fuel_week_engine.ts#L33-L36)), called from [fuel_week_seal.ts:54](supabase/functions/_fleet-server/fuel_week_seal.ts#L54) and [fuel_period_routes.ts:2439](supabase/functions/_fleet-server/fuel_period_routes.ts#L2439), [:2552](supabase/functions/_fleet-server/fuel_period_routes.ts#L2552).
 
 > ~~This is a **code-path reading, not a runtime reproduction.** Confirm against a real sealed week before treating the double-count as live. The client finalize path ([fuelFinalizeWeekSnapAdapter.ts](apps/fleet/src/utils/fuelFinalizeWeekSnapAdapter.ts)) is fed from a report whose `settledEntries` come from ops-filtered data and is not affected.~~
 >
-> **CORRECTION (Rev 4).** The struck sentence was wrong, and the error mattered. The client finalize path was **not** ops-filtered: `fuelFinalizeService` built its week list from `entriesBelongingToDriverWeekReport`, which has no statement filter, and `entriesToWeekSnapEntries` dropped `metadata` so the Phase 0 guard was blind there anyway. Clearing that path in Rev 1 is why phase 0 only fixed the server builder and left both real writers live. The sealed-week check (§9 Q5) then found **$9,135.19 of duplicate deductions already posted to a real driver**, every one of them through the client path this note declared safe. Full account in §0.7.
+> **CORRECTION (Rev 4).** The struck sentence was wrong, and the error mattered. The client finalize path was **not** ops-filtered: `fuelFinalizeService` built its week list from `entriesBelongingToDriverWeekReport`, which has no statement filter, and `entriesToWeekSnapEntries` dropped `metadata` so the Phase 0 guard was blind there anyway. Clearing that path in Rev 1 is why phase 0 only fixed the server builder and left both real writers live. The sealed-week check (§9 Q5) then found **$••• of duplicate deductions already posted to a real driver**, every one of them through the client path this note declared safe. Full account in §0.7.
 >
 > Lesson: "fed from ops-filtered data" was an inference from a call-site name, not a traced one. Money paths get traced to the writer.
 >
@@ -712,7 +712,7 @@ Reached by `buildFuelPeriodSnapshotsFull` ([fuel_week_engine.ts:199](supabase/fu
 
 ### F3 — High · No statement-vs-logs money control exists
 
-Nothing anywhere compares "approved fuel on the card statement for card C in week W" against "gas-card spend booked in Transaction Logs for card C in week W." The screenshots show $9,344 on one side and no cross-check on the other. The identity that *should* hold:
+Nothing anywhere compares "approved fuel on the card statement for card C in week W" against "gas-card spend booked in Transaction Logs for card C in week W." The screenshots show $••• on one side and no cross-check on the other. The identity that *should* hold:
 
 ```
 Σ statement.amount where jaaRowKind = 'approved_fuel'
@@ -720,7 +720,7 @@ Nothing anywhere compares "approved fuel on the card statement for card C in wee
 Σ ops_fill.amount where paymentSource = 'Gas_Card' and countsInFuelSpend
 ```
 
-per card, per week. Any drift is, by definition, either an unlogged fill or a double count. This is the control that would have caught the $4,000 on the day the CSV landed.
+per card, per week. Any drift is, by definition, either an unlogged fill or a double count. This is the control that would have caught the $••• on the day the CSV landed.
 
 The Settlement and Fuel Reconciliation audits already established the pattern — persist the drift, block close on it. The same treatment applies here.
 
@@ -900,7 +900,7 @@ drift = statementFuelTotal − opsGasCardTotal
 
 Persist the drift on the week record and **block close** on `|drift| > ε`, with the open rows listed as the blocker detail. This is the same shape the settlement and fuel-reconciliation work already uses, and the lesson from the settlement audit applies directly: *an SQL check is only as good as the writers that maintain its input* — so the drift must be recomputed at close time from live rows, never read from a cached field.
 
-Render it in the Card Inventory drawer next to the existing `FUEL SPEND $9344` tile: `$9,344 statement · $5,344 in logs · $4,000 unlinked`. In the screenshots that tile currently shows $9,344 with no indication that $4,000 of it is unaccounted for.
+Render it in the Card Inventory drawer next to the existing `FUEL SPEND $•••` tile: `$••• statement · $••• in logs · $••• unlinked`. In the screenshots that tile currently shows $••• with no indication that $••• of it is unaccounted for.
 
 ---
 
@@ -913,7 +913,7 @@ Each phase is independently shippable and each one leaves the system better than
 | # | Phase | Why here |
 |---|---|---|
 | **0** | **Fix F2.** Filter statement rows out of `loadWeekFuelEntries`; add the `isJaaStatementLedgerRow` guard to `entryCountsInSpend`. Golden test: a matched pair contributes its amount exactly **once** to `gasCardSpend`. | Blocking. Adoption doubles the week until this is done. |
-| **1** | **Visibility, no writes.** Detection predicate + `Unlinked card charges (N)` chip + statement-row table mode. Read-only. | Immediate value — the $4,000 becomes visible today. Zero money risk. |
+| **1** | **Visibility, no writes.** Detection predicate + `Unlinked card charges (N)` chip + statement-row table mode. Read-only. | Immediate value — the $••• becomes visible today. Zero money risk. |
 | **2** | **The drift control (F3).** Compute per card/week, persist, show in the Card Inventory drawer. Report only, do not block close yet. | Quantifies the problem across all history before anyone acts on it. Tells you how big the backlog is. |
 | **3** | **Adopt + Link + Dismiss actions.** §6.3 + §6.6 guardrails. Feature-flagged off. | The actual fix. Flag off until phase 2 data says the drift is understood. |
 | **4** | **Fix F4** — statement purge must unlink/reverse its children; refuse purging batches with adopted children. | Must land before adoption is enabled for real, or a rollback corrupts money. |
@@ -940,7 +940,7 @@ Each phase is independently shippable and each one leaves the system better than
 - Org scoping: another org's rows never appear.
 
 **Adoption:**
-- Adopt → exactly one new `fuel_entry`; `Fills` +1; `Spend` +$4,000; card drift → $0.
+- Adopt → exactly one new `fuel_entry`; `Fills` +1; `Spend` +$•••; card drift → $0.
 - Adopt twice → second call 409s, no second row.
 - Adopt into a sealed week → refused **before** any write (assert no partial rows exist after the refusal).
 - Adopt without a reason → refused.

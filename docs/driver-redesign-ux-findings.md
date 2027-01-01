@@ -157,7 +157,7 @@
 ### FORM-05 "Leave fleet" asks for a name while blockers still exist — Medium
 - **Seen:** live + code
 - **Where:** [DriverFleetInvitesPage.tsx:120](../apps/driver/src/components/fleet/DriverFleetInvitesPage.tsx#L120-L156)
-- **Now:** live, after tapping Leave fleet: "Something is still open. Type your name to leave." with blockers ("A fleet vehicle is still assigned", "Cash is still held from trips — J$135500.00") and an input + "Confirm leave" that becomes enabled as soon as the name matches, even though nothing is resolved. The message tells a person they can leave by typing while also saying they can't leave yet.
+- **Now:** live, after tapping Leave fleet: "Something is still open. Type your name to leave." with blockers ("A fleet vehicle is still assigned", "Cash is still held from trips — J$•••") and an input + "Confirm leave" that becomes enabled as soon as the name matches, even though nothing is resolved. The message tells a person they can leave by typing while also saying they can't leave yet.
 - **Fix:** while blockers exist, show the blocked state with a plain list and no name field or confirm action (back/get help only). After blockers are gone, show the name confirmation with its own clear title and disabled reason. Never enable the final leave button while blockers remain.
 - **Prompt response:** section 07 Screens 5–6.
 
@@ -189,7 +189,7 @@
 ### COPY-03 Settlement cash cards mix all-caps labels, "outstanding" and a "cleared 0%" line that reads contradictory — Medium
 - **Seen:** live + code
 - **Where:** [FleetCashSettlementTab.tsx:47](../apps/driver/src/components/fleet/settlement/FleetCashSettlementTab.tsx#L47-L81), [FleetCashSettlementTab.tsx:170](../apps/driver/src/components/fleet/settlement/FleetCashSettlementTab.tsx#L170-L242)
-- **Now:** live: "Cash with you / OUTSTANDING / $135,500.00 / Cash still with you / Details / CASH RECEIVED… CASH RETURNED… PAID TO YOU… Cash position cleared / 0% · $135,500.00 still owed." "Cleared", "still owed" and "still with you" are three ways of saying the cash position; 0% cleared next to a full amount is easy to misread as "nothing counted".
+- **Now:** live: "Cash with you / OUTSTANDING / $••• / Cash still with you / Details / CASH RECEIVED… CASH RETURNED… PAID TO YOU… Cash position cleared / 0% · $••• still owed." "Cleared", "still owed" and "still with you" are three ways of saying the cash position; 0% cleared next to a full amount is easy to misread as "nothing counted".
 - **Fix:** one plain status sentence and one figure: "J$10,020.00 still to hand back" with "65% paid back so far" and amounts in sentence case; keep a chip word + icon (Cash with you / Fleet owes you / Cleared) and remove OUTSTANDING. Apply the same words to Weekly earnings.
 - **Prompt response:** section 03 Screens 2–5.
 

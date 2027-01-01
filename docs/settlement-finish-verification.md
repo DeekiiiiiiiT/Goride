@@ -59,6 +59,6 @@ node scripts/verify_settlement_tx_parity.mjs   # requires Supabase env
 
 ## Phase 6 — Sign-off
 
-- [ ] Collect $10,819.39 / Pay $9,947.32 unchanged (Keron Gabriel)
+- [ ] Collect $••• / Pay $••• unchanged (Keron Gabriel)
 - [ ] Cash Write Off + Toll Charge week has mirror rows
 - [ ] Notion Audit Tracker updated

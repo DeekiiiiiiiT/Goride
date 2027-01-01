@@ -56,7 +56,7 @@ Without `ctx`, `calculateTollFinancials` falls back to `finiteAmount(trip?.tollC
 
 It also silently zeroes out two legitimate recovery sources — dispute refunds and unlinked-apply credits will never show up here, only on the canonical Reconciliation pages — so a driver-recovered/write-off dollar that the rest of the app tracks correctly can look unrecovered here, or vice versa depending on the trip-sharing case above.
 
-**Why this matters:** the screenshot shows **$8,845.00 Recovered against $8,845.00 Tag Usage — a suspiciously perfect 100% all-time recovery rate with $0.00 Net Loss.** Given the missing pooling logic, this number cannot be trusted as-is; it should be cross-checked against the Reconciliation Wizard's totals for the same vehicle/date range. If they don't match, this is the reason.
+**Why this matters:** the screenshot shows **$••• Recovered against $••• Tag Usage — a suspiciously perfect 100% all-time recovery rate with $0.00 Net Loss.** Given the missing pooling logic, this number cannot be trusted as-is; it should be cross-checked against the Reconciliation Wizard's totals for the same vehicle/date range. If they don't match, this is the reason.
 
 **Fix direction (not applied, per your instructions):** build the same `ctx` (via `buildTollFinancialsContext` + `buildTripRefundAllocation`, exactly as `ReconciledTollsList.tsx` does) in both `TollTagDetail.tsx` and `TollTopupHistory.tsx` before calling `calculateTollFinancials`.
 
@@ -125,7 +125,7 @@ By design (and the code comments are honest about this — "UNION the current ve
 
 > rows linked to *this* tag (any vehicle, via backfilled `tollTagId`) **UNION** rows on *this vehicle* that haven't been tag-linked yet (regardless of which tag they actually belong to)
 
-This is a sensible transitional design while `tollTagId` backfill is incomplete — the client even renders a "Different Tag" badge (`TollTopupHistory.tsx:153-164`) for exactly these rows, which the screenshot shows repeatedly. But the **Balance card total itself doesn't disclose that it may include unlinked/different-tag activity** — only the transaction rows do, several rows down. A user skimming the top card has no idea the $655.00 could include tolls from a tag swap that hasn't been backfilled. Running "Sync Tag History" (already built, on the Tag Inventory list page) closes this gap — worth surfacing that connection more directly on the detail page itself (see UX section).
+This is a sensible transitional design while `tollTagId` backfill is incomplete — the client even renders a "Different Tag" badge (`TollTopupHistory.tsx:153-164`) for exactly these rows, which the screenshot shows repeatedly. But the **Balance card total itself doesn't disclose that it may include unlinked/different-tag activity** — only the transaction rows do, several rows down. A user skimming the top card has no idea the $••• could include tolls from a tag swap that hasn't been backfilled. Running "Sync Tag History" (already built, on the Tag Inventory list page) closes this gap — worth surfacing that connection more directly on the detail page itself (see UX section).
 
 ---
 
@@ -159,7 +159,7 @@ The bones are good — clear balance, clear top-up/usage split, a real low-balan
 
 **1. No trend, only totals.** Every number on this page is a static lifetime or period sum. A fleet manager's real question is "is this tag burning faster than it's being topped up, and when will it run dry?" Nothing here answers that. A simple balance-over-time sparkline in the Balance card, or a "burn rate" (avg. $/week over the selected period) next to Tag Usage, would turn this from a ledger into a decision-support tool.
 
-**2. Recovery Status buried at the bottom of a card that also contains raw expense totals.** "Recovered $8,845 / Net Loss $0" is presented with equal visual weight to "Tag Usage / Total Top-up" just above it, inside the same card, separated only by a thin `border-t`. Given the Critical finding above, this number needs to be *more* scrutinizable, not less — right now it reads as an authoritative, final figure with no way to drill into which tolls it came from without opening the transaction table and hovering each row's tooltip individually.
+**2. Recovery Status buried at the bottom of a card that also contains raw expense totals.** "Recovered $••• / Net Loss $0" is presented with equal visual weight to "Tag Usage / Total Top-up" just above it, inside the same card, separated only by a thin `border-t`. Given the Critical finding above, this number needs to be *more* scrutinizable, not less — right now it reads as an authoritative, final figure with no way to drill into which tolls it came from without opening the transaction table and hovering each row's tooltip individually.
 
 **3. Provider Balance verification is an afterthought.** It's the one field that lets you catch drift against the actual TransJamaica/JUTC/whichever provider portal, and it's presented as a small gray label with a barely-visible pencil icon, defaulting to a plain text link ("Enter provider balance to verify") when empty. Given this is the *ground truth check* for the whole page, it deserves a more prominent treatment — e.g., a persistent "Verify Balance" call-to-action with a staleness indicator ("last checked 45 days ago") when it hasn't been updated recently, not just a passive field waiting to be noticed.
 
@@ -180,7 +180,7 @@ The bones are good — clear balance, clear top-up/usage split, a real low-balan
 ```
 ┌─────────────────────────────────────────────────────────┐
 │ ← T-Tag / 212100200451          [Active] 5138KT  Added…  │  ← sticky on scroll
-│ Balance: $655.00  ▲ trend  ⚠ (if low)   [Verify][Export] │
+│ Balance: $•••  ▲ trend  ⚠ (if low)   [Verify][Export] │
 ├─────────────────────────────────────────────────────────┤
 │ Overview │ Transactions (28) │ Assignment History        │  ← tabs
 └─────────────────────────────────────────────────────────┘

@@ -11,7 +11,7 @@
 - **InDrive** trips are cash, so the **driver collects the toll from the rider**, and the fleet decides Driver pays / Fleet pays.
 - **Roam** charges the rider itself.
 - The fleet or driver pays a toll only when getting it back fails or there was no trip, always by a person's decision or a policy, never by default.
-- **Forward only:** nothing here changes a reconciled week or old data (the 219 old `fleet.claims`, the J$1,200 already kept).
+- **Forward only:** nothing here changes a reconciled week or old data (the 219 old `fleet.claims`, the J$••• already kept).
 
 **How we work (owner's playbook, `docs/how-we-build-playbook.md`):**
 - Layers in order: Data → Server → Screens → Tests, one round at a time. Claude builds, tests and commits only toll files; the owner pushes. No branches.
@@ -95,14 +95,14 @@
 8. A tag toll inside a hand-logged InDrive cash trip → "Driver pays — rider owed this toll, driver collects it in cash"; **Confirm Driver pays** → driver bears; **Fleet pays** → fleet bears; no dispute, nothing in "no trip". 8b. A driver cash toll during an InDrive trip → the same suggestion.
 9. A toll during a Roam ride → native, unchanged.
 10. A toll with no trip on any platform → only in "Tolls with no trip".
-11. **Staging only:** replay a copy of the week of 9 Nov 2026 → 12 disputes (J$240) in Disputes, Portmore paybacks exact at Uber's rate. Production's week is never touched.
+11. **Staging only:** replay a copy of the week of 9 Nov 2026 → 12 disputes (J$•••) in Disputes, Portmore paybacks exact at Uber's rate. Production's week is never touched.
 12. The dispute's charge week is sealed; the refund arrives → won, the sealed week's ledger unchanged, the open week posts it.
 13. Uber's trip line for a disputed toll arrives late → it settles the dispute; the toll is never covered twice.
 14. Uber takes back a refund that won a `sent` dispute → reopens as a new `sent` row, J$20 owed by Uber again. 14b. Take-back on a won **expired** dispute (driver bearer) → reopens `expired`, driver charged again, final at once.
 15. A manager undoes a dispute result after its result week was sealed, with a second person approving → a reversing posting lands in the open week; the sealed week is unchanged. **(P-02)**
 16. Uber reports for both pay periods never arrive → 23 days after sending, lost (`no_report`), the fleet bears it; the "Uber report late" alert was raised 3 days after the first missing week.
 17. Driver taps **Mark as sent** after the deadline → refused "The 9 days to dispute this toll have passed"; the nightly job expires it.
-18. **Staging only:** switch disputes on with a copy of production's 14–17 Nov toll data → the first nightly run passes every check (`receivable_platform_dispute` = 0, every `toll_week` statement `disputed_minor` = 0, `payback_unallocated` = undecided + the J$1,200.00 carve-out).
+18. **Staging only:** switch disputes on with a copy of production's 14–17 Nov toll data → the first nightly run passes every check (`receivable_platform_dispute` = 0, every `toll_week` statement `disputed_minor` = 0, `payback_unallocated` = undecided + the J$••• carve-out).
 19. Sent in one week, refunded two weeks later → posts in the week open when it arrives.
 
 ---
@@ -115,7 +115,7 @@
    - every switch defaults to on; every fleet company is switched fully on; a new fleet company is switched on and set up when it is created (trigger on `public.organizations`, `toll_system.setup_company`);
    - settings (Uber / InDrive / Roam platform settings, dispute policy: Lost → fleet, Expired → driver, the Uber dispute text, plaza rules) are set up automatically, and the matcher sets up anything new (a new plaza) by itself instead of stopping with `SETTINGS_MISSING`; Fleet Policy shows "set up" when the settings exist;
    - Uber refund rates at the 3 live plazas, read from what Uber actually paid on every linked trip: `b826e0b1…` J$370 (toll J$390), `f825d1d0…` J$275 (toll J$280), `9970b3af…` J$780;
-   - the J$1,200.00 already kept (`record_legacy_kept`, checked 120000 on live before the switch-on).
+   - the J$••• already kept (`record_legacy_kept`, checked 120000 on live before the switch-on).
    - **Bugs found by switching on, fixed in the same migration:** (a) an Uber take-back of a payback whose leftover was kept as income never reversed that income (books short by the kept amount); (b) linking a payback that opened a dispute answered with an out-of-date toll version, so the screen's next action was refused "changed"; (c) linking only part of an Uber payback opened a dispute against Uber though money was left on the payback. Dispute rules now: a dispute opens by itself only when the trip payback is used up and the toll is still not covered.
    - Tests: the older toll files now run with every switch on (the live state), except where a file covers the hand path (`toll_v2_commands`, part of `toll_v2_fact_corrections`), which switch it off on purpose. 26 / 26 SQL, done-tests 24 / 24 (their companies now use the automatic setup), engine 74, Fleet screens 247, driver app 61, server 43.
    - **Where settings live (owner, 21 Nov, `20261121222218_toll_platform_rules_roam_wide.sql`):** how Uber / InDrive / Roam pay tolls back is one Roam-wide list (`toll.platform_defaults`), edited by Roam staff in **Roam Fleet Admin → Toll platforms** (`/fleet-admin/toll-platforms`); saving updates every fleet, new fleets follow it, and the matcher re-applies it. Toll prices are Dominion's (plaza prices); Fleet no longer shows or sets any. **Fleet Policy → Tolls keeps only "When a dispute doesn't work out"**; `change_toll_settings` from Fleet accepts only `dispute_policy` (`platform_settings` / `plaza_rates_add` refused). Saving needs no reason and no second manager (`20261121221245`). The Uber refund rates per plaza (J$370 / J$275 / J$780) stay as hidden matching data only.

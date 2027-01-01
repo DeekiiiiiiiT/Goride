@@ -30,9 +30,9 @@
    - The `parts-auto-match` working copy still holds the same changes uncommitted. Don't commit them there twice; main
      has them.
 4. **NEXT STEPS, in order:**
-   1. **Owner's real run:** on the 22 Aug Roomy inspection (Whol-Hearted, J$ 8,000) use **Not done yet → Add a job**
-      to add Wheel bearing (Rear left + Rear right), Throttle Body Cleaning (quote J$ 6,800) and Throttle Body Relearn
-      (J$ 2,000). Check that the cards show the quotes and the parts to buy. Later, **Done** → one service in Service
+   1. **Owner's real run:** on the 22 Aug Roomy inspection (Whol-Hearted, J$ •••) use **Not done yet → Add a job**
+      to add Wheel bearing (Rear left + Rear right), Throttle Body Cleaning (quote J$ •••) and Throttle Body Relearn
+      (J$ •••). Check that the cards show the quotes and the parts to buy. Later, **Done** → one service in Service
       history.
    2. Separate, later: the Add parts UX redesign (memory `add-parts-ux-redesign-needed`), and the Roomy wheel bearing
       part in Dominion (an "Ask Roam" request is already pending).
@@ -114,7 +114,7 @@
 - Tests: warrantyPeriod.test.tsx (5); suite 242/242.
 
 ## 0c4. LC-21b/c Dominion side of an added part + auto-close — LIVE 20 Nov (main 412399b0; migrations run)
-- **Real run (owner, 20 Nov):** Roomy service 10 Mar 2026, J$12,000, Interstate PF-NS60L-5-INTL "Added by you", warranty
+- **Real run (owner, 20 Nov):** Roomy service 10 Mar 2026, J$•••, Interstate PF-NS60L-5-INTL "Added by you", warranty
   6 months → outbox sent → request REQ-3381D6DD (origin service_log) open in Pending catalog.
 - **Gaps found:** (1) "A fluid, oil or size part" (FluidPartFlow) could not save without ticking a car, and ticking a car
   OVERWRITES its spec (Roomy M-42 → 46B24L); it never asked Standard/EFB/AGM and saved every product as genuine/car-maker

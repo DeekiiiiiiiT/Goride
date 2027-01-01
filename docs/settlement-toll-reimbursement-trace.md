@@ -8,10 +8,10 @@ Use this when you need to answer: **did Uber already pay the toll inside the far
 |---|---|
 | Week (Mon anchor) | 2026-08-24 |
 | Driver | `73e5b1dc-01b4-45ee-a34a-25a3256b9841` |
-| Toll reimbursed (desk) | $3,605.00 |
-| Toll spend | $5,920.00 |
-| Earnings gross | $96,442.57 |
-| Cash wash (toll_cash_spend) | $1,670.00 |
+| Toll reimbursed (desk) | $••• |
+| Toll spend | $••• |
+| Earnings gross | $••• |
+| Cash wash (toll_cash_spend) | $••• |
 | Source of reimbursed | Plaza/tag rows matched to trips (`isPlatformReimbursedPlazaToll`) — rider-paid trip, not a fare line item |
 | Toll in trip fare? | No — reimbursement is tag/plaza attribution, tracked separately from `fare_earning` |
 | Tag credited on desk? | Yes (`toll_reimbursed` column / Expenses “Tag credited”) |

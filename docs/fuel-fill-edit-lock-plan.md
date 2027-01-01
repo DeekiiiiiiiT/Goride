@@ -1,6 +1,6 @@
 # Plan: who can edit or delete a fuel fill
 
-6 Dec 2026. Started because the owner's $2,000 fill (typed into Fleet as Company paid) could not be fixed. Both Edit and Delete were greyed out.
+6 Dec 2026. Started because the owner's $••• fill (typed into Fleet as Company paid) could not be fixed. Both Edit and Delete were greyed out.
 
 ## The rule
 
@@ -49,7 +49,7 @@
 
 ### 5. Ship
 - Build in the same clean copy (`C:/Roam/Goride-companypaid`), test, deploy fleet-fuel (plus fleet-core / fleet-pay if the shared code reaches them), then try it on localhost:3000.
-- Then fix the owner's 5 Dec fill: Edit → Owner's own money → reason. "Owed to owner" should show J$2,000.
+- Then fix the owner's 5 Dec fill: Edit → Owner's own money → reason. "Owed to owner" should show J$•••.
 
 ## Not changing
 - Review Queue approve/reject for driver fills.

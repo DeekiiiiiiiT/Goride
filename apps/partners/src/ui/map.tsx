@@ -47,7 +47,7 @@ export function UseMyLocation({ onFound }: { onFound: (lat: number, lng: number)
     navigator.geolocation.getCurrentPosition(({ coords }) => {
       if (!here.current) return;
       setBusy(false);
-      if (inJamaica(coords.latitude, coords.longitude)) onFound(coords.latitude, coords.longitude); else setError("You're not in Jamaica right now. Tap the map instead.");
+      if (inJamaica(coords.latitude, coords.longitude)) onFound(coords.latitude, coords.longitude); else setError("Roam isn't where you are yet. Tap the map instead.");
     }, () => { setBusy(false); setError('Location is off for this site. Tap the map instead.'); }, { enableHighAccuracy: true, timeout: 15000 });
   };
   return <><Button icon="my_location" busy={busy} onClick={ask} className="w-full">Use my location</Button>{error ? <Notice>{error}</Notice> : null}</>;
