@@ -2,7 +2,7 @@
  * WRA-51: the pay tier adds fares from the 1st of the month. Fares must be
  * dated on their real (Jamaica) day — a week that starts in August must still
  * count its September days in September.
- * Real case: Keron, week of 21 Sep 2026, High Performer policy.
+ * Case: week of 21 Sep 2026, High Performer policy.
  */
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import { computeWeekCommissionShare } from "../../../../packages/finance-core/src/periodShareCash.ts";
@@ -60,19 +60,19 @@ function week(weekStart: string, majorGross: number): WeekSummaryRow {
   };
 }
 
-// Live totals: 31 Aug 300.00, 1–6 Sep 76,609.30, then the three September weeks.
+// Made-up totals: 31 Aug 300.00, 1–6 Sep 74,520.15, then the three September weeks.
 const DAYS: RangeSummaryRow[] = [
   day("2026-08-31", 300),
-  day("2026-09-03", 76609.3),
-  day("2026-09-10", 99402.4),
-  day("2026-09-17", 88926.85),
-  day("2026-09-24", 102688.43),
+  day("2026-09-03", 74520.15),
+  day("2026-09-10", 96850.6),
+  day("2026-09-17", 90120.45),
+  day("2026-09-24", 101340.85),
 ];
 const WEEKS: WeekSummaryRow[] = [
-  week("2026-08-31", 76909.3),
-  week("2026-09-07", 99402.4),
-  week("2026-09-14", 88926.85),
-  week("2026-09-21", 102688.43),
+  week("2026-08-31", 74820.15),
+  week("2026-09-07", 96850.6),
+  week("2026-09-14", 90120.45),
+  week("2026-09-21", 101340.85),
 ];
 
 function share(fareEntries: Record<string, unknown>[]) {
@@ -87,14 +87,14 @@ function share(fareEntries: Record<string, unknown>[]) {
 
 Deno.test("WRA-51 / WRA-66: day-dated fares → September anchor-month MTD → 31%", () => {
   const out = share(rangeSummaryToCanonicalEvents(DAYS));
-  assertEquals(out.grossRevenue, 102688.43);
+  assertEquals(out.grossRevenue, 101340.85);
   assertEquals(out.driverSharePercent, 31);
-  assertEquals(out.driverShare, 31833.41);
+  assertEquals(out.driverShare, 31415.66);
 });
 
 Deno.test("WRA-51: Monday-dated week sums drop 1–6 Sep into August (the bug) → 31%", () => {
   const out = share(weekSummaryToCanonicalEvents(WEEKS));
-  assertEquals(out.grossRevenue, 102688.43);
+  assertEquals(out.grossRevenue, 101340.85);
   assertEquals(out.driverSharePercent, 31);
 });
 

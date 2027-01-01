@@ -190,7 +190,7 @@ export function ReconApprovalDialog({
   onOpenChange: (open: boolean) => void;
   /** "Close the week of 2–8 Nov 2026?" */
   title: string;
-  /** Bold first line of the summary box, e.g. "3 drivers · Fleet owes J$17,183.53". */
+  /** Bold first line of the summary box, e.g. "3 drivers · Fleet owes J$16,450.25". */
   summary: string;
   /** Second line, what the action does, in plain words. */
   detail: string;

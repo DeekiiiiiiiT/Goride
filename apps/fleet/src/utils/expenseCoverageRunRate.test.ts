@@ -52,7 +52,7 @@ describe('resolveCoverageWindow', () => {
 
 describe('buildExpenseSpendBreakdown', () => {
   it('spreads annual premium into April even with no cash in April', () => {
-    const amount = 120_504.08;
+    const amount = 118_260.35;
     const start = '2025-01-01';
     const end = '2025-12-31';
     const days = inclusiveDayCount(start, end);

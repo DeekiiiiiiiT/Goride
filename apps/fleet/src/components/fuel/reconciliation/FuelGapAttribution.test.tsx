@@ -12,7 +12,7 @@ describe('FuelGapAttribution', () => {
       <FuelGapAttribution
         vehicleId="v1"
         plate="5138KT"
-        misc={3625.06}
+        misc={3022.29}
         weekStart="2026-09-14"
         weekEnd="2026-09-20"
         fuelEntries={[
@@ -20,7 +20,7 @@ describe('FuelGapAttribution', () => {
             id: 'declined-a',
             vehicleId: 'v1',
             date: '2026-09-16',
-            amount: 7001.7,
+            amount: 5837.44,
             odometer: null,
             paymentSource: 'gas_card',
             entrySource: 'gas_card_import',
@@ -34,7 +34,7 @@ describe('FuelGapAttribution', () => {
             id: 'declined-b',
             vehicleId: 'v1',
             date: '2026-09-16',
-            amount: 7001.7,
+            amount: 5837.44,
             odometer: null,
             paymentSource: 'gas_card',
             entrySource: 'gas_card_import',

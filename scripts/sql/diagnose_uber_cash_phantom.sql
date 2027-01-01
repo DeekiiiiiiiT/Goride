@@ -70,7 +70,7 @@ ORDER BY left(coalesce(value->>'periodStart', value->>'date'), 10) DESC
 LIMIT 30;
 
 
--- ── D) Find rows near $20,624.84 (the amount on your screenshot) ───────────
+-- ── D) Find rows near $19,850.30 (made-up: put the amount from your screen here and below) ───────────
 SELECT
   key,
   value->>'eventType' AS event_type,
@@ -84,7 +84,7 @@ WHERE lower(value->>'driverId') IN (
     lower((SELECT value->>'uberDriverId' FROM kv_store_37f42386 WHERE key = 'driver:73e5b1dc-01b4-45ee-a34a-25a3256b9841'))
   )
   AND abs(
-    coalesce((value->>'cashCollected')::numeric, (value->>'netAmount')::numeric, 0) - 20624.84
+    coalesce((value->>'cashCollected')::numeric, (value->>'netAmount')::numeric, 0) - 19850.30
   ) < 50
 ORDER BY key;
 

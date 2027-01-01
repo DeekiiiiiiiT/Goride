@@ -5,21 +5,21 @@ const KERON = 'keron';
 
 // Real closed statements, week of 28 Sep 2026 (one driver).
 const week28Sep: WeekStatementRow[] = [
-  { kind: 'earnings', driverId: KERON, version: 50, amountsMinor: { gross: 9202120, driverShare: 3212342, companyShare: 5989778, passengerCash: 4079160, tipsPaidToDriver: 0 } },
-  { kind: 'fuel', driverId: KERON, version: 1, amountsMinor: { totalSpend: 2800000, driverShare: 275669, companyShare: 2524331 } },
+  { kind: 'earnings', driverId: KERON, version: 50, amountsMinor: { gross: 9341040, driverShare: 3268025, companyShare: 6073015, passengerCash: 4156030, tipsPaidToDriver: 0 } },
+  { kind: 'fuel', driverId: KERON, version: 1, amountsMinor: { totalSpend: 2800000, driverShare: 281540, companyShare: 2518460 } },
   { kind: 'toll', driverId: KERON, version: 1, amountsMinor: { totalSpend: 175500, reimbursed: 175500, chargedToDriver: 0, netLoss: 0 } },
-  { kind: 'settlement', driverId: KERON, version: 1, amountsMinor: { settlementPaid: 157513, settlementAmount: 0 } },
+  { kind: 'settlement', driverId: KERON, version: 1, amountsMinor: { settlementPaid: 175393, settlementAmount: 0 } },
 ];
 
 describe('computeWeekResult', () => {
-  it('28 Sep: Revenue 92,021.20 − Expenses 28,000 = Profit 64,021.20; Fleet 34,654.47 + Driver 29,366.73', () => {
+  it('28 Sep: Revenue 93,410.40 − Expenses 28,000 = Profit 65,410.40; Fleet 35,545.55 + Driver 29,864.85', () => {
     const r = computeWeekResult(week28Sep);
-    expect(r.revenueMinor).toBe(9202120);
+    expect(r.revenueMinor).toBe(9341040);
     expect(r.expensesMinor).toBe(2800000);
     expect(r.tollsMinor).toBe(0);
-    expect(r.profitMinor).toBe(6402120);
-    expect(r.driverProfitMinor).toBe(2936673);
-    expect(r.fleetProfitMinor).toBe(3465447);
+    expect(r.profitMinor).toBe(6541040);
+    expect(r.driverProfitMinor).toBe(2986485);
+    expect(r.fleetProfitMinor).toBe(3554555);
     expect(r.marginPercent).toBe(70);
     expect(r.fleetSharePercent).toBe(54);
     expect(r.driverSharePercent).toBe(46);
@@ -28,12 +28,12 @@ describe('computeWeekResult', () => {
 
   it('21 Sep: tips paid to the driver and a toll charged to the driver count in driver profit', () => {
     const r = computeWeekResult([
-      { kind: 'earnings', driverId: KERON, version: 61, amountsMinor: { gross: 10298843, driverShare: 3388718, tipsPaidToDriver: 30000 } },
-      { kind: 'fuel', driverId: KERON, version: 2, amountsMinor: { totalSpend: 3100000, driverShare: 328197 } },
+      { kind: 'earnings', driverId: KERON, version: 61, amountsMinor: { gross: 11467720, driverShare: 3773325, tipsPaidToDriver: 30000 } },
+      { kind: 'fuel', driverId: KERON, version: 2, amountsMinor: { totalSpend: 3100000, driverShare: 365445 } },
       { kind: 'toll', driverId: KERON, version: 1, amountsMinor: { totalSpend: 359500, reimbursed: 332000, chargedToDriver: 27500 } },
     ]);
     expect(r.expensesMinor).toBe(3100000 + 27500);
-    expect(r.driverProfitMinor).toBe(3388718 + 30000 - 328197 - 27500);
+    expect(r.driverProfitMinor).toBe(3773325 + 30000 - 365445 - 27500);
     expect(r.fleetProfitMinor + r.driverProfitMinor).toBe(r.profitMinor);
   });
 
@@ -45,8 +45,8 @@ describe('computeWeekResult', () => {
       { kind: 'fuel', driverId: 'b', version: 1, amountsMinor: { totalSpend: 200000, driverShare: 20000 } },
     ]);
     expect(r.driverCount).toBe(2);
-    expect(r.revenueMinor).toBe(9202120 + 1000000);
-    expect(r.driverProfitMinor).toBe(2936673 + 280000);
+    expect(r.revenueMinor).toBe(9341040 + 1000000);
+    expect(r.driverProfitMinor).toBe(2986485 + 280000);
     expect(r.fleetProfitMinor + r.driverProfitMinor).toBe(r.profitMinor);
   });
 

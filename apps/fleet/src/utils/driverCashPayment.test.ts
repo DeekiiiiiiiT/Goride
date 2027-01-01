@@ -94,7 +94,7 @@ describe('isDriverCashPaymentTransaction', () => {
       isDriverCashPaymentTransaction({
         type: 'Payout',
         category: 'Driver Payouts',
-        amount: 1043.65,
+        amount: 1120.35,
         description: 'Driver payout via Cash',
         paymentMethod: 'Cash',
       }),
@@ -117,7 +117,7 @@ describe('driver payout detectors', () => {
     const tx = {
       type: 'Payout',
       category: 'Driver Payouts',
-      amount: 1043.65,
+      amount: 1120.35,
       paymentMethod: 'Cash',
       status: 'Completed',
       metadata: { workPeriodStart: '2026-07-20T12:00:00.000Z', workPeriodEnd: '2026-07-26T12:00:00.000Z' },

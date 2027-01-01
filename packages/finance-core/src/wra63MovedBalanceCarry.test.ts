@@ -11,10 +11,10 @@ import type { CorrectionLine } from './fuelShareCorrection';
 const LANDING = '2026-10-19';
 
 const KERON_OWED_WEEKS: Array<{ week: string; sealed: number; fuelShare: number }> = [
-  { week: '2026-02-02', sealed: -10_640.43, fuelShare: 7_316.23 },
-  { week: '2026-02-09', sealed: -17_961.09, fuelShare: 7_316.23 },
-  { week: '2026-02-23', sealed: -14_690.46, fuelShare: 7_316.23 },
-  { week: '2026-03-02', sealed: -12_029.67, fuelShare: 7_316.23 },
+  { week: '2026-02-02', sealed: -10_425.30, fuelShare: 7_150.40 },
+  { week: '2026-02-09', sealed: -17_530.85, fuelShare: 7_150.40 },
+  { week: '2026-02-23', sealed: -14_980.20, fuelShare: 7_150.40 },
+  { week: '2026-03-02', sealed: -12_310.45, fuelShare: 7_150.40 },
 ];
 
 function keronSource(week: string, sealed: number): MovedBalanceSourceInput {
@@ -59,7 +59,7 @@ function repairedLandingLines(): CorrectionLine[] {
 }
 
 describe('WRA-63 moved balance carry guard (Keron live numbers)', () => {
-  it('before repair: four blockers totalling −55,321.65', () => {
+  it('before repair: four blockers totalling −55,246.80', () => {
     const sources = KERON_OWED_WEEKS.map(({ week, sealed }) => keronSource(week, sealed));
     const items = checkMovedBalanceCarried({
       landingWeek: LANDING,
@@ -68,11 +68,11 @@ describe('WRA-63 moved balance carry guard (Keron live numbers)', () => {
     });
     expect(items).toHaveLength(4);
     const missingTotal = round2(items.reduce((s, i) => s + i.missingAmount, 0));
-    expect(missingTotal).toBeCloseTo(-55_321.65, 2);
+    expect(missingTotal).toBeCloseTo(-55_246.80, 2);
     const blockers = movedBalanceItemsToCloseBlockers(items, { driverId: 'keron', week: LANDING });
     expect(blockers.every((b) => b.code === 'MOVED_BALANCE_NOT_CARRIED')).toBe(true);
-    expect(movedBalanceNotCarriedMessage('2026-02-02', -10_640.43)).toBe(
-      'Week of 2 Feb: J$10,640.43 of his balance never reached this week',
+    expect(movedBalanceNotCarriedMessage('2026-02-02', -10_425.30)).toBe(
+      'Week of 2 Feb: J$10,425.30 of his balance never reached this week',
     );
   });
 
@@ -97,9 +97,9 @@ describe('WRA-63 moved balance carry guard (Keron live numbers)', () => {
         },
       },
       balanceMovedTo: LANDING,
-      liveSettlementAmount: -23_429.49,
+      liveSettlementAmount: -22_860.37,
       projectedAt: '2026-09-10T12:00:00Z',
-      preFuelToolSettlement: -23_429.49,
+      preFuelToolSettlement: -22_860.37,
     };
     const items = checkMovedBalanceCarried({
       landingWeek: LANDING,
@@ -130,15 +130,15 @@ describe('WRA-63 moved balance carry guard (Keron live numbers)', () => {
     const items = checkMovedBalanceCarried({
       landingWeek: LANDING,
       landingCorrectionLines: [
-        { sourceWeek: '2025-12-29', amount: -11714.75, sentence: '', kind: 'legacy_balance' },
-        { sourceWeek: '2026-01-12', amount: 2601.61, sentence: '', kind: 'legacy_balance' },
+        { sourceWeek: '2025-12-29', amount: -11430.19, sentence: '', kind: 'legacy_balance' },
+        { sourceWeek: '2026-01-12', amount: 2538.73, sentence: '', kind: 'legacy_balance' },
       ],
       sources: [
-        mk('2025-12-29', -11714.75, -23429.49, '2026-10-22 14:54:48+00', {
-          driverShare: 26649.43, fuelDeduction: 0, fuelDriverSpend: 0, cashCollected: 59697.17, cashReturned: 5103.25,
+        mk('2025-12-29', -11430.19, -22860.37, '2026-10-22 14:54:48+00', {
+          driverShare: 22833.46, fuelDeduction: 0, fuelDriverSpend: 0, cashCollected: 51149.12, cashReturned: 4372.52,
         }),
-        mk('2026-01-12', 2601.61, 5203.22, '2026-09-10 03:14:15+00', {
-          driverShare: 26954.03, fuelDeduction: -2791.61, fuelDriverSpend: 5000, cashCollected: 48318.35, cashReturned: 13594.32,
+        mk('2026-01-12', 2538.73, 5077.46, '2026-09-10 03:14:15+00', {
+          driverShare: 23094.48, fuelDeduction: -2391.86, fuelDriverSpend: 5000, cashCollected: 41399.60, cashReturned: 11647.75,
         }),
       ],
     });

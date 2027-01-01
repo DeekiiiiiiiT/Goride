@@ -32,8 +32,8 @@ function emptyMetrics(overrides: Partial<DriverOperationalMetrics> = {}): Driver
 function baseOverview(overrides: Partial<LedgerDriverOverview> = {}): LedgerDriverOverview {
   return {
     period: {
-      earnings: 93462.4,
-      cashCollected: 46085.61,
+      earnings: 80040.71,
+      cashCollected: 41331.50,
       tolls: 0,
       tips: 300,
       baseFare: 0,
@@ -47,7 +47,7 @@ function baseOverview(overrides: Partial<LedgerDriverOverview> = {}): LedgerDriv
     prevPeriod: { earnings: 0, cashCollected: 0, tolls: 0, tips: 0, baseFare: 0, tripCount: 0 },
     lifetime: { earnings: 0, cashCollected: 0, tolls: 0, tripCount: 0, disputeRefunds: 0 },
     platformStats: {
-      Uber: { earnings: 73362.4, tripCount: 40, cashCollected: 25985.61, tolls: 0 },
+      Uber: { earnings: 59940.71, tripCount: 40, cashCollected: 21231.50, tolls: 0 },
       Roam: { earnings: 20100, tripCount: 20, cashCollected: 20100, tolls: 0 },
     },
     dailyEarnings: [],
@@ -60,13 +60,13 @@ function baseOverview(overrides: Partial<LedgerDriverOverview> = {}): LedgerDriv
 describe('resolveDriverDetailFinancials', () => {
   it('aligns card totals to platform chips when DFP period.* lags InDrive backfill', () => {
     const metrics = emptyMetrics({
-      periodEarnings: 98678.31,
-      cashCollected: 52025.61,
+      periodEarnings: 84302.34,
+      cashCollected: 47271.50,
       periodCompletedTrips: 70,
       platformStats: {
-        Uber: { earnings: 73362.4, trips: 40, completed: 40, distance: 700, ratingSum: 0, ratingCount: 0, tolls: 0, cashCollected: 25985.61 },
-        InDrive: { earnings: 5215.91, trips: 10, completed: 10, distance: 61.8, ratingSum: 0, ratingCount: 0, tolls: 0, cashCollected: 5940 },
-        Roam: { earnings: 20100, trips: 20, completed: 20, distance: 126.9, ratingSum: 0, ratingCount: 0, tolls: 0, cashCollected: 20100 },
+        Uber: { earnings: 59940.71, trips: 40, completed: 40, distance: 700, ratingSum: 0, ratingCount: 0, tolls: 0, cashCollected: 21231.50 },
+        InDrive: { earnings: 4261.63, trips: 10, completed: 10, distance: 61.8, ratingSum: 0, ratingCount: 0, tolls: 0, cashCollected: 5940 },
+        Roam: { earnings: 20100, trips: 20, completed: 20, distance: 103.71, ratingSum: 0, ratingCount: 0, tolls: 0, cashCollected: 20100 },
         Other: { earnings: 0, trips: 0, completed: 0, distance: 0, ratingSum: 0, ratingCount: 0, tolls: 0, cashCollected: 0 },
       },
     });
@@ -74,8 +74,8 @@ describe('resolveDriverDetailFinancials', () => {
     // Ledger already has InDrive (complete) but DFP overlay left period totals stale.
     const ledgerOverview = baseOverview({
       platformStats: {
-        Uber: { earnings: 73362.4, tripCount: 40, cashCollected: 25985.61, tolls: 0 },
-        InDrive: { earnings: 5215.91, tripCount: 10, cashCollected: 5940, tolls: 0 },
+        Uber: { earnings: 59940.71, tripCount: 40, cashCollected: 21231.50, tolls: 0 },
+        InDrive: { earnings: 4261.63, tripCount: 10, cashCollected: 5940, tolls: 0 },
         Roam: { earnings: 20100, tripCount: 20, cashCollected: 20100, tolls: 0 },
       },
     });
@@ -89,21 +89,21 @@ describe('resolveDriverDetailFinancials', () => {
       periodCompletedFromOps: 70,
     });
 
-    expect(r.periodEarnings).toBeCloseTo(98678.31, 2);
-    expect(r.cashCollected).toBeCloseTo(52025.61, 2);
+    expect(r.periodEarnings).toBeCloseTo(84302.34, 2);
+    expect(r.cashCollected).toBeCloseTo(47271.50, 2);
     expect(r.source).toBe('ledger');
     expect(r.isLedgerComplete).toBe(true);
   });
 
   it('falls back to trips when InDrive is missing from ledger platformStats', () => {
     const metrics = emptyMetrics({
-      periodEarnings: 98678.31,
-      cashCollected: 52025.61,
+      periodEarnings: 84302.34,
+      cashCollected: 47271.50,
       periodCompletedTrips: 70,
       platformStats: {
-        Uber: { earnings: 73362.4, trips: 40, completed: 40, distance: 700, ratingSum: 0, ratingCount: 0, tolls: 0, cashCollected: 25985.61 },
-        InDrive: { earnings: 5215.91, trips: 10, completed: 10, distance: 61.8, ratingSum: 0, ratingCount: 0, tolls: 0, cashCollected: 5940 },
-        Roam: { earnings: 20100, trips: 20, completed: 20, distance: 126.9, ratingSum: 0, ratingCount: 0, tolls: 0, cashCollected: 20100 },
+        Uber: { earnings: 59940.71, trips: 40, completed: 40, distance: 700, ratingSum: 0, ratingCount: 0, tolls: 0, cashCollected: 21231.50 },
+        InDrive: { earnings: 4261.63, trips: 10, completed: 10, distance: 61.8, ratingSum: 0, ratingCount: 0, tolls: 0, cashCollected: 5940 },
+        Roam: { earnings: 20100, trips: 20, completed: 20, distance: 103.71, ratingSum: 0, ratingCount: 0, tolls: 0, cashCollected: 20100 },
         Other: { earnings: 0, trips: 0, completed: 0, distance: 0, ratingSum: 0, ratingCount: 0, tolls: 0, cashCollected: 0 },
       },
     });
@@ -121,7 +121,7 @@ describe('resolveDriverDetailFinancials', () => {
     expect(r.tripFallback).toBe(true);
     expect(r.dataIncomplete).toBe(true);
     expect(r.missingPlatforms).toContain('InDrive');
-    expect(r.periodEarnings).toBeCloseTo(98678.31, 2);
-    expect(r.cashCollected).toBeCloseTo(52025.61, 2);
+    expect(r.periodEarnings).toBeCloseTo(84302.34, 2);
+    expect(r.cashCollected).toBeCloseTo(47271.50, 2);
   });
 });

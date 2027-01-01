@@ -64,7 +64,7 @@ describe('weekHasUnreviewedImplausibleFills', () => {
         id: '425cc129',
         vehicleId: '5138KT',
         date: '2026-09-16',
-        amount: 7001.7,
+        amount: 6840.3,
         liters: undefined,
         metadata: { jaaRowKind: 'declined' },
       },
@@ -78,7 +78,7 @@ describe('weekHasUnreviewedImplausibleFills', () => {
         id: 'real-zero-liters',
         vehicleId: '5138KT',
         date: '2026-09-16',
-        amount: 7001.7,
+        amount: 6840.3,
         liters: undefined,
       },
     ]);

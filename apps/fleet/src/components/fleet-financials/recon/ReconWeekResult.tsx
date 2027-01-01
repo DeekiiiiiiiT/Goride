@@ -16,13 +16,13 @@ const CARD =
   'rounded-[24px] border border-[#eef0f6] bg-white p-5 shadow-[0_20px_40px_-20px_rgba(79,70,229,0.25)] md:p-7 dark:border-slate-800 dark:bg-slate-900';
 const TILE = 'rounded-[20px] border border-[#e2e8f0] bg-[#f8f9fc] p-5 dark:border-slate-700 dark:bg-slate-800/60';
 
-/** Whole J$ ("J$92,021", "−J$5,500"); the cards show the exact amount. */
+/** Whole J$ ("J$93,410", "−J$5,500"); the cards show the exact amount. */
 export function formatWholeJmd(minor: number): string {
   const major = Math.round(minor / 100);
   return `${major < 0 ? '−' : ''}J$${Math.abs(major).toLocaleString('en-US')}`;
 }
 
-/** Exact amount for the tooltip ("J$92,021.20"). */
+/** Exact amount for the tooltip ("J$93,410.40"). */
 export function formatExactJmd(minor: number): string {
   const body = (Math.abs(minor) / 100).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
   return `${minor < 0 ? '−' : ''}J$${body}`;

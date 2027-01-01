@@ -14,13 +14,13 @@ BEGIN
     total_spend, company_share, driver_share, service_line
   ) VALUES (
     'period-t10', v_org_uuid, v_week, v_week + 6, 'locked', now() - interval '7 days',
-    31512.06, 25000, 6512.06, 'rideshare'
+    32254.30, 25000, 7254.30, 'rideshare'
   );
   INSERT INTO public.fuel_week_snapshot (
     org_id, period_id, week_start, version, inputs_hash, money, provenance, created_at
   ) VALUES (
     v_org, 'period-t10', v_week, 1, 'hash-t10',
-    jsonb_build_object('reports', '[]'::jsonb, 'totalSpend', 31512.06),
+    jsonb_build_object('reports', '[]'::jsonb, 'totalSpend', 32254.30),
     jsonb_build_object('engineVersion', 'fuel-chain-v2.2'),
     now() - interval '7 days'
   );

@@ -129,7 +129,7 @@ Deno.test("org payout_bank duplicates: dedupe keeps newest (R7)", () => {
 });
 
 Deno.test("week_summary fold equals signed page-grain fixture sum (statement / driver periods)", () => {
-  // Real week 24 Aug 2026: 66 fare reversals totaling J$6,566.39 → −656_639 minor in week_totals.
+  // Made-up week of 24 Aug 2026: fare reversals totaling J$6,128.45 → −612_845 minor in week_totals.
   const pageGrain = [
     pageRow({
       id: "f1",
@@ -140,7 +140,7 @@ Deno.test("week_summary fold equals signed page-grain fixture sum (statement / d
     pageRow({
       id: "f2",
       entry_type: "fare_earning",
-      amount_minor: 656_639,
+      amount_minor: 612_845,
       meta: { reversal: true },
     }),
   ];
@@ -167,7 +167,7 @@ Deno.test("week_summary fold equals signed page-grain fixture sum (statement / d
       platform: "uber",
       direction: "inflow",
       sum_minor: oldPathSum,
-      abs_sum_minor: 10_000_00 + 656_639,
+      abs_sum_minor: 10_000_00 + 612_845,
       gross_minor: oldPathSum,
       entry_count: 2,
       reconciled_count: 0,
@@ -175,7 +175,7 @@ Deno.test("week_summary fold equals signed page-grain fixture sum (statement / d
     },
   ];
   assertEquals(sumWeekSummaryMinor(weekRows), oldPathSum);
-  assertEquals(oldPathSum, 10_000_00 - 656_639);
+  assertEquals(oldPathSum, 10_000_00 - 612_845);
 
   const folded = foldWeekSummaryByDriverType(weekRows);
   assertEquals(

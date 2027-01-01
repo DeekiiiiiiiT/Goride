@@ -10,7 +10,7 @@ describe('capPurposeKmToOdometer', () => {
   it('scales platform km down to the dash span', () => {
     const capped = capPurposeKmToOdometer({
       odometerDeltaKm: 806,
-      tripKm: 869.17,
+      tripKm: 934.48,
       companyKm: 0,
     });
     expect(capped.tripKm).toBeCloseTo(806, 5);
@@ -33,9 +33,9 @@ describe('leftover / misc engine', () => {
         rideShare: 20000,
         companyUsage: 5000,
         deadhead: 2000,
-        personal: 7444.61,
+        personal: 7290.19,
       }),
-    ).toBeCloseTo(2055.39, 2);
+    ).toBeCloseTo(2209.81, 2);
   });
 
   it('assembleLeftoverWeekMoney matches Percentage split + leftover', () => {
@@ -114,7 +114,7 @@ describe('leftover / misc engine', () => {
       rideShareCost: 30000,
       companyUsageCost: 2000,
       deadheadCost: 2000,
-      personalUsageCost: 1898.73,
+      personalUsageCost: 2041.38,
       rule: { coverageType: 'Percentage', coverageValue: 50 },
     });
     expect(money.miscellaneousCost).toBeLessThan(0);
@@ -160,13 +160,13 @@ describe('leftover / misc engine', () => {
               rideShareCost: 20000,
               companyUsageCost: 5000,
               deadheadCost: 2000,
-              personalUsageCost: 7444.61,
+              personalUsageCost: 7290.19,
             },
           },
         ],
       ]),
     });
-    expect(snaps[0].miscellaneousCost).toBeCloseTo(2055.39, 2);
+    expect(snaps[0].miscellaneousCost).toBeCloseTo(2209.81, 2);
     expect(snaps[0].miscellaneousCost).not.toBe(0);
   });
 
@@ -188,11 +188,11 @@ describe('leftover / misc engine', () => {
             driverId: 'd1',
             vehicleId: 'v1',
             fuelRule: { coverageType: 'Percentage', rideShareCoverage: 50 },
-            miscellaneousCost: 2055.39,
+            miscellaneousCost: 2209.81,
           },
         ],
       ]),
     });
-    expect(snaps[0].miscellaneousCost).toBeCloseTo(2055.39, 2);
+    expect(snaps[0].miscellaneousCost).toBeCloseTo(2209.81, 2);
   });
 });

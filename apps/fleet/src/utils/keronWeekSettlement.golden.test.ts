@@ -6,8 +6,8 @@ import type { CashWeekData } from './cashSettlementCalc';
 
 /**
  * Keron Jun 29–Jul 5 2026 — live production path:
- * Cash Returned $7,500 · Fleet Fuel $21,415.26 · Cash Toll Credit $1,710 (disposition)
- * Still Held $31,872.19 · Settlement −$2,198.81
+ * Cash Returned $7,500 · Fleet Fuel $21,063.11 · Cash Toll Credit $1,710 (disposition)
+ * Still Held $34,079.65 · Settlement −$2,351.11
  * (Passenger only — never float)
  */
 describe('Keron Jun 29 week settlement golden', () => {
@@ -18,17 +18,17 @@ describe('Keron Jun 29 week settlement golden', () => {
     {
       start: weekStart,
       end: weekEnd,
-      amountOwed: 62497.45,
+      amountOwed: 64352.76,
       amountPaid: 7500,
-      balance: 62497.45 - 7500,
-      bankSettled: 48168.32,
+      balance: 64352.76 - 7500,
+      bankSettled: 51504.46,
       status: 'Partial',
       tripCount: 95,
       cashTripCount: 54,
       isFromCsv: true,
       weeklyFuelCredits: 0,
       breakdown: {
-        cashCollected: 62497.45,
+        cashCollected: 64352.76,
         floatIssued: 1995,
         allocatedPayments: 7500,
         fifoPayments: 0,
@@ -36,8 +36,8 @@ describe('Keron Jun 29 week settlement golden', () => {
         tollExpenses: 0,
         fuelCredits: 0,
         tollCharges: 0,
-        bankSettled: 48168.32,
-        uberCash: 33947.45,
+        bankSettled: 51504.46,
+        uberCash: 35802.76,
         nonUberTripCash: 28550,
       },
     },
@@ -51,8 +51,8 @@ describe('Keron Jun 29 week settlement golden', () => {
         {
           periodStart: '2026-06-29',
           periodEnd: '2026-07-05',
-          grossRevenue: 105327.64,
-          driverShare: 34758.12,
+          grossRevenue: 112622.59,
+          driverShare: 37165.43,
           tripCount: 95,
           tier: { name: 'Bronze', sharePercentage: 33 },
           tollDisposition: { cashWash: 1710, personal: 0, fleet: 0, unresolved: 0 },
@@ -64,8 +64,8 @@ describe('Keron Jun 29 week settlement golden', () => {
         {
           weekStart: '2026-06-29',
           weekEnd: '2026-07-05',
-          driverShare: 5084.74,
-          companyShare: 21415.26,
+          driverShare: 5436.89,
+          companyShare: 21063.11,
           driverSpend: 26500,
           status: 'Finalized',
         },
@@ -79,18 +79,18 @@ describe('Keron Jun 29 week settlement golden', () => {
     expect(rows).toHaveLength(1);
     const row = rows[0];
     expect(row.isFinalized).toBe(true);
-    expect(row.passengerCash).toBeCloseTo(62497.45, 2);
+    expect(row.passengerCash).toBeCloseTo(64352.76, 2);
     expect(row.cashPaid).toBeCloseTo(7500, 2);
-    expect(row.fuelCredits).toBeCloseTo(21415.26, 2);
+    expect(row.fuelCredits).toBeCloseTo(21063.11, 2);
     expect(row.cashTollWash).toBeCloseTo(1710, 2);
     expect(row.personalTollCharge).toBe(0);
-    expect(row.netPayout).toBeCloseTo(34758.12 - 5084.74, 2);
+    expect(row.netPayout).toBeCloseTo(37165.43 - 5436.89, 2);
 
     const { adjCashBalance, settlement } = getPeriodSettlementComponents(row);
-    // 62,497.45 − 7,500 − 21,415.26 − 1,710 = 31,872.19 still held
-    // 29,673.38 − 31,872.19 = −2,198.81 (driver owes)
-    expect(adjCashBalance).toBeCloseTo(31872.19, 2);
-    expect(settlement).toBeCloseTo(-2198.81, 2);
+    // 64,352.76 − 7,500 − 21,063.11 − 1,710 = 34,079.65 still held
+    // 31,728.54 − 34,079.65 = −2,351.11 (driver owes)
+    expect(adjCashBalance).toBeCloseTo(34079.65, 2);
+    expect(settlement).toBeCloseTo(-2351.11, 2);
   });
 });
 

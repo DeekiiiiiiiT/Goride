@@ -78,7 +78,7 @@ const SYNTHETIC_ROWS: BaselineRow[] = [
     driver_id: 'drv_synth_ok',
     period_anchor: '2026-09-01',
     period_end: '2026-09-07',
-    settlement_amount: -27898.73, // wrong output preserved on purpose (audit debit week)
+    settlement_amount: -25037.21, // wrong output preserved on purpose (audit debit week)
     settlement_status: 'pending',
   },
   {

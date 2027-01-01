@@ -5,7 +5,7 @@ Open items only. Earlier revisions are in git history.
 
 ## Status
 
-- **Keron is paid**: Oct 12 period `settled`, $17,183.53 paid.
+- **Keron is paid**: Oct 12 period `settled`, paid in full.
 - **R19-01 is fixed and live.** That was the Close blocker no step showed.
   - Blocker columns were added to the live table.
   - fleet-core and the Cloud Run calculator (`goride-recon`) are deployed.

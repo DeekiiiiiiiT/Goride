@@ -8,19 +8,19 @@ import {
 
 Deno.test("validateSettleFromBalanceAmount accepts Keron Sep 14 against Oct 19", () => {
   const result = validateSettleFromBalanceAmount({
-    amount: 8102.23,
-    owingSettlement: -8102.23,
-    creditSettlement: 37397.13,
+    amount: 7905.40,
+    owingSettlement: -7905.40,
+    creditSettlement: 36977.15,
   });
   assertEquals(result.ok, true);
-  if (result.ok) assertEquals(result.amount, 8102.23);
+  if (result.ok) assertEquals(result.amount, 7905.40);
 });
 
 Deno.test("validateSettleFromBalanceAmount refuses oversize against owing week", () => {
   const result = validateSettleFromBalanceAmount({
-    amount: 8102.23,
+    amount: 7905.40,
     owingSettlement: -5000,
-    creditSettlement: 37397.13,
+    creditSettlement: 36977.15,
   });
   assertEquals(result.ok, false);
   if (!result.ok) assertEquals(result.code, "EXCEEDS_OWING");
@@ -30,7 +30,7 @@ Deno.test("validateSettleFromBalanceAmount refuses oversize against credit week"
   const result = validateSettleFromBalanceAmount({
     amount: 12000,
     owingSettlement: -12000,
-    creditSettlement: 11084.45,
+    creditSettlement: 10900.05,
   });
   assertEquals(result.ok, false);
   if (!result.ok) assertEquals(result.code, "EXCEEDS_CREDIT");
@@ -46,14 +46,14 @@ Deno.test("validateSettleFromBalanceAmount refuses zero", () => {
   if (!result.ok) assertEquals(result.code, "INVALID_AMOUNT");
 });
 
-Deno.test("Keron full net leaves 11084.45 on Oct 19", () => {
+Deno.test("Keron full net leaves 10900.05 on Oct 19", () => {
   const weeks = [
-    { owing: -8102.23 },
-    { owing: -9480.81 },
-    { owing: -8690.23 },
-    { owing: -39.41 },
+    { owing: -7905.40 },
+    { owing: -9310.25 },
+    { owing: -8820.15 },
+    { owing: -41.30 },
   ];
-  let credit = 37397.13;
+  let credit = 36977.15;
   let totalNetted = 0;
   for (const w of weeks) {
     const amount = Math.abs(w.owing);
@@ -68,29 +68,29 @@ Deno.test("Keron full net leaves 11084.45 on Oct 19", () => {
       totalNetted = Math.round((totalNetted + check.amount) * 100) / 100;
     }
   }
-  assertEquals(totalNetted, 26312.68);
-  assertEquals(credit, 11084.45);
+  assertEquals(totalNetted, 26077.10);
+  assertEquals(credit, 10900.05);
 });
 
 Deno.test("resolveStoredSettlePair reuses offsetId and amount from clear_owes half", () => {
   const pair = resolveStoredSettlePair(
     {
       id: "m1",
-      amount_minor: 810223,
+      amount_minor: 790540,
       metadata: { offsetId: "off-1", role: "clear_owes" },
     },
     null,
   );
-  assertEquals(pair, { offsetId: "off-1", amount: 8102.23 });
+  assertEquals(pair, { offsetId: "off-1", amount: 7905.40 });
 });
 
 Deno.test("resolveStoredSettlePair reuses amount from apply_credit when clear missing", () => {
   const pair = resolveStoredSettlePair(null, {
     id: "m2",
-    amount_minor: -810223,
+    amount_minor: -790540,
     metadata: { offsetId: "off-2", role: "apply_credit" },
   });
-  assertEquals(pair, { offsetId: "off-2", amount: 8102.23 });
+  assertEquals(pair, { offsetId: "off-2", amount: 7905.40 });
 });
 
 Deno.test("resolveStoredSettlePair returns null without offsetId", () => {

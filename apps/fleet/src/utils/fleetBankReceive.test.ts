@@ -19,7 +19,7 @@ describe('fleetBankReceive', () => {
         date: '2026-07-01',
         periodStart: '2026-06-29',
         periodEnd: '2026-07-05',
-        netAmount: 48168.32,
+        netAmount: 53726.87,
         metadata: { source: 'payments_organization', recipient: 'org' },
       },
       {
@@ -28,14 +28,14 @@ describe('fleetBankReceive', () => {
         date: '2026-07-01',
         periodStart: '2026-06-29',
         periodEnd: '2026-07-05',
-        netAmount: 48168.32,
+        netAmount: 53726.87,
         metadata: { source: 'payments_driver', bankRole: 'driver_share' },
       },
     ]);
     expect(rows).toHaveLength(1);
     expect(rows[0].weekStartYmd).toBe('2026-06-29');
     // Must not double-count org + share
-    expect(rows[0].expected).toBeCloseTo(48168.32, 2);
+    expect(rows[0].expected).toBeCloseTo(53726.87, 2);
   });
 
   it('falls back to summing legacy driver payout_bank when no org deposit event', () => {
@@ -54,10 +54,10 @@ describe('fleetBankReceive', () => {
         date: '2026-07-01',
         periodStart: '2026-06-29',
         periodEnd: '2026-07-05',
-        netAmount: 250.5,
+        netAmount: 279.42,
       },
     ]);
-    expect(rows[0].expected).toBeCloseTo(1250.5, 2);
+    expect(rows[0].expected).toBeCloseTo(1279.42, 2);
   });
 
   it('still aggregates per-driver shares for diagnostics (skips org events)', () => {
@@ -159,7 +159,7 @@ describe('fleetBankReceive', () => {
             organizationId: 'roam-org-1',
             weekStartYmd: '2026-06-29',
             status: 'confirmed',
-            amountReceived: 48168.32,
+            amountReceived: 53726.87,
             recipient: 'org',
           },
         ],
@@ -197,13 +197,13 @@ describe('fleetBankReceive', () => {
       {
         eventType: 'payout_bank',
         date: '2026-06-08',
-        netAmount: 15405.65,
+        netAmount: 17183.45,
         metadata: { source: 'payments_organization', recipient: 'org' },
       },
       {
         eventType: 'payout_bank',
         date: '2026-06-15',
-        netAmount: 22104.15,
+        netAmount: 24654.93,
         metadata: { source: 'payments_organization', recipient: 'org' },
       },
     ]);
@@ -213,42 +213,42 @@ describe('fleetBankReceive', () => {
         paymentMethod: 'Card',
         status: 'Completed',
         date: '2026-06-11',
-        amount: 595.32,
-        bankTransferred: 595.32,
+        amount: 664.03,
+        bankTransferred: 664.03,
       },
       {
         platform: 'Roam',
         paymentMethod: 'Card',
         status: 'Completed',
         date: '2026-06-12',
-        amount: 653.66,
-        bankTransferred: 653.66,
+        amount: 729.06,
+        bankTransferred: 729.06,
       },
       {
         platform: 'Roam',
         paymentMethod: 'Card',
         status: 'Completed',
         date: '2026-06-15',
-        amount: 1953.58,
-        bankTransferred: 1953.58,
+        amount: 2179.01,
+        bankTransferred: 2179.01,
       },
       {
         platform: 'Roam',
         paymentMethod: 'Card',
         status: 'Completed',
         date: '2026-06-17',
-        amount: 2068.09,
-        bankTransferred: 2068.09,
+        amount: 2306.72,
+        bankTransferred: 2306.72,
       },
     ]);
     const merged = mergeFleetBankExpectedRows(uber, roam);
     expect(
       merged.map((r) => [r.weekStartYmd, r.platform, r.expected]),
     ).toEqual([
-      ['2026-06-15', 'roam', 4021.67],
-      ['2026-06-15', 'uber', 22104.15],
-      ['2026-06-08', 'roam', 1248.98],
-      ['2026-06-08', 'uber', 15405.65],
+      ['2026-06-15', 'roam', 4485.73],
+      ['2026-06-15', 'uber', 24654.93],
+      ['2026-06-08', 'roam', 1393.09],
+      ['2026-06-08', 'uber', 17183.45],
     ]);
 
     const withConfirms = mergeBankReceiveConfirms(
@@ -258,7 +258,7 @@ describe('fleetBankReceive', () => {
           organizationId: 'roam-org-1',
           weekStartYmd: '2026-06-08',
           status: 'confirmed',
-          amountReceived: 15405.65,
+          amountReceived: 17183.45,
           recipient: 'org',
           platform: 'uber',
           confirmMethod: 'statement',

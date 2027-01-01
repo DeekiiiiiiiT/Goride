@@ -1,6 +1,6 @@
-# Phase D watch — Oct 19 must hold Expected (default 37397.13 before closes).
+# Phase D watch — Oct 19 must hold Expected (pass the amount that was on the week before closing starts).
 param(
-  [double]$Expected = 37397.13
+  [Parameter(Mandatory = $true)][double]$Expected
 )
 $ErrorActionPreference = "Stop"
 Set-Location $PSScriptRoot\..

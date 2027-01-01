@@ -13,7 +13,7 @@ const row = (date: string, vehicle: string, name: string, total: number, extra: 
 describe("service history grouping", () => {
   it("groups jobs from the same date and car, newest first", () => {
     const groups = groupServiceHistoryRows([
-      row("2026-08-23", "5138KT", "Tire Change", 17999.98, { provider: "Tyre Mac", performed_at_miles: 180300 }),
+      row("2026-08-23", "5138KT", "Tire Change", 20819.62, { provider: "Tyre Mac", performed_at_miles: 180300 }),
       row("2026-08-22", "5138KT", "Wheel Alignment", 3000, { provider: "Tyre Mac", performed_at_miles: 180210 }),
       row("2026-08-22", "5138KT", "Wheel Balancing", 4000, { provider: "Tyre Mac", performed_at_miles: 180210 }),
       row("2026-01-06", "5138KT", "Tire Change", 16800, { provider: "Tyre Mac Distributors" }),

@@ -11,7 +11,7 @@ function entry(partial: Partial<FuelEntryLike>): FuelEntryLike {
   return {
     id: partial.id || crypto.randomUUID(),
     date: partial.date || '2025-03-27',
-    amount: partial.amount ?? 6726.8,
+    amount: partial.amount ?? 7293.28,
     liters: partial.liters ?? 36.2,
     pricePerLiter: partial.pricePerLiter,
     location: partial.location,
@@ -43,7 +43,7 @@ describe('jaaFuelStatementMatcher (fleet re-export)', () => {
       vehicleId: 'veh-a',
       cardId: 'card-1',
       location: 'Roam Station',
-      pricePerLiter: 185.82,
+      pricePerLiter: 201.48,
     });
     const pairs = matchJaaStatementToDriverLogs([statement], [driver]);
     const matched = pairs.filter((p) => p.status === 'matched');

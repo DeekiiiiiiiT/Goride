@@ -37,17 +37,17 @@ const own = payRow('tx-1', NOW, 'trip completed order', '2000.00');
 
 describe('Uber corrections in an upload', () => {
   it('a correction to an older trip is marked, shown, and never saved as a trip', () => {
-    const r = process([tripRow(NOW, '2026-12-16')], [own, payRow('tx-2', OLD, 'trip fare adjust order', '-1190.15')]);
+    const r = process([tripRow(NOW, '2026-12-16')], [own, payRow('tx-2', OLD, 'trip fare adjust order', '-1304.51')]);
     const old = r.trips.find((t) => t.id === OLD);
     expect(old?.correctionOnly).toBe(true);
-    expect(old?.uberPriorPeriodAdjustment).toBe(-1190.15);
+    expect(old?.uberPriorPeriodAdjustment).toBe(-1304.51);
     expect(withoutCorrectionOnlyTrips(r.trips).map((t) => t.id)).toEqual([NOW]);
 
     const line = r.paymentLedgerLines!.find((l) => l.tripId === OLD)!;
     expect(line.tripInUpload).toBe(false);
     const event = buildPaymentLedgerCanonicalEvents([line], 'b')[0];
-    expect(event).toMatchObject({ date: '2026-12-16', netAmount: -1190.15, direction: 'outflow' });
-    expect(event.metadata).toMatchObject({ tripInUpload: false, earningsGross: -1190.15 });
+    expect(event).toMatchObject({ date: '2026-12-16', netAmount: -1304.51, direction: 'outflow' });
+    expect(event.metadata).toMatchObject({ tripInUpload: false, earningsGross: -1304.51 });
   });
 
   it('a correction to a trip of this upload stays in the trip', () => {

@@ -20,16 +20,16 @@ const period: ClosePeriodRow = {
   cash_still_held: 0,
   metadata: {
     financeCore: {
-      cashSourceMismatch: 3201.27,
-      uberCash: 22470.65,
-      uberTripCash: 19269.38,
+      cashSourceMismatch: 3595.63,
+      uberCash: 25238.83,
+      uberTripCash: 21643.20,
       cashSourceAck: {
         at: '2026-10-21T15:32:06.194Z',
         by: '8cfa606a-f6ea-4ccb-a2b2-1d2cc323a823',
         reason: 'Uploaded Uber statement cash is what settlement already uses. The trip file total is lower by this amount.',
-        uberCash: 22470.65,
-        uberTripCash: 19269.38,
-        mismatchAtAck: 3201.27,
+        uberCash: 25238.83,
+        uberTripCash: 21643.20,
+        mismatchAtAck: 3595.63,
       },
     },
   },

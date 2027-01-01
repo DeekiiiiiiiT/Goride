@@ -21,7 +21,7 @@ Deno.test("toMinor rounds major units to cents", () => {
   assertEquals(toMinor(10), 1000);
   assertEquals(toMinor(10.005), 1001);
   assertEquals(toMinor(10.004), 1000);
-  assertEquals(toMinor(228160.87), 22816087);
+  assertEquals(toMinor(207443.16), 20744316);
 });
 
 Deno.test("assertExpectedOutstanding accepts within eps", () => {
@@ -93,7 +93,7 @@ Deno.test("enforceCollectCap allows over-collect with reason", () => {
 
 Deno.test("R6-04 assertCashReceiptSoftGuards: within owed ok (Keron open-week receipt)", () => {
   // Keron-shaped residual still collecting; receipt ≤ owed needs no reason.
-  assertCashReceiptSoftGuards({ owed: 10819.39, amount: 10819.39, expectedOutstanding: 10819.39 });
+  assertCashReceiptSoftGuards({ owed: 9836.98, amount: 9836.98, expectedOutstanding: 9836.98 });
   assertCashReceiptSoftGuards({ owed: 500, amount: 100, expectedOutstanding: 500 });
 });
 
@@ -130,17 +130,17 @@ Deno.test("Log cash: zero owed still records the receipt", () => {
 });
 
 Deno.test("residual helpers split company vs driver owes", () => {
-  assertEquals(companyOwesResidual(125.5), 125.5);
+  assertEquals(companyOwesResidual(114.13), 114.13);
   assertEquals(companyOwesResidual(-40), 0);
   assertEquals(driverOwesResidual(-40), 40);
   assertEquals(driverOwesResidual(10), 0);
 });
 
 Deno.test("companyOwesResidual is pay residual; settlement_paid already netted into amount", () => {
-  // Keron week shape: 8261.56 already after 2425.36 paid — residual is amount, not amount - paid.
-  assertEquals(companyOwesResidual(8261.56), 8261.56);
+  // Keron week shape: 7511.35 already after 2205.10 paid — residual is amount, not amount - paid.
+  assertEquals(companyOwesResidual(7511.35), 7511.35);
   // Wrong queue formula (amount - paid) understates residual — do not use for pay owed.
-  assertEquals(Math.round((8261.56 - 2425.36) * 100) / 100, 5836.2);
+  assertEquals(Math.round((7511.35 - 2205.10) * 100) / 100, 5306.25);
 });
 
 Deno.test("buildMovementRow requires idempotency key and scopes uniquely", () => {

@@ -39,9 +39,9 @@ describe('buildWeekCashSummaryByAnchor', () => {
     const map = buildWeekCashSummaryByAnchor([
       {
         periodAnchor: '2026-09-07',
-        cashCollected: 52025.61,
+        cashCollected: 59728.77,
         cashReturned: 0,
-        cashStillHeld: 47575.61,
+        cashStillHeld: 55278.77,
       },
     ]);
     expect(map['2026-09-07'].returned).toBeCloseTo(4450, 2);
@@ -81,7 +81,7 @@ describe('applyLoggedReceiptsToWeekCash', () => {
   it('raises returned to at least logged receipt total', () => {
     const map = applyLoggedReceiptsToWeekCash(
       {
-        '2026-09-07': { passenger: 52025.61, returned: 0, stillHeld: 47575.61 },
+        '2026-09-07': { passenger: 59728.77, returned: 0, stillHeld: 55278.77 },
       },
       { '2026-09-07': 5000 },
     );

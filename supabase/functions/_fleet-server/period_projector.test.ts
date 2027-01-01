@@ -78,12 +78,12 @@ Deno.test("settled residual finalizes payout even when cash_still_held > 0 (shar
   const d = derivePeriodStatus({
     fuelFinalized: true,
     forceRelease: false,
-    settled: { settlement: 0, adjCashBalance: 15785.22 },
+    settled: { settlement: 0, adjCashBalance: 18083.83 },
     tolls: clearTolls,
   });
   assertEquals(d.settlementStatus, "settled");
   assertEquals(d.payoutStatus, "finalized");
-  assertEquals(d.cashStillHeld, 15785.22);
+  assertEquals(d.cashStillHeld, 18083.83);
   assertEquals(d.moneyUnlocked, true);
 });
 
@@ -91,7 +91,7 @@ Deno.test("company_owes with cash held stays awaiting_cash until residual Pay", 
   const d = derivePeriodStatus({
     fuelFinalized: true,
     forceRelease: false,
-    settled: { settlement: 8650.32, adjCashBalance: 15785.22 },
+    settled: { settlement: 9909.94, adjCashBalance: 18083.83 },
     tolls: clearTolls,
   });
   assertEquals(d.settlementStatus, "company_owes");

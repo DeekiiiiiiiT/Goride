@@ -136,5 +136,8 @@ build-testcopy/
 build-standin-*/
 build-testcopy-*/
 
+# Real weekly money exports (scripts/export-periods-baseline.mjs): never commit them
+/.periods-baseline/
+
 # Debug logs hold live data: never commit them
 .cursor/debug-*.log

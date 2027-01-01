@@ -38,14 +38,14 @@ describe('walletCallOutstandingFromPeriod', () => {
         isFinalized: false,
         passengerCash: 7313,
         cashOwed: 7313,
-        settlementAmount: 37397.13,
-        postedAdjustments: 44710.13,
+        settlementAmount: 30147.81,
+        postedAdjustments: 37460.81,
       }),
     );
     expect(o.finalized).toBe(false);
     expect(o.callDirection).toBe('fleet_owes');
     expect(o.callLabel).toBe('Fleet owes you');
-    expect(o.callAmount).toBeCloseTo(37397.13, 2);
+    expect(o.callAmount).toBeCloseTo(30147.81, 2);
   });
 
   it('a finished week shows the saved balance as money the fleet owes', () => {
@@ -55,12 +55,12 @@ describe('walletCallOutstandingFromPeriod', () => {
         isFinalized: true,
         passengerCash: 7313,
         cashOwed: 7313,
-        settlementAmount: 37397.13,
-        postedAdjustments: 44710.13,
+        settlementAmount: 30147.81,
+        postedAdjustments: 37460.81,
       }),
     );
     expect(o.callDirection).toBe('fleet_owes');
     expect(o.callLabel).toBe('Fleet owes you');
-    expect(o.callAmount).toBeCloseTo(37397.13, 2);
+    expect(o.callAmount).toBeCloseTo(30147.81, 2);
   });
 });
