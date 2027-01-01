@@ -1280,12 +1280,19 @@ export type CarQuestionGroup = {
 };
 export type FactQuestion = FactKind & { cars: CarQuestionGroup[] };
 export type WordingQuestion = { printed: string; job: string; lines: number; beside: string[] | null; manual_id: string; manual_title: string; evidence_page: number | null };
-export type ManualQuestions = { facts: FactQuestion[]; wordings: WordingQuestion[]; kinds: FactKind[]; count: number };
+export type ManualQuestions = { facts: FactQuestion[]; wordings: WordingQuestion[]; kinds: FactKind[]; count: number; answered: boolean };
 export const getManualQuestions = (token: string) => call<ManualQuestions>(token, "/maintenance-manuals/questions");
 export const answerCarQuestion = (token: string, body: { cars: string[]; fact: string; value: string | null }) =>
   call<{ cars: number }>(token, "/maintenance-manuals/questions/car", { method: "POST", body: JSON.stringify(body) });
 export const explainWording = (token: string, body: { printed: string; about: string; fact?: string; answers?: string[]; new_question?: string }) =>
-  call<{ ok: boolean }>(token, "/maintenance-manuals/questions/wording", { method: "POST", body: JSON.stringify(body) });
+  call<{ key: string }>(token, "/maintenance-manuals/questions/wording", { method: "POST", body: JSON.stringify(body) });
+export type AnswersGiven = {
+  cars: Array<{ fact: string; question: string; ids: string[]; name: string; detail: string; value: string; label: string }>;
+  wordings: Array<{ key: string; printed: string; meaning: string; by_roam: boolean }>;
+};
+export const getAnswersGiven = (token: string) => call<AnswersGiven>(token, "/maintenance-manuals/questions/answers");
+export const askWordingAgain = (token: string, key: string) =>
+  call<{ printed: string }>(token, "/maintenance-manuals/questions/wording/again", { method: "POST", body: JSON.stringify({ key }) });
 
 export type HealthFacts = {
   generated_at: string;

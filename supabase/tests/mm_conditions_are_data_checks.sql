@@ -25,8 +25,11 @@ SELECT pg_temp.say('"' || v.t || '"', pg_temp.means(v.t), v.want) FROM (VALUES
   ('Platinum/iridium plug', 'spark_plug:iridium_platinum'),
   ('GD engine', 'engine:gd'), ('3NR-VE', 'engine:3nrve'), ('MA原動機搭載車', 'engine:ma'), ('1KR-FE, 1KR-VET', 'engine:1krfe/1krvet'),
   ('無段自動変速機付車', 'gearbox:cvt'), ('ドラムブレーキ付車のみ', 'drum_brakes:yes'), ('AT車のみ', 'gearbox:amt/cvt/dct/geared/single'),
-  ('5AT', 'gearbox:geared'), ('6MT', 'gearbox:manual'), ('6-speed manual transmission', 'gearbox:manual'), ('Automatic (CVT)', 'gearbox:cvt'), ('Automatic (CVT, DCT)', 'gearbox:cvt/dct'), ('FF (2WD)', 'drive:front'),
+  ('5AT', 'gearbox:geared + gears:5'), ('6MT', 'gearbox:manual + gears:6'), ('6-speed manual transmission', 'gearbox:manual + gears:6'), ('1AT', 'gearbox:single'), ('5AT/6AT', 'gearbox:geared + gears:5/6'), ('Automatic (CVT)', 'gearbox:cvt'), ('Automatic (CVT, DCT)', 'gearbox:cvt/dct'), ('FF (2WD)', 'drive:front'),
   ('1NZ-FE, automatic (CVT)', 'engine:1nzfe + gearbox:cvt'),
+  -- A list that reads two ways is never guessed.
+  ('Except CVT and turbo', 'not known'), ('Except CVT or DCT', 'not known'), ('4WD or turbo', 'not known'), ('4WD/turbo', 'not known'), ('CVT車、ターボ車を除く', 'not known'), ('MT, 5AT', 'not known'),
+  ('Automatic (except CVT), 4WD', 'drive:4wd + gearbox:amt/dct/geared/single'), ('AT車(CVT車を除く)', 'gearbox:amt/dct/geared/single'), ('Without LSD, with turbo', 'induction:turbo + lsd:no'), ('Turbo, CVT or DCT', 'gearbox:cvt/dct + induction:turbo'),
   ('15X', 'not known'), ('20TL', 'not known'), ('Type A', 'not known'), ('CVT, type A', 'not known'), ('4WD with', 'not known'), ('LLC', 'every car'), ('', 'every car'),
   ('ABS', 'not known'), ('With snow package', 'not known'), ('CVT, with snow package', 'not known')) AS v(t, want);
 
@@ -117,9 +120,60 @@ UPDATE public.maintenance_task_templates SET interval_months = 60, interval_mont
 SELECT pg_temp.say('5 to 7 years as a guide', (SELECT concat_ws(' ', interval_months, interval_months_max, interval_is_guide) FROM public.maintenance_task_templates WHERE id = pg_temp.id(309)) || ' ' || pg_temp.due(11, 6), '60 84 t 60 months');
 SELECT pg_temp.say('the other family has it whole', (SELECT concat_ws(' ', interval_months, interval_months_max, interval_is_guide) FROM public.maintenance_task_templates WHERE manual_id = pg_temp.id(100) AND task_name = 'Brake hose' AND platform_id = pg_temp.id(2)), '60 84 t');
 
+-- A plain line waits while the line beside it has words nobody explained, and only then.
+CREATE FUNCTION pg_temp.line(p_rule int, p_part int, p_name text, p_remark text, p_km int, p_book int DEFAULT 100, p_status text DEFAULT 'active') RETURNS void LANGUAGE sql AS $f$
+  INSERT INTO public.maintenance_task_templates (id, task_name, applies_to, task_code, template_scope, platform_id, component_id, interval_km, status, source_type, confidence, manual_id, evidence_page, evidence_url, applicable_vehicle_classes, verified_at)
+  VALUES (pg_temp.id(300 + p_rule), p_name || COALESCE(' (' || p_remark || ')', ''), p_remark, 'cond-' || p_rule, 'platform', pg_temp.id(1), pg_temp.id(200 + p_part), p_km, p_status, 'maker_manual', 'likely', pg_temp.id(p_book), 2, 'r2:private/x', ARRAY['car'], now() + p_rule * interval '1 second') $f$;
+SELECT pg_temp.line(20, 9, 'Hub grease', NULL, 100000), pg_temp.line(21, 9, 'Hub grease', 'Tow kit', 50000, 100, 'draft');
+SELECT pg_temp.say('the plain line waits for the words beside it', pg_temp.cars(20, 'fits') || ' / ' || pg_temp.cars(20, 'ask'), 'none / TURBO?phrase:Tow kit PLAIN?phrase:Tow kit BOTH?phrase:Tow kit BLANK?phrase:Tow kit FAR?phrase:Tow kit');
+SELECT public.condition_phrase_set('Tow kit', 'car', '[{"fact":"tow_kit","is":["yes"]}]', 'owner', NULL, '{"key":"tow_kit","name":"Tow kit","question":"Does it have a tow kit?"}');
+SELECT public.car_fact_set(ARRAY[pg_temp.id(11)], 'tow_kit', 'no');
+SELECT pg_temp.say('and is sorted with them', pg_temp.cars(20, 'fits') || ' ' || pg_temp.due(11, 9), 'TURBO 100000');
+-- Taking an explanation back: it waits again, it is asked again, and not of Roam's own readers.
+SELECT pg_temp.say('an explanation taken back', public.condition_phrase_clear('tow kit') || ' ' || pg_temp.due(11, 9), 'Tow kit nothing');
+SELECT pg_temp.say('is asked again', (SELECT count(*) FILTER (WHERE p = 'all') || ' ' || count(*) FILTER (WHERE p = 'readers') FROM (
+  SELECT 'all' AS p, printed FROM public.condition_phrases_unknown(100) UNION ALL SELECT 'readers', printed FROM public.condition_phrases_unknown(100, 2)) u WHERE printed = 'Tow kit'), '1 0');
+SELECT pg_temp.say('only once', pg_temp.refused($$SELECT public.condition_phrase_clear('tow kit')$$), 'That wording is already waiting for an answer');
+SELECT pg_temp.say('what Roam always knows stays', pg_temp.refused($$SELECT public.condition_phrase_clear('cvt')$$), 'That wording is already waiting for an answer');
+
+-- The number of gears: asked only when the book prints another line for that part.
+INSERT INTO public.maintenance_service_categories (id, kind, code, name, status) SELECT pg_temp.id(200 + n), 'component', 'COND_TEST_' || n, 'Condition test ' || n, 'active' FROM generate_series(10, 14) n;
+INSERT INTO public.vehicle_catalog (id, make, model, chassis_code, transmission, drivetrain, engine_type, engine_code, production_start_year, platform_id, market)
+SELECT pg_temp.id(n), 'CondMaker', 'One', code, gear, '2WD', 'Petrol', '1NR-VE', 2021, pg_temp.id(1), 'JP' FROM (VALUES (15, 'SIX', '6AT'), (16, 'FIVE', '5AT')) v(n, code, gear);
+SELECT pg_temp.line(30, 10, 'Gear oil', '5AT', 40000);
+SELECT pg_temp.say('one line for geared automatics is for all of them', pg_temp.cars(30, 'fits'), 'SIX FIVE');
+SELECT pg_temp.line(31, 10, 'Gear oil', '6AT', 60000);
+SELECT pg_temp.say('two lines go by the number of gears', concat_ws(' / ', pg_temp.cars(30, 'fits'), pg_temp.cars(31, 'fits'), pg_temp.cars(31, 'ask')), 'FIVE / SIX / BOTH?gearbox+gears BLANK?gearbox+gears');
+
+-- Two books print the same words with other figures: they clash on approval, not silently once the words are explained.
+INSERT INTO public.maintenance_manual (id, platform_id, market, make, model, title, file_key, file_sha256, page_count, page_from, page_to, status, doc_type)
+VALUES (pg_temp.id(101), pg_temp.id(1), 'JP', 'CondMaker', 'One', 'The other booklet', 'manuals/cond2.pdf', repeat('8', 64), 8, 1, 8, 'waiting_check', 'schedule');
+CREATE FUNCTION pg_temp.st(VARIADIC r int[]) RETURNS text LANGUAGE sql AS $f$ SELECT string_agg(t.status, ' ' ORDER BY t.id) FROM public.maintenance_task_templates t WHERE t.id IN (SELECT pg_temp.id(300 + x) FROM unnest(r) x) $f$;
+SELECT pg_temp.line(40, 11, 'Rail grease', 'Crawler kit', 20000), pg_temp.line(41, 11, 'Rail grease', 'Crawler kit', 40000, 101);
+SELECT pg_temp.say('the same words in two books', pg_temp.st(40, 41) || ' ' || (SELECT count(*) FROM public.maintenance_rule_conflict WHERE component_id = pg_temp.id(211) AND status = 'open'), 'active needs_checking 1');
+SELECT pg_temp.line(42, 12, 'Rod grease', 'With LSD', 20000, 100, 'draft'), pg_temp.line(43, 12, 'Rod grease', 'Without LSD', 40000, 101, 'draft');
+SELECT public.maintenance_manual_approve(pg_temp.id(b), ARRAY[pg_temp.id(r)], NULL) FROM (VALUES (100, 342), (101, 343)) v(b, r);
+SELECT pg_temp.say('lines for different cars do not clash while they wait', pg_temp.st(42, 43), 'active active');
+-- A changed answer can bring a line back beside one that took its place.
+SELECT pg_temp.line(45, 13, 'Cam grease', 'Crane kit', 20000), pg_temp.line(46, 13, 'Cam grease', 'Hoist', 40000, 101);
+SELECT pg_temp.say('two unknown wordings cannot be compared', pg_temp.st(45, 46), 'active active');
+SELECT public.condition_phrase_set('Crane kit', 'words', NULL, 'owner');
+SELECT pg_temp.say('one of them explained', pg_temp.st(45, 46), 'active active');
+SELECT public.condition_phrase_set('Hoist', 'words', NULL, 'owner');
+SELECT pg_temp.say('both explained: they clash now', pg_temp.st(45, 46) || ' ' || (SELECT count(*) FROM public.maintenance_rule_conflict WHERE component_id = pg_temp.id(213) AND status = 'open'), 'active needs_checking 1');
+
+-- Undoing a run of the final check puts the whole range back; a copy for other years keeps it.
+SELECT pg_temp.line(50, 14, 'Seal', NULL, 20000, 101, 'draft');
+UPDATE public.maintenance_task_templates SET interval_months = 60, interval_months_max = 84, interval_is_guide = true WHERE id = pg_temp.id(350);
+INSERT INTO public.mm_final_log (run_id, mode, manual_id, spec_id, action, rule, before, after)
+SELECT pg_temp.id(900), 'on', pg_temp.id(101), pg_temp.id(350), 'fix', 'rule_fix', public.mm_final_rule_fix(pg_temp.id(350), '{"interval_months_max": 120, "interval_is_guide": false}'), '{}';
+SELECT pg_temp.say('a fix to a range', (SELECT concat_ws(' ', interval_months, interval_months_max, interval_is_guide) FROM public.maintenance_task_templates WHERE id = pg_temp.id(350)), '60 120 f');
+SELECT public.mm_final_rule_undo(pg_temp.id(900));
+SELECT pg_temp.say('undone', (SELECT concat_ws(' ', interval_months, interval_months_max, interval_is_guide) FROM public.maintenance_task_templates WHERE id = pg_temp.id(350)), '60 84 t');
+
 -- Nobody signed in to an app reads or writes any of it.
 SELECT pg_temp.say('closed to the apps', (SELECT string_agg(r || ':' || t, ' ') FROM unnest(ARRAY['anon', 'authenticated']) r, unnest(ARRAY['car_fact', 'car_fact_kind', 'condition_phrase']) t WHERE has_table_privilege(r, 'public.' || t, 'SELECT,INSERT,UPDATE,DELETE')), NULL);
-SELECT pg_temp.say('and the functions', (SELECT string_agg(p.proname, ' ') FROM pg_proc p WHERE p.proname IN ('car_fact_set', 'condition_phrase_set', 'mm_waiting_lines', 'condition_phrases_unknown', 'mm_rule_verdict', 'car_fact_values')
+SELECT pg_temp.say('and the functions', (SELECT string_agg(p.proname, ' ') FROM pg_proc p WHERE p.proname IN ('car_fact_set', 'condition_phrase_set', 'mm_waiting_lines', 'condition_phrases_unknown', 'condition_phrase_clear', 'mm_rules_changed', 'mm_lines_may_meet', 'mm_rule_verdict', 'car_fact_values')
   AND (has_function_privilege('anon', p.oid, 'EXECUTE') OR has_function_privilege('authenticated', p.oid, 'EXECUTE'))), NULL);
 SELECT 'conditions are data: all checks passed' AS result;
 ROLLBACK;

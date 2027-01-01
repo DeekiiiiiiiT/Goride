@@ -24,7 +24,10 @@ Matching rule, in order:
 3. Every check must be true for everything the car may be. One false = `no`. Otherwise `ask`.
 4. Wording about the part ("iridium plug") is ignored while the book prints only one line for that part. When it prints
    two, it is a real choice and is checked like any other fact.
-5. When the book also prints a narrower line for the same part ("4WD" and "4WD, viscous"), the narrower line wins.
+5. When the book also prints a narrower line for the same part ("4WD" and "4WD, viscous"), the narrower line wins. When nobody
+   has explained that other line's wording, this line waits too.
+6. A list that reads two ways ("Except CVT and turbo", "4WD or turbo") is not guessed: it waits to be explained.
+7. Two books whose waiting lines could both be right for one car clash when they are approved, not when the answer comes.
 
 `maintenance_rule_fits_car` keeps its name and callers and returns true only for `fits`, so a held line reaches no app.
 Held lines are worked out, never stored: filling one fact sorts every line that waits on it.
@@ -32,6 +35,9 @@ Held lines are worked out, never stored: filling one fact sorts every line that 
 Ranges: `interval_months_max`, `severe_interval_months_max`, `interval_is_guide`. Due dates use the earlier figure.
 
 New wording: matched against known phrases first, then two AI reads that must agree, then the owner.
+
+Every answer on file is listed under Questions → Answers given, each with "Ask again", Roam's own readings included
+(`car_fact_set` with no value, `condition_phrase_clear`).
 
 ## Left out on purpose
 - Specs (oil amounts, tyres, bulbs) keep their own placement: unknown wording there is already a labelled option and

@@ -4,7 +4,7 @@
  * lines are on no car's schedule.
  */
 import { useCallback, useEffect, useState } from "react";
-import { answerCarQuestion, explainWording, getManualQuestions, type CarQuestionGroup, type FactQuestion, type ManualQuestions as Answer, type WordingQuestion } from "./manualsApi";
+import { answerCarQuestion, askWordingAgain, explainWording, getAnswersGiven, getManualQuestions, type AnswersGiven as Given, type CarQuestionGroup, type FactQuestion, type ManualQuestions as Answer, type WordingQuestion } from "./manualsApi";
 import { PdfPagePreview } from "./PdfPagePreview";
 import { everyText } from "./manualsUi";
 import { GlassDialog } from "./library/checkUi";
@@ -15,19 +15,23 @@ const PICK_OFF = "border-[#c9bfff] bg-[#ffffff] text-[#5427e6] hover:bg-[#f6f2ff
 const PICK_ON = "border-[#6d4aff] bg-[#6d4aff] text-[#ffffff]";
 const FIELD = "min-h-[48px] w-full rounded-2xl border border-[#c9bfff] bg-[#ffffff] px-4 text-[16px] text-[#1a1837] focus:outline-none focus:ring-2 focus:ring-[#6d4aff]/40";
 
+// Over the page, so an answer never moves the next question and is seen from anywhere on it.
+const OVER = "fixed inset-x-4 bottom-24 z-40 mx-auto flex max-w-[640px] flex-wrap items-center gap-3 rounded-2xl px-4 py-3 text-[14px] shadow-[0_16px_40px_rgba(26,24,55,.22)] md:bottom-6";
+
 const plural = (n: number, one: string) => `${n} ${one}${n === 1 ? "" : "s"}`;
 const message = (e: unknown, otherwise: string) => (e instanceof Error && e.message ? e.message : otherwise);
 
-/** On the library: shown only when something is asked. */
+/** On the library: what is asked. With nothing asked, a small way back to the answers given. */
 export function ManualQuestionsBanner({ token, refreshKey, onOpen }: { token: string; refreshKey: number; onOpen: () => void }) {
   const [count, setCount] = useState(0);
+  const [answered, setAnswered] = useState(false);
   useEffect(() => {
     let live = true;
     // A banner that cannot load stays away; the page itself says what went wrong.
-    getManualQuestions(token).then((a) => live && setCount(a.count), (e) => console.warn("[manuals] questions not counted", e));
+    getManualQuestions(token).then((a) => { if (live) { setCount(a.count); setAnswered(a.answered); } }, (e) => console.warn("[manuals] questions not counted", e));
     return () => { live = false; };
   }, [token, refreshKey]);
-  if (!count) return null;
+  if (!count) return answered ? <div className="flex justify-end"><button type="button" className={`${BTN_GLASS} w-full sm:w-auto`} onClick={onOpen}><LIcon name="fact_check" className="text-[18px]" />Answers about your cars</button></div> : null;
   return (
     <section className={`${GLASS} flex flex-wrap items-center gap-4 p-5`} data-testid="mm-questions-banner">
       <span className="flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl bg-[#ede9fe] text-[#5427e6]"><LIcon name="help" className="text-[26px]" /></span>
@@ -48,6 +52,7 @@ export function ManualQuestions({ token, canAnswer, onBack, onChanged }: { token
   const [busy, setBusy] = useState("");
   const [done, setDone] = useState<Done | null>(null);
   const [page, setPage] = useState<{ manualId: string; page: number; title: string } | null>(null);
+  const [saves, setSaves] = useState(0);
 
   const load = useCallback(async () => {
     try {
@@ -59,12 +64,13 @@ export function ManualQuestions({ token, canAnswer, onBack, onChanged }: { token
   }, [token]);
   useEffect(() => { void load(); }, [load]);
 
-  const act = async (key: string, run: () => Promise<unknown>, next: Done | null) => {
+  const act = async <T,>(key: string, run: () => Promise<T>, next: Done | ((made: T) => Done)) => {
     setBusy(key);
     setError("");
     try {
-      await run();
-      setDone(next);
+      const made = await run();
+      setDone(typeof next === "function" ? next(made) : next);
+      setSaves((n) => n + 1);
       onChanged();
       await load();
       return true;
@@ -90,15 +96,22 @@ export function ManualQuestions({ token, canAnswer, onBack, onChanged }: { token
         {data?.count ? <Chip tone="violet">{data.count} left</Chip> : null}
       </header>
 
-      {error ? (
+      {error && !data ? (
         <div role="alert" className="flex flex-wrap items-center gap-3 rounded-2xl bg-[#ffe4e6] px-4 py-3 text-[14px] text-[#be123c]">
           <span className="min-w-0 flex-1">{error}</span>
-          {!data ? <button type="button" className={BTN_GLASS} onClick={() => void load()}>Try again</button> : null}
+          <button type="button" className={BTN_GLASS} onClick={() => void load()}>Try again</button>
         </div>
       ) : null}
-      {done ? (
-        <div role="status" className="flex flex-wrap items-center gap-3 rounded-2xl bg-[#dcfce7] px-4 py-3 text-[14px] font-semibold text-[#047857]">
+      {error && data ? (
+        <div role="alert" className={`${OVER} bg-[#ffe4e6] text-[#be123c]`}>
+          <span className="min-w-0 flex-1">{error}</span>
+          <button type="button" className={BTN_GLASS} onClick={() => setError("")}>Close</button>
+        </div>
+      ) : null}
+      {done && !error ? (
+        <div role="status" className={`${OVER} bg-[#dcfce7] font-semibold text-[#047857]`}>
           <LIcon name="check_circle" className="text-[20px]" /><span className="min-w-0 flex-1">{done.text}</span>
+          <button type="button" className={BTN_GLASS} onClick={() => setDone(null)}>Close</button>
           {done.undo ? <button type="button" className={BTN_GLASS} disabled={busy !== ""} onClick={() => void act("undo", done.undo!, { text: "Answer taken back.", undo: null })}>Undo</button> : null}
         </div>
       ) : null}
@@ -125,14 +138,65 @@ export function ManualQuestions({ token, canAnswer, onBack, onChanged }: { token
       ))}
       {data?.wordings.map((w) => (
         <WordingCard key={w.printed} w={w} kinds={data.kinds} disabled={!canAnswer || busy !== ""} onPage={setPage}
-          onSave={(body) => act(`w:${w.printed}`, () => explainWording(token, { printed: w.printed, ...body }), { text: `“${w.printed}” is explained. It is never asked again.`, undo: null })} />
+          onSave={(body) => act(`w:${w.printed}`, () => explainWording(token, { printed: w.printed, ...body }), ({ key }) => ({ text: `“${w.printed}” is explained.`, undo: () => askWordingAgain(token, key) }))} />
       ))}
       {data && data.count > 0 && !canAnswer ? <p className={`text-[14px] ${SOFT}`}>Only an owner can answer these.</p> : null}
+
+      {data ? <AnswersGiven token={token} saves={saves} disabled={!canAnswer || busy !== ""}
+        onCar={(a) => void act(`again:${a.fact}${a.ids[0]}`, () => answerCarQuestion(token, { cars: a.ids, fact: a.fact, value: null }), { text: `${a.name} is asked again.`, undo: null })}
+        onWording={(w) => void act(`again:${w.key}`, () => askWordingAgain(token, w.key), { text: `“${w.printed}” is asked again.`, undo: null })} /> : null}
 
       {page ? (
         <GlassDialog title={page.title} width={860} onClose={() => setPage(null)} footer={<button type="button" className={BTN_GLASS} onClick={() => setPage(null)}>Close</button>}>
           <div className="max-h-[65vh] overflow-auto"><PdfPagePreview token={token} manualId={page.manualId} page={page.page} width={Math.min(760, window.innerWidth - 110)} /></div>
         </GlassDialog>
+      ) : null}
+    </section>
+  );
+}
+
+/** Every answer on file, Roam's own included, each with a way to have it asked again. Loaded when it is opened. */
+function AnswersGiven({ token, saves, disabled, onCar, onWording }: { token: string; saves: number; disabled: boolean; onCar: (a: Given["cars"][number]) => void; onWording: (w: Given["wordings"][number]) => void }) {
+  const [open, setOpen] = useState(false);
+  const [given, setGiven] = useState<Given | null>(null);
+  const [error, setError] = useState("");
+  const [find, setFind] = useState("");
+  const [tries, setTries] = useState(0);
+  useEffect(() => {
+    if (!open) return;
+    let live = true;
+    getAnswersGiven(token).then((a) => { if (live) { setGiven(a); setError(""); } }, (e) => { if (live) setError(message(e, "The answers could not be loaded.")); });
+    return () => { live = false; };
+  }, [token, open, saves, tries]);
+  const has = (...words: string[]) => words.join(" ").toLowerCase().includes(find.trim().toLowerCase());
+  const rows = given ? [
+    ...given.wordings.filter((w) => has(w.printed, w.meaning)).map((w) => ({ key: `w:${w.key}`, title: `“${w.printed}”`, text: w.meaning, by: w.by_roam ? "Roam" : "", again: () => onWording(w) })),
+    ...given.cars.filter((a) => has(a.name, a.detail, a.question, a.label)).map((a) => ({ key: `c:${a.fact}:${a.ids[0]}`, title: a.name, text: `${a.question} ${a.label}`, by: a.detail, again: () => onCar(a) })),
+  ] : [];
+  const total = given ? given.cars.length + given.wordings.length : 0;
+  return (
+    <section data-testid="mm-answers-given">
+      <button type="button" className={`${BTN_GLASS} w-full sm:w-auto`} aria-expanded={open} onClick={() => setOpen(!open)}><LIcon name={open ? "expand_less" : "expand_more"} className="text-[18px]" />Answers given</button>
+      {open ? (
+        <div className={`${GLASS} mt-3 p-4 md:p-6`}>
+          {error ? <div role="alert" className="flex flex-wrap items-center gap-3 text-[14px] text-[#be123c]"><span className="min-w-0 flex-1">{error}</span><button type="button" className={BTN_GLASS} onClick={() => setTries(tries + 1)}>Try again</button></div> : null}
+          {!given && !error ? <div className={`${GLASS_SOFT} h-24 animate-pulse`} aria-label="Loading answers" /> : null}
+          {given && total === 0 ? <p className={`text-[14px] ${SOFT}`}>No answers yet.</p> : null}
+          {total > 8 ? <input type="search" className={FIELD} aria-label="Find an answer" placeholder="Find a car or words" value={find} onChange={(e) => setFind(e.target.value)} /> : null}
+          {total > 0 && rows.length === 0 ? <p className={`mt-3 text-[14px] ${SOFT}`}>Nothing matches.</p> : null}
+          <ul className="divide-y divide-[#ede9fe]">
+            {rows.map((r) => (
+              <li key={r.key} className="flex flex-wrap items-center gap-3 py-3">
+                <div className="min-w-0 flex-1 basis-[200px]">
+                  <p className="break-words text-[16px] font-bold">{r.title}</p>
+                  <p className="text-[14px]">{r.text}</p>
+                  {r.by ? <p className={`text-[13px] ${SOFT}`}>{r.by === "Roam" ? "Worked out by Roam" : r.by}</p> : null}
+                </div>
+                <button type="button" className={BTN_GLASS} disabled={disabled} onClick={r.again} aria-label={`Ask again: ${r.title}`}>Ask again</button>
+              </li>
+            ))}
+          </ul>
+        </div>
       ) : null}
     </section>
   );

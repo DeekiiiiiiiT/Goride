@@ -7,7 +7,7 @@ const id = (n: number) => `'0ff00006-0000-4000-8000-${String(n).padStart(12, "0"
 const raw = (n: number) => id(n).slice(1, -1);
 const clean = () => `delete from car_fact where vehicle_catalog_id in (select id from vehicle_catalog where make='Qmaker');
   delete from maintenance_task_templates where manual_id=${id(100)}; delete from maintenance_manual where id=${id(100)};
-  delete from condition_phrase where printed like '%snow package%'; delete from car_fact_kind where key='snow_package';
+  delete from condition_phrase where printed like '%snow package%'; delete from condition_phrase_try where key like '%snow package%'; delete from car_fact_kind where key in ('snow_package','q_4_doors');
   delete from vehicle_catalog where make='Qmaker'; delete from vehicle_platform where maker='Qmaker'; delete from maintenance_service_categories where code like 'QTEST_%';`;
 const load = () => sql(`begin; ${clean()}
   insert into vehicle_platform(id,code,maker,label) values(${id(1)},'Q-1','Qmaker','Uno');
@@ -117,7 +117,7 @@ test("05 an answer that is not saved keeps the question; a list that does not lo
 
 test("06 nothing left to answer", async ({ page }) => {
   await open(page);
-  await page.route("**/maintenance-manuals/questions", (r) => r.fulfill({ json: { facts: [], wordings: [], kinds: [], count: 0 } }));
+  await page.route("**/maintenance-manuals/questions", (r) => r.fulfill({ json: { facts: [], wordings: [], kinds: [], count: 0, answered: true } }));
   await car(page, "Which gearbox", "QA2").getByRole("button", { name: "CVT", exact: true }).click();
   await expect(page.getByRole("heading", { name: "Nothing to answer" })).toBeVisible();
 });
@@ -144,11 +144,53 @@ test("08 a range can be corrected on the draft", async ({ page }) => {
   expect(sql(`select interval_months||' '||interval_months_max from maintenance_task_templates where id=${id(304)}`).trim()).toBe("60 96");
 });
 
+const given = (page: Page) => page.getByTestId("mm-answers-given");
+test("10 an answer given earlier is listed and can be asked again", async ({ page }) => {
+  sql(`select car_fact_set(array[${id(12)}]::uuid[],'gearbox','manual')`);
+  sql(`select condition_phrase_set('With snow package','words',null,'book')`);
+  await page.goto("/?page=maintenance-templates&tab=manuals");
+  // Nothing is asked now: the library keeps a way to the answers.
+  await page.getByRole("button", { name: "Answers about your cars" }).click();
+  await expect(page.getByRole("heading", { name: "Nothing to answer" })).toBeVisible();
+  await given(page).getByRole("button", { name: "Answers given" }).click();
+  const row = given(page).getByRole("listitem").filter({ hasText: "Qmaker Uno" });
+  await expect(row).toContainText("Which gearbox does it have? Manual");
+  await fits(page);
+  expect([due(12, 1), due(12, 2)]).toEqual(["nothing", "30000"]);
+  await row.getByRole("button", { name: /Ask again/ }).click();
+  await expect(page.getByRole("status").filter({ hasText: "Qmaker Uno is asked again." })).toBeInViewport();
+  await expect(car(page, "Which gearbox", "QA2")).toBeVisible();
+  const words = given(page).getByRole("listitem").filter({ hasText: "With snow package" });
+  await expect(words).toContainText("Worked out by Roam");
+  await words.getByRole("button", { name: /Ask again/ }).click();
+  await expect(page.getByRole("status").filter({ hasText: "“With snow package” is asked again." })).toBeInViewport();
+  await expect(wording(page)).toBeVisible();
+  await expect(words).toHaveCount(0);
+  expect(due(12, 2)).toBe("nothing");
+});
+
+test("11 a question may start with a number, and the explanation can be undone", async ({ page }) => {
+  await open(page);
+  const w = wording(page);
+  await w.getByRole("button", { name: "Only some cars" }).click();
+  await w.getByLabel("What decides it?").selectOption("+");
+  await w.getByLabel("Ask it as a yes or no question").fill("Does it have 4 doors?");
+  await w.getByRole("button", { name: "Yes", exact: true }).click();
+  await w.getByRole("button", { name: "Save" }).click();
+  await expect(page.getByRole("heading", { name: "Does it have 4 doors?" })).toBeVisible();
+  await page.getByRole("button", { name: "Undo" }).click();
+  await expect(wording(page)).toBeVisible();
+  await expect(page.getByRole("heading", { name: "Does it have 4 doors?" })).toHaveCount(0);
+});
+
 test.describe("someone who can only look", () => {
   test.use({ storageState: ANALYST });
   test("09 sees the questions but cannot answer", async ({ page }) => {
     await open(page);
     await expect(car(page, "Which gearbox", "QA2").getByRole("button", { name: "CVT", exact: true })).toBeDisabled();
     await expect(page.getByText("Only an owner can answer these.")).toBeVisible();
+    sql(`select condition_phrase_set('With snow package','words',null,'owner')`);
+    await given(page).getByRole("button", { name: "Answers given" }).click();
+    await expect(given(page).getByRole("button", { name: "Ask again: “With snow package”" })).toBeDisabled();
   });
 });

@@ -115,6 +115,8 @@ export type ConditionDeps = {
 };
 export type ConditionResult = { asked: number; explained: number; left: number; stopped: null | "time" | "budget" | "provider" };
 
+const READERS = ["gemini", "deepseek"] as const;
+
 export async function runConditionsPass(deps: ConditionDeps, opts: { budgetMs: number }): Promise<ConditionResult> {
   const started = deps.now().getTime();
   const result: ConditionResult = { asked: 0, explained: 0, left: 0, stopped: null };
@@ -138,9 +140,10 @@ export async function runConditionsPass(deps: ConditionDeps, opts: { budgetMs: n
     const prompt = buildConditionPrompt(words, facts);
     const answers: Array<Map<number, Meaning>> = [];
     try {
+      // Two answers or none: one reader alone settles nothing, so neither is paid while the other may not read.
+      for (const reader of READERS) await deps.checkGuardsFor(reader);
       const pdfBytes = await deps.pagePdf({ id: words[0].manual_id, fileKey: words[0].file_key }, pageNo);
-      for (const reader of ["gemini", "deepseek"] as const) {
-        await deps.checkGuardsFor(reader);
+      for (const reader of READERS) {
         answers.push(parseConditionAnswer(await deps.readPage(reader, { model: deps.model, prompt, pdfBytes, pageNo, picture: reader === "gemini" }), words, facts));
         await deps.noteSpend?.(reader, manualPageReadCostUSD(1)).catch((e) => console.error("[maintenance-manual-conditions] spend not saved", e));
       }

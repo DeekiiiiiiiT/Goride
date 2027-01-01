@@ -1,4 +1,5 @@
 import { assertEquals } from "jsr:@std/assert@1";
+import { ProviderBlockedError } from "./ai_blocked.ts";
 import { type FactKind, parseConditionAnswer, runConditionsPass, sameMeaning, type UnknownWords } from "./maintenance_manual_conditions.ts";
 import { parseManualPage } from "./maintenance_manual_prompt.ts";
 import { buildDraftRows } from "./maintenance_manual_draft.ts";
@@ -71,6 +72,13 @@ Deno.test("a busy provider uses up no try, a broken page does", async () => {
   const broken = fake([word("x y")], {}, "no such page");
   await runConditionsPass(broken.deps, { budgetMs: 90_000 });
   assertEquals(broken.calls.at(-1)?.[0], "condition_phrase_tried");
+});
+
+Deno.test("no reader is paid while the other may not read", async () => {
+  const f = fake([word("x y")], {});
+  let reads = 0;
+  const got = await runConditionsPass({ ...f.deps, readPage: () => (reads++, Promise.resolve({})), checkGuardsFor: (r) => r === "deepseek" ? Promise.reject(new ProviderBlockedError("deepseek", "daily_limit" as never, "daily limit")) : Promise.resolve() }, { budgetMs: 90_000 });
+  assertEquals([got.stopped, reads, f.calls.length], ["budget", 0, 1]);
 });
 
 Deno.test("a range keeps both ends from the page to the draft", () => {

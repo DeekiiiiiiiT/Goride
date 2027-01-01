@@ -75,15 +75,20 @@ DECLARE
   v_out jsonb;
   v_text text := btrim(normalize(COALESCE(p_text, ''), NFKC));
   v_engine text;
+  v_gears text[];
 BEGIN
   SELECT COALESCE(jsonb_agg(x || jsonb_build_object('part', p.about = 'part')) FILTER (WHERE x IS NOT NULL), '[]'::jsonb) INTO v_out
   FROM public.condition_phrase p LEFT JOIN LATERAL jsonb_array_elements(p.checks) x ON true
   WHERE p.key = private.mm_phrase_key(v_text) GROUP BY p.key;
   IF FOUND THEN RETURN v_out; END IF;
-  -- A gearbox with its number of speeds: "5MT", "6-speed automatic".
-  v_engine := substring(v_text FROM '(?i)^[0-9]{1,2}[- ]?(?:speed )?(AT|MT|DCT|automatic|manual)(?: transmission| gearbox)?(?: vehicles?)?$');
-  IF v_engine IS NOT NULL THEN
-    RETURN jsonb_build_array(jsonb_build_object('fact', 'gearbox', 'part', false, 'is', jsonb_build_array(CASE WHEN v_engine ~* '^m' THEN 'manual' WHEN v_engine ~* '^d' THEN 'dct' ELSE 'geared' END)));
+  -- A gearbox with its number of gears: "5MT", "6-speed automatic". The number only matters when the book prints
+  -- another line for that part, so it is a "part" check.
+  v_gears := regexp_match(v_text, '^([0-9]{1,2})[- ]?(?:speed )?(AT|MT|DCT|automatic|manual)(?: transmission| gearbox)?(?: vehicles?)?$', 'i');
+  IF v_gears IS NOT NULL THEN
+    v_out := jsonb_build_array(jsonb_build_object('fact', 'gearbox', 'part', false, 'is',
+      jsonb_build_array(CASE WHEN v_gears[1]::int = 1 THEN 'single' WHEN v_gears[2] ~* '^m' THEN 'manual' WHEN v_gears[2] ~* '^d' THEN 'dct' ELSE 'geared' END)));
+    RETURN CASE WHEN v_gears[1]::int = 1 THEN v_out
+      ELSE v_out || jsonb_build_array(jsonb_build_object('fact', 'gears', 'part', true, 'is', jsonb_build_array(v_gears[1]::int::text))) END;
   END IF;
   v_engine := substring(v_text FROM '^((?:[0-9]{0,2}[A-Z]{1,3}|[A-Z][0-9]{2}[A-Z]?)(?:-[A-Z]{2,5})?)(?: engines?| engine vehicles?| engine cars?| equipped vehicles?|原動機搭載車|原動機搭載車のみ|エンジン搭載車)?$');
   -- A short code alone ("15X") can be a grade: only a full engine code, or one called an engine, is an engine.
@@ -95,7 +100,8 @@ $function$;
 -- The checks a printed wording means. NULL: nobody has explained it yet. A wording made of known pieces needs no entry of
 -- its own: pieces on different facts must all be true ("CVT, except turbo"), pieces on one fact widen it ("iridium,
 -- platinum"), and an exception or a bracket narrows it ("automatic, except CVT", "automatic (CVT)"). Words that say nothing
--- by themselves ("Type A") or break off ("4WD with") are not explained: nothing printed is ever dropped.
+-- by themselves ("Type A") or break off ("4WD with") are not explained: nothing printed is ever dropped. Neither is a list
+-- that reads two ways: "Except CVT and turbo" (is turbo left out too?), "4WD or turbo" (one is enough), "MT, 5AT".
 CREATE FUNCTION private.mm_phrase_checks(p_text text)
  RETURNS jsonb LANGUAGE plpgsql STABLE SET search_path TO ''
 AS $function$
@@ -108,17 +114,36 @@ DECLARE
   v_at int;
   v_new jsonb;
   v_inside boolean := false;
+  v_except boolean;
+  v_carry boolean := false; -- an exception was opened, and the next piece may belong to it
+  v_plain boolean := false; -- the piece before had no exception word: "CVT車、ターボ車を除く"
+  v_either boolean;
+  v_before jsonb;
 BEGIN
   IF COALESCE(p_text, '') !~ '[[:alnum:]]' THEN RETURN '[]'::jsonb; END IF;
   IF private.mm_phrase_key(p_text) = '' OR p_text ~* '\m(with|without|for|of|except|and|or)\s*$' THEN RETURN NULL; END IF;
   IF v_known IS NOT NULL THEN RETURN v_known; END IF;
   -- M/T and A/T are words, not two pieces.
-  FOREACH v_piece IN ARRAY regexp_split_to_array(replace(replace(regexp_replace(normalize(p_text, NFKC), '\m([AaMm])/([Tt])\M', '\1\2', 'g'), '(', ',('), ')', ',)'), '[,;/、・]|\s+(?:and|or)\s+') LOOP
-    v_inside := CASE WHEN v_piece LIKE '(%' THEN true WHEN v_piece LIKE ')%' THEN false ELSE v_inside END;
-    v_piece := btrim(v_piece, '() ');
+  -- A piece that starts with | was joined by "or" or "/".
+  FOREACH v_piece IN ARRAY regexp_split_to_array(regexp_replace(replace(replace(regexp_replace(normalize(p_text, NFKC), '\m([AaMm])/([Tt])\M', '\1\2', 'g'), '(', ',('), ')', ',)'),
+      '\s+or\s+|/|または|又は|若しくは', ',|', 'gi'), '[,;、・]|\s+and\s+') LOOP
+    IF v_piece LIKE '(%' THEN v_inside := true; v_plain := false; ELSIF v_piece LIKE ')%' THEN v_inside := false; v_carry := false; v_plain := false; END IF;
     CONTINUE WHEN v_piece !~ '[[:alnum:]]';
+    v_either := v_piece LIKE '|%';
+    v_piece := btrim(v_piece, '()| ');
     v_known := private.mm_phrase_known(v_piece);
     IF v_known IS NULL THEN RETURN NULL; END IF;
+    v_except := v_piece ~* '^(except|excluding|without|not|non|no|other than)\M|除く|以外';
+    IF (v_carry AND NOT v_except AND v_piece !~* '^with\M') OR (v_plain AND v_piece ~ '除く|以外') THEN RETURN NULL; END IF;
+    v_carry := v_piece ~* '^(except|excluding|without|not|other than)\M';
+    v_plain := NOT v_except;
+    -- "Either" can only be kept as one check, so both sides must be about the same facts and differ on one of them.
+    IF v_either AND (v_before IS NULL
+        OR (SELECT array_agg(x ->> 'fact' ORDER BY x ->> 'fact') FROM jsonb_array_elements(v_before) x) IS DISTINCT FROM (SELECT array_agg(x ->> 'fact' ORDER BY x ->> 'fact') FROM jsonb_array_elements(v_known) x)
+        OR (SELECT count(*) FROM jsonb_array_elements(v_known) x WHERE x ->> 'fact' <> 'gears' AND NOT v_before @> jsonb_build_array(x)) > 1) THEN
+      RETURN NULL;
+    END IF;
+    v_before := v_known;
     FOR c IN SELECT * FROM jsonb_array_elements(v_known) LOOP
       v_list := CASE WHEN c ? 'starts' THEN 'starts' ELSE 'is' END;
       v_at := (SELECT (o.n - 1)::int FROM jsonb_array_elements(v_out) WITH ORDINALITY o(x, n) WHERE o.x ->> 'fact' = c ->> 'fact' AND o.x ? v_list LIMIT 1);
@@ -126,7 +151,7 @@ BEGIN
         v_out := v_out || jsonb_build_array(c);
         CONTINUE;
       END IF;
-      IF v_piece ~* '^\s*(except|excluding|without|not|non|no|other than)\M|を除く|以外' THEN
+      IF v_except THEN
         SELECT COALESCE(jsonb_agg(x), '[]'::jsonb) INTO v_new FROM jsonb_array_elements(v_out -> v_at -> v_list) x WHERE (c -> v_list) @> jsonb_build_array(x);
         IF v_new = '[]'::jsonb THEN RETURN NULL; END IF;
       ELSE
@@ -135,6 +160,8 @@ BEGIN
           SELECT COALESCE(jsonb_agg(x), '[]'::jsonb) INTO v_new FROM jsonb_array_elements(v_out -> v_at -> v_list) x WHERE (c -> v_list) @> jsonb_build_array(x);
         END IF;
         IF v_new = '[]'::jsonb THEN
+          -- "MT, 5AT": one side counts its gears and the other does not.
+          IF c ->> 'fact' = 'gearbox' AND (v_known @> '[{"fact":"gears"}]') <> (v_out @> '[{"fact":"gears"}]') THEN RETURN NULL; END IF;
           SELECT jsonb_agg(DISTINCT x) INTO v_new FROM jsonb_array_elements((v_out -> v_at -> v_list) || (c -> v_list)) x;
         END IF;
       END IF;
@@ -196,6 +223,11 @@ BEGIN
         WHEN v ~ '^[0-9]+[- ]?(SPEED )?H?(AT$|AUTOMATIC)' THEN ARRAY['geared']
         WHEN v ~ '^AT$|AUTOMATIC' THEN ARRAY['geared', 'cvt', 'dct', 'amt', 'single']
         ELSE ARRAY[NULL::text] END;
+    END LOOP;
+  ELSIF p_fact = 'gears' THEN
+    FOREACH v IN ARRAY regexp_split_to_array(regexp_replace(upper(COALESCE(c.transmission, '')), '\m([AM])/T\M', '\1T', 'g'), '/') LOOP
+      CONTINUE WHEN v ~ 'CVT|MULTI[- ]?MATIC|SINGLE|DHT'; -- no gears to count
+      v_out := v_out || substring(v FROM '([0-9]+)[- ]?(?:SPEED )?H?(?:AT|MT|DCT|DSG|AMT|AUTOMATIC|MANUAL)');
     END LOOP;
   ELSIF p_fact = 'drive' THEN
     FOREACH v IN ARRAY string_to_array(upper(COALESCE(c.drivetrain, '')), '/') LOOP
@@ -323,11 +355,14 @@ BEGIN
   -- The book prints a narrower line for the same part with other figures: that line is the car's when it fits.
   -- A closed line still counts: the page still prints it.
   FOR s IN
-    SELECT DISTINCT private.mm_line_checks(t.task_name, t.applies_to) AS checks
-    FROM public.maintenance_task_templates t
+    SELECT DISTINCT k.checks, CASE WHEN k.checks IS NULL THEN COALESCE(NULLIF(btrim(t.applies_to), ''), substring(t.task_name FROM '\((.*)\)\s*$')) END AS words
+    FROM public.maintenance_task_templates t CROSS JOIN LATERAL (SELECT private.mm_line_checks(t.task_name, t.applies_to) AS checks) k
     WHERE t.manual_id = p_manual_id AND t.component_id = v_part AND t.task_name <> p_task_name AND private.mm_line_figures(t) <> v_figures
+      AND (k.checks IS NOT NULL OR (t.archived_at IS NULL AND t.status IN ('active', 'draft', 'needs_checking')))
   LOOP
-    CONTINUE WHEN s.checks IS NULL OR NOT private.mm_narrower(s.checks, v_checks);
+    -- Nobody knows which cars that line is for, so it may be this car's.
+    IF s.checks IS NULL THEN needs := needs || ('phrase:' || s.words); CONTINUE; END IF;
+    CONTINUE WHEN NOT private.mm_narrower(s.checks, v_checks);
     v_sib_ok := true; v_sib_needs := '{}';
     FOR c IN SELECT * FROM jsonb_array_elements(s.checks) LOOP
       v_ok := private.mm_check_car(c, p_car_id);
@@ -490,6 +525,45 @@ $function$;
 REVOKE ALL ON FUNCTION public.maintenance_rule_fits_car(text, uuid, uuid) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.maintenance_rule_fits_car(text, uuid, uuid) TO service_role;
 
+-- Can two lines both be right for one car, whatever the missing answers turn out to be? Wording nobody has explained is
+-- only comparable with the same wording.
+CREATE FUNCTION private.mm_lines_may_meet(p_task_a text, p_manual_a uuid, p_task_b text, p_manual_b uuid)
+ RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO ''
+AS $function$
+  WITH l AS (
+    SELECT i.n, private.mm_line_checks(i.task, r.applies_to) AS checks, private.mm_phrase_key(COALESCE(NULLIF(btrim(r.applies_to), ''), substring(i.task FROM '\((.*)\)\s*$'))) AS words
+    FROM (VALUES (1, p_task_a, p_manual_a), (2, p_task_b, p_manual_b)) i(n, task, manual)
+    LEFT JOIN LATERAL (SELECT t.applies_to FROM public.maintenance_task_templates t WHERE t.manual_id = i.manual AND t.task_name = i.task
+                       ORDER BY (t.archived_at IS NULL) DESC, (t.applies_to IS NOT NULL) DESC LIMIT 1) r ON true
+  )
+  SELECT CASE WHEN a.checks IS NULL OR b.checks IS NULL THEN a.words = b.words
+    ELSE NOT EXISTS (
+      SELECT 1 FROM jsonb_array_elements(a.checks) x JOIN jsonb_array_elements(b.checks) y ON y.value ->> 'fact' = x.value ->> 'fact'
+      WHERE x.value ? 'is' AND y.value ? 'is' AND NOT EXISTS (SELECT 1 FROM jsonb_array_elements(x.value -> 'is') v WHERE (y.value -> 'is') @> jsonb_build_array(v.value))) END
+  FROM l a, l b WHERE a.n = 1 AND b.n = 2;
+$function$;
+
+-- The guard that keeps two live rules off one car asks this. Two books whose lines both still wait for an answer clash
+-- now, not silently on the day the answer comes. Lines of one book are told apart by their own words, so they wait.
+CREATE OR REPLACE FUNCTION public.maintenance_rules_share_a_car(p_task_a text, p_manual_a uuid, p_task_b text, p_manual_b uuid, p_platform_id uuid)
+ RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO ''
+AS $function$
+  SELECT CASE
+    WHEN p_manual_a IS NULL OR p_manual_b IS NULL OR p_platform_id IS NULL THEN true
+    ELSE EXISTS (
+      SELECT 1
+      FROM (SELECT p_manual_a <> p_manual_b AND private.mm_lines_may_meet(p_task_a, p_manual_a, p_task_b, p_manual_b) AS ok) meet
+      CROSS JOIN public.vehicle_catalog_live vc
+      JOIN public.vehicle_platform p ON p.id = vc.platform_id
+      CROSS JOIN LATERAL private.mm_rule_verdict(p_task_a, p_manual_a, vc.id) a
+      CROSS JOIN LATERAL private.mm_rule_verdict(p_task_b, p_manual_b, vc.id) b
+      WHERE (p.id = p_platform_id OR p.parent_id = p_platform_id)
+        AND a.verdict <> 'no' AND b.verdict <> 'no'
+        AND ((a.verdict = 'fits' AND b.verdict = 'fits') OR meet.ok)
+    )
+  END;
+$function$;
+
 -- Can this line reach a car of this family, now or once a missing fact is known? A line that waits keeps its place.
 CREATE FUNCTION private.mm_rule_may_reach_family(p_task_name text, p_manual_id uuid, p_family uuid)
  RETURNS boolean LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO ''
@@ -636,6 +710,195 @@ BEGIN
     'interval_km_max', t.interval_km_max, 'interval_months_max', t.interval_months_max,
     'severe_interval_km_max', t.severe_interval_km_max, 'severe_interval_months_max', t.severe_interval_months_max, 'interval_is_guide', t.interval_is_guide,
     'component_id', t.component_id, 'draft_note', t.draft_note);
+END;
+$function$;
+
+-- Undoing a run puts the whole range back.
+CREATE OR REPLACE FUNCTION public.mm_final_rule_undo(p_run_id uuid)
+ RETURNS TABLE(approvals_undone integer, reopened integer, fixes_restored integer)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  l record;
+  v_code text;
+  v_a integer := 0;
+  v_r integer := 0;
+  v_f integer := 0;
+  v_books uuid[] := ARRAY[]::uuid[];
+  v_b uuid;
+BEGIN
+  FOR l IN
+    SELECT x.* FROM public.mm_final_log x
+    WHERE x.run_id = p_run_id AND x.mode = 'on' AND x.rule LIKE 'rule%'
+    ORDER BY x.id DESC
+  LOOP
+    v_books := v_books || l.manual_id;
+    IF l.action = 'approve' THEN
+      SELECT t.task_code INTO v_code FROM public.maintenance_task_templates t WHERE t.id = l.spec_id;
+      UPDATE public.maintenance_task_templates t
+      SET status = 'draft', confidence = COALESCE(l.before ->> 'confidence', 'likely'), verified_by = NULL,
+          verified_at = NULL, archived_at = NULL, updated_at = now()
+      WHERE t.id = l.spec_id AND t.status = 'active';
+      IF FOUND THEN
+        v_a := v_a + 1;
+      END IF;
+      UPDATE public.maintenance_task_templates c
+      SET status = 'retired', archived_at = now(), updated_at = now(),
+          draft_note = NULLIF(btrim(concat_ws(' ', c.draft_note, 'Undone with the final check''s run.')), '')
+      WHERE c.manual_id = l.manual_id AND c.id <> l.spec_id AND c.status = 'active' AND c.archived_at IS NULL
+        AND c.task_code IS NOT DISTINCT FROM v_code
+        AND c.created_at BETWEEN l.created_at - interval '10 minutes' AND l.created_at + interval '1 minute';
+      PERFORM public.recompute_component_schedules_for_rule(l.spec_id);
+    ELSIF l.action = 'close' THEN
+      UPDATE public.maintenance_task_templates t
+      SET archived_at = NULL, draft_note = l.before ->> 'draft_note', final_tries = 0, updated_at = now()
+      WHERE t.id = l.spec_id AND t.archived_at IS NOT NULL;
+      IF FOUND THEN
+        v_r := v_r + 1;
+      END IF;
+    ELSIF l.action = 'fix' AND jsonb_typeof(l.before) = 'object' THEN
+      UPDATE public.maintenance_task_templates t SET
+        interval_km = CASE WHEN l.before ? 'interval_km' THEN (l.before ->> 'interval_km')::integer ELSE t.interval_km END,
+        interval_months = CASE WHEN l.before ? 'interval_months' THEN (l.before ->> 'interval_months')::integer ELSE t.interval_months END,
+        severe_interval_km = CASE WHEN l.before ? 'severe_interval_km' THEN (l.before ->> 'severe_interval_km')::integer ELSE t.severe_interval_km END,
+        severe_interval_months = CASE WHEN l.before ? 'severe_interval_months' THEN (l.before ->> 'severe_interval_months')::integer ELSE t.severe_interval_months END,
+        first_interval_km = CASE WHEN l.before ? 'first_interval_km' THEN (l.before ->> 'first_interval_km')::integer ELSE t.first_interval_km END,
+        first_interval_months = CASE WHEN l.before ? 'first_interval_months' THEN (l.before ->> 'first_interval_months')::integer ELSE t.first_interval_months END,
+        interval_km_max = CASE WHEN l.before ? 'interval_km_max' THEN (l.before ->> 'interval_km_max')::integer ELSE t.interval_km_max END,
+        interval_months_max = CASE WHEN l.before ? 'interval_months_max' THEN (l.before ->> 'interval_months_max')::integer ELSE t.interval_months_max END,
+        severe_interval_km_max = CASE WHEN l.before ? 'severe_interval_km_max' THEN (l.before ->> 'severe_interval_km_max')::integer ELSE t.severe_interval_km_max END,
+        severe_interval_months_max = CASE WHEN l.before ? 'severe_interval_months_max' THEN (l.before ->> 'severe_interval_months_max')::integer ELSE t.severe_interval_months_max END,
+        interval_is_guide = CASE WHEN l.before ? 'interval_is_guide' THEN (l.before ->> 'interval_is_guide')::boolean ELSE t.interval_is_guide END,
+        component_id = CASE WHEN l.before ? 'component_id' THEN (l.before ->> 'component_id')::uuid ELSE t.component_id END,
+        draft_note = CASE WHEN l.before ? 'draft_note' THEN l.before ->> 'draft_note' ELSE t.draft_note END,
+        updated_at = now()
+      WHERE t.id = l.spec_id;
+      v_f := v_f + 1;
+    END IF;
+  END LOOP;
+
+  FOREACH v_b IN ARRAY (SELECT array_agg(DISTINCT b) FROM unnest(v_books) b) LOOP
+    PERFORM private.mm_book_status_refresh(v_b);
+  END LOOP;
+
+  approvals_undone := v_a;
+  reopened := v_r;
+  fixes_restored := v_f;
+  RETURN NEXT;
+END;
+$function$;
+
+-- A rule copied to other years keeps its range and what it depends on.
+CREATE OR REPLACE FUNCTION public.mm_manual_bind_years(p_manual_id uuid, p_year_from integer, p_year_to integer DEFAULT NULL::integer, p_copy_from integer DEFAULT NULL::integer, p_copy_to integer DEFAULT NULL::integer, p_copy_note text DEFAULT NULL::text)
+ RETURNS TABLE(action text, rule_id uuid, task_code text, task_name text)
+ LANGUAGE plpgsql
+ SECURITY DEFINER
+ SET search_path TO ''
+AS $function$
+DECLARE
+  r record;
+  v_new uuid;
+BEGIN
+  IF NOT EXISTS (SELECT 1 FROM public.maintenance_manual m WHERE m.id = p_manual_id) THEN
+    RAISE EXCEPTION 'manual % not found', p_manual_id;
+  END IF;
+
+  IF p_year_from IS NULL THEN
+    RAISE EXCEPTION 'a document needs a first year';
+  END IF;
+
+  UPDATE public.maintenance_manual
+  SET year_from = p_year_from,
+      year_to = p_year_to,
+      updated_at = now()
+  WHERE id = p_manual_id;
+
+  action := 'manual_bound';
+  rule_id := NULL;
+  task_code := NULL;
+  task_name := (SELECT m.title FROM public.maintenance_manual m WHERE m.id = p_manual_id);
+  RETURN NEXT;
+
+  BEGIN
+    EXECUTE 'ALTER TABLE public.maintenance_task_templates DISABLE TRIGGER mm_mtt_overlap_guard_before';
+    EXECUTE 'ALTER TABLE public.maintenance_task_templates DISABLE TRIGGER mm_mtt_overlap_guard_after';
+
+    FOR r IN
+      SELECT t.id, t.task_code, t.task_name
+      FROM public.maintenance_task_templates t
+      WHERE t.manual_id = p_manual_id
+        AND t.status = 'active'
+        AND t.archived_at IS NULL
+      ORDER BY t.task_name
+    LOOP
+      UPDATE public.maintenance_task_templates
+      SET year_from = p_year_from,
+          year_to = p_year_to,
+          updated_at = now()
+      WHERE id = r.id;
+
+      action := 'rule_bound';
+      rule_id := r.id;
+      task_code := r.task_code;
+      task_name := r.task_name;
+      RETURN NEXT;
+    END LOOP;
+
+    IF p_copy_from IS NOT NULL AND p_copy_to IS NOT NULL THEN
+      FOR r IN
+        SELECT t.*
+        FROM public.maintenance_task_templates t
+        WHERE t.manual_id = p_manual_id
+          AND t.status = 'active'
+          AND t.archived_at IS NULL
+        ORDER BY t.task_name
+      LOOP
+        CONTINUE WHEN EXISTS (
+          SELECT 1
+          FROM public.maintenance_task_templates d
+          WHERE d.platform_id = r.platform_id
+            AND d.task_code = left(r.task_code || '-' || p_copy_from || '-' || p_copy_to, 120)
+        );
+
+        INSERT INTO public.maintenance_task_templates (
+          vehicle_catalog_id, task_name, description, interval_km, interval_months, priority, sort_order,
+          frequency_kind, frequency_label, template_scope, task_code, interval_km_max, icon_key, due_kind,
+          applicable_vehicle_classes, component_id, platform_id, engine_family_id, is_mandatory, status,
+          confidence, source_type, evidence_url, year_from, year_to, severe_interval_km, severe_interval_km_max,
+          severe_interval_months, manual_id, evidence_page, market, severe_same_as_normal,
+          first_interval_km, first_interval_months, applies_to, interval_months_max, severe_interval_months_max,
+          interval_is_guide, draft_note, created_at, updated_at
+        ) VALUES (
+          r.vehicle_catalog_id, r.task_name, r.description, r.interval_km, r.interval_months, r.priority,
+          r.sort_order, r.frequency_kind, r.frequency_label, r.template_scope,
+          left(r.task_code || '-' || p_copy_from || '-' || p_copy_to, 120), r.interval_km_max, r.icon_key,
+          r.due_kind, r.applicable_vehicle_classes, r.component_id, r.platform_id, r.engine_family_id,
+          r.is_mandatory, 'draft', 'likely', r.source_type, r.evidence_url, p_copy_from, p_copy_to,
+          r.severe_interval_km, r.severe_interval_km_max, r.severe_interval_months, r.manual_id,
+          r.evidence_page, r.market, r.severe_same_as_normal, r.first_interval_km, r.first_interval_months,
+          r.applies_to, r.interval_months_max, r.severe_interval_months_max, r.interval_is_guide,
+          COALESCE(NULLIF(btrim(p_copy_note), ''), 'Read from the dated sheet. Confirm against a document for these years.'),
+          now(), now()
+        )
+        RETURNING id INTO v_new;
+
+        action := 'copy_created';
+        rule_id := v_new;
+        task_code := left(r.task_code || '-' || p_copy_from || '-' || p_copy_to, 120);
+        task_name := r.task_name;
+        RETURN NEXT;
+      END LOOP;
+    END IF;
+    EXECUTE 'ALTER TABLE public.maintenance_task_templates ENABLE TRIGGER mm_mtt_overlap_guard_before';
+    EXECUTE 'ALTER TABLE public.maintenance_task_templates ENABLE TRIGGER mm_mtt_overlap_guard_after';
+  EXCEPTION WHEN OTHERS THEN
+    -- Leaving the guard off for the rest of the migration would hide a real conflict, so put it back.
+    EXECUTE 'ALTER TABLE public.maintenance_task_templates ENABLE TRIGGER mm_mtt_overlap_guard_before';
+    EXECUTE 'ALTER TABLE public.maintenance_task_templates ENABLE TRIGGER mm_mtt_overlap_guard_after';
+    RAISE;
+  END;
 END;
 $function$;
 
@@ -897,6 +1160,34 @@ BEGIN
 END;
 $function$;
 
+-- Live rules whose cars changed are checked against each other again (the newest gives way), then the cars are worked out.
+CREATE FUNCTION private.mm_rules_changed(p_rules uuid[])
+ RETURNS void LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
+AS $function$
+DECLARE
+  v_rule uuid;
+  v_car record;
+BEGIN
+  FOR v_rule IN SELECT t.id FROM public.maintenance_task_templates t WHERE t.id = ANY (p_rules) ORDER BY t.verified_at DESC NULLS LAST, t.id LOOP
+    UPDATE public.maintenance_task_templates SET status = status WHERE id = v_rule AND status = 'active';
+  END LOOP;
+  FOR v_car IN SELECT DISTINCT c.organization_id, c.vehicle_id FROM unnest(p_rules) r(id) CROSS JOIN LATERAL public.maintenance_rule_impact_cars(r.id) c LOOP
+    PERFORM public.recompute_component_schedules_for_car(v_car.organization_id, v_car.vehicle_id);
+  END LOOP;
+END;
+$function$;
+
+-- The live rules a wording speaks about: the lines that print it, and the lines beside them for the same part.
+CREATE FUNCTION private.mm_rules_with_wording(p_key text)
+ RETURNS uuid[] LANGUAGE sql STABLE SECURITY DEFINER SET search_path TO ''
+AS $function$
+  SELECT array_agg(DISTINCT t.id)
+  FROM public.maintenance_task_templates o
+  JOIN public.maintenance_task_templates t ON t.manual_id = o.manual_id AND (t.id = o.id OR t.component_id = o.component_id)
+  WHERE o.manual_id IS NOT NULL AND t.status = 'active' AND t.archived_at IS NULL
+    AND position(p_key IN private.mm_phrase_key(COALESCE(NULLIF(btrim(o.applies_to), ''), substring(o.task_name FROM '\((.*)\)\s*$')))) > 0;
+$function$;
+
 -- Answer one fact for some cars, or take the answer back (value NULL). Every line that waited on it is sorted at once.
 CREATE FUNCTION public.car_fact_set(p_cars uuid[], p_fact text, p_value text, p_actor uuid DEFAULT NULL, p_manual_id uuid DEFAULT NULL, p_page integer DEFAULT NULL)
  RETURNS integer LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
@@ -905,6 +1196,7 @@ DECLARE
   k public.car_fact_kind%ROWTYPE;
   v_value text := NULLIF(lower(btrim(p_value)), '');
   v_cars uuid[];
+  v_changed boolean;
 BEGIN
   SELECT * INTO k FROM public.car_fact_kind WHERE key = p_fact;
   IF k.key IS NULL THEN RAISE EXCEPTION 'That question is not in the list' USING ERRCODE = 'P0001'; END IF;
@@ -928,12 +1220,21 @@ BEGIN
     IF v_cars IS NULL THEN RETURN 0; END IF;
   END IF;
   UPDATE public.car_fact SET ended_at = now(), ended_by = p_actor WHERE vehicle_catalog_id = ANY (v_cars) AND fact_key = p_fact AND ended_at IS NULL;
+  v_changed := FOUND;
   IF v_value IS NOT NULL THEN
     INSERT INTO public.car_fact (vehicle_catalog_id, fact_key, value, source, manual_id, evidence_page, created_by)
     SELECT x, p_fact, v_value, CASE WHEN p_manual_id IS NULL THEN 'owner' ELSE 'manual' END, p_manual_id, p_page, p_actor FROM unnest(v_cars) x;
   END IF;
   INSERT INTO public.dominion_audit_log (actor, action, table_name, row_id, before, after)
   VALUES (p_actor, 'car_fact_set', 'car_fact', p_fact, NULL, jsonb_build_object('cars', to_jsonb(v_cars), 'value', v_value, 'manual_id', p_manual_id, 'page', p_page));
+  -- A first answer only takes lines away from a car. A changed one can bring a line back beside another that took its place.
+  IF v_changed THEN
+    PERFORM private.mm_rules_changed((
+      SELECT array_agg(t.id) FROM public.maintenance_task_templates t
+      WHERE t.manual_id IS NOT NULL AND t.status = 'active' AND t.archived_at IS NULL
+        AND t.platform_id IN (SELECT x FROM public.vehicle_catalog vc JOIN public.vehicle_platform p ON p.id = vc.platform_id, unnest(ARRAY[p.id, p.parent_id]) x WHERE vc.id = ANY (v_cars))
+        AND private.mm_line_checks(t.task_name, t.applies_to) @> jsonb_build_array(jsonb_build_object('fact', p_fact))));
+  END IF;
   PERFORM private.mm_recompute_cars(v_cars);
   RETURN cardinality(v_cars);
 END;
@@ -947,7 +1248,6 @@ DECLARE
   v_key text := private.mm_phrase_key(p_printed);
   v_checks jsonb := CASE WHEN p_about = 'words' THEN '[]'::jsonb ELSE COALESCE(p_checks, '[]'::jsonb) END;
   v_before jsonb;
-  v_rule uuid;
   c jsonb;
 BEGIN
   IF v_key = '' THEN RAISE EXCEPTION 'There is no wording to explain' USING ERRCODE = 'P0001'; END IF;
@@ -976,12 +1276,7 @@ BEGIN
   ON CONFLICT (key) DO UPDATE SET about = excluded.about, checks = excluded.checks, source = excluded.source, created_by = excluded.created_by, updated_at = now();
   INSERT INTO public.dominion_audit_log (actor, action, table_name, row_id, before, after)
   VALUES (p_actor, 'condition_phrase_set', 'condition_phrase', v_key, v_before, jsonb_build_object('about', p_about, 'checks', v_checks));
-  FOR v_rule IN SELECT t.id FROM public.maintenance_task_templates t
-    WHERE t.manual_id IS NOT NULL AND t.status = 'active' AND t.archived_at IS NULL
-      AND position(v_key IN private.mm_phrase_key(COALESCE(t.applies_to, substring(t.task_name FROM '\((.*)\)\s*$')))) > 0
-  LOOP
-    PERFORM public.recompute_component_schedules_for_rule(v_rule);
-  END LOOP;
+  PERFORM private.mm_rules_changed(private.mm_rules_with_wording(v_key));
   RETURN v_key;
 END;
 $function$;
@@ -1002,6 +1297,24 @@ CREATE FUNCTION public.condition_phrase_tried(p_printed text, p_said jsonb)
 AS $function$
   INSERT INTO public.condition_phrase_try AS t (key, said) VALUES (private.mm_phrase_key(p_printed), p_said)
   ON CONFLICT (key) DO UPDATE SET tries = t.tries + 1, said = excluded.said, last_at = now();
+$function$;
+
+-- Take an explanation back: the wording waits again, and is asked. Roam's own readers do not get another go at it.
+CREATE FUNCTION public.condition_phrase_clear(p_key text, p_actor uuid DEFAULT NULL)
+ RETURNS text LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
+AS $function$
+DECLARE
+  p public.condition_phrase%ROWTYPE;
+BEGIN
+  DELETE FROM public.condition_phrase WHERE key = p_key AND source <> 'roam' RETURNING * INTO p;
+  IF p.key IS NULL THEN RAISE EXCEPTION 'That wording is already waiting for an answer' USING ERRCODE = 'P0001'; END IF;
+  INSERT INTO public.condition_phrase_try (key, tries, said) VALUES (p_key, 1000, NULL)
+  ON CONFLICT (key) DO UPDATE SET tries = 1000, said = NULL, last_at = now();
+  INSERT INTO public.dominion_audit_log (actor, action, table_name, row_id, before, after)
+  VALUES (p_actor, 'condition_phrase_clear', 'condition_phrase', p_key, to_jsonb(p), NULL);
+  PERFORM private.mm_rules_changed(private.mm_rules_with_wording(p_key));
+  RETURN p.printed;
+END;
 $function$;
 
 -- Wordings on file that nobody has explained, each with one page that prints it. p_max_tries: leave out what was tried that often.
@@ -1051,7 +1364,8 @@ BEGIN
   FOREACH f IN ARRAY ARRAY['private.mm_phrase_key(text)', 'private.mm_phrase_known(text)', 'private.mm_phrase_checks(text)', 'private.mm_line_checks(text,text)', 'private.car_fact_values(uuid,text)',
     'private.mm_check_car(jsonb,uuid)', 'private.mm_narrower(jsonb,jsonb)', 'private.mm_rule_verdict(text,uuid,uuid)', 'private.mm_line_figures(public.maintenance_task_templates)',
     'private.mm_rule_may_reach_family(text,uuid,uuid)', 'private.mm_recompute_cars(uuid[])', 'private.car_facts_follow_join()', 'public.mm_waiting_lines()',
-    'public.car_fact_set(uuid[],text,text,uuid,uuid,integer)', 'public.condition_phrase_set(text,text,jsonb,text,uuid,jsonb)', 'public.condition_phrases_unknown(integer,integer)', 'public.condition_phrase_tried(text,jsonb)'] LOOP
+    'public.car_fact_set(uuid[],text,text,uuid,uuid,integer)', 'public.condition_phrase_set(text,text,jsonb,text,uuid,jsonb)', 'public.condition_phrases_unknown(integer,integer)', 'public.condition_phrase_tried(text,jsonb)',
+    'public.condition_phrase_clear(text,uuid)', 'private.mm_lines_may_meet(text,uuid,text,uuid)', 'private.mm_rules_changed(uuid[])', 'private.mm_rules_with_wording(text)'] LOOP
     EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated', f);
     EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', f);
   END LOOP;
@@ -1059,6 +1373,7 @@ END $$;
 
 INSERT INTO public.car_fact_kind (key, name, question, answers, part_code) VALUES
   ('gearbox', 'Gearbox', 'Which gearbox does it have?', '[{"value":"manual","label":"Manual"},{"value":"cvt","label":"CVT"},{"value":"geared","label":"Automatic with gears"},{"value":"dct","label":"Dual clutch"},{"value":"amt","label":"Automated manual"},{"value":"single","label":"Single speed"}]', NULL),
+  ('gears', 'Number of gears', 'How many gears does it have?', '[{"value":"3","label":"3"},{"value":"4","label":"4"},{"value":"5","label":"5"},{"value":"6","label":"6"},{"value":"7","label":"7"},{"value":"8","label":"8"},{"value":"9","label":"9"},{"value":"10","label":"10"},{"value":"12","label":"12"},{"value":"16","label":"16"}]', NULL),
   ('drive', 'Drive', 'Which wheels drive it?', '[{"value":"4wd","label":"4WD"},{"value":"front","label":"Front wheels"},{"value":"rear","label":"Rear wheels"}]', NULL),
   ('induction', 'Turbo', 'Does it have a turbo?', '[{"value":"turbo","label":"Turbo"},{"value":"supercharger","label":"Supercharger"},{"value":"none","label":"Neither"}]', NULL),
   ('fuel', 'Fuel', 'What fuel does it use?', '[{"value":"gasoline","label":"Petrol"},{"value":"diesel","label":"Diesel"},{"value":"lpg","label":"LPG"},{"value":"cng","label":"Natural gas"},{"value":"hydrogen","label":"Hydrogen"},{"value":"electric","label":"Electric only"}]', NULL),
