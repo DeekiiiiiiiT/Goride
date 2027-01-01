@@ -144,6 +144,23 @@ describe("one book's page", () => {
     expect(screen.getByTestId("mlib-problems-retry")).toBeTruthy();
   });
 
+  it("says whether its cars have an oil monitor, and the page that proves it", () => {
+    const show = (oil_monitor: "every_car" | "some_cars" | "none" | null, oil_monitor_printed_page: number | null) => {
+      details[MANUAL] = { ...detail, manual: { ...bookRow, oil_monitor, oil_monitor_printed_page } };
+      page();
+    };
+    show("every_car", 398);
+    expect(screen.getByText("Has an oil monitor")).toBeTruthy();
+    expect(screen.getByText("Page 398")).toBeTruthy();
+    cleanup();
+    show("some_cars", 299);
+    expect(screen.getByText("Oil monitor on some versions only")).toBeTruthy();
+    cleanup();
+    show("none", null);
+    expect(screen.queryByText(/oil monitor/i)).toBeNull();
+    details[MANUAL] = detail;
+  });
+
   it("a book with no problems shows no card at all", async () => {
     vi.mocked(api.getManualHealth).mockResolvedValueOnce({ count: 0, problems: [] });
     page();

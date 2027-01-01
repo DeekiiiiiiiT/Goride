@@ -187,9 +187,9 @@ SELECT pg_temp.must((SELECT bool_and(status = 'posted') FROM ledger.settlement_m
 SELECT pg_temp.go('link_transfer', format('{"lineId":"%s","movementIds":["dbbb0000-0000-4000-8000-0000000000d2"]}', pg_temp.lid(10))::jsonb);
 
 -- 8. Payouts.
-INSERT INTO ledger.settlement_movements (id, organization_id, driver_id, period_anchor, kind, amount_minor, method, idempotency_key, status, approval_state) VALUES
-  ('dbbb0000-0000-4000-8000-0000000000e1', 'dbbb0000-0000-4000-8000-000000000001', 'dbp-ben', '2026-12-07', 'pay', 80000, 'Bank Transfer', 'dbp-p1', 'pending', 'pending'),
-  ('dbbb0000-0000-4000-8000-0000000000e2', 'dbbb0000-0000-4000-8000-000000000001', 'dbp-ben', '2026-11-30', 'pay', 50000, 'Bank Transfer', 'dbp-p2', 'posted', 'none');
+INSERT INTO ledger.settlement_movements (id, organization_id, driver_id, period_anchor, kind, amount_minor, method, idempotency_key, status, approval_state, created_at) VALUES
+  ('dbbb0000-0000-4000-8000-0000000000e1', 'dbbb0000-0000-4000-8000-000000000001', 'dbp-ben', '2026-12-07', 'pay', 80000, 'Bank Transfer', 'dbp-p1', 'pending', 'pending', '2026-12-22 15:00+00'),
+  ('dbbb0000-0000-4000-8000-0000000000e2', 'dbbb0000-0000-4000-8000-000000000001', 'dbp-ben', '2026-11-30', 'pay', 50000, 'Bank Transfer', 'dbp-p2', 'posted', 'none', '2026-12-22 15:00+00');
 SELECT pg_temp.must(pg_temp.refused($q$INSERT INTO ledger.settlement_movements (organization_id, driver_id, period_anchor, kind, amount_minor, method, idempotency_key, status) VALUES ('dbbb0000-0000-4000-8000-000000000001', 'dbp-ben', '2026-12-07', 'pay', 100, 'Cash', 'dbp-p3', 'pending')$q$, 'one_waiting_pay'), 'one waiting payout per week');
 SELECT pg_temp.must(pg_temp.refused(format($q$SELECT pg_temp.go('clear_payout', '{"movementId":"dbbb0000-0000-4000-8000-0000000000e1","lineId":"%s"}')$q$, pg_temp.lid(6)), 'NOT_APPROVED'), 'an unapproved payout is not cleared');
 SELECT pg_temp.must((SELECT jsonb_array_length(p) = 1 AND p -> 0 ->> 'id' LIKE '%e2' FROM (SELECT public.svc_bank_driver_match_pool('dbbb0000-0000-4000-8000-000000000001', '2026-12-01', '2026-12-31') -> 'payouts' AS p) x), 'an unapproved payout is not offered');

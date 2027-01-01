@@ -1159,10 +1159,14 @@ export const BOOK_READER = {
   makerWord: "maker-word",
   coverName: "cover-name",
   countryLanguage: "country-language",
+  oilMonitor: "oil-monitor-chapter",
 } as const;
 
 /** Every named reader, for the tests and for a screen that lists what a book gave. */
 export const BOOK_READERS: string[] = Object.values(BOOK_READER);
+
+/** Which of the book's cars have an oil monitor: all of them, only some versions, or none. */
+export type BookOilMonitor = "every_car" | "some_cars" | "none";
 
 /** One page of the book as the browser holds it: its text, and its own printed lines when a reader needs them. */
 export type BookPage = {
@@ -1240,6 +1244,8 @@ export type BookFacts = {
   not_a_manual: BookFact<BookFactsNotAManual | null>;
   /** The book says its petrol and hybrid wording are both meant and prints no codes: it covers every engine it names. */
   covers_every_engine: BookFact<boolean>;
+  /** Whether the book's cars tell the driver when the oil is due (Honda's オイルモニターシステム). Null: the book does not say. */
+  oil_monitor: BookFact<BookOilMonitor | null>;
   /** The country the book is written for, when it says so. */
   country: BookFact<string | null>;
   /** The book's own language: Japanese or English. */
@@ -1447,6 +1453,31 @@ function pageWith(pages: BookPage[], re: RegExp): number | null {
   return found ? found.pdf_page : null;
 }
 
+/**
+ * Does the car have an oil monitor? The book gives it a chapter of its own, and marks that chapter's name (✤, or
+ * 装着車 / 装備車) when only some versions have one. "None" is said only by a book that prints its engine oil in Japanese
+ * and never names the system; any other silence stays unknown. The page is where the chapter starts: the first of the
+ * longest run of pages that name it.
+ */
+function oilMonitorOf(pages: BookPage[]): { value: BookOilMonitor | null; pdf_page: number | null } {
+  const texts = pages.map((page) => ({
+    pdf_page: page.pdf_page,
+    text: String(page.text ?? "").normalize("NFKC").replace(/\s+/g, ""),
+  }));
+  const named = texts.filter((page) => /オイルモニター?システム/.test(page.text));
+  if (!named.length) {
+    return { value: texts.some((page) => page.text.includes("エンジンオイル")) ? "none" : null, pdf_page: null };
+  }
+  let best = { from: named[0].pdf_page, length: 0 };
+  let run = { from: named[0].pdf_page, length: 0 };
+  for (const { pdf_page } of [...named].sort((a, b) => a.pdf_page - b.pdf_page)) {
+    run = pdf_page === run.from + run.length ? { ...run, length: run.length + 1 } : { from: pdf_page, length: 1 };
+    if (run.length > best.length) best = run;
+  }
+  const someOnly = named.some((page) => /オイルモニター?システム(?:[✤★*※]|非?装[着備]車)/.test(page.text));
+  return { value: someOnly ? "some_cars" : "every_car", pdf_page: best.from };
+}
+
 /** The pages a book prints its own 型式 / specifications table on (the pages `readBookSpecs` reads). */
 function tablePagesOf(pages: BookPage[]): BookPage[] {
   return pages.filter((page) => {
@@ -1575,6 +1606,7 @@ export function readBookFacts(pages: BookPage[], metadata: BookMetadata = null):
   // can never disagree about the same file.
   const navigation = navigationManual(all);
   const notManual = navigation ? null : notAManualBook(all);
+  const oilMonitor = oilMonitorOf(all);
 
   const facts: BookFacts = {
     make,
@@ -1598,6 +1630,7 @@ export function readBookFacts(pages: BookPage[], metadata: BookMetadata = null):
     navigation: factOf(navigation, null, BOOK_READER.navigation, true),
     not_a_manual: factOf(notManual, null, BOOK_READER.notAManual, notManual != null),
     covers_every_engine: factOf(coversEveryEngine(all), null, BOOK_READER.coversEvery, true),
+    oil_monitor: factOf(oilMonitor.value, oilMonitor.pdf_page, BOOK_READER.oilMonitor, oilMonitor.value != null),
     country,
     language: factOf(language, null, BOOK_READER.countryLanguage, Boolean(language)),
     missing: [],
@@ -1625,6 +1658,7 @@ function missingFacts(facts: BookFacts): string[] {
   if (!facts.edition.value) missing.push("edition");
   if (!facts.file_made.value) missing.push("file_made");
   if (!facts.specs_pages.value.length) missing.push("specs_pages");
+  if (!facts.oil_monitor.value) missing.push("oil_monitor");
   if (!facts.country.value) missing.push("country");
   if (!facts.language.value) missing.push("language");
   return missing;

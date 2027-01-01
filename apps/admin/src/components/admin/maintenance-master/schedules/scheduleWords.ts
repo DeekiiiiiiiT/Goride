@@ -67,9 +67,12 @@ const ONLY_FOR: Record<string, string> = {
   "platinum plug": "Platinum plugs",
   "iridium plug": "Iridium plugs",
 };
+/** An oil monitor car's book prints only a time: the change is also due the moment the car asks for it. */
+const oilMonitorWord = (w: string) =>
+  !/oil monitor/i.test(w) ? null : /\b(not|non|without|except|no)\b/i.test(w) ? "Cars without an oil monitor" : "Cars with an oil monitor, also due when it says so";
 /** What a schedule says it is for: "CVT, except turbo" → "CVT · Without turbo". */
 export function onlyForWords(text: string | null | undefined): string {
-  return String(text ?? "").split(",").map((w) => w.trim()).filter(Boolean).map((w) => ONLY_FOR[w.toLowerCase()] ?? w.charAt(0).toUpperCase() + w.slice(1)).join(" · ");
+  return String(text ?? "").split(",").map((w) => w.trim()).filter(Boolean).map((w) => ONLY_FOR[w.toLowerCase()] ?? oilMonitorWord(w) ?? w.charAt(0).toUpperCase() + w.slice(1)).join(" · ");
 }
 
 const TURBO = /turbo/i;

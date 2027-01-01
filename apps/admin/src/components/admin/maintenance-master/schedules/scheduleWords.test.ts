@@ -24,6 +24,8 @@ describe("schedule words", () => {
     expect(onlyForWords("CVT, except turbo")).toBe("CVT · Without turbo");
     expect(onlyForWords("manual transmission")).toBe("Manual gearbox");
     expect(onlyForWords(null)).toBe("");
+    expect(onlyForWords("With oil monitor system")).toBe("Cars with an oil monitor, also due when it says so");
+    expect(onlyForWords("Without oil monitor system")).toBe("Cars without an oil monitor");
   });
   it("tells turbo versions apart and lists look-alikes once", () => {
     expect(versionWords(car({ engine_type: "Turbo" }))).toBe("2WD · 1.0 turbo · CVT");

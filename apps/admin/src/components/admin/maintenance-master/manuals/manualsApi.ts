@@ -402,6 +402,9 @@ export type ManualDetail = {
     printed_date?: string | null;
     /** Only a booklet that names two cars: how its versions were chosen. */
     car_scope?: { note?: string; confirmed?: string[] } | null;
+    /** Whether this owner's manual says its cars have an oil monitor, and the printed page that proves it. */
+    oil_monitor?: "every_car" | "some_cars" | "none" | null;
+    oil_monitor_printed_page?: number | null;
     /** The engines the owner said the book is for. Null = not answered yet; [] = the whole line. */
     engine_codes?: string[] | null;
     engine_note?: string | null;

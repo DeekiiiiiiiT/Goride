@@ -278,6 +278,15 @@ export function ManualDocumentPage({ token, model, docKey, canEdit, canApprove, 
         : []),
     { icon: "public", from: "#8b5cf6", to: "#c084fc", value: `${country.flag} ${country.label}`, line: "Who the book was written for" },
     ...(det?.manual.printed_date ? [{ icon: "bookmark", from: "#ffb020", to: "#f59e0b", value: `Printed ${dayText(String(det.manual.printed_date))}`, line: "The date printed on the document" }] : []),
+    ...(det?.manual.oil_monitor === "every_car" || det?.manual.oil_monitor === "some_cars"
+      ? [{
+          icon: "oil_barrel",
+          from: "#0ea5e9",
+          to: "#22d3ee",
+          value: det.manual.oil_monitor === "every_car" ? "Has an oil monitor" : "Oil monitor on some versions only",
+          line: det.manual.oil_monitor_printed_page ? `Page ${det.manual.oil_monitor_printed_page}` : "",
+        }]
+      : []),
     { icon: "description", from: "#6366f1", to: "#3b82f6", value: `${doc.pageCount} pages`, line: `Roam reads ${doc.pagesToRead} of them` },
     ...(doc.uploadedAt ? [{ icon: "schedule", from: "#10b981", to: "#34d399", value: dateText(doc.uploadedAt), line: "Added to the library" }] : []),
   ];

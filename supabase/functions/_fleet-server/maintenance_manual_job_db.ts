@@ -543,6 +543,7 @@ export function createManualJobDb(supabase: SupabaseClient): ManualJobDb {
         return {
           id: String(row.id),
           label: bits.join(" · "),
+          model: row.model == null ? null : String(row.model),
           yearFrom: from,
           yearTo: to,
           monthFrom: row.production_start_month == null ? null : Number(row.production_start_month),

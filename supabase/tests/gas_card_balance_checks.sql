@@ -34,6 +34,8 @@ SELECT public.gas_card_payments_save('99990001', '[{"receipt":"1-1","paidOn":"20
 SET CONSTRAINTS ALL IMMEDIATE; SET CONSTRAINTS ALL DEFERRED;
 SELECT pg_temp.must(pg_temp.bal('gt-a', '2026-12-23') = 20812.35, 'no fee set: 20,812.35');
 SELECT public.gas_card_fee_save('99990001', '2026-11-01', 500, 't');
+-- These figures are for 2026. No fee after it, so what is left on the card is the same in whichever month this runs.
+SELECT public.gas_card_fee_save('99990001', '2027-01-01', 0, 't');
 SELECT pg_temp.must(pg_temp.bal('gt-a', '2026-12-23') = 19812.35, 'J$500 fee from November: 19,812.35');
 SELECT pg_temp.must(pg_temp.acct('gt-a', '2026-12-23') #> '{onTheWay}' = '[{"date":"2026-12-22","amount":7000}]', 'a top-up JAA has not got is on the way, not counted');
 SELECT pg_temp.must((SELECT topup_id FROM fleet.gas_card_payment_share WHERE receipt = '1-1') = 'gt-t1', 'the saved top-up is linked to its payment');
