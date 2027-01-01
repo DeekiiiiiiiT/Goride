@@ -71,6 +71,9 @@ All 19 changes built and committed on `plug-fuel-near`, not pushed, not live.
 - Every Roam Plug scenario at four sizes: 566 of 578 passed, 11 don't apply at that size, 1 failed (the daily fuel reminder, see below; it passes once the leftover fake cars are gone). After the review fixes, Spending and holds were run again: 77 passed.
 - App-only scenarios: 42 passed, 3 don't apply. Screen checker: 298 of 312; the rest are the three search pages (a search box in place of the title, on purpose) and Parts on the smallest phone.
 - On a real phone, in the installed app: 301 of 308 passed, 1 skipped, 6 failed. All 6 pass after: Vehicle made 21px shorter, two checks brought up to date, and the alerts file put in the test build (copy `google-services.json` from the main folder before building, or the three alert checks fail).
-- The daily alerts job goes through every car in one go and is cut off somewhere above several hundred cars. Live has 2. It needs to work in batches before then. Not part of this job.
+- The daily alerts job goes through every car in one go and is cut off somewhere above several hundred cars. Live has 2. Fixed by the daily alerts job (branch `claude/elastic-payne-192ee7`), which is joined into this branch: 17 of 17 with 2,000 cars, run on the joined code.
 
-Going live, in order: migration `20270101202705_plug_car_costs.sql`, the `explorer` and `platform-catalog` servers, the privacy page, then the new Play build.
+**Logos (the owner asked 1 Jan):** the companies' logos from Dominion now show on map pins, in Nearby, Help, Log fuel, the saved slip, Spending and Add a bank; a car with no picture shows its maker's logo. A group of one company has its logo; mixed companies keep the pump. A logo that can't load gives way to the picture for its kind. Parts keep their drawings: a brand's logo can't be read at that size. Checks: `e2e/plugroad-logos.spec.ts`.
+**Fuel prices on a station's page** were squashed: bus numbers and price signs shared one style name (`rp-sign`). Bus numbers are `rp-busno` now.
+
+Going live, in order: migrations `20270101202705_plug_car_costs.sql` and `20270101213903_plug_morning_alerts_in_turns.sql`, the `explorer` and `platform-catalog` servers, the privacy page, then the new Play build.

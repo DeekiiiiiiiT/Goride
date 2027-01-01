@@ -56,6 +56,10 @@ test("a logo that can't load: the pump takes its place, in the list and on the m
   down = true; const at = spot(), red = company("Red Oil", "red-down.png"); await stand(page, at); pump(at, 700, "Red One", red, ALL); await go(page, "/nearby?show=fuel"); await expect(row(page, "Red One")).toBeVisible();
   await expect(page.locator(".rp-tile.logo, .rp-pin.logo")).toHaveCount(0); await expect.poll(() => pin(page, /^Red One/).locator("img").evaluate((i: HTMLImageElement) => [i.naturalWidth > 0, i.src.endsWith(".svg")])).toEqual([true, true]);
 });
+test("signal back: the logo is on the map again, no restart", async ({ page }) => {
+  down = true; const at = spot(), red = company("Red Oil", "red-back.png"); await stand(page, at); pump(at, 700, "Red One", red, ALL); await go(page, "/nearby?show=fuel"); await expect(pin(page, /^Red One/)).not.toHaveClass(/logo/);
+  down = false; await pin(page, /^Red One/).click(); await expect(page.locator(".rp-pin.on.logo")).toBeVisible();
+});
 test("look: a station's page: its logo, and every price sign readable, light and dark", async ({ page }) => {
   const at = spot(), red = company("Red Oil", "red.png"); await stand(page, at); const id = pump(at, 700, "Red One", red, ALL);
   for (const dark of [false, true]) {

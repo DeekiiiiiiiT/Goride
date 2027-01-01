@@ -10,13 +10,11 @@ import { smallLogo } from './picture';
 
 const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const plain = (words: string) => words.replace(/[<>&"]/g, (c) => `&#${c.charCodeAt(0)};`);
-/** Logos that couldn't load: the picture for the kind shows instead. */
-const broken = new Set<string>();
-const pinHtml = (type: string, name: string, on = false, logo?: string | null) => { const look = lookOf(type), own = logo && !broken.has(logo) ? logo : null; return `<button type="button" tabindex="-1" aria-label="${plain(name)}" class="rp-pin ${on ? 'on' : ''} ${own ? 'logo' : ''}"><span${own ? '' : ` style="background:var(--${look.tint})"`}><img ${own ? `data-logo="${plain(own)}" data-tint="${look.tint}" data-icon="${look.icon}" ` : ''}src="${own ? plain(smallLogo(own)) : `${import.meta.env.BASE_URL}icons/places/${look.icon}.svg`}" alt=""></span></button>`; };
-/** An image's error doesn't bubble, so it's caught on the way down. */
+const pinHtml = (type: string, name: string, on = false, logo?: string | null) => { const look = lookOf(type), own = logo || null; return `<button type="button" tabindex="-1" aria-label="${plain(name)}" class="rp-pin ${on ? 'on' : ''} ${own ? 'logo' : ''}"><span${own ? '' : ` style="background:var(--${look.tint})"`}><img ${own ? `data-logo="${plain(own)}" data-tint="${look.tint}" data-icon="${look.icon}" ` : ''}src="${own ? plain(smallLogo(own)) : `${import.meta.env.BASE_URL}icons/places/${look.icon}.svg`}" alt=""></span></button>`; };
+/** A logo that couldn't load: the picture for the kind shows instead. Nothing is remembered, so the next time it's drawn it tries again. An image's error doesn't bubble, so it's caught on the way down. */
 function noLogo(e: Event) {
   const img = e.target as HTMLElement | null; if (!(img instanceof HTMLImageElement) || !img.dataset.logo) return;
-  broken.add(img.dataset.logo); delete img.dataset.logo; img.closest('.rp-pin')?.classList.remove('logo'); img.parentElement!.style.background = `var(--${img.dataset.tint})`; img.src = `${import.meta.env.BASE_URL}icons/places/${img.dataset.icon}.svg`;
+  delete img.dataset.logo; img.closest('.rp-pin')?.classList.remove('logo'); img.parentElement!.style.background = `var(--${img.dataset.tint})`; img.src = `${import.meta.env.BASE_URL}icons/places/${img.dataset.icon}.svg`;
 }
 const pinIcon = (type: string, name: string, on = false) => L.divIcon({ className: '', html: pinHtml(type, name, on), iconSize: [48, 48], iconAnchor: [24, 24] });
 type Dot = Pin & { id: string; type: string; name: string; /** The company's. */ logo?: string | null; /** What their car's fuel costs there. */ price?: number | null; label?: string; /** That price is over a week old. */ old?: boolean };
@@ -71,7 +69,7 @@ export function NearbyMap({ spots, ready, asked, sign, me, centre, box, picked, 
     for (const dot of spots) {
       const drawn = JSON.stringify([dot.type, dot.logo, dot.name, dot.label, dot.old, dot.id === picked]), had = marks.current.get(dot.id);
       if (had?.drawn === drawn) continue;
-      if (had) { if (had.dot.label !== dot.label || had.dot.old !== dot.old) priced = true; Object.assign(had.mark, { dot }); had.mark.setIcon(dotIcon(dot, dot.id === picked)); marks.current.set(dot.id, { mark: had.mark, dot, drawn }); continue; }
+      if (had) { if (had.dot.label !== dot.label || had.dot.old !== dot.old || had.dot.logo !== dot.logo) priced = true; Object.assign(had.mark, { dot }); had.mark.setIcon(dotIcon(dot, dot.id === picked)); marks.current.set(dot.id, { mark: had.mark, dot, drawn }); continue; }
       const mark = Object.assign(L.marker([dot.lat, dot.lng], { icon: dotIcon(dot, dot.id === picked), keyboard: false }), { dot }).on('click', () => pick.current(dot.id));
       marks.current.set(dot.id, { mark, dot, drawn }); g.addLayer(mark);
     }
