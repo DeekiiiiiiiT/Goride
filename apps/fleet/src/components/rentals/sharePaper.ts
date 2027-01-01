@@ -21,7 +21,7 @@ async function handToPhone(file: File): Promise<void> {
     read.readAsDataURL(file);
   });
   // The last paper was handed over long ago: no renter's papers pile up on the phone.
-  await Filesystem.rmdir({ path: 'papers', directory: Directory.Cache, recursive: true }).catch(() => undefined);
+  await Filesystem.rmdir({ path: 'papers', directory: Directory.Cache, recursive: true }).catch(() => undefined /* the first time there is no folder to clear */);
   const { uri } = await Filesystem.writeFile({ path: `papers/${file.name}`, data, directory: Directory.Cache, recursive: true });
   const fault = await Share.share({ title: file.name, files: [uri] }).then(() => null, (e: unknown) => (e instanceof Error ? e.message : 'unknown'));
   // Closing the share window without picking anything is not a fault.
