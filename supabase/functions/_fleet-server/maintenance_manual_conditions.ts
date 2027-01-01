@@ -152,6 +152,11 @@ export async function runConditionsPass(deps: ConditionDeps, opts: { budgetMs: n
       // A blocked or busy provider is not the wording's fault: no try is used.
       if (err instanceof ProviderBlockedError || /HTTP (402|429|5\d\d)/.test(text)) {
         result.stopped = err instanceof ProviderBlockedError ? "budget" : "provider";
+        // The other reader may have been paid already. Without this the worker comes back every minute and pays it again.
+        for (const w of all) {
+          const wait = await deps.supabase.rpc("condition_phrase_tried", { p_printed: w.printed, p_said: null, p_busy: true });
+          if (wait.error) throw wait.error;
+        }
         break;
       }
       console.error("[maintenance-manual-conditions] page read failed", words[0].manual_id, pageNo, text);

@@ -134,6 +134,15 @@ SELECT pg_temp.say('and is sorted with them', pg_temp.cars(20, 'fits') || ' ' ||
 SELECT pg_temp.say('an explanation taken back', public.condition_phrase_clear('tow kit') || ' ' || pg_temp.due(11, 9), 'Tow kit nothing');
 SELECT pg_temp.say('is asked again', (SELECT count(*) FILTER (WHERE p = 'all') || ' ' || count(*) FILTER (WHERE p = 'readers') FROM (
   SELECT 'all' AS p, printed FROM public.condition_phrases_unknown(100) UNION ALL SELECT 'readers', printed FROM public.condition_phrases_unknown(100, 2)) u WHERE printed = 'Tow kit'), '1 0');
+-- A reader that is down: no try is used, and the wording rests for an hour. The owner still sees it.
+SELECT pg_temp.line(22, 9, 'Hub grease', 'Roof rack', 60000, 100, 'draft');
+CREATE FUNCTION pg_temp.rack() RETURNS text LANGUAGE sql AS $f$ SELECT (SELECT count(*) FROM public.condition_phrases_unknown(100) WHERE printed = 'Roof rack') || ' ' || (SELECT count(*) FROM public.condition_phrases_unknown(100, 2) WHERE printed = 'Roof rack') $f$;
+SELECT pg_temp.say('a new wording is for the readers', pg_temp.rack(), '1 1');
+SELECT public.condition_phrase_tried('Roof rack', NULL, true);
+SELECT pg_temp.say('a reader down leaves it alone', pg_temp.rack() || ' ' || (SELECT tries FROM public.condition_phrase_try WHERE key = 'roof rack'), '1 0 0');
+UPDATE public.condition_phrase_try SET not_before = now() - interval '1 second' WHERE key = 'roof rack';
+SELECT pg_temp.say('and an hour later it is read again', pg_temp.rack(), '1 1');
+DELETE FROM public.maintenance_task_templates WHERE id = pg_temp.id(322);
 SELECT pg_temp.say('only once', pg_temp.refused($$SELECT public.condition_phrase_clear('tow kit')$$), 'That wording is already waiting for an answer');
 SELECT pg_temp.say('what Roam always knows stays', pg_temp.refused($$SELECT public.condition_phrase_clear('cvt')$$), 'That wording is already waiting for an answer');
 

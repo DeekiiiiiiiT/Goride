@@ -68,7 +68,7 @@ Deno.test("agreement explains the wording, disagreement leaves it for the owner"
 Deno.test("a busy provider uses up no try, a broken page does", async () => {
   const busy = fake([word("x y")], {}, "Gemini HTTP 429: slow down");
   assertEquals((await runConditionsPass(busy.deps, { budgetMs: 90_000 })).stopped, "provider");
-  assertEquals(busy.calls.length, 1);
+  assertEquals(busy.calls.slice(1), [["condition_phrase_tried", { p_printed: "x y", p_said: null, p_busy: true }]]);
   const broken = fake([word("x y")], {}, "no such page");
   await runConditionsPass(broken.deps, { budgetMs: 90_000 });
   assertEquals(broken.calls.at(-1)?.[0], "condition_phrase_tried");
@@ -78,7 +78,13 @@ Deno.test("no reader is paid while the other may not read", async () => {
   const f = fake([word("x y")], {});
   let reads = 0;
   const got = await runConditionsPass({ ...f.deps, readPage: () => (reads++, Promise.resolve({})), checkGuardsFor: (r) => r === "deepseek" ? Promise.reject(new ProviderBlockedError("deepseek", "daily_limit" as never, "daily limit")) : Promise.resolve() }, { budgetMs: 90_000 });
-  assertEquals([got.stopped, reads, f.calls.length], ["budget", 0, 1]);
+  assertEquals([got.stopped, reads, f.calls.length], ["budget", 0, 2]);
+});
+Deno.test("the second reader down: every waiting wording is left alone, so the first is not paid each minute", async () => {
+  const f = fake([word("x y"), word("z z", 3)], {});
+  const read: string[] = [];
+  const got = await runConditionsPass({ ...f.deps, readPage: (r) => (read.push(r), r === "gemini" ? Promise.resolve(answer()) : Promise.reject(new Error("DeepSeek HTTP 402: no credit"))) }, { budgetMs: 90_000 });
+  assertEquals([got.stopped, read, f.calls.slice(1).map(([, a]) => [a.p_printed, a.p_busy])], ["provider", ["gemini", "deepseek"], [["x y", true], ["z z", true]]]);
 });
 
 Deno.test("a range keeps both ends from the page to the draft", () => {

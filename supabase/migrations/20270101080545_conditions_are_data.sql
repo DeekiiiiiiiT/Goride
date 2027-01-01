@@ -1287,17 +1287,21 @@ CREATE TABLE public.condition_phrase_try (
   key text PRIMARY KEY,
   tries integer NOT NULL DEFAULT 1,
   said jsonb,
-  last_at timestamptz NOT NULL DEFAULT now()
+  last_at timestamptz NOT NULL DEFAULT now(),
+  not_before timestamptz -- a reader was down: nobody is paid to read it again before this
 );
 ALTER TABLE public.condition_phrase_try ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.condition_phrase_try FROM PUBLIC, anon, authenticated;
 GRANT SELECT ON public.condition_phrase_try TO service_role;
 
-CREATE FUNCTION public.condition_phrase_tried(p_printed text, p_said jsonb)
+-- p_busy: a reader was down or out of credit. That is no try, but the wording is left alone for an hour.
+CREATE FUNCTION public.condition_phrase_tried(p_printed text, p_said jsonb, p_busy boolean DEFAULT false)
  RETURNS void LANGUAGE sql SECURITY DEFINER SET search_path TO ''
 AS $function$
-  INSERT INTO public.condition_phrase_try AS t (key, said) VALUES (private.mm_phrase_key(p_printed), p_said)
-  ON CONFLICT (key) DO UPDATE SET tries = t.tries + 1, said = excluded.said, last_at = now();
+  INSERT INTO public.condition_phrase_try AS t (key, tries, said, not_before)
+  VALUES (private.mm_phrase_key(p_printed), CASE WHEN p_busy THEN 0 ELSE 1 END, p_said, CASE WHEN p_busy THEN now() + interval '1 hour' END)
+  ON CONFLICT (key) DO UPDATE SET tries = t.tries + excluded.tries, said = CASE WHEN p_busy THEN t.said ELSE excluded.said END,
+    last_at = now(), not_before = excluded.not_before;
 $function$;
 
 -- Take an explanation back: the wording waits again, and is asked. Roam's own readers do not get another go at it.
@@ -1338,7 +1342,7 @@ AS $function$
     u.manual_id, m.title, m.market, m.file_key, u.evidence_page, y.said
   FROM u JOIN public.maintenance_manual m ON m.id = u.manual_id
   LEFT JOIN public.condition_phrase_try y ON y.key = u.key
-  WHERE p_max_tries IS NULL OR COALESCE(y.tries, 0) < p_max_tries
+  WHERE p_max_tries IS NULL OR (COALESCE(y.tries, 0) < p_max_tries AND COALESCE(y.not_before <= now(), true))
   ORDER BY u.n DESC, u.key, u.evidence_page NULLS LAST
   LIMIT greatest(1, least(COALESCE(p_limit, 20), 100));
 $function$;
@@ -1386,7 +1390,7 @@ BEGIN
   FOREACH f IN ARRAY ARRAY['private.mm_phrase_key(text)', 'private.mm_phrase_known(text)', 'private.mm_phrase_checks(text)', 'private.mm_line_checks(text,text)', 'private.car_fact_values(uuid,text)',
     'private.mm_check_car(jsonb,uuid)', 'private.mm_narrower(jsonb,jsonb)', 'private.mm_rule_verdict(text,uuid,uuid)', 'private.mm_line_figures(public.maintenance_task_templates)',
     'private.mm_rule_may_reach_family(text,uuid,uuid)', 'private.mm_recompute_cars(uuid[])', 'private.car_facts_follow_join()', 'public.mm_waiting_lines()',
-    'public.car_fact_set(uuid[],text,text,uuid,uuid,integer)', 'public.condition_phrase_set(text,text,jsonb,text,uuid,jsonb)', 'public.condition_phrases_unknown(integer,integer)', 'public.condition_phrase_tried(text,jsonb)',
+    'public.car_fact_set(uuid[],text,text,uuid,uuid,integer)', 'public.condition_phrase_set(text,text,jsonb,text,uuid,jsonb)', 'public.condition_phrases_unknown(integer,integer)', 'public.condition_phrase_tried(text,jsonb,boolean)',
     'public.condition_phrase_clear(text,uuid)', 'private.mm_lines_may_meet(text,uuid,text,uuid)', 'private.mm_rules_changed(uuid[])', 'private.mm_rules_with_wording(text)'] LOOP
     EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated', f);
     EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', f);
