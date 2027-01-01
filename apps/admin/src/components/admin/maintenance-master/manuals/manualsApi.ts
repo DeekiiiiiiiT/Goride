@@ -401,7 +401,7 @@ export type ManualDetail = {
     year_to?: number | null;
     printed_date?: string | null;
     /** Only a booklet that names two cars: how its versions were chosen. */
-    car_scope?: { note?: string } | null;
+    car_scope?: { note?: string; confirmed?: string[] } | null;
     /** The engines the owner said the book is for. Null = not answered yet; [] = the whole line. */
     engine_codes?: string[] | null;
     engine_note?: string | null;
@@ -487,14 +487,15 @@ export type CarChoice = {
   month_from: number | null;
   year_to: number | null;
   month_to: number | null;
-  state: "on_sale" | "not_sure" | "ended_before" | "started_between" | "started_after" | "not_named" | "not_ready";
+  state: "on_sale" | "not_sure" | "ended_before" | "started_between" | "started_after" | "not_named" | "not_ready" | "has_newer";
   can_tick: boolean;
   ticked: boolean;
   /** Why it is not ticked. Blank when there is nothing to add. */
   reason: string;
 };
 export type CarChoices = {
-  basis: "print_date" | "first_edition" | "owner";
+  /** `owners_manuals`: the booklet names no car, and the list is the cars whose owner's manual is on file. */
+  basis: "print_date" | "first_edition" | "owner" | "owners_manuals";
   date: string | null;
   names: Array<{ printed: string; model: string | null }>;
   cars: CarChoice[];
@@ -623,7 +624,7 @@ export type IdentifyResult = {
   country?: string | null;
   /** Why no family matched: not in the catalogue, or several generations and nothing says which. */
   match_problem?: "not_in_catalogue" | "several_generations" | null;
-  /** Only for a booklet that names two cars: the versions it may be for. */
+  /** Only for a booklet that names two cars, or none: the versions it may be for. */
   car_choices?: CarChoices | null;
   /** Every catalogue family the document fits (Roomy 2WD and 4WD both). Empty: the car is not in the catalogue. */
   families: Array<{

@@ -7,7 +7,8 @@
 import { assert, assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
 import type { Context } from "npm:hono@4.3.11";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
-import { carChoicesOf, defaultTicks, leftOutOf, namedCarsOf, resolveCarChoice, runOfChoice } from "./maintenance_manual_car_choice.ts";
+import { joinedCopiesOf } from "./cars_for_books.ts";
+import { carChoicesOf, defaultTicks, coverPowertrain, manualChoicesOf, namedCarsOf, namesNoCar, resolveCarChoice, runOfChoice, scopeLimitOf, withinLimit, type CarBook } from "./maintenance_manual_car_choice.ts";
 import { carsByBookName, matchCatalogueFamily, type CatalogueFamily } from "./maintenance_manual_identify.ts";
 import { registerMaintenanceManualRoutes } from "./maintenance_manual_routes.ts";
 import { setManualStorageEnabledForTests } from "./maintenance_manual_storage.ts";
@@ -134,8 +135,8 @@ Deno.test("what is saved: families, engines, both names, and every version left 
   assertEquals(value.engineCodes.sort(), ["1KR-FE", "1KR-VET"]);
   assertEquals(value.scope.left_out.sort(), [4, 5, 6, 8].map(id));
   assertEquals(value.scope.note, "Matched by print date, confirmed by you");
-  assertEquals(leftOutOf({ car_scope: value.scope }).sort(), [4, 5, 6, 8].map(id));
-  assertEquals(leftOutOf({}), []);
+  assertEquals([scopeLimitOf({ car_scope: value.scope }).leftOut.sort(), scopeLimitOf({ car_scope: value.scope }).onlyCars], [[4, 5, 6, 8].map(id), undefined]);
+  assertEquals(scopeLimitOf({}), { leftOut: [] });
 });
 
 const family = (platform_id: string, model: string, years: Array<{ from: number; to: number | null; fromMonth: number | null; toMonth: number | null }>, codes: string[]): CatalogueFamily =>
@@ -156,9 +157,16 @@ Deno.test("identify finds the cars of both names, and a one-name book is matched
 // ---- the two routes, on the same confirmed versions ----------------------------------------------------------------
 
 type Handler = (c: Context) => Promise<Response>;
-function server(cars: Car[]) {
+function server(cars: Car[], books: CarBook[] = []) {
   const inserted: Array<Record<string, unknown>> = [];
   const client = {
+    rpc(_name: string, args: { p_make: string }) {
+      const data = args.p_make === "Honda" ? books : [];
+      const api: Record<string, unknown> = {};
+      for (const name of ["order", "range"]) api[name] = () => api;
+      api.then = (resolve: (value: unknown) => unknown) => Promise.resolve({ data, error: null }).then(resolve);
+      return api;
+    },
     from(table: string) {
       const filters: Array<(row: Record<string, unknown>) => boolean> = [];
       let made: Record<string, unknown> | null = null;
@@ -271,4 +279,113 @@ Deno.test("a version left out is not in the preview either", async () => {
   const { post } = server(CARS);
   const preview = await post("scope-preview", { ...START, confirmed_car_ids: [id(1)] });
   assertEquals(preview.body.cars.map((one: { id: string }) => one.id), [id(1)]);
+});
+
+// ---- a schedule that names no car (Honda's Maintenance Guide, Gasoline and Hybrid) ------------------------------------
+
+const honda = (n: number, model: string, code: string, powertrain: string | null, from: [number, number | null], to: [number, number | null] | null = null, more: Record<string, unknown> = {}) =>
+  car(n, model, code, `E${n}`, from, to, { make: "Honda", powertrain, platform_id: n % 2 ? M900 : M910, ...more });
+const HONDAS = [
+  honda(51, "Fit", "GS4", "ice", [2022, 10]), honda(52, "Vezel", "RV3", "ice", [2021, 4]), honda(53, "Fit", "GR3", "hev", [2020, 2]),
+  honda(54, "CR-V", "RS5", "hev", [2026, 2]), honda(55, "Stepwgn", "RP6", "ice", [2022, 5]), honda(56, "Fit", "GK3", "ice", [2013, 9], [2020, 1]),
+  honda(57, "Freed", "GT1", "ice", [2024, 6]), honda(58, "City", "GN2", null, [2020, null]),
+];
+const owners = (...ns: number[]): CarBook[] => ns.map((n) => ({ car_id: id(n), manual_id: `m${n}`, doc_type: "owners_manual", printed_date: null }));
+const ON_FILE = owners(51, 52, 53, 54, 55, 56, 58);
+const schedule = (n: number, printed_date: string | null): CarBook => ({ car_id: id(n), manual_id: "old", doc_type: "schedule", printed_date });
+const petrol = (books = ON_FILE, powertrain: string | null = "ice") => manualChoicesOf({ cars: HONDAS, books, printedDate: "2025-09-01", powertrain });
+const stateOf = (choices: ReturnType<typeof petrol>, n: number) => {
+  const one = choices.cars.find((c) => c.id === id(n));
+  return one ? [one.state, one.can_tick, one.ticked] : null;
+};
+
+/** What Honda's petrol booklet prints on its cover. */
+const COVER = "Maintenance Guide Gasoline - メ ン テ ナ ン ス ガ イ ド - 自家用乗用車";
+
+Deno.test("no car named: only a schedule with no name, code or engine; the fuel and the booklet's own words are no name", () => {
+  const book = { doc_type: "schedule", make: "Honda", model: null as string | null, model_codes: [] as string[], engine_codes: [] as string[] };
+  for (const model of [null, "", "Gasoline", "Honda Hybrid", "Passenger cars (Gasoline)", "メンテナンスガイド", "自家用乗用車", "e:HEV"]) assertEquals(namesNoCar({ ...book, model }, COVER), true, String(model));
+  for (const model of ["Note", "ノート", "Nissan Note", "Fit", "Integra", "Civic Hybrid", "フィット", "N-BOX", "3"]) assertEquals(namesNoCar({ ...book, model }, COVER), false, model);
+  // No cover that says so: the car was only not read, and the owner places the booklet by hand.
+  for (const cover of [null, "", "Maintenance Schedule", "NOTE Maintenance Guide"]) assertEquals(namesNoCar({ ...book, model: null }, cover), false, String(cover));
+  assertEquals(namesNoCar({ ...book, doc_type: "owners_manual" }, COVER), false);
+  assertEquals(namesNoCar({ ...book, make: null }, COVER), false);
+  assertEquals(namesNoCar({ ...book, model_codes: ["GR3"] }, COVER), false);
+  assertEquals(namesNoCar({ ...book, engine_codes: ["L15Z"] }, COVER), false);
+});
+
+Deno.test("the cover says petrol or hybrid, and nothing else does", () => {
+  assertEquals(coverPowertrain("Maintenance Guide Gasoline  - メ ン テ ナ ン ス ガ イ ド -  自家用乗用車"), "ice");
+  assertEquals(coverPowertrain("Maintenance  Guide\nHybrid 自家用乗用車"), "hev");
+  assertEquals(coverPowertrain("Maintenance Guide Gasoline / Hybrid"), null);
+  assertEquals(coverPowertrain("Hybrid"), null);
+  assertEquals(coverPowertrain(null), null);
+});
+
+Deno.test("the petrol booklet lists the petrol cars with an owner's manual on file, and ticks none", () => {
+  const choices = petrol();
+  assertEquals(choices.cars.map((one) => one.model), ["City", "Fit", "Fit", "Stepwgn", "Vezel"], "no hybrid, and no Freed without a manual");
+  assertEquals([stateOf(choices, 51), stateOf(choices, 56), stateOf(choices, 58)], [["on_sale", true, false], ["ended_before", true, false], ["not_ready", false, false]]);
+  assertEquals(defaultTicks(choices, "JP"), []);
+  // The CR-V came out after the hybrid booklet was printed, and its owner's manual still names that booklet.
+  assertEquals(stateOf(petrol(ON_FILE, "hev"), 54), ["started_after", true, false]);
+  assertEquals(petrol(ON_FILE, null).cars.length, 7, "a cover that says neither lists both");
+  assertEquals(petrol([]).cars, []);
+});
+
+Deno.test("the same day's or a later schedule wins; an older one is said", () => {
+  const later = petrol([...ON_FILE, schedule(51, "2025-09-01"), schedule(52, "2024-12-01"), schedule(55, null)]);
+  assertEquals(stateOf(later, 51), ["has_newer", false, false]);
+  assertEquals(later.cars.find((one) => one.id === id(51))?.reason, "It already has the schedule printed September 2025.");
+  assertEquals([stateOf(later, 52)?.[1], later.cars.find((one) => one.id === id(52))?.reason], [true, "It already has an older schedule (December 2024): where both give a figure, you choose."]);
+  assertEquals(stateOf(later, 55)?.[1], true);
+});
+
+Deno.test("saved for the ticked cars only, with no build dates, their manuals and the cover's fuel", () => {
+  const saved = resolveCarChoice({ choices: petrol(), market: "JP", confirmed: [id(51), id(52)] });
+  assert(saved.ok);
+  assertEquals([saved.value.run, saved.value.make, saved.value.model, saved.value.models, saved.value.powertrain], [null, "Honda", "Fit", ["Fit", "Vezel"], "ice"]);
+  assertEquals([saved.value.scope.basis, saved.value.scope.confirmed, saved.value.scope.owners_manuals], ["owners_manuals", [id(51), id(52)], ["m51", "m52"]]);
+  const limit = scopeLimitOf({ car_scope: saved.value.scope });
+  assertEquals([id(51), id(56), id(90)].map((one) => withinLimit(limit, one)), [true, false, false], "a Fit added next year is not covered");
+  assertEquals(withinLimit(limit, id(90), [id(52)]), true, "unless a ticked copy was joined into it");
+  assertEquals([saved.value.scope.left_out, withinLimit(limit, id(56), [id(51)])], [[], true], "also into one that was on the list and not ticked");
+  for (const bad of [[], [id(53)], [id(58)]]) assertEquals(resolveCarChoice({ choices: petrol(), market: "JP", confirmed: bad }).ok, false);
+});
+
+const GUIDE = {
+  platform_id: M900, make: "Honda", model: null, market: "JP", title: "Honda Maintenance Guide (Gasoline) 2025", file_sha256: "e".repeat(64),
+  page_count: 28, pages: [25, 26], page_offset: 1, file_bytes: 900_000, doc_type: "schedule", printed_date: "2025-09-01", year_from: 2025,
+  identify_answer: { car_choices: { asked: { first_edition_date: null, printed_date: "2025-09-01", model_codes: [], engine_codes: [], names_no_car: true, powertrain: "ice" } } },
+};
+
+Deno.test("the preview and the upload of a many-model booklet agree: the ticked cars of every model, and no dates", async () => {
+  const { post, inserted } = server(HONDAS, ON_FILE);
+  const confirmed_car_ids = [id(51), id(52), id(55)];
+  const preview = await post("scope-preview", { ...GUIDE, confirmed_car_ids });
+  assertEquals(preview.status, 200, JSON.stringify(preview.body));
+  assertEquals(preview.body.cars.map((one: { id: string }) => one.id).sort(), confirmed_car_ids);
+  assertEquals([preview.body.confirmed.year_from, preview.body.confirmed.year_to], [null, null]);
+  setManualStorageEnabledForTests(true);
+  try {
+    await post("upload-url", { ...GUIDE, confirmed_car_ids });
+    const wrong = await post("upload-url", { ...GUIDE, doc_type: "owners_manual", confirmed_car_ids });
+    assertEquals([wrong.status, wrong.body.code], [400, "CAR_VERSIONS"]);
+    assertEquals((await post("upload-url", { ...GUIDE, confirmed_car_ids: [id(53)] })).status, 400, "a hybrid is refused");
+  } finally {
+    setManualStorageEnabledForTests(null);
+  }
+  assertEquals(inserted.length, 1);
+  const row = inserted[0];
+  assertEquals([row.year_from, row.year_to, row.model, row.models, row.powertrain], [null, null, "Fit", ["Fit", "Vezel", "Stepwgn"], "ice"]);
+  assertEquals((row.car_scope as Record<string, unknown>).confirmed, confirmed_car_ids);
+});
+
+Deno.test("a ticked copy is found in the car kept after one join, and after a second", async () => {
+  const into: Record<string, string | null> = { a: "b", b: "c", c: null, x: "y", y: null, z: null };
+  const supabase = {
+    from: () => ({ select: () => ({ in: (_: string, ids: string[]) => ({ not: async () => ({ data: ids.filter((one) => into[one]).map((one) => ({ id: one, merged_into_id: into[one] })), error: null }) }) }) }),
+  };
+  const out = await joinedCopiesOf(supabase as unknown as Parameters<typeof joinedCopiesOf>[0], ["a", "x", "z"]);
+  assertEquals(Object.fromEntries(out), { b: ["a"], c: ["a"], y: ["x"] });
 });
