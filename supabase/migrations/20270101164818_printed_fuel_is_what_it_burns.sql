@@ -334,7 +334,8 @@ BEGIN
         AND upper(regexp_replace(btrim(COALESCE(vc.chassis_code, '')), '\s+', '', 'g')) = v_code
         AND (v_engine IS NULL OR regexp_replace(lower(COALESCE(vc.engine_code, '')), '[^a-z0-9]', '', 'g')
              = regexp_replace(lower(v_engine), '[^a-z0-9]', '', 'g'))
-        AND (v_drive IS NULL OR private.mm_car_drive_word(vc.drivetrain) = v_drive)
+        -- One code with one engine is one build: a drive that disagrees is a misread merged cell, never another car.
+        AND (v_drive IS NULL OR v_engine IS NOT NULL OR private.mm_car_drive_word(vc.drivetrain) = v_drive)
         AND (v_gear IS NULL OR private.mm_book_gearbox_word(vc.transmission) = v_gear
              OR (private.mm_book_gearbox_word(vc.transmission) IS NULL
                  AND private.mm_car_has_gearbox(vc.transmission,

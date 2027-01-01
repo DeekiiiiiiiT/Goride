@@ -52,6 +52,11 @@ begin
   select cars_added into n from public.mm_add_missing_cars_from_book(v_book);
   perform pg_temp.check_that(n = 0, 'a second run adds nothing');
 
+  -- 2b. A misread drive for a code and engine the catalogue has is not another car.
+  update public.maintenance_manual set type_codes = jsonb_build_array(v_row || '{"drive":"4WD"}') where id = v_book;
+  select cars_added into n from public.mm_add_missing_cars_from_book(v_book);
+  perform pg_temp.check_that(n = 0, 'a misread drive adds no second car');
+
   -- 3. A plug-in book adds a plug-in, even when the same engine is known on a plain hybrid.
   v_book := pg_temp.book('Plug', 'phev', array['2ZR-FXE'], jsonb_build_array(v_row || '{"code":"ZAP10"}', v_row || '{"code":"ZAP15","drive":"4WD"}'));
   perform pg_temp.car('Plug', 'ZAP10', '2ZR-FXE', 'Plug-in Hybrid', 'Hybrid(petrol)', 'Hybrid');
