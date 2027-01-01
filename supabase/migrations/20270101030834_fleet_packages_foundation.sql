@@ -411,11 +411,11 @@ language sql stable set search_path to '' as $$
   select not exists (select 1 from public.organizations o where o.id = p_org and o.product_line = 'fleet' and not o.is_external)
     or p_feature = any (fleet.plan_have(p_org))
 $$;
+-- A pause counts the same while packages only watch, and a part is paused with the feature it belongs to.
 create function fleet.plan_job_on(p_org uuid, p_feature text) returns boolean
 language sql stable set search_path to '' as $$
-  select (select s.mode from fleet.plan_settings s) = 'watch' and not exists (select 1 from fleet.product_features f where f.key = p_feature and f.paused_at is not null)
-    or (fleet.plan_on(p_org, p_feature)
-      and not exists (select 1 from fleet.product_features f join fleet.product_features me on me.key = p_feature where f.key in (me.key, me.part_of) and f.paused_at is not null))
+  select ((select s.mode from fleet.plan_settings s) = 'watch' or fleet.plan_on(p_org, p_feature))
+    and not exists (select 1 from fleet.product_features f join fleet.product_features me on me.key = p_feature where f.key in (me.key, me.part_of) and f.paused_at is not null)
 $$;
 
 -- ── The stored copy, written in the same step as every change that can affect it ────────────────

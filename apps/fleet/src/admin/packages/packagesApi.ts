@@ -20,8 +20,11 @@ export type FeatureRow = {
 export type FeaturesAnswer = { features: FeatureRow[]; canChange: boolean };
 export type PlanTotal = {
   cars: number; trackedCars: number; cards: number; countedOn: string | null; packageMinor: number | null; readsMinor: number | null; totalMinor: number | null; unpriced: number;
-  extras: { key: string; name: string; priceMinor: number | null; chargedBy: ChargedBy; count: number; totalMinor: number | null }[];
+  extras: ExtraLine[];
+  /** Extras today's package has too: not charged now, and charged once a move takes them out of it. */
+  later: ExtraLine[];
 };
+type ExtraLine = { key: string; name: string; priceMinor: number | null; chargedBy: ChargedBy; count: number; totalMinor: number | null };
 export type CompanyRow = {
   id: string; name: string; packageId: string; package: string; staffOnly: boolean; priceMinor: number | null; extraReads: number; total: PlanTotal;
   extras: (Named & { kind: 'extra' | 'free' })[]; changes: { kind: ChangeKind; name: string; dueOn: string }[];
@@ -126,10 +129,10 @@ export type Change = ReturnType<typeof useChange>;
 
 /** What a company would pay with this package and price, from the same count as its bill today. */
 export function totalWith(now: PlanTotal, price: number | null, min: number | null, packageFeatures: string[]): PlanTotal {
-  const extras = now.extras.filter((e) => !packageFeatures.includes(e.key));
+  const extras = [...now.extras, ...now.later].filter((e) => !packageFeatures.includes(e.key));
   const packageMinor = price === null ? null : Math.max(price * now.cars, min ?? 0);
   const added = extras.reduce((a, e) => a + (e.totalMinor ?? 0), 0) + (now.readsMinor ?? 0);
-  return { ...now, extras, packageMinor, unpriced: extras.filter((e) => e.priceMinor === null).length, totalMinor: packageMinor === null ? null : packageMinor + added };
+  return { ...now, extras, later: [], packageMinor, unpriced: extras.filter((e) => e.priceMinor === null).length, totalMinor: packageMinor === null ? null : packageMinor + added };
 }
 export const WEEK_FEATURES = ['fuel', 'tolls', 'driver_pay'];
 export const waitsForWeeks = (losses: Named[]) => losses.some((l) => WEEK_FEATURES.includes(l.key));

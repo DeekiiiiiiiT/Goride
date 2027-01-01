@@ -123,6 +123,23 @@ do $$ declare s text := pg_temp.stamp(3); begin
   perform pg_temp.stopped('two staff at once: the second is refused', 'changed', 'company_reads', jsonb_build_object('reads', 20, 'stamp', s), 3);
 end $$;
 
+-- ── Keeping something through a move ───────────────────────────────────────────────────────────
+-- Standard at J$1,000 a car, one car.
+select pg_temp.act('company_package', jsonb_build_object('packageId', pg_temp.pack('Standard')), 7); select fleet.plan_hourly(pg_temp.monday());
+update fleet.company_plans set price_minor = 100000 where organization_id = pg_temp.org(7) and state = 'current';
+update fleet.company_month_counts set cars = 1 where organization_id = pg_temp.org(7);
+select pg_temp.act('company_package', jsonb_build_object('packageId', pg_temp.pack('Starter'), 'priceMinor', 0, 'why', 'Check'), 7);
+select pg_temp.ok('kept through the move: what it needs is named', (select f -> 'needs' ?& array['fuel', 'tolls', 'driver_pay'] from jsonb_array_elements(public.svc_plan_read('company', pg_temp.org(7), '{}') -> 'features') f where f ->> 'key' = 'driver_pay'));
+select pg_temp.act('company_add', '{"feature": "driver_pay", "how": "extra", "priceMinor": 30000, "prices": {"fuel": 20000, "tolls": 10000}}', 7);
+select pg_temp.ok('not charged twice while the package still has it', (fleet.plan_total(pg_temp.org(7)) ->> 'totalMinor')::bigint = 100000 and jsonb_array_length(fleet.plan_total(pg_temp.org(7)) -> 'extras') = 0 and jsonb_array_length(fleet.plan_total(pg_temp.org(7)) -> 'later') = 3);
+savepoint before_cancel;
+select pg_temp.act('company_cancel', jsonb_build_object('changeId', (select id from fleet.company_feature_changes where organization_id = pg_temp.org(7) and state = 'waiting' and kind = 'package')), 7);
+select pg_temp.ok('the move is cancelled: the extras go, the package has them', not exists (select 1 from fleet.company_plan_features where organization_id = pg_temp.org(7) and ended_at is null) and pg_temp.st(7, 'driver_pay') = 'on');
+rollback to savepoint before_cancel;
+select fleet.plan_hourly(pg_temp.monday());
+select pg_temp.ok('after the move it still works, with what it needs', pg_temp.st(7, 'driver_pay') = 'on' and pg_temp.st(7, 'fuel') = 'on' and pg_temp.st(7, 'tolls') = 'on' and pg_temp.st(7, 'expenses') = 'off');
+select pg_temp.eq('and is charged from then', (fleet.plan_total(pg_temp.org(7)) ->> 'totalMinor')::bigint, 60000::bigint);
+
 -- ── A free feature ends, with a move already waiting ────────────────────────────────────────────
 select pg_temp.act('company_package', jsonb_build_object('packageId', pg_temp.pack('Starter')), 4); select fleet.plan_hourly(pg_temp.monday());
 select pg_temp.act('company_add', jsonb_build_object('feature', 'tolls', 'how', 'free', 'why', 'Trial', 'endsOn', pg_temp.monday() + 21), 4);

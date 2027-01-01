@@ -106,8 +106,10 @@ alter table fleet.driver_work_review
   drop constraint driver_work_review_reason_code_check,
   add constraint driver_work_review_reason_code_check check (reason_code in ('CLOSED_WEEK', 'VEHICLE_NOT_YOURS_AT_CAPTURE', 'REPORT_CLOSED', 'MODULE_DISABLED', 'AMOUNT_NOT_READ', 'PAUSED')),
   add column feature_key text references fleet.product_features (key),
-  add column later_week date check (later_week is null or extract(isodow from later_week) = 1);
-comment on column fleet.driver_work_review.later_week is 'Moved on by staff: weeks before this one can close without it.';
+  add column later_week date check (later_week is null or extract(isodow from later_week) = 1),
+  add column last_tried_at timestamptz;
+comment on column fleet.driver_work_review.later_week is 'Moved on by staff: it waits in this week, and goes into this week''s pay.';
+comment on column fleet.driver_work_review.last_tried_at is 'When the 10-minute job last took it: what was just tried goes to the back of the line.';
 create index driver_work_review_feature on fleet.driver_work_review (organization_id, feature_key, captured_at) where status = 'needs_review' and feature_key is not null;
 
 create or replace view public.fleet_driver_work_review with (security_invoker = true) as
@@ -128,26 +130,33 @@ begin
   return v_id;
 end $$;
 
+-- The week kept work belongs to: where staff moved it, or the week it happened in.
+create function fleet.plan_work_week(p_at timestamptz, p_later date) returns date language sql immutable set search_path to '' as $$
+  select coalesce(p_later, date_trunc('week', p_at at time zone 'America/Jamaica')::date)
+$$;
 -- Driver work still waiting in a week. A week doesn't close until each one is added or moved on.
 -- Only while the feature is the company's: work for a feature they don't have is a note, not part of anyone's pay.
 create function public.svc_plan_waiting_work(p_org uuid, p_week date) returns table (id uuid, driver_id text, user_id uuid, work_type text, feature_key text, captured_at timestamptz, vehicle_id text, payload_json jsonb)
 language sql stable security definer set search_path to '' as $$
   select w.id, w.driver_id, w.user_id, w.work_type, w.feature_key, w.captured_at, w.vehicle_id, w.payload_json from fleet.driver_work_review w
   where w.organization_id = p_org::text and w.status = 'needs_review' and w.feature_key in ('fuel', 'split_fill', 'tolls')
-    and (w.captured_at at time zone 'America/Jamaica')::date between p_week and p_week + 6
-    and (w.later_week is null or w.later_week <= p_week)
+    and fleet.plan_work_week(w.captured_at, w.later_week) = p_week
     and fleet.plan_on(p_org, w.feature_key)
 $$;
 create function public.svc_plan_move_work(p_org uuid, p_id uuid, p_week date) returns boolean language plpgsql security definer set search_path to '' as $$
 begin
-  update fleet.driver_work_review set later_week = p_week + 7, updated_at = now() where id = p_id and organization_id = p_org::text and status = 'needs_review' and feature_key is not null and coalesce(later_week, p_week) <= p_week;
+  update fleet.driver_work_review set later_week = p_week + 7, updated_at = now() where id = p_id and organization_id = p_org::text and status = 'needs_review' and feature_key is not null and fleet.plan_work_week(captured_at, later_week) = p_week;
   return found or exists (select 1 from fleet.driver_work_review where id = p_id and organization_id = p_org::text and later_week = p_week + 7);
 end $$;
--- Work a pause was holding, once nothing is paused any more.
-create function public.svc_plan_released_work(p_limit integer) returns table (id uuid, organization_id text) language sql stable security definer set search_path to '' as $$
+-- Work a pause was holding, once nothing is paused any more. Never tried first, then the one tried longest ago,
+-- so a few that can't go in never keep everyone else's waiting.
+create function fleet.plan_released_work(p_limit integer) returns table (id uuid, organization_id text) language sql stable set search_path to '' as $$
   select w.id, w.organization_id from fleet.driver_work_review w
   where w.status = 'needs_review' and w.reason_code = 'PAUSED' and fleet.plan_job_on(w.organization_id::uuid, w.feature_key) and (w.claimed_at is null or w.claimed_at < now() - interval '10 minutes')
-  order by w.captured_at limit least(coalesce(p_limit, 20), 100)
+  order by w.last_tried_at nulls first, w.captured_at limit least(coalesce(p_limit, 20), 100)
+$$;
+create function public.svc_plan_released_work(p_limit integer) returns table (id uuid, organization_id text) language sql security definer set search_path to '' as $$
+  update fleet.driver_work_review w set last_tried_at = now() from fleet.plan_released_work(p_limit) r where w.id = r.id returning w.id, w.organization_id
 $$;
 do $$
 declare r record;
@@ -157,11 +166,13 @@ begin
     execute format('grant execute on function %s to service_role', r.f);
   end loop;
 end $$;
+revoke all on function fleet.plan_work_week(timestamptz, date) from public, anon, authenticated;
+revoke all on function fleet.plan_released_work(integer) from public, anon, authenticated;
 
 -- Every 10 minutes, and only when something is waiting: what a pause held goes in.
 create function private.invoke_plan_waiting_work() returns void language plpgsql security definer set search_path to '' as $$
 begin
-  if exists (select 1 from public.svc_plan_released_work(1)) then perform private.call_edge_job('fleet-plan-waiting-work', 'fleet-core/driver-work-review/run', 120000); end if;
+  if exists (select 1 from fleet.plan_released_work(1)) then perform private.call_edge_job('fleet-plan-waiting-work', 'fleet-core/driver-work-review/run', 120000); end if;
 end $$;
 revoke all on function private.invoke_plan_waiting_work() from public, anon, authenticated;
 do $$ begin

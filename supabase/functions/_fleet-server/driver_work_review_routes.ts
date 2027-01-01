@@ -35,8 +35,14 @@ app.post(`${PREFIX}/run`, async (c) => {
   const store = supabaseWorkReviewStore(svc);
   const out = { added: 0, left: 0 };
   for (const w of (data ?? []) as { id: string; organization_id: string }[]) {
-    const r = await decideHeldWork({ store, post: KEPT_POSTS }, { organizationId: w.organization_id, reviewId: w.id, action: "add_anyway", reason: null, actorUserId: "00000000-0000-0000-0000-000000000000", idempotencyKey: w.id });
-    r.status === 200 ? out.added++ : out.left++;
+    // One that fails stays waiting, and never stops the next one.
+    try {
+      const r = await decideHeldWork({ store, post: KEPT_POSTS }, { organizationId: w.organization_id, reviewId: w.id, action: "add_anyway", reason: null, actorUserId: "00000000-0000-0000-0000-000000000000", idempotencyKey: w.id });
+      r.status === 200 ? out.added++ : out.left++;
+    } catch (e) {
+      out.left++;
+      console.error(`[plan] kept work ${w.id} was not added:`, e);
+    }
   }
   return c.json(out);
 });
@@ -83,6 +89,7 @@ app.get(PREFIX, requirePermission("drivers.view"), async (c) => {
       vehiclePlate: (r.vehicle_id && plates.get(r.vehicle_id)) || null,
       vehicleInCompany: Boolean(r.vehicle_id && plates.has(r.vehicle_id)),
       capturedAt: r.captured_at,
+      laterWeek: r.later_week ?? null,
       reason: r.reason_code,
       allowed: actionsAllowedFor(r),
       status: r.status,

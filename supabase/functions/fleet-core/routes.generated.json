@@ -1,6 +1,6 @@
 {
   "slug": "fleet-core",
-  "generatedAt": "2027-01-01T13:18:32.483Z",
+  "generatedAt": "2027-01-01T13:34:33.290Z",
   "routeCount": 835,
   "routes": [
     "ALL /make-server-37f42386/webhooks/wipay-fleet-modules",

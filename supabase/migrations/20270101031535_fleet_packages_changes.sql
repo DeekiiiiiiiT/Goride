@@ -197,20 +197,23 @@ language sql stable set search_path to '' as $$
 $$;
 
 -- This month's count, and the sum it gives. No package price = no total.
+-- An extra the package has too isn't charged twice: it is in "later", and counts once a move takes it out of the package.
 create function fleet.plan_total(p_org uuid) returns jsonb language plpgsql stable set search_path to '' as $$
-declare p fleet.company_plans; n record; v_lines jsonb; v_extras bigint; v_unpriced integer; v_base bigint; v_month date := date_trunc('month', fleet.plan_today())::date;
+declare p fleet.company_plans; n record; v_lines jsonb; v_later jsonb; v_extras bigint; v_unpriced integer; v_base bigint; v_month date := date_trunc('month', fleet.plan_today())::date;
 begin
   select * into p from fleet.company_plans where organization_id = p_org and state = 'current';
   select m.cars, m.tracked_cars as tracked, m.cards, m.month as counted_on into n from fleet.company_month_counts m where m.organization_id = p_org and m.month = v_month;
   if not found then select c.cars, c.tracked, c.cards, null::date as counted_on into n from fleet.plan_count_now(p_org) c; end if;
-  select coalesce(jsonb_agg(jsonb_build_object('key', r.feature_key, 'name', f.name, 'priceMinor', r.price_minor, 'chargedBy', f.charged_by, 'count', q.n, 'totalMinor', r.price_minor * q.n) order by f.sort), '[]'),
-    coalesce(sum(r.price_minor * q.n), 0), count(*) filter (where r.price_minor is null)
-  into v_lines, v_extras, v_unpriced
+  select coalesce(jsonb_agg(jsonb_build_object('key', r.feature_key, 'name', f.name, 'priceMinor', r.price_minor, 'chargedBy', f.charged_by, 'count', q.n, 'totalMinor', r.price_minor * q.n) order by f.sort) filter (where not h.already), '[]'),
+    coalesce(jsonb_agg(jsonb_build_object('key', r.feature_key, 'name', f.name, 'priceMinor', r.price_minor, 'chargedBy', f.charged_by, 'count', q.n, 'totalMinor', r.price_minor * q.n) order by f.sort) filter (where h.already), '[]'),
+    coalesce(sum(r.price_minor * q.n) filter (where not h.already), 0), count(*) filter (where r.price_minor is null and not h.already)
+  into v_lines, v_later, v_extras, v_unpriced
   from fleet.company_plan_features r join fleet.product_features f on f.key = r.feature_key
   cross join lateral (select case f.charged_by when 'car' then n.cars when 'tracked_car' then n.tracked when 'card' then n.cards else 1 end as n) q
+  cross join lateral (select exists (select 1 from fleet.package_version_features x where x.version_id = p.version_id and x.feature_key = r.feature_key) as already) h
   where r.organization_id = p_org and r.ended_at is null and r.kind = 'extra';
   v_base := case when p.price_minor is null then null else greatest(p.price_minor * n.cars, coalesce(p.min_charge_minor, 0)) end;
-  return jsonb_build_object('cars', n.cars, 'trackedCars', n.tracked, 'cards', n.cards, 'countedOn', n.counted_on, 'packageMinor', v_base, 'extras', v_lines, 'unpriced', v_unpriced,
+  return jsonb_build_object('cars', n.cars, 'trackedCars', n.tracked, 'cards', n.cards, 'countedOn', n.counted_on, 'packageMinor', v_base, 'extras', v_lines, 'later', v_later, 'unpriced', v_unpriced,
     'readsMinor', case when p.extra_reads > 0 then p.extra_reads_price_minor end,
     'totalMinor', case when v_base is null then null else v_base + v_extras + case when p.extra_reads > 0 then coalesce(p.extra_reads_price_minor, 0) else 0 end end);
 end $$;
@@ -393,8 +396,9 @@ end $$;
 
 -- ── One company ─────────────────────────────────────────────────────────────────────────────────
 -- Everything a feature needs that the company doesn't have, and the feature itself, needs first.
+-- What is about to go counts as not there: a feature added to keep it has to keep what it needs too.
 create function fleet.plan_with_needs(p_org uuid, p_feature text) returns text[] language plpgsql stable set search_path to '' as $$
-declare v_have text[] := fleet.plan_have(p_org); v_rental_only boolean := fleet.plan_company_lines(p_org) = array['rental']; v text[];
+declare v_have text[] := fleet.plan_minus(fleet.plan_have(p_org), array(select l.key from fleet.plan_losing(p_org) l)); v_rental_only boolean := fleet.plan_company_lines(p_org) = array['rental']; v text[];
 begin
   with recursive w as (
     select p_feature as key
@@ -488,7 +492,10 @@ begin
     if c.id is null then perform fleet.plan_stop('gone', 'That change isn''t waiting any more.'); end if;
     if c.kind = 'take_away' then perform fleet.plan_stop('everyone', 'This was taken away from everyone. Bring it back in Features instead.'); end if;
     update fleet.company_feature_changes set state = 'cancelled', done_at = now() where id = c.id;
-    if c.kind = 'package' then update fleet.company_plans set state = 'cancelled', ended_at = now() where id = c.plan_id; end if;
+    if c.kind = 'package' then
+      update fleet.company_plans set state = 'cancelled', ended_at = now() where id = c.plan_id;
+      perform fleet.plan_drop_paid_twice(p_org, cur.version_id); -- added to keep through the move: the package they stay on has it
+    end if;
     if c.kind = 'free_ends' then update fleet.company_plan_features set ends_on = null, row_version = row_version + 1 where id = c.plan_feature_id; end if;
   else
     perform fleet.plan_stop('wrong', 'That isn''t known.');

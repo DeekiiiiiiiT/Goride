@@ -51,7 +51,7 @@ export const priceLine = (f?: MineFeature) => (f?.priceMinor == null ? null : `$
 function withPackage(mine: Mine, p: MinePackage): number | null {
   const t = mine.total;
   if (!t || p.priceMinor == null) return null;
-  const kept = t.extras.filter((e) => !p.features.includes(e.name));
+  const kept = [...t.extras, ...(t.later ?? [])].filter((e) => !p.features.includes(e.name));
   if (kept.some((e) => e.totalMinor == null)) return null;
   return Math.max(p.priceMinor * t.cars, p.minChargeMinor ?? 0) + kept.reduce((a, e) => a + (e.totalMinor ?? 0), 0) + (t.readsMinor ?? 0);
 }

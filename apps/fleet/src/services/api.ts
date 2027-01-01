@@ -7607,6 +7607,8 @@ export interface HeldDriverWork {
   vehiclePlate: string | null;
   vehicleInCompany: boolean;
   capturedAt: string | null;
+  /** The Monday staff moved it to: it waits in that week now. */
+  laterWeek?: string | null;
   reason: 'CLOSED_WEEK' | 'VEHICLE_NOT_YOURS_AT_CAPTURE' | 'MODULE_DISABLED' | 'REPORT_CLOSED' | 'PAUSED' | 'AMOUNT_NOT_READ';
   allowed: string[];
   status: string;

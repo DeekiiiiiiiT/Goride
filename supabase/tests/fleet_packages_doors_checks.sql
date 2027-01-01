@@ -104,4 +104,23 @@ select pg_temp.ok('[53] it holds its own week', (select count(*) from public.svc
 select pg_temp.ok('once the pause ends it goes through', (select count(*) from public.svc_plan_released_work(100) where organization_id = 'fb000000-0000-4000-8000-000000000002') = 1);
 select pg_temp.ok('[53] moved on, its week can close', public.svc_plan_move_work('fb000000-0000-4000-8000-000000000002', (select id from fleet.driver_work_review where organization_id = 'fb000000-0000-4000-8000-000000000002'), '2026-12-28'));
 select pg_temp.ok('[53] and no longer holds it', (select count(*) from public.svc_plan_waiting_work('fb000000-0000-4000-8000-000000000002', '2026-12-28')) = 0);
+select pg_temp.ok('[53] the week it was moved to holds it instead', (select count(*) from public.svc_plan_waiting_work('fb000000-0000-4000-8000-000000000002', '2027-01-04')) = 1);
+select pg_temp.ok('[53] moving it from its old week again changes nothing', public.svc_plan_move_work('fb000000-0000-4000-8000-000000000002', (select id from fleet.driver_work_review where organization_id = 'fb000000-0000-4000-8000-000000000002'), '2026-12-28'));
+select pg_temp.ok('[53] it is still in the week it was moved to', (select later_week = '2027-01-04' from fleet.driver_work_review where organization_id = 'fb000000-0000-4000-8000-000000000002'));
+select pg_temp.ok('[53] it can be moved on once more from its new week', public.svc_plan_move_work('fb000000-0000-4000-8000-000000000002', (select id from fleet.driver_work_review where organization_id = 'fb000000-0000-4000-8000-000000000002'), '2027-01-04'));
+select pg_temp.ok('[53] and then only that week holds it', (select count(*) from public.svc_plan_waiting_work('fb000000-0000-4000-8000-000000000002', '2027-01-04')) = 0 and (select count(*) from public.svc_plan_waiting_work('fb000000-0000-4000-8000-000000000002', '2027-01-11')) = 1);
+
+-- ── What can't go in never holds up the rest ────────────────────────────────────────────────────
+update fleet.driver_work_review set last_tried_at = now() where status = 'needs_review' and organization_id <> 'fb000000-0000-4000-8000-000000000001';
+select public.svc_plan_hold('fb000000-0000-4000-8000-000000000002', 'fb000000-0000-4000-8000-0000000000f1', 'd1', 'fb000000-0000-4000-8000-0000000000c2', 'split_fill', 'split_fill', 'PAUSED', null, '2026-12-30 15:00Z', '{"body": {}}');
+select pg_temp.ok('one never tried goes before an older one that was', (select feature_key = 'split_fill' from fleet.driver_work_review where id = (select id from public.svc_plan_released_work(1))));
+select pg_temp.ok('and then waits behind the others', (select last_tried_at is not null from fleet.driver_work_review where client_item_id = 'fb000000-0000-4000-8000-0000000000c2'));
+
+-- ── A pause holds its parts too, also while packages only watch ─────────────────────────────────
+update fleet.plan_settings set mode = 'watch';
+update fleet.product_features set paused_at = now(), paused_by = 'check', paused_why = 'check' where key = 'fuel';
+select pg_temp.ok('[20] watching: work held by a paused feature stays held, its parts too', not fleet.plan_job_on('fb000000-0000-4000-8000-000000000002', 'fuel') and not fleet.plan_job_on('fb000000-0000-4000-8000-000000000002', 'split_fill') and fleet.plan_job_on('fb000000-0000-4000-8000-000000000002', 'tolls')
+  and not exists (select 1 from public.svc_plan_released_work(100) where organization_id = 'fb000000-0000-4000-8000-000000000002'));
+update fleet.product_features set paused_at = null, paused_by = null, paused_why = null where key = 'fuel';
+select pg_temp.ok('[20] and goes in once the pause ends', (select count(*) from public.svc_plan_released_work(100) where organization_id = 'fb000000-0000-4000-8000-000000000002') = 2);
 rollback;

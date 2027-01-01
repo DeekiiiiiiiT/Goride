@@ -10,8 +10,11 @@ export type MineRequest = { id: string; kind: 'package' | 'feature' | 'reads'; p
 export type MinePackage = { id: string; name: string; words: string; priceMinor: number | null; minChargeMinor: number | null; features: string[] };
 export type MineTotal = {
   cars: number; packageMinor: number | null; readsMinor: number | null; totalMinor: number | null;
-  extras: { key: string; name: string; priceMinor: number | null; chargedBy: string; count: number; totalMinor: number | null }[];
+  extras: MineExtra[];
+  /** Extras their package has too: not charged while they are on it. */
+  later?: MineExtra[];
 };
+type MineExtra = { key: string; name: string; priceMinor: number | null; chargedBy: string; count: number; totalMinor: number | null };
 export type Mine = {
   isOwner: boolean; package: { name: string; words: string }; features: MineFeature[]; packages: MinePackage[]; losing: { key: string; name: string; dueOn: string }[]; requests: MineRequest[]; team: MineRequest[];
   priceMinor?: number | null; minChargeMinor?: number | null; extraReads?: number; total?: MineTotal;

@@ -143,14 +143,34 @@ export function withTyped(type: string, body: Rec, t?: TypedNumbers | null): Rec
   return wrap ? { ...body, [wrap]: out } : out;
 }
 
+/**
+ * Money a driver laid out, moved to a later week by staff: it goes into that week's pay, and the real day stays on the record.
+ * A gas card fill keeps its day: its money comes from the card statement, which is matched by day. So does a split's card part.
+ * A cash toll keeps its day too: the toll screen books it into the open week itself.
+ * Never a day still to come: put in before that week starts, it goes into the week running now, which is still open.
+ */
+export function inLaterWeek(row: Pick<WorkReviewRow, "later_week" | "payload_json">, body: Rec, now = new Date()): Rec {
+  const here = new Date(now.getTime() - 5 * 36e5); // Jamaica, all year
+  const thisMonday = new Date(here.getTime() - ((here.getUTCDay() + 6) % 7) * 864e5).toISOString().slice(0, 10);
+  const moved = str(row.later_week).slice(0, 10), week = moved > thisMonday ? thisMonday : moved, path = str((row.payload_json as Rec).path);
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(week) || !["/transactions", "/fuel-entries", "/fuel/split-fill"].includes(path)) return body;
+  const wrap = "cashTransaction" in body ? "cashTransaction" : "transaction" in body ? "transaction" : null;
+  const r = innerRecord(body), m = obj(r.metadata);
+  if (path === "/fuel-entries" && /gas_?card|company_card/i.test(`${str(r.paymentSource)} ${str(m.paymentSource)}`)) return body;
+  const day = str(r.date).slice(0, 10);
+  if (day >= week) return body;
+  const out = { ...r, date: week, time: "00:00:00", metadata: { ...m, capturedDate: m.capturedDate ?? (day || null), capturedTime: m.capturedTime ?? (str(r.time) || null), bookedIntoOpenWeek: true } };
+  return wrap ? { ...body, [wrap]: out } : out;
+}
+
 /** Sends the kept request again. The item's own id is the key, so a second try can't add it twice. */
-export async function putInKeptWork(row: Pick<WorkReviewRow, "id" | "work_type" | "payload_json">, send: typeof fetch = fetch, typed?: TypedNumbers | null): Promise<PutInResult> {
+export async function putInKeptWork(row: Pick<WorkReviewRow, "id" | "work_type" | "payload_json" | "later_week">, send: typeof fetch = fetch, typed?: TypedNumbers | null): Promise<PutInResult> {
   const p = row.payload_json as { server?: string; path?: string; body?: Rec };
   if (!p.server || !p.path || !heldServers.has(p.server)) return { ok: false, status: 409, code: "NOT_ADDED" };
   const res = await send(`${Deno.env.get("SUPABASE_URL") ?? ""}/functions/v1/${p.server}${p.path}`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "Idempotency-Key": row.id, [HELD_HEADER]: row.id, "X-Fleet-Cron-Secret": secret() },
-    body: JSON.stringify(withTyped(row.work_type, p.body ?? {}, typed)),
+    body: JSON.stringify(inLaterWeek(row, withTyped(row.work_type, p.body ?? {}, typed))),
   });
   const reply = obj(await res.json().catch(() => ({})));
   if (!res.ok) {

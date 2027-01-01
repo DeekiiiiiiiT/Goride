@@ -124,11 +124,26 @@ test("[52-54] a pause holds the driver's work, stops photo reading, and lets sta
   expect.soft(JSON.stringify(preview.j.weekBlockers ?? preview.j)).toContain("DRIVER_WORK_WAITING");
   expect((await owner("POST", `/fleet-core/driver-work-review/${waiting.j.items[0].id}/next-week`, { week: monday })).j.ok).toBe(true);
   expect((await owner("GET", `/fleet-core/driver-work-review/waiting?week=${monday}`)).j.items.length).toBe(0);
+  const nextMonday = new Date(Date.parse(monday) + 7 * 864e5).toISOString().slice(0, 10), lastMonday = new Date(Date.parse(monday) - 7 * 864e5).toISOString().slice(0, 10);
+  const there = await owner("GET", `/fleet-core/driver-work-review/waiting?week=${nextMonday}`);
+  expect(there.j.items.map((i: { id: string }) => i.id)).toEqual([waiting.j.items[0].id]);
+  const listed = (await owner("GET", "/fleet-core/driver-work-review")).j.items.find((i: { id: string }) => i.id === waiting.j.items[0].id);
+  expect(listed.laterWeek).toBe(nextMonday);
+  // As if it happened last week and was moved into this one: it goes into this week's pay, its real day kept.
+  const realDay = new Date(Date.parse(monday) - 2 * 864e5).toISOString().slice(0, 10);
+  sql(`update fleet.driver_work_review set captured_at='${realDay}T15:15:00Z', later_week='${monday}', payload_json=jsonb_set(payload_json,'{body,date}','"${realDay}"') where client_item_id=${q(key)}`);
+  expect((await owner("GET", `/fleet-core/driver-work-review/waiting?week=${lastMonday}`)).j.items.length).toBe(0);
+  // One that can't go in is ahead of it in the line, and doesn't stop it.
+  const stuck = randomUUID();
+  sql(`insert into fleet.driver_work_review (organization_id, user_id, destination, driver_id, captured_at, work_type, feature_key, reason_code, payload_json, client_item_id, status)
+    select organization_id, user_id, destination, driver_id, captured_at - interval '1 day', work_type, feature_key, 'PAUSED', '{"server":"nowhere","path":"/nothing","body":null}', ${q(stuck)}, 'needs_review' from fleet.driver_work_review where client_item_id=${q(key)}`);
   expect(fills(body.id)).toBe(0);
   expect((await change(staff)("feature_resume", { feature: "fuel", why: "check" })).status).toBe(200); await settle();
   const run = await fetch(`${TESTCOPY_API}/functions/v1/fleet-core/driver-work-review/run`, { method: "POST", headers: { "X-Fleet-Cron-Secret": runtime("FLEET_CRON_SECRET") } });
-  expect(await run.json()).toEqual({ added: 1, left: 0 });
+  expect(await run.json()).toEqual({ added: 1, left: 1 });
   expect(fills(body.id)).toBe(1);
+  expect(sql(`select coalesce((select date::text from fleet.transactions where id=${q(body.id)}), (select date::text from fleet.fuel_entries where id=${q(body.id)}))`).slice(0, 10)).toBe(monday);
+  sql(`delete from fleet.driver_work_review where client_item_id=${q(stuck)}`);
   expect((await fetch(`${TESTCOPY_API}/functions/v1/fleet-core/driver-work-review/run`, { method: "POST" })).status).toBe(401);
 });
 

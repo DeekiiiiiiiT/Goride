@@ -1,1 +1,3 @@
 .githooks/* text eol=lf
+# Database files are compared word for word with what is already in the database: Windows line endings break that.
+supabase/migrations/*.sql text eol=lf

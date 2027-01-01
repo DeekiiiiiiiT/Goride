@@ -52,6 +52,10 @@ export interface WorkReviewRow {
   result_record_id: string | null;
   created_at: string;
   updated_at: string;
+  /** Kept because this feature was off or paused. */
+  feature_key?: string | null;
+  /** The Monday staff moved it to. */
+  later_week?: string | null;
 }
 
 export interface HoldInput {
@@ -186,7 +190,7 @@ export function supabaseWorkReviewStore(client: {
   rpc: (fn: string, args: Rec) => any;
 }): WorkReviewStore {
   const COLS =
-    "id, organization_id, user_id, driver_id, client_item_id, work_type, vehicle_id, captured_at, reason_code, destination, existing_record_type, existing_record_id, payload_json, status, resolution_action, resolution_reason, resolved_by, resolved_at, result_record_type, result_record_id, created_at, updated_at";
+    "id, organization_id, user_id, driver_id, client_item_id, work_type, vehicle_id, captured_at, reason_code, destination, existing_record_type, existing_record_id, payload_json, status, resolution_action, resolution_reason, resolved_by, resolved_at, result_record_type, result_record_id, created_at, updated_at, feature_key, later_week";
   return {
     async hold(input) {
       const { data, error } = await client.rpc("driver_work_review_hold", {

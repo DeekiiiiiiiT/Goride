@@ -85,7 +85,7 @@ export function KeptWorkCard({ w }: { w: HeldDriverWork }) {
   const feature = w.feature ?? kind.feature;
   const inPlan = plan.on(feature);
   const photo = w.summary.photos?.[0];
-  const week = w.capturedAt ? weekOf(w.capturedAt) : null;
+  const week = w.laterWeek ?? (w.capturedAt ? weekOf(w.capturedAt) : null);
   const button = (what: string, label: string, go: () => void, main = false) => (
     <button type="button" disabled={kept.busy !== null} onClick={go} className={cn(main ? btn.primary : btn.secondary, '!w-full !px-3')}>
       {kept.busy === `${w.id}:${what}` ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : null}{label}
