@@ -14,7 +14,12 @@ Asked for by the owner. Approved 1 Jan: start at 4 km.
 
 ## Left after this goes live
 - Remove the old-phones answer (`OLD_PHONES` in `platform-catalog/index.ts`) once new Fleet and Driver phone versions are out.
-- Speed and battery on a real phone before the new Roam Plug build is uploaded.
+- One real drive, unplugged, comparing the battery before and after. It can't be measured over the cable.
 
 ## Checks
 `e2e/plugroad-fuelnear.spec.ts` (every rule above), `fuelNear.test.ts`, `pumpGrade.test.ts`, `nearbyRoutes.test.ts`, `e2e/fleet-fuel-choose-station.spec.ts`.
+
+## On a real phone (1 Jan, shrunk test app, over USB)
+- Nearby opened in 0.4 s. Main thread busy: 9% standing still, 10% at a pretend 50 km/h, 15% at 150 km/h. 99 of 100 frames within 25 ms; 2 pauses over 0.1 s in 40 s at 50 km/h, 6 at 150 km/h.
+- Server asked 0 times in about 560 m, twice in about 1.7 km.
+- The phone's location is on with Nearby open and off after leaving it, putting the app away or locking the phone. Check that with no debugger attached: an attached one keeps the page "visible".
