@@ -19,7 +19,7 @@ import { logAdminAction } from "./audit_log.ts";
 const PURGE_ROLES = new Set(["fleet_admin", "platform_owner", "superadmin"]);
 
 function canPurge(auth: ProductAdminUser): boolean {
-  return PURGE_ROLES.has(auth.role) || auth.isPlatformRole;
+  return !auth.lookOnly && (PURGE_ROLES.has(auth.role) || auth.isPlatformRole);
 }
 
 type OrgRollup = {

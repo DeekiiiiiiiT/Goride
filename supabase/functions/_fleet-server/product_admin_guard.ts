@@ -6,8 +6,14 @@ import type { ProductLine } from "./product_line.ts";
 import { PLATFORM_STAFF_RAW_ROLES } from "./rbac_middleware.ts";
 import { publicApiKey } from "../_shared/serviceKey.ts";
 
-/** Look-only Fleet Admin staff: every page opens, every change is refused here. */
-export const VIEW_ONLY_ADMIN_ROLES = new Set(["fleet_admin_viewer"]);
+/**
+ * Look-only roles in each admin: every page opens, every change is refused here.
+ * Keep the fleet list in step with isViewOnlyLogin in apps/fleet/src/admin/revamp/adminApi.ts.
+ */
+const LOOK_ONLY_ROLES: Partial<Record<FleetProductKey, ReadonlySet<string>>> = {
+  fleet: new Set(["fleet_admin_viewer", "platform_analyst"]),
+};
+const NO_ROLES: ReadonlySet<string> = new Set();
 
 const READ_METHODS = new Set(["GET", "HEAD", "OPTIONS"]);
 
@@ -30,6 +36,8 @@ export type ProductAdminUser = {
   email: string;
   role: string;
   isPlatformRole: boolean;
+  /** May open pages here but not change anything. */
+  lookOnly?: boolean;
   /** Every role on the account (role is only the first one that let them in). */
   roles?: string[];
 };
@@ -72,8 +80,9 @@ export async function requireProductAdmin(
 
   const roles = getRoles(user);
   const allowedRoles = PRODUCT_ADMIN_ROLES[product];
-  // A full admin role wins over a view-only one on the same login.
-  const matched = roles.find((r) => allowedRoles.has(r) && !VIEW_ONLY_ADMIN_ROLES.has(r)) ?? roles.find((r) => allowedRoles.has(r));
+  const lookOnlyRoles = LOOK_ONLY_ROLES[product] ?? NO_ROLES;
+  // A full admin role wins over a look-only one on the same login.
+  const matched = roles.find((r) => allowedRoles.has(r) && !lookOnlyRoles.has(r)) ?? roles.find((r) => allowedRoles.has(r));
 
   if (!matched) {
     return c.json(
@@ -86,7 +95,8 @@ export async function requireProductAdmin(
     );
   }
 
-  if (VIEW_ONLY_ADMIN_ROLES.has(matched) && !READ_METHODS.has(String(c.req.method || "").toUpperCase())) {
+  const lookOnly = lookOnlyRoles.has(matched);
+  if (lookOnly && !READ_METHODS.has(String(c.req.method || "").toUpperCase())) {
     return c.json({ error: "View only", message: "Your access is look-only. Ask an owner to make this change." }, 403);
   }
 
@@ -95,6 +105,7 @@ export async function requireProductAdmin(
     email: user.email || "",
     role: matched,
     isPlatformRole: PLATFORM_ROLES.has(matched),
+    lookOnly,
     roles,
   };
 }

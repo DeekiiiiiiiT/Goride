@@ -2,6 +2,7 @@ import { Hono } from "npm:hono@4.3.11";
 import { driverFuelRows } from "./driver_fuel_list.ts";
 import type { Context } from "npm:hono@4.3.11";
 import { releaseBankLinks } from "./bank_line_release.ts";
+import { jaaChangeStaff } from "./jaa_staff.ts";
 import {
   requireAuth,
   requirePermission,
@@ -689,7 +690,7 @@ app.get(`${BASE_PATH}/jaa-programs`, async (c) => {
   }
 });
 
-app.post(`${BASE_PATH}/jaa-programs`, requirePlatformStaff(), async (c) => {
+app.post(`${BASE_PATH}/jaa-programs`, jaaChangeStaff(), async (c) => {
   try {
     const body = await c.req.json();
     const companyCode = String(body.companyCode || "").replace(/\D/g, "");
@@ -746,7 +747,7 @@ app.post(`${BASE_PATH}/jaa-programs`, requirePlatformStaff(), async (c) => {
   }
 });
 
-app.delete(`${BASE_PATH}/jaa-programs/:id`, requirePlatformStaff(), async (c) => {
+app.delete(`${BASE_PATH}/jaa-programs/:id`, jaaChangeStaff(), async (c) => {
   const id = c.req.param("id");
   try {
     await deleteJaaProgram(id);
@@ -769,7 +770,7 @@ app.get(`${BASE_PATH}/jaa-unmatched`, requirePlatformStaff(), async (c) => {
   }
 });
 
-app.post(`${BASE_PATH}/jaa-unmatched`, requirePlatformStaff(), async (c) => {
+app.post(`${BASE_PATH}/jaa-unmatched`, jaaChangeStaff(), async (c) => {
   try {
     const body = await c.req.json();
     const rows = Array.isArray(body.rows) ? body.rows : [body];
@@ -815,7 +816,7 @@ app.post(`${BASE_PATH}/jaa-unmatched`, requirePlatformStaff(), async (c) => {
   }
 });
 
-app.patch(`${BASE_PATH}/jaa-unmatched/:id`, requirePlatformStaff(), async (c) => {
+app.patch(`${BASE_PATH}/jaa-unmatched/:id`, jaaChangeStaff(), async (c) => {
   try {
     const id = c.req.param("id");
     const existing = await kv.get(`jaa_unmatched:${id}`);
@@ -938,7 +939,7 @@ app.get(`${BASE_PATH}/jaa-csv-imports`, requirePlatformStaff(), async (c) => {
   }
 });
 
-app.post(`${BASE_PATH}/jaa-csv-imports`, requirePlatformStaff(), async (c) => {
+app.post(`${BASE_PATH}/jaa-csv-imports`, jaaChangeStaff(), async (c) => {
   try {
     const body = await c.req.json();
     const id = String(body.id || crypto.randomUUID());
@@ -981,7 +982,7 @@ app.post(`${BASE_PATH}/jaa-csv-imports`, requirePlatformStaff(), async (c) => {
 });
 
 /** RF-08: statements saved before weeks were recorded — work out their weeks and register them. */
-app.post(`${BASE_PATH}/jaa-csv-imports/register-past`, requirePlatformStaff(), async (c) => {
+app.post(`${BASE_PATH}/jaa-csv-imports/register-past`, jaaChangeStaff(), async (c) => {
   try {
     const imports = ((await kv.getByPrefix("jaa_csv_import:")) || []) as Array<Record<string, unknown>>;
     const weeks = new Set<string>();
@@ -1005,7 +1006,7 @@ app.post(`${BASE_PATH}/jaa-csv-imports/register-past`, requirePlatformStaff(), a
 });
 
 /** Wipe JAA statement rows that pre-date import tracking (cards kept). */
-app.delete(`${BASE_PATH}/jaa-csv-imports/untracked`, requirePlatformStaff(), async (c) => {
+app.delete(`${BASE_PATH}/jaa-csv-imports/untracked`, jaaChangeStaff(), async (c) => {
   try {
     const entries = await loadFuelEntriesPreferSql();
     const targets = entries.filter(
@@ -1029,7 +1030,7 @@ app.delete(`${BASE_PATH}/jaa-csv-imports/untracked`, requirePlatformStaff(), asy
   }
 });
 
-app.delete(`${BASE_PATH}/jaa-csv-imports/:id`, requirePlatformStaff(), async (c) => {
+app.delete(`${BASE_PATH}/jaa-csv-imports/:id`, jaaChangeStaff(), async (c) => {
   try {
     const id = c.req.param("id");
     if (id === "untracked") {
@@ -1080,7 +1081,7 @@ app.delete(`${BASE_PATH}/jaa-csv-imports/:id`, requirePlatformStaff(), async (c)
  * Recover JAA statement rows that were incorrectly gate-held as `transaction:*`
  * (no GPS) into proper `fuel_entry:*` records, deduped by receipt number.
  */
-app.post(`${BASE_PATH}/admin/jaa-promote-gateheld`, requirePlatformStaff(), async (c) => {
+app.post(`${BASE_PATH}/admin/jaa-promote-gateheld`, jaaChangeStaff(), async (c) => {
   try {
     const transactions = (await kv.getByPrefix("transaction:")) || [];
     const held = transactions.filter(

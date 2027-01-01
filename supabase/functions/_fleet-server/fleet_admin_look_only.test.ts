@@ -1,0 +1,157 @@
+/**
+ * Who may change what in Roam Fleet Admin: every changing address, called as each role, on the real server routes.
+ * Nothing leaves this test: every outside call is answered here.
+ * Run: deno test --no-check --allow-read --allow-env --allow-net fleet_admin_look_only.test.ts
+ */
+/// <reference lib="deno.ns" />
+import { assert, assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
+import { Hono } from "npm:hono@4.3.11";
+
+const STUB = "http://stub.test";
+Deno.env.set("SUPABASE_URL", STUB);
+Deno.env.set("SUPABASE_SECRET_KEYS", JSON.stringify({ default: "sb_secret_test" }));
+Deno.env.set("SUPABASE_PUBLISHABLE_KEYS", JSON.stringify({ default: "sb_publishable_test" }));
+
+const OWNERS = ["superadmin", "platform_owner", "fleet_admin"];
+const PLATFORM_OWNERS = ["superadmin", "platform_owner"];
+const CHANGERS = [...OWNERS, "platform_support", "fleet_ops"];
+const LOOK_ONLY = ["platform_analyst", "fleet_admin_viewer"];
+const EVERYONE = [...CHANGERS, ...LOOK_ONLY];
+
+const TARGET = {
+  id: "11111111-1111-4111-8111-111111111111",
+  email: "owner@company.test",
+  app_metadata: { role: "fleet_owner" },
+  user_metadata: { role: "admin", productLine: "fleet", businessType: "rideshare", accountStatus: "pending_approval" },
+  identities: [],
+};
+
+const b64 = (v: unknown) => btoa(JSON.stringify(v)).replace(/=+$/, "").replace(/\+/g, "-").replace(/\//g, "_");
+/** A two-step sign-in carrying these roles. The stub answers "who is this?" from the token itself. */
+const bearer = (roles: string[]) => `Bearer ${b64({ alg: "none" })}.${b64({ aal: "aal2", sub: roles.join("+"), roles })}.sig`;
+
+/** Changes that reached the database, the sign-in service or the outside world. */
+let changes: string[] = [];
+const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
+globalThis.fetch = (input: string | URL | Request, init?: RequestInit) => {
+  const req = new Request(input, init);
+  const url = new URL(req.url);
+  if (url.pathname === "/auth/v1/user" && req.method === "GET") {
+    const { sub, roles } = JSON.parse(atob(req.headers.get("Authorization")!.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
+    return Promise.resolve(json({ id: sub, email: `${sub}@staff.test`, app_metadata: { role: roles[0], roles }, user_metadata: {} }));
+  }
+  if (req.method !== "GET" && req.method !== "HEAD") changes.push(`${req.method} ${url.pathname}`);
+  if (url.pathname === "/auth/v1/admin/users") return Promise.resolve(json({ users: url.searchParams.get("page") === "2" ? [] : [TARGET] }));
+  if (url.pathname.startsWith("/auth/v1/admin/users/")) return Promise.resolve(json(TARGET));
+  return Promise.resolve(json([]));
+};
+
+// The routes are loaded after the stub is in place, so no client can be built on the real fetch.
+const { registerResidualMonolithRoutes } = await import("./register_residual_monolith_routes.tsx");
+const { default: fuelApp } = await import("./fuel_controller.tsx");
+const core = new Hono();
+registerResidualMonolithRoutes(core as unknown as Parameters<typeof registerResidualMonolithRoutes>[0]);
+
+const P = "/make-server-37f42386";
+type Address = [method: string, path: string];
+const isChange = (r: { method: string }) => ["POST", "PUT", "PATCH", "DELETE"].includes(r.method);
+const unique = (list: Address[]) => [...new Map(list.map((a) => [a.join(" "), a])).values()];
+const real = (path: string) => path.replace(/:orgId|:userId/g, TARGET.id).replace(/:trackerId/g, "ABC1234").replace(/:[A-Za-z]+(\{[^}]*\})?/g, "x1");
+
+const fleetAdmin = unique(core.routes.filter((r) => isChange(r) && r.path.startsWith(`${P}/fleet-admin/`)).map((r) => [r.method, r.path]));
+const settings: Address[] = [["PUT", `${P}/admin/platform-settings`], ["POST", `${P}/admin/terminate-all-sessions`]];
+const gasCards = unique(
+  fuelApp.routes.filter((r: { method: string; path: string }) => isChange(r) && /\/(jaa-|fuel-cards|fleet-fuel-topups)/.test(r.path)).map((r: { method: string; path: string }) => [r.method, r.path]),
+);
+
+async function call(app: { request: (path: string, init: RequestInit) => Response | Promise<Response> }, [method, path]: Address, roles: string[]) {
+  changes = [];
+  const res = await app.request(real(path), {
+    method,
+    headers: { Authorization: bearer(roles), "Content-Type": "application/json", "X-Roam-Settings-Segment": "fleet", "X-Product-Line": "fleet" },
+    body: JSON.stringify({ reason: "test", email: TARGET.email, userId: TARGET.id, suspend: true, password: "a-long-password", serviceLines: ["rideshare"], trackerId: "ABC1234", vehicleId: "car-1" }),
+  });
+  return { status: res.status, text: await res.text(), changes };
+}
+
+const quiet = { sanitizeOps: false, sanitizeResources: false };
+
+Deno.test({ name: "look-only roles are refused on every changing Fleet Admin address, and nothing is changed", ...quiet, fn: async () => {
+  assert(fleetAdmin.length >= 25, `found only ${fleetAdmin.length} Fleet Admin addresses`);
+  assert(gasCards.length >= 20, `found only ${gasCards.length} gas card addresses`);
+  const wrong: string[] = [];
+  for (const [app, list] of [[core, fleetAdmin], [core, settings], [fuelApp, gasCards]] as const) {
+    for (const address of list) {
+      // Taking up your own invite is not an admin change: it works from the invite, not from a role.
+      if (address[1] === `${P}/fleet-admin/staff/accept`) continue;
+      for (const role of LOOK_ONLY) {
+        const r = await call(app, address, [role]);
+        if (r.status !== 403 || r.changes.length) wrong.push(`${role} ${address.join(" ")} → ${r.status} ${r.changes.join(", ")}`);
+      }
+    }
+  }
+  assertEquals(wrong, []);
+} });
+
+/** Roles each address accepts. A Fleet Admin address missing here is still covered by the test above. */
+const MAY_CHANGE: Record<string, string[]> = {
+  "POST /fleet-admin/customers/:userId/approve": CHANGERS,
+  "POST /fleet-admin/customers/:userId/reject": CHANGERS,
+  "POST /fleet-admin/customers/:userId/suspend": CHANGERS,
+  "POST /fleet-admin/customers/:userId/reactivate": CHANGERS,
+  "POST /fleet-admin/customers/:userId/sign-out": CHANGERS,
+  "DELETE /fleet-admin/customers/:userId": [...OWNERS, "platform_support"],
+  "PATCH /fleet-admin/organizations/:orgId/service-lines": CHANGERS,
+  "POST /fleet-admin/reset-password": CHANGERS,
+  "POST /fleet-admin/force-logout": CHANGERS,
+  "POST /fleet-admin/toggle-suspend": CHANGERS,
+  "POST /fleet-admin/set-password": [...OWNERS, "platform_support"],
+  "POST /fleet-admin/storage/cleanup": CHANGERS,
+  "POST /fleet-admin/trackers": CHANGERS,
+  "POST /fleet-admin/trackers/:trackerId/move": CHANGERS,
+  "POST /fleet-admin/trackers/:trackerId/take-off": CHANGERS,
+  "POST /fleet-admin/trackers/:trackerId/connect": CHANGERS,
+  "POST /fleet-admin/recon-worker/on": OWNERS,
+  "POST /fleet-admin/recon-worker/off": OWNERS,
+  "PUT /fleet-admin/toll-platforms": OWNERS,
+  "POST /fleet-admin/staff/invite": OWNERS,
+  "PATCH /fleet-admin/staff/:userId": OWNERS,
+  "DELETE /fleet-admin/staff/:userId": OWNERS,
+  "POST /fleet-admin/staff/:userId/resend": OWNERS,
+  "DELETE /fleet-admin/staff/:userId/invite": OWNERS,
+  "PUT /admin/platform-settings": OWNERS,
+  "POST /admin/terminate-all-sessions": PLATFORM_OWNERS,
+};
+
+Deno.test({ name: "roles that should change things still can, and only those", ...quiet, fn: async () => {
+  const wrong: string[] = [];
+  for (const [key, allowed] of Object.entries(MAY_CHANGE)) {
+    const [method, path] = key.split(" ");
+    assert(core.routes.some((r) => r.method === method && r.path === P + path), `${key} is not a server address`);
+    for (const role of EVERYONE) {
+      const r = await call(core, [method, P + path], [role]);
+      if ((r.status !== 403) !== allowed.includes(role)) wrong.push(`${role} ${key} → ${r.status} ${r.text.slice(0, 120)}`);
+    }
+  }
+  assertEquals(wrong, []);
+} });
+
+Deno.test({ name: "gas cards: the owner gets through; on the older addresses support does too", ...quiet, fn: async () => {
+  const older = gasCards.filter(([, path]) => /\/(admin\/jaa-promote|jaa-programs|jaa-unmatched|jaa-csv-imports)/.test(path));
+  assertEquals(older.length, 9);
+  for (const address of gasCards) assert((await call(fuelApp, address, ["platform_owner"])).status !== 403, `owner refused on ${address.join(" ")}`);
+  for (const address of older) assert((await call(fuelApp, address, ["platform_support"])).status !== 403, `support refused on ${address.join(" ")}`);
+} });
+
+Deno.test({ name: "look-only roles still open the pages, and a changing role on the same login wins", ...quiet, fn: async () => {
+  for (const role of EVERYONE) {
+    for (const path of ["/fleet-admin/customers", "/fleet-admin/staff", "/fleet-admin/trackers", "/fleet-admin/toll-platforms", "/admin/platform-settings"]) {
+      const r = await core.request(P + path, { headers: { Authorization: bearer([role]), "X-Roam-Settings-Segment": "fleet" } });
+      await r.body?.cancel();
+      assert(r.status !== 403, `${role} could not open ${path}`);
+    }
+  }
+  const approve: Address = ["POST", `${P}/fleet-admin/customers/:userId/approve`];
+  assertEquals((await call(core, approve, ["platform_analyst", "fleet_ops"])).status, 200);
+  assertEquals((await call(core, approve, ["platform_analyst", "fleet_admin_viewer"])).status, 403);
+} });
