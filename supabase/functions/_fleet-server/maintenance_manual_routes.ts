@@ -88,7 +88,7 @@ import { familiesOf, keptNotes, placeBookOf, placeCarsAndYears, placeCarsOf, ret
 import { bookTables, tableProblems, tableRequestProblem, type TableChoice, type TableSpecRow } from "./maintenance_manual_tables.ts";
 import { runVersionPagePass, VERSION_BOOKS_MAX } from "./maintenance_manual_versions.ts";
 import { readScopePreview } from "./maintenance_manual_scope_preview.ts";
-import { carChoicesOf, coverPowertrain, defaultTicks, manualChoicesOf, namesNoCar, resolveCarChoice, runOfChoice, scopeLimitOf, withinLimit, type CarBook, type CarChoices, type ResolvedChoice } from "./maintenance_manual_car_choice.ts";
+import { carChoicesOf, coverPowertrain, defaultTicks, makesOfBooklet, manualChoicesOf, namesNoCar, resolveCarChoice, runOfChoice, scopeLimitOf, withinLimit, type CarBook, type CarChoices, type ResolvedChoice } from "./maintenance_manual_car_choice.ts";
 import { bookHealth, problemCountsByManual, type HealthViewRow, type WaitingValue } from "./maintenance_manual_health.ts";
 import { parseBookCarsBody } from "./maintenance_manual_book_cars.ts";
 import { BODY_CAR_COLUMNS, bodyTypesOfBook, carSummary, readBodyCars, resolvedBodyOf, sectionKey } from "./maintenance_manual_bodies.ts";
@@ -567,9 +567,10 @@ async function carChoicesFor(
   const make = String(book.make ?? "").trim();
   const model = String(book.model ?? "").trim();
   if (make && !model && book.names_no_car === true) {
+    const makes = makesOfBooklet(make);
     return manualChoicesOf({
-      cars: await carsOfMake(supabase, make),
-      books: await booksOnCars(supabase, make),
+      cars: (await Promise.all(makes.map((one) => carsOfMake(supabase, one)))).flat(),
+      books: (await Promise.all(makes.map((one) => booksOnCars(supabase, one)))).flat(),
       printedDate: book.printed_date == null ? null : String(book.printed_date),
       powertrain: book.powertrain === "ice" || book.powertrain === "hev" ? book.powertrain : null,
     });

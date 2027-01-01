@@ -2,7 +2,7 @@
 import { describe, expect, it } from "vitest";
 import type { CarChoice, CarChoices, IdentifyResult, ScopePreviewAnswer } from "../manualsApi";
 import { buildUploadStart } from "../identifyFile";
-import { basisLine, missingNamesLine, versionLine, versionLines, versionTitle } from "./carVersions";
+import { basisLine, missingNamesLine, severalMakes, versionLine, versionLines, versionTitle } from "./carVersions";
 import {
   applyIdentify, applyScopePreview, asksCarVersions, canUpload, carVersionsNotChecked, confirmCarVersions, confirmedCarIds, engineAsks, needsPlacement, newRow,
   rowBuiltRun, setCountry, toggleCarVersion, versionFamilies, type BatchRow,
@@ -137,6 +137,11 @@ describe("the words", () => {
   it("tells the turbo from the non-turbo", () => {
     expect(versionTitle(car("t", { engine_code: "1KR-VET", engine_type: "Petrol turbo" }))).toBe("Roomy M900A · 1.0 turbo petrol 1KR-VET");
     expect(versionLine(car("t"))).toBe("Built November 2016 – August 2020 · 2WD");
+  });
+  it("says the make only when the list holds two", () => {
+    const acura = car("a", { make: "Acura", model: "Integra", chassis_code: "DE5", engine_code: "K20C", engine_type: "Petrol turbo", engine_displacement_l: 2 });
+    expect([severalMakes(choices()), severalMakes(choices({ cars: [car("t"), acura] }))]).toEqual([false, true]);
+    expect(versionTitle(acura, true)).toBe("Acura Integra DE5 · 2.0 turbo petrol K20C");
   });
   it("says how they were chosen and what is missing", () => {
     expect(basisLine(choices())).toBe("Ticked: the versions on sale when the booklet was printed, June 2020.");

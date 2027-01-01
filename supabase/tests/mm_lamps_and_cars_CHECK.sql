@@ -340,6 +340,30 @@ begin
 end;
 $do$;
 
+-- L-7: a gearbox the book prints for another engine adds no car; the same words with the car's own engine do.
+do $do$
+declare
+  v_body uuid := gen_random_uuid();
+  v_book uuid := pg_temp.lc_book('gearbox', 2024, 2026, 'Lamps Gearbox');
+  v_car uuid := pg_temp.lc_car('ZZL-71', 'Lamps Gearbox', 2024, 2026);
+  v_pair uuid;
+  v_out record;
+begin
+  insert into public.vehicle_platform (id, code, maker) values (v_body, 'ZZL7', 'LampsCars Check');
+  update public.maintenance_manual set platform_id = v_body, extra_platform_ids = '{}' where id = v_book;
+  update public.vehicle_catalog set platform_id = v_body, transmission = '6MT', engine_displacement_cc = 1995, engine_displacement_l = 2.0 where id = v_car;
+  perform pg_temp.lc_row(v_book, 'fluid', 'transmission_fluid', '{"value":"HCF-2"}', '{}', 'CVT');
+  v_pair := pg_temp.lc_row(v_book, 'fluid', 'coolant_capacity_l', '{"value":"5.72","unit":"L"}', '{}', '1.5 L engine model, CVT');
+  select * into v_out from public.mm_add_missing_cars_from_book(v_book, null, 8);
+  perform pg_temp.mm_check('L-7', v_out.cars_added = 0, 'a CVT printed for the 1.5 L engine makes no 2.0 L CVT car (added ' || v_out.cars_added || ')');
+  update public.maintenance_manual_spec_row set applies_to = '２.０Ｌ車 CVT' where id = v_pair;
+  select * into v_out from public.mm_add_missing_cars_from_book(v_book, null, 8);
+  perform pg_temp.mm_check('L-7', v_out.cars_added = 1 and exists (select 1 from public.vehicle_catalog where added_from_manual_id = v_book and transmission = 'CVT'),
+    'printed for the car''s own 2.0 L engine it does (added ' || v_out.cars_added || ')');
+  perform pg_temp.mm_check('L-7', not private.mm_word_is_other_engines(v_book, 'drive_4wd', array[v_car]), 'a word with no engine beside it is not held back');
+end;
+$do$;
+
 do $do$
 declare v_failed text; v_n integer;
 begin

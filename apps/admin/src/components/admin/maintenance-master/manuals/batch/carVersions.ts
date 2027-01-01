@@ -47,11 +47,14 @@ export function versionLines(choices: CarChoices, market: string | null): { main
   return main.length ? { main, others: lines.filter((car) => !isMain(car)) } : { main: lines, others: [] };
 }
 
+/** True when the list holds more than one make (a Honda booklet may be an Acura's): then every line says its make. */
+export const severalMakes = (choices: CarChoices): boolean => new Set(choices.cars.map((car) => car.make)).size > 1;
+
 /** "Roomy M900A · 1.0 turbo petrol". */
-export function versionTitle(car: CarChoice): string {
+export function versionTitle(car: CarChoice, withMake = false): string {
   const engine = engineWords({ type: car.engine_type, litres: car.engine_displacement_l });
   // The catalogue keeps this turbo as plain "Petrol" on some rows: the code tells them apart, so it is always shown.
-  return [[car.model, car.chassis_code].filter(Boolean).join(" "), [engine, car.engine_code].filter(Boolean).join(" ")].filter(Boolean).join(" · ");
+  return [[withMake ? car.make : "", car.model, car.chassis_code].filter(Boolean).join(" "), [engine, car.engine_code].filter(Boolean).join(" ")].filter(Boolean).join(" · ");
 }
 
 /** "Built November 2016 – August 2020 · 2WD". */

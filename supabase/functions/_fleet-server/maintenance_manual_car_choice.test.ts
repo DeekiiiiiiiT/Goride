@@ -8,7 +8,7 @@ import { assert, assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
 import type { Context } from "npm:hono@4.3.11";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { joinedCopiesOf } from "./cars_for_books.ts";
-import { carChoicesOf, defaultTicks, coverPowertrain, manualChoicesOf, namedCarsOf, namesNoCar, resolveCarChoice, runOfChoice, scopeLimitOf, withinLimit, type CarBook } from "./maintenance_manual_car_choice.ts";
+import { carChoicesOf, defaultTicks, coverPowertrain, makesOfBooklet, manualChoicesOf, namedCarsOf, namesNoCar, resolveCarChoice, runOfChoice, scopeLimitOf, withinLimit, type CarBook } from "./maintenance_manual_car_choice.ts";
 import { carsByBookName, matchCatalogueFamily, type CatalogueFamily } from "./maintenance_manual_identify.ts";
 import { registerMaintenanceManualRoutes } from "./maintenance_manual_routes.ts";
 import { setManualStorageEnabledForTests } from "./maintenance_manual_storage.ts";
@@ -161,7 +161,7 @@ function server(cars: Car[], books: CarBook[] = []) {
   const inserted: Array<Record<string, unknown>> = [];
   const client = {
     rpc(_name: string, args: { p_make: string }) {
-      const data = args.p_make === "Honda" ? books : [];
+      const data = books.filter((book) => cars.some((one) => one.id === book.car_id && one.make === args.p_make));
       const api: Record<string, unknown> = {};
       for (const name of ["order", "range"]) api[name] = () => api;
       api.then = (resolve: (value: unknown) => unknown) => Promise.resolve({ data, error: null }).then(resolve);
@@ -358,6 +358,20 @@ const GUIDE = {
   page_count: 28, pages: [25, 26], page_offset: 1, file_bytes: 900_000, doc_type: "schedule", printed_date: "2025-09-01", year_from: 2025,
   identify_answer: { car_choices: { asked: { first_edition_date: null, printed_date: "2025-09-01", model_codes: [], engine_codes: [], names_no_car: true, powertrain: "ice" } } },
 };
+
+Deno.test("a Honda booklet may be for an Acura: both makes are listed, and it is saved for one of them", async () => {
+  const integra = honda(61, "Integra", "DE5", "ice", [2026, 12], null, { make: "Acura" });
+  const books = [...ON_FILE, ...owners(61)];
+  const { post } = server([...HONDAS, integra], books);
+  const preview = await post("scope-preview", { ...GUIDE, confirmed_car_ids: [id(61)] });
+  assertEquals([preview.status, preview.body.cars?.map((one: { id: string }) => one.id)], [200, [id(61)]], JSON.stringify(preview.body));
+  const both = await post("scope-preview", { ...GUIDE, confirmed_car_ids: [id(51), id(61)] });
+  assertEquals([both.status, /Tick Honda or Acura cars, not both/.test(String(both.body.error))], [400, true], JSON.stringify(both.body));
+  const saved = resolveCarChoice({ choices: manualChoicesOf({ cars: [...HONDAS, integra], books, printedDate: "2026-10-01", powertrain: "ice" }), market: "JP", confirmed: [id(61)] });
+  assert(saved.ok);
+  assertEquals([saved.value.make, saved.value.model, saved.value.scope.owners_manuals], ["Acura", "Integra", ["m61"]]);
+  assertEquals([makesOfBooklet("HONDA"), makesOfBooklet("Toyota")], [["HONDA", "Acura"], ["Toyota"]]);
+});
 
 Deno.test("the preview and the upload of a many-model booklet agree: the ticked cars of every model, and no dates", async () => {
   const { post, inserted } = server(HONDAS, ON_FILE);
