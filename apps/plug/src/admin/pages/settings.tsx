@@ -15,7 +15,7 @@ const TABS = [{ value: 'sections', label: 'Sections' }, { value: 'support', labe
 type Tab = (typeof TABS)[number]['value'];
 const SECTION: Record<Section['name'], [ThingName, string, string]> = {
   add: ['shop', 'Add a place', "People can't add a place."], fuel: ['pump', 'Fuel', "People can't log fuel. Fills already waiting on a phone send when it's back on."], vehicle: ['car', 'Vehicle', "People can't open or change their vehicle, or log a service."],
-  papers: ['paper', 'Papers', "People can't open or save their papers. Reminders already set still come."], parts: ['part', 'Parts', "People can't look for a part or ask a shop to hold one."], go: ['taxi', 'Go', "People can't see taxi routes and fares, or send one."],
+  papers: ['paper', 'Papers', "People can't open or save their papers. Reminders already set still come."], parts: ['part', 'Parts', "People can't look for a part or ask a shop to hold one."], go: ['taxi', 'Go', "People can't see taxi routes and fares, or send one."], mechanics: ['wrench', 'Mechanics', "People can't look for a mechanic or send an order. Orders already sent go on to the end."],
 };
 export function Settings() {
   const phone = usePhone(); const nav = useNavigate(); const { tab: at } = useParams(); const tab: Tab = TABS.find((t) => t.value === at)?.value ?? 'sections'; const q = useSettings(); const { isOwner } = useMe(); const one = q.data?.contacts.length === 1;

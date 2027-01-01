@@ -1,0 +1,300 @@
+<!DOCTYPE html>
+
+<html class="dark" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Plug Partners — Mechanics | Paid and collected</title>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Space+Grotesk:wght@500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-secondary-fixed": "#21005e",
+            "surface": "#0c1322",
+            "primary-container": "#22d3ee",
+            "on-primary": "#00363e",
+            "secondary-container": "#4f319c",
+            "on-error": "#690005",
+            "surface-container-low": "#151b2b",
+            "secondary-fixed-dim": "#cebdff",
+            "primary-fixed": "#a2eeff",
+            "surface-tint": "#2fd9f4",
+            "inverse-on-surface": "#2a3041",
+            "on-secondary-fixed-variant": "#4f319c",
+            "tertiary-container": "#ffb13b",
+            "inverse-surface": "#dce2f8",
+            "tertiary-fixed": "#ffddb5",
+            "on-surface-variant": "#bbc9cd",
+            "on-tertiary-fixed-variant": "#643f00",
+            "background": "#0c1322",
+            "error": "#ffb4ab",
+            "primary": "#8aebff",
+            "surface-container": "#191f2f",
+            "surface-container-highest": "#2e3445",
+            "on-background": "#dce2f8",
+            "tertiary-fixed-dim": "#ffb957",
+            "surface-dim": "#0c1322",
+            "on-primary-fixed": "#001f25",
+            "on-tertiary": "#462b00",
+            "on-error-container": "#ffdad6",
+            "on-tertiary-container": "#6e4600",
+            "surface-container-high": "#232a3a",
+            "on-surface": "#dce2f8",
+            "surface-bright": "#32394a",
+            "on-tertiary-fixed": "#2a1800",
+            "outline": "#859397",
+            "outline-variant": "#3c494c",
+            "tertiary": "#ffd6a3",
+            "on-secondary-container": "#bea8ff",
+            "secondary": "#cebdff",
+            "primary-fixed-dim": "#2fd9f4",
+            "inverse-primary": "#006877",
+            "surface-container-lowest": "#070e1d",
+            "on-primary-fixed-variant": "#004e5a",
+            "secondary-fixed": "#e8ddff",
+            "surface-variant": "#2e3445",
+            "on-secondary": "#381385",
+            "on-primary-container": "#005763",
+            "error-container": "#93000a"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "gutter": "0.75rem",
+            "space-xs": "0.25rem",
+            "space-xl": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-lg": "1.25rem",
+            "space-md": "1rem",
+            "margin": "1rem"
+          },
+          "fontFamily": {
+            "headline-md": [
+              "Space Grotesk"
+            ],
+            "headline-sm": [
+              "Space Grotesk"
+            ],
+            "label-md": [
+              "Inter"
+            ],
+            "body-md": [
+              "Inter"
+            ],
+            "headline-lg": [
+              "Space Grotesk"
+            ],
+            "body-sm": [
+              "Inter"
+            ],
+            "data-md": [
+              "Space Grotesk"
+            ],
+            "data-lg": [
+              "Space Grotesk"
+            ],
+            "label-sm": [
+              "Inter"
+            ]
+          },
+          "fontSize": {
+            "headline-md": [
+              "18px",
+              {
+                "lineHeight": "24px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "700"
+              }
+            ],
+            "headline-sm": [
+              "16px",
+              {
+                "lineHeight": "22px",
+                "fontWeight": "600"
+              }
+            ],
+            "label-md": [
+              "12px",
+              {
+                "lineHeight": "16px",
+                "letterSpacing": "0.02em",
+                "fontWeight": "500"
+              }
+            ],
+            "body-md": [
+              "15px",
+              {
+                "lineHeight": "22px",
+                "fontWeight": "400"
+              }
+            ],
+            "headline-lg": [
+              "24px",
+              {
+                "lineHeight": "32px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "700"
+              }
+            ],
+            "body-sm": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "fontWeight": "400"
+              }
+            ],
+            "data-md": [
+              "15px",
+              {
+                "lineHeight": "20px",
+                "fontWeight": "600"
+              }
+            ],
+            "data-lg": [
+              "20px",
+              {
+                "lineHeight": "26px",
+                "fontWeight": "700"
+              }
+            ],
+            "label-sm": [
+              "11px",
+              {
+                "lineHeight": "14px",
+                "letterSpacing": "0.03em",
+                "fontWeight": "500"
+              }
+            ]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    .smoked-glass-sheet {
+      box-shadow: inset 0 1px 0 rgba(103, 232, 249, 0.16), 0 -16px 40px rgba(4, 10, 24, 0.75);
+    }
+    .smoked-glass-option {
+      box-shadow: inset 0 1px 0 rgba(103, 232, 249, 0.12);
+    }
+    .smoked-glass-option.is-selected {
+      border-color: #22d3ee;
+      box-shadow: inset 0 1px 0 rgba(103, 232, 249, 0.28), 0 0 20px rgba(34, 211, 238, 0.2);
+    }
+    .amount-glow {
+      font-size: 44px;
+      line-height: 48px;
+      letter-spacing: -0.02em;
+      font-weight: 700;
+      color: #6ee7b7;
+      text-shadow: 0 0 26px rgba(52, 211, 153, 0.38);
+    }
+  </style>
+</head>
+<body class="bg-surface-container-lowest text-on-surface antialiased selection:bg-primary-container selection:text-on-primary-container">
+<div class="max-w-[390px] mx-auto min-h-screen relative overflow-hidden bg-surface flex flex-col justify-end">
+<!-- Dimmed & Blurred Background Job Detail Page -->
+<div aria-hidden="true" class="absolute inset-0 p-space-md space-y-space-lg blur-sm opacity-35 pointer-events-none select-none">
+<div class="flex items-center justify-between pt-2">
+<div class="flex items-center gap-space-sm">
+<div class="w-9 h-9 rounded-full bg-surface-container-high border border-outline-variant flex items-center justify-center">
+<span class="material-symbols-outlined text-on-surface-variant" data-icon="arrow_back">arrow_back</span>
+</div>
+<div>
+<p class="font-label-sm text-label-sm text-primary-container">BAY 02 · ACTIVE</p>
+<h2 class="font-headline-md text-headline-md text-on-surface">Job #RP-4092</h2>
+</div>
+</div>
+<span class="px-2.5 py-1 rounded-full bg-surface-container-high border border-outline-variant font-label-sm text-label-sm text-primary">IN PROGRESS</span>
+</div>
+<div class="rounded-xl bg-surface-container-low border border-outline-variant p-space-md space-y-space-sm">
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface-variant">Vehicle</span>
+<span class="font-data-md text-data-md text-on-surface">2020 Toyota Roomy</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface-variant">Plate</span>
+<span class="font-data-md text-data-md text-on-surface">PD 8841</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="font-label-md text-label-md text-on-surface-variant">Service</span>
+<span class="font-body-sm text-body-sm text-on-surface">Front Brake Pad &amp; Rotor</span>
+</div>
+</div>
+<div class="rounded-xl bg-surface-container-low border border-outline-variant p-space-md space-y-space-sm">
+<p class="font-label-md text-label-md text-on-surface-variant">Parts &amp; Labor</p>
+<div class="flex justify-between items-center py-1.5 border-b border-outline-variant/50">
+<span class="font-body-sm text-body-sm text-on-surface">Ceramic Brake Pads (Front)</span>
+<span class="font-data-md text-data-md text-on-surface">J$8,500</span>
+</div>
+<div class="flex justify-between items-center py-1.5 border-b border-outline-variant/50">
+<span class="font-body-sm text-body-sm text-on-surface">Rotor Resurfacing x2</span>
+<span class="font-data-md text-data-md text-on-surface">J$5,000</span>
+</div>
+<div class="flex justify-between items-center py-1.5">
+<span class="font-body-sm text-body-sm text-on-surface">Bay Labor (1.5 hrs)</span>
+<span class="font-data-md text-data-md text-on-surface">J$4,000</span>
+</div>
+</div>
+</div>
+<!-- Modal Dimmer Overlay -->
+<div class="absolute inset-0 bg-surface-container-lowest/75 backdrop-blur-md"></div>
+<!-- Smoked Glass Bottom Sheet -->
+<section aria-labelledby="sheet-title" aria-modal="true" class="relative z-10 w-full rounded-t-[24px] bg-surface-container-low/95 backdrop-blur-xl border-t border-x border-outline-variant/70 smoked-glass-sheet px-space-md pt-3 pb-8" role="dialog">
+<!-- Centered Grab Handle -->
+<div class="w-10 h-1 rounded-full bg-outline-variant/80 mx-auto mb-space-lg"></div>
+<!-- Sheet Header -->
+<div class="flex items-center justify-between mb-space-xl">
+<h1 class="font-headline-lg text-headline-lg text-on-surface" id="sheet-title">Paid and collected</h1>
+<button aria-label="Close" class="w-10 h-10 rounded-full bg-surface-container-high border border-outline-variant/80 flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:border-primary-container/60 active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="close">close</span>
+</button>
+</div>
+<!-- Centered Summary -->
+<div class="text-center mb-space-xl">
+<p class="font-body-md text-body-md text-on-surface-variant mb-1">2020 Toyota Roomy</p>
+<p class="font-headline-lg amount-glow">J$17,500</p>
+</div>
+<!-- 2x2 Payment Options Grid -->
+<div class="grid grid-cols-2 gap-gutter">
+<button class="payment-option h-[96px] rounded-xl bg-surface-container/90 border border-outline-variant/75 smoked-glass-option flex flex-col items-center justify-center gap-2 hover:border-primary-container/70 active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[28px] text-primary-container" data-icon="payments">payments</span>
+<span class="font-headline-sm text-headline-sm text-on-surface">Cash</span>
+</button>
+<button class="payment-option h-[96px] rounded-xl bg-surface-container/90 border border-outline-variant/75 smoked-glass-option flex flex-col items-center justify-center gap-2 hover:border-primary-container/70 active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[28px] text-primary-container" data-icon="credit_card">credit_card</span>
+<span class="font-headline-sm text-headline-sm text-on-surface">Card</span>
+</button>
+<button class="payment-option h-[96px] rounded-xl bg-surface-container/90 border border-outline-variant/75 smoked-glass-option flex flex-col items-center justify-center gap-2 hover:border-primary-container/70 active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[28px] text-primary-container" data-icon="swap_horiz">swap_horiz</span>
+<span class="font-headline-sm text-headline-sm text-on-surface">Transfer</span>
+</button>
+<button class="payment-option h-[96px] rounded-xl bg-surface-container/90 border border-outline-variant/75 smoked-glass-option flex flex-col items-center justify-center gap-2 hover:border-primary-container/70 active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[28px] text-primary-container" data-icon="money_off">money_off</span>
+<span class="font-headline-sm text-headline-sm text-on-surface">Not paid</span>
+</button>
+</div>
+</section>
+</div>
+<script>
+    const options = document.querySelectorAll('.payment-option');
+    options.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        options.forEach((el) => el.classList.remove('is-selected'));
+        btn.classList.add('is-selected');
+      });
+    });
+  </script>
+</body></html>

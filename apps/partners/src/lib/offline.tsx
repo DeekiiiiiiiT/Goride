@@ -25,7 +25,7 @@ export function useWaiting() {
   return useMemo(() => parseWaiting(raw).filter((s) => s.business === business.id).sort((a, b) => a.at - b.at), [raw, business.id]);
 }
 /** Selling also works without a connection, once the device has its list. */
-export function useCanSell() { const { readOnly } = useBusiness(); const online = useOnline(); const { ready } = useKept(); return !readOnly && (online || ready); }
+export function useCanSell() { const { readOnly, sells } = useBusiness(); const online = useOnline(); const { ready } = useKept(); return sells && !readOnly && (online || ready); }
 
 const noAnswer = (e: unknown) => e instanceof ApiError && e.noAnswer;
 /** The search box where parts are sold: the server's answer, or the device's own list when there's no connection. */
@@ -55,7 +55,7 @@ export function useSellItem(id: string | undefined) {
 
 /** Keeps the list fresh: on opening, when the connection or the person is back, after a save, and every 5 minutes. */
 export function KeptSync() {
-  const b = useMaybeBusiness(); const online = useOnline(); const user = b?.me.id; const id = b && b.business.status !== 'closed' ? b.business.id : null;
+  const b = useMaybeBusiness(); const online = useOnline(); const user = b?.me.id; const id = b && b.business.status !== 'closed' && b.sells ? b.business.id : null;
   useEffect(() => {
     if (!user || !id || !online) return;
     let soon = 0; const go = () => { void syncKept(user, id).catch((e) => tellRefused(e, id)); };

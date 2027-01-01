@@ -86,6 +86,12 @@ function fakeDb(opts: { platform: Record<string, unknown>; cars: Array<Record<st
         limit() {
           return api;
         },
+        is() {
+          return api;
+        },
+        or() {
+          return api;
+        },
         order() {
           return api;
         },
@@ -354,7 +360,7 @@ Deno.test("R9-2: the identify clues come from the facts (file date, sizes, kind)
   assertEquals(clues.powertrain, "hev");
   // No facts at all: null, so the route falls back to the body's own numbers.
   assertEquals(cluesFromBookFacts(undefined), null);
-  assertEquals(cluesFromBookFacts({}), { fileMade: null, engineCc: [], powertrain: null });
+  assertEquals(cluesFromBookFacts({}), { fileMade: null, engineCc: [], powertrain: null, fuel: null });
   // A quiet book still gives its clue, and its facts carry it as the powertrain value too (proved: false).
   assertEquals(cluesFromBookFacts(QUIET_FACTS)?.powertrain, "ice");
 });

@@ -4,7 +4,7 @@ import { Link, useNavigate, useParams } from 'react-router-dom';
 import { useActions } from '../lib/actions';
 import { api } from '../lib/api';
 import { useOnline, usePhone } from '../lib/device';
-import { count, dayTime, money, plural } from '../lib/format';
+import { count, dayTime, money, plural, sign } from '../lib/format';
 import { usePriceDraft } from '../lib/priceDraft';
 import { cleanAmount, isBlank, newPrice, ROUNDS, ruleProblem, whyText, type PricePart, type Result } from '../lib/prices';
 import { pages, usePriceChange, usePriceChanges, usePriceParts } from '../lib/queries';
@@ -71,7 +71,7 @@ export function ChangePrices() {
     <section aria-label="The change" className="card card-hero flex flex-col gap-4 p-4 md:p-6">
       <Segments label="Raise or lower" value={d.how} onChange={(v) => put({ how: v })} options={[{ value: 'raise', label: 'Raise', icon: 'arrow_upward' }, { value: 'lower', label: 'Lower', icon: 'arrow_downward' }]} />
       <div className="flex flex-col gap-1.5"><div className="flex gap-3"><input aria-label="By how much" aria-invalid={!!problem || undefined} aria-describedby={problem ? 'by-wrong' : undefined} inputMode="decimal" autoComplete="off" placeholder="0" value={d.by} onChange={(e) => put({ by: cleanAmount(e.target.value) })} className="field num !min-h-[58px] min-w-0 flex-1 !text-[24px] !font-bold md:!min-h-[54px]" />
-        <Segments label="Percent or J$" className="w-[136px] shrink-0" value={d.unit} onChange={(v) => put({ unit: v })} options={[{ value: '%', label: '%' }, { value: 'J$', label: 'J$' }]} /></div>
+        <Segments label={`Percent or ${sign()}`} className="w-[136px] shrink-0" value={d.unit} onChange={(v) => put({ unit: v })} options={[{ value: '%', label: '%' }, { value: 'J$', label: sign() }]} /></div>
         {problem ? <p id="by-wrong" role="alert" className="flex items-center gap-1.5 text-[13px] text-danger"><Icon name="error" size={16} />{problem}</p> : null}</div>
       <div className="flex flex-col gap-2"><span className="text-[13px] font-medium text-muted">Round to</span><div role="group" aria-label="Round to" className="grid grid-cols-4 gap-2">{ROUNDS.map((n) => <button key={n} type="button" aria-pressed={d.round === n} onClick={() => put({ round: n })} className="chip num !min-h-12 justify-center !px-0 md:!min-h-11">J${n}</button>)}</div></div>
       {phone ? null : <><p className="num border-t border-line pt-4 text-[17px] font-bold" data-testid="price-total">{say}</p>{go}</>}

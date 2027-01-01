@@ -26,6 +26,7 @@ const qty = z.number({ message: "Enter a quantity" }).int("Use a whole number").
 const count = z.number({ message: "Enter how many" }).int("Use a whole number").min(0, "Can't be below 0").max(1_000_000);
 const money = z.number({ message: "Enter an amount" }).min(0, "Can't be below 0").max(9_999_999_999)
   .refine((v) => Math.abs(v * 100 - Math.round(v * 100)) < 1e-4, "Use 2 decimals at most");
+const moment = z.string().datetime({ offset: true });
 const reason = need(200, "Say why");
 const note = opt(500);
 const condition = z.enum(["new", "used", "rebuilt"]);
@@ -86,9 +87,60 @@ const supplier = z.object({ name: need(80, "Enter a name"), phone, note: opt(300
 /** Google's name for one phone. */
 const phoneToken = z.string().regex(/^[\w:%.-]{20,4096}$/, "Alerts don't work on this phone.");
 
+/** What a business can do on Roam Plug today. */
+export const section = z.enum(["auto_parts", "mechanics"]);
+
+/** What a garage does and costs. */
+const serviceCode = z.string().regex(/^[a-z_]{2,40}$/, "Something went wrong. Try again.");
+const servicePrice = money.refine((v) => v <= 9_999_999.99, "That's too much");
+const serviceNote = z.string().trim().max(80, "Use 80 letters or fewer").nullable();
+const day10 = z.string().regex(/^\d{4}-(0[1-9]|1[0-2])-(0[1-9]|[12]\d|3[01])$/, "Pick a day").refine((v) => { const d = new Date(`${v}T00:00:00Z`); return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(v); }, "Pick a day");
+const oneService = z.object({
+  service: serviceCode, on: z.boolean(), mode: z.enum(["set", "look"]).optional(), car: servicePrice.nullable().optional(), suv: servicePrice.nullable().optional(), pickup: servicePrice.nullable().optional(),
+  parts: z.enum(["included", "bring", "none"]).nullable().optional(), note: serviceNote.optional(),
+}).strict().superRefine((v, ctx) => {
+  const no = (path: string, message: string) => ctx.addIssue({ code: "custom", path: [path], message });
+  if (!v.on) return;
+  const priced = v.car != null || v.suv != null || v.pickup != null;
+  if (!v.mode) no("mode", "Set a price, or look first");
+  else if (v.mode === "set") { if (!priced) no("car", "Enter a price"); if (!v.parts) no("parts", "Say who brings the part"); }
+  else if (priced || v.parts) no("mode", "Look first has no price");
+});
+
+const stamp = z.string().max(40).refine((v) => !Number.isNaN(Date.parse(v.replace(" ", "T").replace(/([+-]\d\d)$/, "$1:00")))).optional();
 export const body = {
   none: z.object({}).strict(),
-  join: z.object({ business: z.object(businessFields).strict(), shop: shop.refine(bothOrNeither, pinMessage) }).strict(),
+  /** sections: missing from an older app, which only joins parts stores. */
+  join: z.object({
+    business: z.object(businessFields).strict(), shop: shop.refine(bothOrNeither, pinMessage),
+    sections: z.array(section).min(1, "Pick what you do.").max(2).refine((v) => new Set(v).size === v.length, "The same one was sent twice").optional(),
+  }).strict(),
+  section: z.object({ on: z.boolean() }).strict(),
+  /** A garage's services. Off keeps what was set, so it needs nothing else. */
+  services: z.object({ services: z.array(oneService).min(1).max(40).refine((v) => new Set(v.map((s) => s.service)).size === v.length, "The same one was sent twice") }).strict(),
+  /** An order number or a plate, among the finished ones. A plate is somebody's: never in an address. */
+  orderFind: z.object({ find: z.string().trim().min(1).max(20), shop: id.optional(), afterAt: stamp, afterId: id.optional() }).strict().refine((v) => (v.afterAt === undefined) === (v.afterId === undefined)),
+  orderNo: z.object({ reason: z.enum(["fully_booked", "no_part", "cant_do", "not_this_car"]) }).strict(),
+  /** A new time, or the answer to the customer's. `over`: yes, also when that hour is full. */
+  orderTime: z.union([z.object({ at: moment, over: z.boolean().optional() }).strict(), z.object({ yes: z.boolean(), offer: moment }).strict()]),
+  orderArrived: z.object({ odometer: z.number().int("Use a whole number").min(0).max(5_000_000, "Check the odometer").nullable().optional() }).strict(),
+  /** Every agreed job: done (at its price or less), or not done and why. The bill is added up by the database. */
+  orderReady: z.object({
+    jobs: z.array(z.union([z.object({ id, done: z.literal(true), price: servicePrice.optional() }).strict(), z.object({ id, done: z.literal(false), why: z.enum(["not_needed", "customer_said", "no_part", "no_time"]) }).strict()])).max(60),
+  }).strict(),
+  /** Prices after a look: 1 to 12 jobs, one price each. Split only when both sides are there. `instead`: an agreed job this takes the place of. */
+  orderPrices: z.object({
+    jobs: z.array(z.object({
+      kind: z.string().regex(/^[a-z_]{2,40}$/, "Pick what kind of job it is"), words: z.string().trim().min(3, "Say what you'll do").max(120, "Use 120 letters or fewer"), price: servicePrice,
+      partsPrice: servicePrice.optional(), workPrice: servicePrice.optional(), condition: z.enum(["new", "used", "rebuilt", "bring"]).optional(), urgency: z.enum(["unsafe", "soon", "wait"]).default("soon"),
+      instead: id.optional(), photos: z.array(id).max(3, "3 photos at most").refine((v) => new Set(v).size === v.length, "The same photo was sent twice").default([]),
+    }).strict().refine((v) => (v.partsPrice === undefined) === (v.workPrice === undefined) && (v.partsPrice === undefined || Math.round((v.partsPrice + v.workPrice!) * 100) === Math.round(v.price * 100)), { message: "Part and work must add up to the price", path: ["price"] }))
+      .min(1, "Add a job first").max(12, "12 jobs at most"),
+  }).strict(),
+  orderPaid: z.object({ how: z.enum(["cash", "card", "transfer", "not_paid"]) }).strict(),
+  orderCancel: z.object({ reason: z.enum(["part_didnt_come", "mechanic_out", "closed_that_day", "something_else"]) }).strict(),
+  orders: z.object({ on: z.boolean(), problems: z.boolean(), fee: servicePrice, feeOff: z.boolean(), carsAnHour: z.number().int("Use a whole number").min(1, "1 or more").max(20, "20 at most"), closedDays: z.array(day10).max(60, "60 days at most") })
+    .strict().partial().refine(notEmpty, "Nothing to save"),
   editBusiness: z.object(businessFields).strict().partial().refine(notEmpty, "Nothing to save"),
   closeBusiness: z.object({ name: z.string().max(200) }).strict(),
   addShop: shop.refine(bothOrNeither, pinMessage),
@@ -177,6 +229,7 @@ export const body = {
   }).strict(),
   loadUpload: z.object({ noLinks: z.array(z.number().int().min(1).max(5000)).max(5000).optional() }).strict(),
   roamReason: z.object({ reason: need(500, "Say why") }).strict(),
+  answerSection: z.object({ yes: z.literal(true) }).strict().or(z.object({ yes: z.literal(false), reason: need(200, "Say why") }).strict()),
   link: z.object({ businessId: id, partId: id, itemIds: z.array(id).min(1, "Tick a part first").max(500) }).strict(),
 };
 
@@ -185,7 +238,6 @@ const flag = z.enum(["1", "0"]).transform((v) => v === "1").optional();
 const q = z.string().trim().max(100).optional().transform((v) => v || undefined);
 const limit = z.coerce.number().int().min(1).max(100).optional();
 const date = z.string().regex(/^\d{4}-\d{2}-\d{2}$/).refine((v) => { const d = new Date(`${v}T00:00:00Z`); return !Number.isNaN(d.getTime()) && d.toISOString().startsWith(v); }, "Pick a date").optional(); // 31 Feb is not a day
-const stamp = z.string().max(40).refine((v) => !Number.isNaN(Date.parse(v.replace(" ", "T").replace(/([+-]\d\d)$/, "$1:00")))).optional();
 const moveKinds = z.string().max(200).transform((v) => v.split(",").filter(Boolean)).pipe(z.array(z.enum([
   "received", "sold", "returned", "transfer_out", "transfer_in", "correction", "faulty_out", "faulty_fixed", "undo",
 ])).min(1)).optional();
@@ -217,6 +269,9 @@ export const query = {
   ordered: z.object({ shop: id.optional(), afterAt: stamp, afterId: id.optional(), limit }).strict().refine(cursorTogether("afterAt", "afterId")),
   shop: z.object({ shop: id }).strict(),
   holds: z.object({ shop: id.optional(), item: id.optional() }).strict(),
+  times: z.object({ day: date }).strict(),
+  orders: z.object({ show: z.enum(["open", "done"]).default("open"), shop: id.optional(), afterAt: stamp, afterId: id.optional() }).strict().refine(cursorTogether("afterAt", "afterId")),
+  orderTotals: z.object({ from: date, to: date, shop: id.optional() }).strict().refine((v) => v.from && v.to && v.from <= v.to, "Check the dates."),
   labels: z.object({
     shop: id, ids: z.string().max(4000).transform((v) => v.split(",").filter(Boolean)).pipe(z.array(id).min(1).max(100)).optional(),
     shelf: z.string().trim().min(1).max(40).optional(), noShelf: flag, noBarcode: flag, /** The parts of one price change. */ change: id.optional(), after: z.coerce.number().int().min(0).max(1_000_000).optional(),
@@ -245,7 +300,7 @@ export const query = {
   }).strict(),
   uploads: z.object({ before: stamp, limit }).strict(),
   adminBusinesses: z.object({
-    status: z.enum(["waiting", "approved", "suspended", "closed"]).optional(), q, parish: z.string().trim().min(1).max(60).optional(), afterName: z.string().max(200).optional(), afterId: id.optional(), limit,
+    status: z.enum(["waiting", "approved", "suspended", "closed"]).optional(), q, parish: z.string().trim().min(1).max(60).optional(), /** Something they asked to do waits for Roam. */ asking: flag, /** Only ones asking to do this, new businesses too. */ section: z.enum(["auto_parts", "mechanics"]).optional(), afterName: z.string().max(200).optional(), afterId: id.optional(), limit,
   }).strict().refine(cursorTogether("afterName", "afterId")),
   adminStock: z.object({
     q, car: id.optional(), component: id.optional(), year: z.coerce.number().int().min(1950).max(2100).optional(), parish: parish.optional(),

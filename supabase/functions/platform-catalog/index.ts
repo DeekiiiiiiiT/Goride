@@ -11,6 +11,7 @@ import { consumerStamp } from "./consumerStamp.ts";
 import { requirePlatformAdmin } from "../_shared/platformAdmin.ts";
 import { registerCategoryRoutes } from "./categoryRoutes.ts";
 import { registerStockRoutes } from "./stockRoutes.ts";
+import { registerMechanicsRoutes } from "./mechanicsRoutes.ts";
 import { registerUsedRoutes } from "./usedRoutes.ts";
 import { registerCountryRoutes } from "./countryRoutes.ts";
 import { registerNearbyRoutes } from "./nearbyRoutes.ts";
@@ -425,6 +426,11 @@ app.get("/vehicle-catalog", async (c) => {
 
 // Which shops have a part. The answers have their own limit and are kept for a shorter time.
 registerStockRoutes(app, {
+  // deno-lint-ignore no-explicit-any
+  rpc: (fn, args) => (admin() as any).schema("partners").rpc(fn, args),
+  salt: Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",
+});
+registerMechanicsRoutes(app, {
   // deno-lint-ignore no-explicit-any
   rpc: (fn, args) => (admin() as any).schema("partners").rpc(fn, args),
   salt: Deno.env.get("SUPABASE_SERVICE_ROLE_KEY") ?? "",

@@ -1,0 +1,322 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Hilltop Auto Garage - Roam Plug</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600;700&amp;family=Outfit:wght@700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "primary-container": "#1456f0",
+            "on-secondary": "#ffffff",
+            "surface-dim": "#d0d9fc",
+            "outline": "#737687",
+            "secondary-container": "#97f7b3",
+            "on-tertiary-fixed-variant": "#7a3000",
+            "on-error": "#ffffff",
+            "inverse-on-surface": "#eef0ff",
+            "on-secondary-fixed": "#00210d",
+            "on-primary-fixed": "#001550",
+            "on-tertiary-container": "#ffddcf",
+            "error-container": "#ffdad6",
+            "on-primary": "#ffffff",
+            "on-surface": "#111a35",
+            "primary-fixed-dim": "#b6c4ff",
+            "on-primary-container": "#dee2ff",
+            "secondary": "#006d3a",
+            "on-tertiary-fixed": "#341000",
+            "secondary-fixed-dim": "#7cda99",
+            "surface-tint": "#004ee7",
+            "background": "#faf8ff",
+            "on-background": "#111a35",
+            "surface-container-highest": "#dbe1ff",
+            "outline-variant": "#c3c5d8",
+            "primary-fixed": "#dce1ff",
+            "surface-variant": "#dbe1ff",
+            "on-secondary-container": "#00743e",
+            "surface-container": "#eaedff",
+            "surface-container-low": "#f2f3ff",
+            "tertiary-container": "#a34d1b",
+            "surface-bright": "#faf8ff",
+            "on-error-container": "#93000a",
+            "surface-container-high": "#e2e7ff",
+            "tertiary-fixed-dim": "#ffb693",
+            "on-secondary-fixed-variant": "#00522a",
+            "tertiary-fixed": "#ffdbcb",
+            "surface-container-lowest": "#ffffff",
+            "secondary-fixed": "#97f7b3",
+            "inverse-surface": "#262f4b",
+            "tertiary": "#843603",
+            "error": "#ba1a1a",
+            "on-tertiary": "#ffffff",
+            "on-primary-fixed-variant": "#003ab1",
+            "inverse-primary": "#b6c4ff",
+            "primary": "#0040c1",
+            "surface": "#faf8ff",
+            "on-surface-variant": "#434655"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "gutter": "1rem",
+            "margin": "1rem",
+            "space-xl": "2rem",
+            "space-md": "1rem",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "space-lg": "1.5rem"
+          },
+          "fontFamily": {
+            "body-md": ["Inter"],
+            "label-md": ["Inter"],
+            "headline-md": ["Outfit"],
+            "label-lg": ["Inter"],
+            "headline-sm": ["Outfit"],
+            "body-sm": ["Inter"],
+            "label-sm": ["Inter"],
+            "headline-lg": ["Outfit"],
+            "display-fare": ["Outfit"],
+            "body-lg": ["Inter"]
+          },
+          "fontSize": {
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "label-md": ["14px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "headline-md": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "label-lg": ["16px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "headline-sm": ["16px", { "lineHeight": "22px", "fontWeight": "700" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "headline-lg": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "800" }],
+            "display-fare": ["34px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+</head>
+<body class="bg-background text-on-surface antialiased flex justify-center">
+<div class="w-full max-w-[390px] min-h-screen bg-background relative flex flex-col">
+<!-- Top App Bar -->
+<header class="fixed top-0 w-full max-w-[390px] z-50 h-[60px] bg-surface-container-lowest border-b border-outline-variant flex items-center justify-between px-4">
+<div class="flex items-center gap-2">
+<button aria-label="Back" class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-transform duration-150" type="button">
+<span class="material-symbols-outlined">arrow_back</span>
+</button>
+<h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">Hilltop Auto Garage</h1>
+</div>
+<div class="flex items-center gap-2">
+<button aria-label="Bookmark" class="w-12 h-12 rounded-full bg-surface-container-low border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container active:scale-95 transition-transform duration-150" type="button">
+<span class="material-symbols-outlined">bookmark</span>
+</button>
+<button aria-label="Share" class="w-12 h-12 rounded-full bg-surface-container-low border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container active:scale-95 transition-transform duration-150" type="button">
+<span class="material-symbols-outlined">share</span>
+</button>
+</div>
+</header>
+<!-- Main Content -->
+<main class="pt-[76px] pb-[100px] px-4 flex flex-col gap-4">
+<!-- Header Card -->
+<section class="bg-surface-container-lowest rounded-[20px] p-4 border border-outline-variant shadow-[0_10px_28px_-16px_rgba(12,22,48,0.22)] flex flex-col gap-4">
+<div class="w-full h-[120px] rounded-[14px] bg-surface-container-high flex items-center justify-center">
+<span class="material-symbols-outlined text-on-surface-variant text-[28px]">image</span>
+</div>
+<div class="flex items-center justify-between gap-3">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-12 h-12 rounded-[14px] bg-tertiary-fixed flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-on-surface-variant">build</span>
+</div>
+<div class="min-w-0">
+<p class="font-headline-sm text-headline-sm text-on-surface truncate">14 Caledonia Road</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">800 m</p>
+</div>
+</div>
+<span class="bg-secondary-container text-on-secondary-container font-label-sm text-label-sm px-3 py-1.5 rounded-full whitespace-nowrap shrink-0">
+            Open until 6:00 PM
+          </span>
+</div>
+</section>
+<!-- Pill Tabs -->
+<nav aria-label="Garage sections" class="flex items-center gap-2">
+<button class="px-5 py-2.5 rounded-full bg-primary-container text-on-primary font-label-md text-label-md active:scale-95 transition-transform duration-150" type="button">
+          Services
+        </button>
+<button class="px-5 py-2.5 rounded-full bg-surface-container-lowest text-on-surface-variant border border-outline-variant font-label-md text-label-md hover:bg-surface-container-low active:scale-95 transition-transform duration-150" type="button">
+          Parts
+        </button>
+<button class="px-5 py-2.5 rounded-full bg-surface-container-lowest text-on-surface-variant border border-outline-variant font-label-md text-label-md hover:bg-surface-container-low active:scale-95 transition-transform duration-150" type="button">
+          About
+        </button>
+</nav>
+<!-- Services Card -->
+<section class="bg-surface-container-lowest rounded-[20px] px-4 border border-outline-variant shadow-[0_10px_28px_-16px_rgba(12,22,48,0.22)]">
+<ul class="divide-y divide-outline-variant" id="service-list">
+<!-- Row 1: Something's wrong (Ticked) -->
+<li class="service-row min-h-[76px] py-3 flex items-center justify-between gap-3 cursor-pointer" data-price="2000" data-ticked="true">
+<div class="flex items-center gap-3 min-w-0 flex-1">
+<div class="w-12 h-12 rounded-[14px] bg-tertiary-fixed flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-tertiary">warning</span>
+</div>
+<div class="min-w-0">
+<p class="font-headline-sm text-headline-sm text-on-surface">Something's wrong</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Brakes. J$2,000 off if they fix it</p>
+</div>
+</div>
+<div class="flex items-center gap-3 shrink-0">
+<span class="font-headline-sm text-headline-sm text-on-surface">J$2,000</span>
+<div class="tick-box w-8 h-8 rounded-lg bg-primary-container flex items-center justify-center text-on-primary">
+<span class="material-symbols-outlined text-[20px]">check</span>
+</div>
+</div>
+</li>
+<!-- Row 2: Oil and filter (Ticked) -->
+<li class="service-row min-h-[76px] py-3 flex items-center justify-between gap-3 cursor-pointer" data-price="8000" data-ticked="true">
+<div class="flex items-center gap-3 min-w-0 flex-1">
+<div class="w-12 h-12 rounded-[14px] bg-tertiary-fixed flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-on-tertiary-fixed-variant">oil_barrel</span>
+</div>
+<div class="min-w-0">
+<p class="font-headline-sm text-headline-sm text-on-surface">Oil and filter</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Parts included. 4 litres, 5W-30</p>
+</div>
+</div>
+<div class="flex items-center gap-3 shrink-0">
+<span class="font-headline-sm text-headline-sm text-on-surface">J$8,000</span>
+<div class="tick-box w-8 h-8 rounded-lg bg-primary-container flex items-center justify-center text-on-primary">
+<span class="material-symbols-outlined text-[20px]">check</span>
+</div>
+</div>
+</li>
+<!-- Row 3: Tyre repair (Unticked) -->
+<li class="service-row min-h-[76px] py-3 flex items-center justify-between gap-3 cursor-pointer" data-price="1500" data-ticked="false">
+<div class="flex items-center gap-3 min-w-0 flex-1">
+<div class="w-12 h-12 rounded-[14px] bg-surface-container-highest flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-on-surface-variant">tire_repair</span>
+</div>
+<div class="min-w-0">
+<p class="font-headline-sm text-headline-sm text-on-surface">Tyre repair</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">No part needed</p>
+</div>
+</div>
+<div class="flex items-center gap-3 shrink-0">
+<span class="font-headline-sm text-headline-sm text-on-surface">J$1,500</span>
+<div class="tick-box w-8 h-8 rounded-lg bg-surface-container-lowest border-2 border-outline flex items-center justify-center text-transparent">
+<span class="material-symbols-outlined text-[20px]">check</span>
+</div>
+</div>
+</li>
+<!-- Row 4: Brakes (Unticked, no price) -->
+<li class="service-row min-h-[76px] py-3 flex items-center justify-between gap-3 cursor-pointer" data-price="0" data-ticked="false">
+<div class="flex items-center gap-3 min-w-0 flex-1">
+<div class="w-12 h-12 rounded-[14px] bg-error-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-error">pan_tool</span>
+</div>
+<div class="min-w-0">
+<p class="font-headline-sm text-headline-sm text-on-surface">Brakes</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Price after a look</p>
+</div>
+</div>
+<div class="flex items-center gap-3 shrink-0">
+<div class="tick-box w-8 h-8 rounded-lg bg-surface-container-lowest border-2 border-outline flex items-center justify-center text-transparent">
+<span class="material-symbols-outlined text-[20px]">check</span>
+</div>
+</div>
+</li>
+<!-- Row 5: Wheel balancing (Unticked) -->
+<li class="service-row min-h-[76px] py-3 flex items-center justify-between gap-3 cursor-pointer" data-price="4000" data-ticked="false">
+<div class="flex items-center gap-3 min-w-0 flex-1">
+<div class="w-12 h-12 rounded-[14px] bg-primary-fixed flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-primary">balance</span>
+</div>
+<div class="min-w-0">
+<p class="font-headline-sm text-headline-sm text-on-surface">Wheel balancing</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">All four wheels</p>
+</div>
+</div>
+<div class="flex items-center gap-3 shrink-0">
+<span class="font-headline-sm text-headline-sm text-on-surface">J$4,000</span>
+<div class="tick-box w-8 h-8 rounded-lg bg-surface-container-lowest border-2 border-outline flex items-center justify-center text-transparent">
+<span class="material-symbols-outlined text-[20px]">check</span>
+</div>
+</div>
+</li>
+<!-- Row 6: Battery (Unticked) -->
+<li class="service-row min-h-[76px] py-3 flex items-center justify-between gap-3 cursor-pointer" data-price="1000" data-ticked="false">
+<div class="flex items-center gap-3 min-w-0 flex-1">
+<div class="w-12 h-12 rounded-[14px] bg-secondary-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-secondary">battery_charging_full</span>
+</div>
+<div class="min-w-0">
+<p class="font-headline-sm text-headline-sm text-on-surface">Battery</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Work only, you bring it</p>
+</div>
+</div>
+<div class="flex items-center gap-3 shrink-0">
+<span class="font-headline-sm text-headline-sm text-on-surface">J$1,000</span>
+<div class="tick-box w-8 h-8 rounded-lg bg-surface-container-lowest border-2 border-outline flex items-center justify-center text-transparent">
+<span class="material-symbols-outlined text-[20px]">check</span>
+</div>
+</div>
+</li>
+</ul>
+</section>
+</main>
+<!-- Pinned Bottom Strip -->
+<footer class="fixed bottom-0 w-full max-w-[390px] z-50 bg-surface-container-lowest border-t border-outline-variant p-4 flex items-center gap-3">
+<button aria-label="Call garage" class="w-[52px] h-[52px] rounded-full bg-surface-container-lowest border border-outline flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-transform duration-150 shrink-0" type="button">
+<span class="material-symbols-outlined">call</span>
+</button>
+<button aria-label="Get directions" class="w-[52px] h-[52px] rounded-full bg-surface-container-lowest border border-outline flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-transform duration-150 shrink-0" type="button">
+<span class="material-symbols-outlined">directions</span>
+</button>
+<button class="flex-1 h-[52px] rounded-[14px] bg-primary-container text-on-primary font-label-lg text-label-lg flex items-center justify-center active:scale-95 transition-transform duration-150" id="book-btn" type="button">
+        Book J$10,000
+      </button>
+</footer>
+</div>
+<script>
+    const rows = document.querySelectorAll('.service-row');
+    const bookBtn = document.getElementById('book-btn');
+
+    function updateTotal() {
+      let total = 0;
+      rows.forEach(row => {
+        if (row.dataset.ticked === 'true') {
+          total += parseInt(row.dataset.price || '0', 10);
+        }
+      });
+      bookBtn.textContent = total > 0 ? `Book J$${total.toLocaleString()}` : 'Book';
+    }
+
+    rows.forEach(row => {
+      row.addEventListener('click', () => {
+        const isTicked = row.dataset.ticked === 'true';
+        const nextTicked = !isTicked;
+        row.dataset.ticked = String(nextTicked);
+
+        const tickBox = row.querySelector('.tick-box');
+        if (nextTicked) {
+          tickBox.classList.remove('bg-surface-container-lowest', 'border-2', 'border-outline', 'text-transparent');
+          tickBox.classList.add('bg-primary-container', 'text-on-primary');
+        } else {
+          tickBox.classList.remove('bg-primary-container', 'text-on-primary');
+          tickBox.classList.add('bg-surface-container-lowest', 'border-2', 'border-outline', 'text-transparent');
+        }
+        updateTotal();
+      });
+    });
+  </script>
+</body></html>

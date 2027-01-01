@@ -92,6 +92,12 @@ function fakeDb(opts: {
         limit() {
           return api;
         },
+        is() {
+          return api;
+        },
+        or() {
+          return api;
+        },
         order() {
           return api;
         },

@@ -255,6 +255,7 @@ export const PLUG_FLAGS = [
   'plug.map_it',
   'plug.documents',
   'plug.go',
+  'plug.mechanics',
 ] as const;
 
 export type PlugFlag = (typeof PLUG_FLAGS)[number];

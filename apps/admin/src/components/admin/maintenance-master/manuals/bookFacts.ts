@@ -585,6 +585,15 @@ export function contentsNameBothFuels(pages: Array<{ pdf_page: number; text: str
   return /[（(]ガソリン車[）)]/.test(text) && /[（(]ハイブリッド車[）)]/.test(text);
 }
 
+/**
+ * The car's own name on the book's specifications page: `名称 アコード プラグイン ハイブリッド 排気量 1,993` (Honda prints
+ * no model code, but always this row). It names the one car the book is for, so it is the strongest proof of its kind.
+ */
+const CAR_NAME_ROW = /仕様.*?名称\s+(\S.{0,40}?)\s+(?:排気量|車体形状)/;
+
+/** The plug-in hybrid named in the car's own name; the words can be split by the text layer. */
+const PLUG_IN_NAME = /プラグイン\s*ハイブリッド|\bPHE?V\b/;
+
 export function bookPowertrainOf(pages: Array<{ pdf_page: number; text: string }>): BookPowertrain | null {
   const all = pages
     .filter((page) => String(page.text ?? "").trim())
@@ -596,13 +605,18 @@ export function bookPowertrainOf(pages: Array<{ pdf_page: number; text: string }
   // hybrid deep inside stays petrol.
   const firstChapter = firstChapterPageOf(all);
   const frontMatter = firstChapter == null ? front : all.filter((page) => page.pdf_page < firstChapter);
-  const find = (re: RegExp, from = all) => from.find((page) => re.test(page.text));
+  const find = (re: Pick<RegExp, "test">, from = all) => from.find((page) => re.test(page.text));
   const make = (kind: BookPowertrainKind, page: { pdf_page: number }, evidence: string): BookPowertrain => ({
     kind,
     ...powertrainWords(kind),
     evidence,
     pdf_page: page.pdf_page,
   });
+
+  // 0. The car's own name on the specifications page. The Accord Plug-in Hybrid book says it nowhere else, so its
+  // hybrid-system words alone put it on the ordinary Accord Hybrid.
+  const named = find({ test: (text: string) => PLUG_IN_NAME.test(CAR_NAME_ROW.exec(text)?.[1] ?? "") });
+  if (named) return make("phev", named, "名称 … プラグインハイブリッド");
 
   // 1. The book's contents chapter (its own name for the system it describes).
   const plugin = find(/プラグインハイブリッド|ＰＨＶ|\bPHV\b/, front) ?? find(/プラグインハイブリッドシステム/);

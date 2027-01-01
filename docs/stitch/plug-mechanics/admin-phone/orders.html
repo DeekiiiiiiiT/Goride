@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Orders — Roam Plug Admin</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@700;800&amp;family=Public+Sans:wght@400;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-background": "#181b24",
+            "outline-variant": "#c7c4d7",
+            "surface-bright": "#faf9ff",
+            "on-tertiary-fixed-variant": "#403e85",
+            "on-error": "#ffffff",
+            "surface-container-lowest": "#ffffff",
+            "primary-fixed-dim": "#c2c1ff",
+            "on-secondary-fixed": "#231b00",
+            "on-primary-container": "#b6b5ff",
+            "on-primary": "#ffffff",
+            "tertiary-fixed": "#e2dfff",
+            "primary-fixed": "#e2dfff",
+            "surface-container": "#ebedfa",
+            "surface": "#faf9ff",
+            "secondary-fixed": "#ffe080",
+            "on-surface-variant": "#464555",
+            "error": "#ba1a1a",
+            "error-container": "#ffdad6",
+            "tertiary-fixed-dim": "#c3c0ff",
+            "secondary-container": "#fdd01c",
+            "surface-container-high": "#e5e7f4",
+            "on-tertiary-container": "#b7b5ff",
+            "on-secondary": "#ffffff",
+            "primary-container": "#3730c9",
+            "inverse-on-surface": "#eef0fd",
+            "on-secondary-fixed-variant": "#564500",
+            "background": "#faf9ff",
+            "surface-tint": "#4b48dc",
+            "inverse-primary": "#c2c1ff",
+            "on-secondary-container": "#6f5900",
+            "inverse-surface": "#2d303a",
+            "tertiary-container": "#45438a",
+            "secondary-fixed-dim": "#edc200",
+            "on-primary-fixed-variant": "#3129c4",
+            "surface-container-low": "#f1f3ff",
+            "surface-dim": "#d7d9e6",
+            "on-tertiary": "#ffffff",
+            "on-tertiary-fixed": "#130d58",
+            "primary": "#1b00b5",
+            "secondary": "#725c00",
+            "surface-variant": "#e0e2ef",
+            "on-primary-fixed": "#0b006b",
+            "on-surface": "#181b24",
+            "outline": "#777586",
+            "on-error-container": "#93000a",
+            "surface-container-highest": "#e0e2ef",
+            "tertiary": "#2e2b72"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xs": "0.25rem",
+            "space-lg": "1.25rem",
+            "space-md": "1rem",
+            "space-xl": "1.5rem",
+            "gutter": "0.75rem",
+            "space-sm": "0.5rem",
+            "margin": "1rem"
+          },
+          "fontFamily": {
+            "body-sm": ["Public Sans"],
+            "label-lg": ["Public Sans"],
+            "display-md": ["Barlow"],
+            "headline-md": ["Barlow"],
+            "title-md": ["Public Sans"],
+            "headline-lg": ["Barlow"],
+            "label-sm": ["Public Sans"],
+            "display-lg": ["Barlow"],
+            "body-lg": ["Public Sans"],
+            "headline-sm": ["Barlow"]
+          },
+          "fontSize": {
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "label-lg": ["14px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "display-md": ["34px", { "lineHeight": "38px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "800" }],
+            "title-md": ["16px", { "lineHeight": "22px", "fontWeight": "700" }],
+            "headline-lg": ["28px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "800" }],
+            "label-sm": ["12px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "display-lg": ["40px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "headline-sm": ["20px", { "lineHeight": "26px", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="bg-surface-container text-on-surface font-body-lg antialiased">
+<div class="w-[390px] mx-auto min-h-screen bg-surface-container pb-8">
+<!-- TopAppBar -->
+<header class="bg-surface-container w-full h-14 px-4 flex justify-between items-center">
+<button aria-label="Back" class="w-10 h-10 rounded-full bg-surface-container-lowest flex items-center justify-center text-on-surface active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[20px]">arrow_back</span>
+</button>
+<h1 class="text-headline-md font-headline-md text-on-surface tracking-tight">Orders</h1>
+<button aria-label="Search" class="w-10 h-10 rounded-full bg-surface-container-lowest flex items-center justify-center text-on-surface active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[20px]">search</span>
+</button>
+</header>
+<main class="px-4 pt-2 space-y-4">
+<!-- 1. Two joined pills, full width -->
+<div aria-label="Timeframe" class="grid grid-cols-2 rounded-full bg-surface-container-lowest p-1" role="tablist">
+<button class="range-pill h-10 rounded-full bg-primary-container text-on-primary font-label-lg text-label-lg transition-all duration-150 active:scale-95" data-range="7" type="button">
+          7 days
+        </button>
+<button class="range-pill h-10 rounded-full bg-surface-container-lowest text-on-surface font-label-lg text-label-lg transition-all duration-150 active:scale-95" data-range="30" type="button">
+          30 days
+        </button>
+</div>
+<!-- 2. Wall board -->
+<section class="rounded-[28px] bg-gradient-to-br from-tertiary to-primary-container p-5 text-on-primary">
+<div class="relative pt-2 pb-1">
+<!-- Thick 8px signal-yellow horizontal line -->
+<div class="absolute left-6 right-6 top-[22px] h-2 bg-secondary-container rounded-full"></div>
+<div class="relative z-10 grid grid-cols-4 gap-2 text-center">
+<!-- Station 1 -->
+<div class="flex flex-col items-center">
+<div class="w-11 h-11 rounded-full bg-surface-container-high border-4 border-on-primary flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">build</span>
+</div>
+<span class="mt-2.5 font-display-md text-display-md tabular-nums text-on-primary">64</span>
+<span class="mt-0.5 font-label-sm text-label-sm text-on-primary/90">Sent</span>
+</div>
+<!-- Station 2 -->
+<div class="flex flex-col items-center">
+<div class="w-11 h-11 rounded-full bg-[#16a34a] border-4 border-on-primary flex items-center justify-center text-on-primary">
+<span class="material-symbols-outlined text-[20px]">check</span>
+</div>
+<span class="mt-2.5 font-display-md text-display-md tabular-nums text-on-primary">49</span>
+<span class="mt-0.5 font-label-sm text-label-sm text-on-primary/90">Yes</span>
+</div>
+<!-- Station 3 -->
+<div class="flex flex-col items-center">
+<div class="w-11 h-11 rounded-full bg-[#e11d48] border-4 border-on-primary flex items-center justify-center text-on-primary">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</div>
+<span class="mt-2.5 font-display-md text-display-md tabular-nums text-on-primary">8</span>
+<span class="mt-0.5 font-label-sm text-label-sm text-on-primary/90">No</span>
+</div>
+<!-- Station 4 -->
+<div class="flex flex-col items-center">
+<div class="w-11 h-11 rounded-full bg-[#f59e0b] border-4 border-on-primary flex items-center justify-center text-on-primary">
+<span class="material-symbols-outlined text-[20px]">schedule</span>
+</div>
+<span class="mt-2.5 font-display-md text-display-md tabular-nums text-on-primary">7</span>
+<span class="mt-0.5 font-label-sm text-label-sm text-on-primary/90">No answer</span>
+</div>
+</div>
+</div>
+</section>
+<!-- 3. Signal-yellow outlined card -->
+<section class="bg-surface-container-lowest rounded-[20px] border-2 border-secondary-container p-4 space-y-3">
+<div class="flex items-center gap-3">
+<div class="w-12 h-12 rounded-[14px] bg-[#ffe9d6] flex-shrink-0 overflow-hidden flex items-center justify-center p-1.5">
+<img class="w-full h-full object-contain" data-alt="A flat, friendly, full-color vector-style illustration of a small orange auto repair storefront with a striped awning and clean geometric windows. Set against a soft warm peach background, the illustration uses crisp corporate-modern shapes, bright lighting, and a high-contrast transit-board aesthetic without any people or text." src="https://lh3.googleusercontent.com/aida-public/AB6AXuAM56RcGa9-u_LN6Yd3rsM0w6c0j8o3pmfdTHGeFVeW6YTJb_74wiDJtusfIoaUvnOnNstAhc-6AeRouZscimlLsf00zQOjEBlAK7HgJPzH6tp3omGQQCJCQcgHPTovHo5bjv1jKhJ7TNgsC_FDt_QfT-w1groW5rSnLJ9wggAXKSLHgiRzKb7WlAWkzracVsuCoIIf4hbdjgoig5epTvrJN1LecOwO5hmLODlNzLA"/>
+</div>
+<div class="min-w-0">
+<h2 class="font-title-md text-title-md text-on-surface truncate">Bay Street Motors</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Missed 3 in a row. Orders are off.</p>
+</div>
+</div>
+<button class="w-full h-12 rounded-xl bg-surface-container-lowest border-[1.5px] border-outline text-on-surface font-title-md text-title-md active:scale-95 transition-all duration-150" type="button">
+          Turn on
+        </button>
+</section>
+<!-- 4. Horizontal pill filters that run off the right edge -->
+<div aria-label="Order status filters" class="-mx-4 px-4 flex items-center gap-2 overflow-x-auto no-scrollbar" role="tablist">
+<button class="filter-pill flex-shrink-0 h-9 px-4 rounded-full bg-primary-container text-on-primary font-label-lg text-label-lg active:scale-95 transition-all duration-150" type="button">
+          All
+        </button>
+<button class="filter-pill flex-shrink-0 h-9 px-4 rounded-full bg-surface-container-lowest text-on-surface font-label-lg text-label-lg active:scale-95 transition-all duration-150" type="button">
+          Waiting
+        </button>
+<button class="filter-pill flex-shrink-0 h-9 px-4 rounded-full bg-surface-container-lowest text-on-surface font-label-lg text-label-lg active:scale-95 transition-all duration-150" type="button">
+          At the shop
+        </button>
+<button class="filter-pill flex-shrink-0 h-9 px-4 rounded-full bg-surface-container-lowest text-on-surface font-label-lg text-label-lg active:scale-95 transition-all duration-150" type="button">
+          Done
+        </button>
+<button class="filter-pill flex-shrink-0 h-9 px-4 rounded-full bg-surface-container-lowest text-on-surface font-label-lg text-label-lg active:scale-95 transition-all duration-150" type="button">
+          Ended
+        </button>
+</div>
+<!-- 5. Departure board -->
+<section class="bg-surface-container-lowest rounded-[20px] divide-y divide-outline-variant overflow-hidden">
+<!-- Row 1 -->
+<a class="min-h-[72px] px-4 py-3 flex items-center gap-3 active:bg-surface-container-low transition-colors" href="#">
+<div class="w-12 h-12 rounded-[14px] bg-[#fff0d6] flex-shrink-0 overflow-hidden flex items-center justify-center p-1.5">
+<img class="w-full h-full object-contain" data-alt="A flat, friendly, full-color vector-style illustration of a bright yellow motor oil drum with clean geometric highlights. Set on a soft warm cream-tinted tile, the illustration uses crisp modern shapes, bright even lighting, and a high-contrast transit-board aesthetic without any people or text." src="https://lh3.googleusercontent.com/aida-public/AB6AXuCvj2PW39R40rjP_XSoe-482dpiBajWB2MxAvU1Vgf1NmzuTY1Lq_0OrqDp0Z7OufAyrLU7eOuUlhSdy60DK0pCKbjKQQlI6xTEByCXmW3zauadzuw5AKIaOl3Kvfu2YOmfND2ltKEENOBM9NIO73GInsU4o62_eJW5D-sgUIxVkSSuIIi49V26BgN-BSV6TI9TsHSqUp_BlW-9bYUFnUnGYRldYNYEaUlao0T3kLM"/>
+</div>
+<div class="flex-1 min-w-0">
+<div class="font-title-md text-title-md text-on-surface truncate">2020 Toyota Roomy</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant truncate">Hilltop Auto Garage</div>
+</div>
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#dcf5e7] text-[#0f7040] font-label-lg text-label-lg flex-shrink-0">
+<span class="material-symbols-outlined text-[16px]">check</span>
+            Done
+          </span>
+<span class="material-symbols-outlined text-[20px] text-on-surface-variant flex-shrink-0">chevron_right</span>
+</a>
+<!-- Row 2 -->
+<a class="min-h-[72px] px-4 py-3 flex items-center gap-3 active:bg-surface-container-low transition-colors" href="#">
+<div class="w-12 h-12 rounded-[14px] bg-[#e8ebf5] flex-shrink-0 overflow-hidden flex items-center justify-center p-1.5">
+<img class="w-full h-full object-contain" data-alt="A flat, friendly, full-color vector-style illustration of a black car wheel and silver alloy rim. Set on a soft cool lilac-grey tinted tile, the illustration uses crisp modern geometric shapes, bright even lighting, and a high-contrast transit-board aesthetic without any people or text." src="https://lh3.googleusercontent.com/aida-public/AB6AXuD3yS7OtXXQCTh3q3pYJTx1--CT_9CmyXR7tHazxgng5besq22orKK-sEp39f1Qj7lmOogA3IY-HLahcdlonsl5cF0P8rfwejcQL1ZFxdiZhDMjtrWwpYRaoDfLMqHhaM0q_Jlz3QejIzNYLgDJhPtKVb6qAddwiIndLm7qqdaHoHqAEt0u3qW4kTb18BIxRI-_Ph1lIXR7ohqY9CjrXLhGPWs-Vsld1WfxEYaHnT0"/>
+</div>
+<div class="flex-1 min-w-0">
+<div class="font-title-md text-title-md text-on-surface truncate">2016 Honda Fit</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant truncate">Park Crescent Tyre &amp; Brake</div>
+</div>
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#dcf5e7] text-[#0f7040] font-label-lg text-label-lg flex-shrink-0">
+<span class="material-symbols-outlined text-[16px]">check</span>
+            Done
+          </span>
+<span class="material-symbols-outlined text-[20px] text-on-surface-variant flex-shrink-0">chevron_right</span>
+</a>
+<!-- Row 3 -->
+<a class="min-h-[72px] px-4 py-3 flex items-center gap-3 active:bg-surface-container-low transition-colors" href="#">
+<div class="w-12 h-12 rounded-[14px] bg-[#ffe3e9] flex-shrink-0 overflow-hidden flex items-center justify-center p-1.5">
+<img class="w-full h-full object-contain" data-alt="A flat, friendly, full-color vector-style illustration of a red octagonal stop sign with a crisp white border. Set on a soft rose-pink tinted tile, the illustration uses clean modern geometric shapes, bright even lighting, and a high-contrast transit-board aesthetic without any people." src="https://lh3.googleusercontent.com/aida-public/AB6AXuA79rgR09dxaJ5nnF_bbJcT8PV4-ei8kVLGD4ljpIdlhcs5DgIy3bDxNyvQZaKZub3Tf-nTZtIu_cWIRNqz1Rofy-iHut-U0wEF_EBV2cfmkiE6b1RZdWmkZYGjyYnvvTbfgBGWpXEH9cvxWIbkL6dItg8udQddtpyTWJbEvNSRCx8Ub-qK5gKF0DFeRUJsflXARKFUhl0XxheSlSmT_3TH1ZkJtzayLpjW120uumE"/>
+</div>
+<div class="flex-1 min-w-0">
+<div class="font-title-md text-title-md text-on-surface truncate">2015 Toyota Axio</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant truncate">Ward Road Motors</div>
+</div>
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#dff1fd] text-[#0369a1] font-label-lg text-label-lg flex-shrink-0">
+            At the shop
+          </span>
+<span class="material-symbols-outlined text-[20px] text-on-surface-variant flex-shrink-0">chevron_right</span>
+</a>
+<!-- Row 4 -->
+<a class="min-h-[72px] px-4 py-3 flex items-center gap-3 active:bg-surface-container-low transition-colors" href="#">
+<div class="w-12 h-12 rounded-[14px] bg-[#dcf5e7] flex-shrink-0 overflow-hidden flex items-center justify-center p-1.5">
+<img class="w-full h-full object-contain" data-alt="A flat, friendly, full-color vector-style illustration of a green car battery with neat terminal caps. Set on a soft mint-green tinted tile, the illustration uses crisp modern geometric shapes, bright even lighting, and a high-contrast transit-board aesthetic without any people or text." src="https://lh3.googleusercontent.com/aida-public/AB6AXuC57KCAupXG3hHlw8aNQ6UtuTCeZypEM0avc7TG61sS2VKtoScdNnXI81MnoLRIIXASU9_w0RQQk5u-bEFioKUR8PSdxM7pkdKSgbe43tCkZFNjPVus2MA5lkSu8fx5WGI8iEqSDbW9ivbqPpih9YI7TmrGcHnrN6zRIy6MM87ss6Ic3RNkNqnTKNAxpvS8PCJbajXTvhgJnGmbLcMaGXKPzYVk3fl8U15OKY0lVU8"/>
+</div>
+<div class="flex-1 min-w-0">
+<div class="font-title-md text-title-md text-on-surface truncate">2019 Suzuki Swift</div>
+<div class="font-body-sm text-body-sm text-on-surface-variant truncate">Hilltop Auto Garage</div>
+</div>
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-[#fff0d6] text-[#8a4b00] font-label-lg text-label-lg flex-shrink-0">
+<span class="material-symbols-outlined text-[16px]">schedule</span>
+            Waiting
+          </span>
+<span class="material-symbols-outlined text-[20px] text-on-surface-variant flex-shrink-0">chevron_right</span>
+</a>
+</section>
+</main>
+</div>
+<script>
+    document.querySelectorAll('.range-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.range-pill').forEach((b) => {
+          b.classList.remove('bg-primary-container', 'text-on-primary');
+          b.classList.add('bg-surface-container-lowest', 'text-on-surface');
+        });
+        btn.classList.remove('bg-surface-container-lowest', 'text-on-surface');
+        btn.classList.add('bg-primary-container', 'text-on-primary');
+      });
+    });
+
+    document.querySelectorAll('.filter-pill').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.filter-pill').forEach((b) => {
+          b.classList.remove('bg-primary-container', 'text-on-primary');
+          b.classList.add('bg-surface-container-lowest', 'text-on-surface');
+        });
+        btn.classList.remove('bg-surface-container-lowest', 'text-on-surface');
+        btn.classList.add('bg-primary-container', 'text-on-primary');
+      });
+    });
+  </script>
+</body></html>

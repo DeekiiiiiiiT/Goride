@@ -6,11 +6,11 @@ Everything to paste into Play Console for `co.roam.plug.partners`. Nothing here 
 
 **App name (30 max):** Roam Plug Partners
 
-**Short description (80 max):** Stock, sales and labels for auto parts stores in Jamaica. Works offline.
+**Short description (80 max):** Stock, sales and job orders for parts stores and mechanics in Jamaica.
 
 **Full description:**
 
-Roam Plug Partners helps an auto parts store know what is on the shelf, what sold and what to buy next.
+Roam Plug Partners is for auto parts stores and mechanics. A store knows what is on the shelf, what sold and what to buy next. A mechanic gets orders straight from drivers.
 
 SELL
 • Scan a barcode or search by name or part number
@@ -28,6 +28,12 @@ REORDER
 • Send the order on WhatsApp
 • Get one alert in the morning, only when something new needs buying
 
+JOBS FOR MECHANICS
+• Set your services, prices and free times
+• Say yes, suggest another time, or say no
+• Found more work? Send the prices with photos, and start when the driver agrees
+• See today's cars, who is waiting and what is paid
+
 YOUR TEAM
 • Invite managers and staff. Staff don't see cost prices
 • More than one shop in one account
@@ -43,10 +49,10 @@ Your business is checked by Roam before it opens.
 | Is all of the app open without signing in? | No. Give the reviewer login (the owner creates it on Test Store and types the password into Play) |
 | Ads | None |
 | Who is it for | 18 and over |
-| Permissions | Camera: scan codes and photograph parts. Notifications: the morning alert |
-| Collected: name, email, phone number | For the account, the business, and a customer's hold. Needed for the app to work |
-| Collected: photos | Part photos the store takes |
-| Collected: purchase and business records | Sales, stock and prices the store enters |
+| Permissions | Camera: scan codes, photograph parts and what a mechanic found. Notifications: new orders, answers and the morning alert |
+| Collected: name, email, phone number | For the account, the business, and a customer's hold or order. Needed for the app to work |
+| Collected: photos | Photos of parts, the shop and a job that the business takes |
+| Collected: purchase and business records | Sales, stock, prices and orders. For an order: the car, its plate and what the driver asked for |
 | Collected: device identifier | The phone's message address, only when alerts are allowed |
 | Collected: crash and speed reports | To fix faults |
 | Location, contacts, payment cards | Not collected |
@@ -60,7 +66,7 @@ Your business is checked by Roam before it opens.
 
 ## Privacy page: words to add before the app is sent to Play
 
-Checked 23 Dec 2026: https://roamenterprise.co/privacy is a general text from May 2024. It doesn't mention stores, hold customers, part photos or phone alerts, and it doesn't say how to delete an account without the app. Play asks for both. Approved by the owner 23 Dec 2026, live since that day (section 5):
+Checked 23 Dec 2026: https://roamenterprise.co/privacy is a general text from May 2024. It doesn't mention stores, hold customers, part photos or phone alerts, and it doesn't say how to delete an account without the app. Play asks for both. Approved by the owner 23 Dec 2026, live since that day (section 5). **Mechanics changes it:** the words now are in `docs/store/plug/privacy-words.md`, and that page goes live before mechanics does. The first version was:
 
 > **Roam Plug Partners (auto parts stores)**
 >

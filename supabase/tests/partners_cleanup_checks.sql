@@ -48,7 +48,7 @@ begin
     if has_function_privilege('anon', f, 'execute') or has_function_privilege('authenticated', f, 'execute') or not has_function_privilege('service_role', f, 'execute') then raise exception '% has the wrong doors', f; end if;
   end loop;
   -- A table that doesn't say whose it is must be one we thought about.
-  select string_agg(c.relname, ',') into t from pg_class c where c.relnamespace = 'partners'::regnamespace and c.relkind = 'r' and c.relname not in ('business', 'phone', 'morning_push', 'rate_count', 'request_log', 'reorder_seen', 'upload_row', 'ask_notice')
+  select string_agg(c.relname, ',') into t from pg_class c where c.relnamespace = 'partners'::regnamespace and c.relkind = 'r' and c.relname not in ('business', 'phone', 'morning_push', 'rate_count', 'request_log', 'reorder_seen', 'upload_row', 'ask_notice', 'service_kind', 'job_quote', 'job_line', 'job_event', 'job_notice', 'job_photo', 'job_report')
     and not exists (select 1 from pg_attribute a where a.attrelid = c.oid and a.attname = 'business_id' and not a.attisdropped);
   perform pg_temp.is(t, null, 'does the cleanup know this table?');
 end $$;
@@ -129,7 +129,7 @@ declare b uuid; l uuid; i uuid; o uuid; c uuid; s uuid; m uuid; p uuid; u uuid; 
 begin
   for k in 1..2 loop
     b := pg_temp.id(k * 10); l := pg_temp.id(k * 10 + 1); i := pg_temp.id(case k when 1 then 52 else 61 end); o := pg_temp.id(case k when 1 then 1 else 4 end);
-    insert into partners.business_section (business_id, section, is_on, created_by) values (b, 'auto_parts', true, o);
+    insert into partners.business_section (business_id, section, is_on, created_by, approved_at) values (b, 'auto_parts', true, o, now());
     insert into partners.supplier (id, business_id, name, phone, created_by) values (pg_temp.id(200 + k), b, 'Supplier', '876-555-0122', o); update partners.stock_item set supplier_id = pg_temp.id(200 + k) where id = i;
     insert into partners.upload_batch (business_id, location_id, file_name, file_fingerprint, status, created_by) values (b, l, 'x.csv', repeat('f', 20) || k, 'loaded', o) returning id into u;
     insert into partners.upload_row (batch_id, row_no, raw, stock_item_id) values (u, 1, '{}', i);
@@ -149,6 +149,9 @@ begin
     insert into partners.morning_email (business_id, member_id, day, new_items) values (b, pg_temp.id(case k when 1 then 101 else 104 end), current_date, 1);
     insert into partners.late_sale (business_id, location_id, lines, sold_at, created_by, request_key, status) values (b, l, '[]', now(), o, 'clean-late', 'waiting');
     insert into partners.admin_action (actor_id, action, business_id, stock_item_id, reason) values (pg_temp.id(9), 'suspend', b, i, 'Private words');
+    insert into partners.shop_service (location_id, business_id, service, is_on, mode, car_jmd, parts) values (l, b, 'battery', true, 'set', 5, 'none');
+    -- One order a customer can still see, and one whose person is gone.
+    insert into partners.job_order (business_id, location_id, code, shop_name, country, user_id, state, car_make, car_model, car_size, car_key, come_at, answer_by, ended_at, details_erased_at) select b, l, '10000' || n, 'Old Store', 'JM', case n when 1 then pg_temp.id(5) end, 'no_answer', 'Toyota', 'Axio', 'car', 'gone:' || n, now(), now(), now(), now() from generate_series(1, 2) n;
   end loop;
   -- One number both asked for, one only the old store did.
   insert into public.shop_part_request (id, part_name, maker, part_number, number_norm) values (pg_temp.id(401), 'Both', 'CLNM', 'CLN777', 'CLN777'), (pg_temp.id(402), 'Only', 'CLNM', 'CLN778', 'CLN778');

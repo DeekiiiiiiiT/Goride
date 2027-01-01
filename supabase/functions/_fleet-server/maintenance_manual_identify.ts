@@ -18,6 +18,7 @@ import { localReaderFetch } from "../_shared/localReader.ts";
 import { trackedProviderCall, type ProviderCallEntry } from "./api_usage_logger.ts";
 import { DEEPSEEK_VISION_MODEL } from "./deepseek_models.ts";
 import { readJsonAnswer } from "./manual_json_answer.ts";
+import { type Powertrain, toPowertrain } from "./manual_placement.ts";
 
 export const IDENTIFY_ROUTE = "maintenance-manual-reader/identify";
 /** One identify call may take this long. */
@@ -68,6 +69,8 @@ export type IdentifyAnswer = {
   market: Market | null;
   /** The engine codes the book prints for the car it covers ("8NR-FTS"), or [] when it prints none (review 2.2). */
   engine_codes: string[];
+  /** The PDF page each code above is printed on, as the reader names it: proof for a page that was sent as a picture. */
+  code_pages: Record<string, number>;
   /** The engine as the book names it in words ("1.2 L turbo"), or null. */
   engine: string | null;
   /** The kind of document; null when the answer could not tell (never guessed as a maintenance note). */
@@ -309,6 +312,14 @@ export function parseIdentifyAnswer(raw: unknown, pageCount: number | null = nul
         return c.length >= 4 && /[a-z]/.test(c) && /\d/.test(c) && !/^(en|iso|din|jis|sae|astm)\d/.test(c);
       }),
   )].slice(0, 6);
+  const rawCodePages = obj.code_pages ?? obj.codePages;
+  const code_pages: Record<string, number> = {};
+  if (rawCodePages && typeof rawCodePages === "object" && !Array.isArray(rawCodePages)) {
+    for (const [code, value] of Object.entries(rawCodePages as Record<string, unknown>).slice(0, 24)) {
+      const page = Number(value);
+      if (codeKey(code) && Number.isInteger(page) && page >= 1 && (pageCount == null || page <= pageCount)) code_pages[codeKey(code)] = page;
+    }
+  }
   const first_edition_date = toDate(obj.first_edition_date ?? obj.firstEditionDate ?? obj.first_edition);
   return {
     first_edition_date,
@@ -320,6 +331,7 @@ export function parseIdentifyAnswer(raw: unknown, pageCount: number | null = nul
     country,
     market: toMarket(obj.market) ?? (country ? toMarket(country) : null),
     engine_codes,
+    code_pages,
     engine: nullableText(obj.engine, 60),
     doc_type: docType,
     title,
@@ -337,6 +349,77 @@ export function parseIdentifyAnswer(raw: unknown, pageCount: number | null = nul
       page_offset: toConfidence(fields.page_offset ?? fields.pageOffset),
       pages: toConfidence(fields.pages),
     },
+  };
+}
+
+/** Fewer real words than this and a PDF's text layer says nothing: the book is read from its page pictures. */
+const READABLE_WORDS = 40;
+
+/** Japanese characters, and Latin words of 3+ letters: page codes and numbers are not words. */
+function realWords(value: string): number {
+  const japanese = (value.match(/[\u3040-\u30ff\u4e00-\u9fff]/g) ?? []).length;
+  const latin = value.split(/\s+/).filter((word) => /^[A-Za-z]{3,}[.,;:]?$/.test(word)).length;
+  return japanese + latin;
+}
+
+/** Every dash a book prints inside a code: the Coaster books print `1BZーFPE` with the Japanese long mark. */
+const CODE_DASHES = "\\u2010-\\u2015\\u2212\\u30fc-";
+
+/** A code's letters and digits only: "2ZR-FXE" and "２ＺＲ ＦＸＥ" are one code. */
+function codeKey(code: string): string {
+  return code.normalize("NFKC").toUpperCase().replace(/[^A-Z0-9]/g, "");
+}
+
+/**
+ * The code as a page prints it: a word of its own, its hyphen or the text layer's spaces allowed inside ("2ZR - FXE").
+ * A model code of five characters or more may carry the page's own ending (NCP52 in "DBE-NCP52V"). An engine code never
+ * may: one more letter is another engine (1KR-VE and 1KR-VET). Nor may a short code: "RC1" turns up by chance in any
+ * run of letters and digits.
+ */
+function printedCodePattern(code: string, kind: "model" | "engine"): RegExp | null {
+  const key = codeKey(code);
+  if (!key) return null;
+  const short = key.length <= 4;
+  const whole = short || kind === "engine";
+  return new RegExp(`(?<![A-Z0-9])${[...key].join(short ? `[${CODE_DASHES}]?` : `[\\s${CODE_DASHES}]*`)}${whole ? "(?![A-Z0-9])" : ""}`);
+}
+
+/**
+ * Only a code the book prints is the book's code. The reader is told never to guess, and still answers one from what it
+ * knows of the car: no Honda book prints an engine code, and the Grace book came back as "L15Z1" (its cars are L15B),
+ * so no car could be filled. A guessed code also stops the match by engine size and fuel, which is how a book that
+ * prints no code finds its car.
+ *
+ * Every page the reader was given as text is checked, with the codes the browser read from the whole book. A book whose
+ * text holds no real words (a scan, or Japanese drawn as shapes) is read from pictures: its codes cannot be checked
+ * here, so they are kept as answered. The same holds for one page of a readable book that was sent as a picture (a cover
+ * with no text): a code the reader says is printed there is kept.
+ */
+export function withPrintedCodes(
+  answer: IdentifyAnswer,
+  pages: IdentifyPageText[],
+  heads: IdentifyPageText[],
+  bookFacts?: unknown,
+  picturePages: number[] = [],
+): IdentifyAnswer {
+  const texts = [...pages, ...heads].map((page) => String(page.text ?? ""));
+  if (realWords(pages.map((page) => String(page.text ?? "")).join(" ").normalize("NFKC")) < READABLE_WORDS) return answer;
+  const factCodes = ["engine_codes", "model_codes"].flatMap((name) => {
+    const value = factValue(bookFacts, name);
+    return Array.isArray(value) ? value.map(String) : [];
+  });
+  const printed = [...texts, ...factCodes].map((page) => page.normalize("NFKC").toUpperCase());
+  const withText = new Set(pages.filter((page) => String(page.text ?? "").trim()).map((page) => page.pdf_page));
+  const isPrinted = (kind: "model" | "engine") => (code: string) => {
+    const onPage = answer.code_pages[codeKey(code)];
+    if (onPage != null && picturePages.includes(onPage) && !withText.has(onPage)) return true;
+    const pattern = printedCodePattern(code, kind);
+    return pattern != null && printed.some((page) => pattern.test(page));
+  };
+  return {
+    ...answer,
+    model_codes: answer.model_codes.filter(isPrinted("model")),
+    engine_codes: answer.engine_codes.filter(isPrinted("engine")),
   };
 }
 
@@ -370,7 +453,7 @@ export function buildIdentifyPrompt(args: {
     "Return JSON only, in this exact shape:",
     '{"make":"<car maker>","model":"<model>","model_codes":["<code>"],"printed_date":"<YYYY-MM-DD or null>",',
     '"first_edition_date":"<YYYY-MM-DD or null>","model_year":<year or null>,"country":"<country the document is written for, or null>",',
-    '"market":"JP"|"EU"|"US"|"GCC"|"AU"|"GEN"|"JM"|null,"engine_codes":["<engine code>"],"engine":"<engine in words, or null>",',
+    '"market":"JP"|"EU"|"US"|"GCC"|"AU"|"GEN"|"JM"|null,"engine_codes":["<engine code>"],"code_pages":{"<code>":<PDF page it is printed on>},"engine":"<engine in words, or null>",',
     '"doc_type":"schedule"|"owners_manual"|"navigation"|"not_a_manual",',
     '"title":"<short plain title>","page_offset":<whole number>,',
     '"pages":[{"pdf_page":<number>,"reason":"<why>"} or {"from":<pdf page>,"to":<pdf page>,"reason":"<why>"}],',
@@ -412,6 +495,8 @@ export function buildIdentifyPrompt(args: {
     "  1KR-VET), from the page that names the engine or the specifications table. engine is that engine in",
     "  words (\"1.2 L turbo\", \"1.8 L hybrid\"). A book that covers several engines lists them all. Answer []",
     "  and null when the document names none; never guess from the model name.",
+    "- code_pages gives, for every code in model_codes and engine_codes, the PDF page where you see it printed.",
+    "  A code you cannot point to on a page is not the document's: leave it out of all three.",
     "- page_offset makes a PDF page into the page number printed on it: printed = PDF page - page_offset.",
     "  This book's front matter is usually unnumbered, so the offset is the number of unnumbered pages before",
     "  printed page 1. Answer 0 when the document prints no page numbers.",
@@ -565,8 +650,10 @@ export type CatalogueFamily = {
     chassis_code?: string | null;
     /** R8-02: the car's engine size in cc (a Fit book's specification page prints 排気量 1,496). */
     engine_displacement_cc?: number | null;
-    /** R8-02: the car's engine type ("Petrol", "Hybrid", "Hybrid(petrol)"): tells a 1.5 petrol car from a 1.5 hybrid. */
-    engine_type?: string | null;
+    /** The car's powertrain, as the catalogue derives it (ice / hev / phev …): tells a 1.5 petrol car from a 1.5 hybrid. */
+    powertrain?: string | null;
+    /** The car's fuel, as the catalogue derives it: `ice` alone does not tell a petrol car from a diesel one. */
+    fuel?: string | null;
     years?: Array<{ from: number | null; to: number | null; fromMonth?: number | null; toMonth?: number | null }>;
   }>;
 };
@@ -594,10 +681,13 @@ function flatModel(value: string | null | undefined): string {
 const BODY_WORDS = new Set([
   "van", "wagon", "hatchback", "hatch", "sedan", "saloon", "coupe", "convertible", "cabriolet", "cabrio",
   "roadster", "pickup", "truck", "suv", "mpv", "minivan", "bus", "coach", "estate", "combi", "panel", "crossover",
+  // Honda's own second body of a car (the Stepwgn Spada), kept in the catalogue as a version of that car, never as a model.
+  "spada",
 ]);
 
-/** Powertrain badges a title prints: e:HEV, e-HEV, HEV, PHEV, Hybrid, ハイブリッド. */
-const POWERTRAIN_BADGE = /e\s*[:：\-]?\s*hev\b|\bp?hev\b|\bhybrid\b|ハイブリッド/gi;
+/** Powertrain badges a title prints: e:HEV, e-HEV, HEV, PHEV, Hybrid, Plug-in Hybrid, e:FCEV, Fuel Cell, ハイブリッド. */
+const POWERTRAIN_BADGE =
+  /\bplug[\s\-]*in(?=\s*(?:hybrid|hev)\b)|\be\s*[:：\-]?\s*fcev\b|\bfcev\b|\bfuel\s*cell\b|プラグイン|燃料電池|e\s*[:：\-]?\s*hev\b|\bp?hev\b|\bhybrid\b|ハイブリッド/gi;
 
 /** A model name without its body words: "Probox Van & Wagon" → "probox". */
 function modelCore(value: string | null | undefined): string {
@@ -724,6 +814,9 @@ function monthIndex(year: number, month: number | null | undefined, end: boolean
 /** A book is often printed a little before its cars: up to this many months early still counts. */
 const PRINTED_EARLY_MONTHS = 3;
 
+/** A maker makes a new car's book up to this many months before the car is on sale. */
+const FILE_BEFORE_SALE_MONTHS = 6;
+
 function spanHolds(span: Span, at: number): boolean {
   if (span.from == null) return false;
   const start = monthIndex(span.from, span.fromMonth, false) - PRINTED_EARLY_MONTHS;
@@ -842,6 +935,8 @@ export type BookClues = {
   engineCc?: number[] | null;
   /** The book's own powertrain kind, as the browser proves it (ice / hev / phev / mhev / erev / bev / fcev). */
   powertrain?: string | null;
+  /** The fuel the book's own fuel table names, in the catalogue's words (petrol / diesel / cng …). */
+  fuel?: string | null;
   /** The date the book prints of itself (`printed_date`): a book that prints one never uses the clues below. */
   printedDate?: string | null;
 };
@@ -860,34 +955,38 @@ export function parseFileMade(value: unknown): { year: number; month: number | n
   return { year, month };
 }
 
-/** A catalogue car's powertrain in the matcher's two words: the hybrid car, or the petrol one. */
-function carEngineKind(car: { engine_type?: string | null }): "hybrid" | "petrol" | null {
-  const text = String(car.engine_type ?? "").normalize("NFKC").toLowerCase().trim();
-  if (!text) return null;
-  if (/hybrid|ハイブリッド/.test(text)) return "hybrid";
-  if (/petrol|gasoline|ガソリン|\bgas\b/.test(text)) return "petrol";
-  return null;
-}
-
-/** The book's own powertrain in the matcher's two words: a mild, full or plug-in hybrid is the hybrid; `ice` is petrol. */
-function bookEngineKind(powertrain: string | null | undefined): "hybrid" | "petrol" | null {
-  const kind = String(powertrain ?? "").trim().toLowerCase();
-  if (kind === "hev" || kind === "phev" || kind === "mhev" || kind === "erev") return "hybrid";
-  if (kind === "ice") return "petrol";
-  return null;
+/**
+ * The book's fuel in the catalogue's derived words, or null when the catalogue keeps none for it (LPG). An `ice` book
+ * whose fuel table was not read is a petrol book: the browser answers `ice` without one only from the unleaded petrol
+ * the book prints, and a diesel book always carries its own fuel word.
+ */
+function bookFuel(fuel: string | null | undefined, kind: Powertrain | null): string | null {
+  const word = String(fuel ?? "").trim().toLowerCase();
+  if (!word) return kind === "ice" ? "petrol" : null;
+  if (/diesel/.test(word)) return "diesel";
+  if (/petrol/.test(word)) return "petrol";
+  if (/hydrogen/.test(word)) return "hydrogen";
+  return /cng/.test(word) ? "cng" : null;
 }
 
 /**
  * Whether a catalogue car is the book's car by its engine: its 排気量 within 10 cc of a figure the book prints, and
- * its engine type the book's petrol / hybrid kind. A car whose catalogue engine type says neither is never kept on a
- * guess — a quiet book's generation is picked by facts, not by hope.
+ * its powertrain and fuel the book's own. A car whose powertrain is not known is never kept on a guess — a quiet book's
+ * generation is picked by facts, not by hope.
+ *
+ * The powertrain is the catalogue's own derived column, compared family for family, exactly as the placement gate does
+ * (`gateCovers`). The matcher used to read the free words of `engine_type` instead, so the two disagreed: a petrol car
+ * typed "Turbo" was no petrol car (the CR-V RW1), and a fuel-cell book, whose kind it did not know, matched by date
+ * alone and landed on a hybrid.
  */
 function carFitsBookEngine(
-  car: { engine_displacement_cc?: number | null; engine_type?: string | null },
+  car: { engine_displacement_cc?: number | null; powertrain?: string | null; fuel?: string | null },
   engineCc: number[],
-  kind: "hybrid" | "petrol" | null,
+  kind: Powertrain | null,
+  fuel: string | null,
 ): boolean {
-  if (kind && carEngineKind(car) !== kind) return false;
+  if (kind && toPowertrain(car.powertrain) !== kind) return false;
+  if (fuel && String(car.fuel ?? "").trim().toLowerCase() !== fuel) return false;
   if (engineCc.length) {
     const cc = car.engine_displacement_cc == null ? null : Number(car.engine_displacement_cc);
     if (cc == null || !engineCc.some((wanted) => Math.abs(wanted - cc) <= ENGINE_CC_TOLERANCE)) return false;
@@ -946,7 +1045,9 @@ export function cluesFromBookFacts(facts: unknown): BookClues | null {
   const proof = factValue(facts, "powertrain");
   const proofKind = proof && typeof proof === "object" ? String((proof as { kind?: unknown }).kind ?? "").trim().toLowerCase() : "";
   const powertrain = (clue || proofKind) || null;
-  return { fileMade, engineCc, powertrain };
+  const table = factValue(facts, "fuel");
+  const fuel = table && typeof table === "object" ? String((table as { fuel_type?: unknown }).fuel_type ?? "").trim() || null : null;
+  return { fileMade, engineCc, powertrain, fuel };
 }
 
 /**
@@ -1131,7 +1232,8 @@ export function matchCatalogueFamily(
         model: family.model,
         chassis_code: null,
         engine_displacement_cc: null,
-        engine_type: null,
+        powertrain: null,
+        fuel: null,
         years: family.years,
       }];
 
@@ -1139,13 +1241,17 @@ export function matchCatalogueFamily(
   // exact name, because the catalogue keeps some body words as separate cars (Suzuki Every / Every Wagon, Mazda
   // Flair / Flair Wagon / Flair Crossover): a "Suzuki Every Wagon" book is never put on the Every van. The years kept
   // are those of the cars that matched, not the whole family's.
+  // Only those cars speak for the book from here on: a family can hold another model under the same code (the GM6 is
+  // the Grace and the City), and its engine, name and years are never the book's.
+  type Car = ReturnType<typeof carsOf>[number];
+  type Hit = { family: CatalogueFamily; cars: Car[]; years: Span[] };
   const byName = (same: (carModel: string | null | undefined) => boolean) => {
-    const out: Array<{ family: CatalogueFamily; years: Span[] }> = [];
+    const out: Hit[] = [];
     for (const family of families) {
       // Each catalogue car with its OWN years. The family-wide years also hold its sister cars (the 4WD family's
       // Tank runs to 2022), so they are used only for a family that lists no cars.
       const hits = carsOf(family).filter((car) => flat(car.make) === wantedMake && same(car.model));
-      if (hits.length) out.push({ family, years: hits.flatMap((car) => car.years ?? family.years) });
+      if (hits.length) out.push({ family, cars: hits, years: hits.flatMap((car) => car.years ?? family.years) });
     }
     return out;
   };
@@ -1171,8 +1277,10 @@ export function matchCatalogueFamily(
       const own = byBookName(name);
       for (const hit of own.length ? own : byBookName(badgeInFull(name, names, models))) {
         const have = rows.find((row) => row.family.platform_id === hit.family.platform_id);
-        if (have) have.years.push(...hit.years);
-        else rows.push({ family: hit.family, years: [...hit.years] });
+        if (have) {
+          have.cars.push(...hit.cars);
+          have.years.push(...hit.years);
+        } else rows.push({ family: hit.family, cars: [...hit.cars], years: [...hit.years] });
       }
     }
     twoNames = rows.length > 0;
@@ -1188,7 +1296,7 @@ export function matchCatalogueFamily(
       const hits = carsOf(family).filter(
         (car) => flat(car.make) === wantedMake && codeWords(car.chassis_code).some((code) => docCodes.includes(code)),
       );
-      if (hits.length) rows.push({ family, years: hits.flatMap((car) => car.years ?? family.years) });
+      if (hits.length) rows.push({ family, cars: hits, years: hits.flatMap((car) => car.years ?? family.years) });
     }
   }
   if (!rows.length) return { ...none("not_in_catalogue"), close: closeFamilies(families, make, model, modelCodes) };
@@ -1220,16 +1328,16 @@ export function matchCatalogueFamily(
     // R8-05a: a car added from a book carries no years, so no date picks it. Its family is tried only after the dated
     // generations have failed the engine test, never beside them: a new no-year car must never compete with a dated
     // generation, but its own book must still find it.
-    const spansOf = (row: { family: CatalogueFamily }): Span[] =>
-      row.family.cars?.length ? row.family.cars.flatMap((car) => car.years ?? []) : row.family.years;
-    const noYears = (row: { family: CatalogueFamily }): boolean => {
+    const spansOf = (row: Hit): Span[] =>
+      row.family.cars?.length ? row.cars.flatMap((car) => car.years ?? []) : row.family.years;
+    const noYears = (row: Hit): boolean => {
       const spans = spansOf(row);
       return !spans.length || spans.every((span) => span.from == null);
     };
     const undated = rows.filter(noYears);
     const dated = rows.filter((row) => !noYears(row));
     const holding = dated.filter((row) => row.years.some((span) => spanHolds(span, fileMadeAt)));
-    let primary: Array<{ family: CatalogueFamily; years: Span[] }>;
+    let primary: Hit[];
     if (holding.length) {
       primary = holding;
     } else {
@@ -1244,17 +1352,26 @@ export function matchCatalogueFamily(
         primary = dated.length ? dated : undated;
       }
     }
-    const kind = bookEngineKind(clues.powertrain);
+    const kind = toPowertrain(clues.powertrain);
+    const fuel = bookFuel(clues.fuel, kind);
     const engineCc = (clues.engineCc ?? []).filter((cc) => Number.isFinite(cc) && cc > 0);
-    if (kind || engineCc.length) {
-      const engineFit = (list: Array<{ family: CatalogueFamily; years: Span[] }>): Array<{ family: CatalogueFamily; years: Span[] }> =>
+    if (kind || fuel || engineCc.length) {
+      const engineFit = (list: Hit[]): Hit[] =>
         list
           .map((row) => {
-            const cars = carsOf(row.family).filter((car) => carFitsBookEngine(car, engineCc, kind));
-            return cars.length ? { family: row.family, years: cars.flatMap((car) => car.years ?? row.family.years) } : null;
+            const cars = row.cars.filter((car) => carFitsBookEngine(car, engineCc, kind, fuel));
+            return cars.length ? { family: row.family, cars, years: cars.flatMap((car) => car.years ?? row.family.years) } : null;
           })
-          .filter((row): row is { family: CatalogueFamily; years: Span[] } => row != null);
-      const fitted = engineFit(primary);
+          .filter((row): row is Hit => row != null);
+      // A maker prints the book before the car is on sale (the Feb 2026 CR-V's file was made in Sep 2025). When no
+      // generation on sale that month has the book's engine, the one that starts within the next six months is the
+      // book's, before any that had already ended.
+      const onSale = holding.length ? engineFit(primary) : [];
+      const coming = onSale.length ? [] : engineFit(dated.filter((row) => row.years.some((span) => {
+        const start = span.from == null ? null : monthIndex(span.from, span.fromMonth, false);
+        return start != null && start > fileMadeAt && start <= fileMadeAt + FILE_BEFORE_SALE_MONTHS;
+      })));
+      const fitted = onSale.length ? onSale : coming.length ? coming : holding.length ? [] : engineFit(primary);
       // The no-year family is only the last resort: the dated generations gave no engine match.
       const undatedFit = primary === undated ? [] : engineFit(undated);
       rows = fitted.length ? fitted : undatedFit;
@@ -1287,7 +1404,10 @@ export function matchCatalogueFamily(
     return { ...none("several_generations"), close: rows.map((row) => row.family) };
   }
 
-  const winners = rows.map((row) => row.family)
+  // A family is named by the book's own car, never by the other model that shares its code.
+  const winners = rows.map((row) =>
+    row.cars.some((car) => flat(car.model) === flat(row.family.model)) ? row.family : { ...row.family, make: row.cars[0].make, model: row.cars[0].model }
+  )
     .sort((a, b) => String(a.label ?? a.name).localeCompare(String(b.label ?? b.name)));
   // R8-05h: a quiet book (no code, no date) that the file date settled keeps its cars' own months too. Without them a
   // GK Fit book ran 2013 – 2020 by years alone, so the Feb 2020 GR cars counted as inside it and took its figures. The

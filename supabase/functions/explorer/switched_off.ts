@@ -12,6 +12,8 @@ const STOPS: [string, RegExp, string[], string][] = [
   ["POST", /^\/odometer-scan$/, ["plug.garage", "plug.fuel_log"], "Vehicle"], ["POST", /^\/vehicle-papers\/(read|check)$/, ["plug.garage", "plug.documents"], "Papers"],
   ["POST", /^\/vehicle-label\/(read|later)$/, ["plug.garage"], "Vehicle"],
   ["PUT", /^\/papers$/, ["plug.documents"], "Papers"], ["POST", /^\/reminders$/, ["plug.documents"], "Papers"],
+  // Only a new order. Cancelling, times and prices go on: someone's car may be at a shop.
+  ["POST", /^\/orders$/, ["plug.mechanics"], "Mechanics"], ["POST", /^\/order-photos$/, ["plug.mechanics"], "Mechanics"],
   ["POST", /^\/holds$/, ["plug.parts"], "Parts"], ["POST", /^\/fare-reports$/, ["plug.go"], "Go"], ["POST", /^\/route-suggestions$/, ["plug.go"], "Go"],
 ];
 export function switchesFor(method: string, path: string): { flags: string[]; name: string } | null {

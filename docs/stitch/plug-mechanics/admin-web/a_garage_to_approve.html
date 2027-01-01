@@ -1,0 +1,465 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Plug Admin — Riverside Garage</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Barlow:wght@600;700;800&amp;family=Public+Sans:wght@400;500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-surface": "#181b24",
+            "secondary-fixed": "#ffe080",
+            "outline-variant": "#c7c4d7",
+            "background": "#faf9ff",
+            "primary-fixed": "#e2dfff",
+            "inverse-on-surface": "#eef0fd",
+            "primary-fixed-dim": "#c2c1ff",
+            "inverse-primary": "#c2c1ff",
+            "on-tertiary-fixed": "#130d58",
+            "on-secondary-container": "#6f5900",
+            "on-background": "#181b24",
+            "on-primary-fixed-variant": "#3129c4",
+            "on-primary-container": "#b6b5ff",
+            "tertiary": "#2e2b72",
+            "surface-bright": "#faf9ff",
+            "on-primary-fixed": "#0b006b",
+            "error": "#ba1a1a",
+            "tertiary-container": "#45438a",
+            "on-tertiary": "#ffffff",
+            "error-container": "#ffdad6",
+            "on-tertiary-fixed-variant": "#403e85",
+            "on-primary": "#ffffff",
+            "surface-tint": "#4b48dc",
+            "surface-dim": "#d7d9e6",
+            "primary-container": "#3730c9",
+            "surface-container-low": "#f1f3ff",
+            "surface-container-high": "#e5e7f4",
+            "primary": "#1b00b5",
+            "surface-variant": "#e0e2ef",
+            "surface-container-lowest": "#ffffff",
+            "on-error-container": "#93000a",
+            "on-tertiary-container": "#b7b5ff",
+            "surface": "#faf9ff",
+            "secondary-container": "#fdd01c",
+            "on-surface-variant": "#464555",
+            "inverse-surface": "#2d303a",
+            "secondary": "#725c00",
+            "on-secondary": "#ffffff",
+            "on-error": "#ffffff",
+            "surface-container": "#ebedfa",
+            "on-secondary-fixed": "#231b00",
+            "tertiary-fixed": "#e2dfff",
+            "on-secondary-fixed-variant": "#564500",
+            "outline": "#777586",
+            "tertiary-fixed-dim": "#c3c0ff",
+            "secondary-fixed-dim": "#edc200",
+            "surface-container-highest": "#e0e2ef"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xl": "2rem",
+            "space-md": "1rem",
+            "space-xs": "0.25rem",
+            "margin": "1.5rem",
+            "space-sm": "0.5rem",
+            "gutter": "1.5rem",
+            "space-lg": "1.5rem"
+          },
+          "fontFamily": {
+            "headline-lg": ["Barlow"],
+            "label-lg": ["Public Sans"],
+            "label-md": ["Public Sans"],
+            "headline-sm": ["Barlow"],
+            "metric-lg-mobile": ["Barlow"],
+            "headline-md": ["Barlow"],
+            "body-md": ["Public Sans"],
+            "body-lg": ["Public Sans"],
+            "body-sm": ["Public Sans"],
+            "metric-lg": ["Barlow"]
+          },
+          "fontSize": {
+            "headline-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.01em", "fontWeight": "800" }],
+            "label-lg": ["14px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "label-md": ["12px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "fontWeight": "700" }],
+            "metric-lg-mobile": ["32px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "headline-md": ["20px", { "lineHeight": "26px", "fontWeight": "700" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "body-sm": ["12px", { "lineHeight": "16px", "fontWeight": "400" }],
+            "metric-lg": ["40px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "800" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="bg-surface-container text-on-surface font-body-md text-body-md antialiased min-h-screen flex">
+<!-- Left Sidebar (SideNavBar) -->
+<aside class="fixed top-0 left-0 h-full w-64 flex flex-col justify-between p-4 z-40 bg-tertiary dark:bg-inverse-surface">
+<div class="flex flex-col gap-4">
+<!-- Brand Header -->
+<div class="flex items-center gap-3 px-2 py-2">
+<div class="w-10 h-10 rounded-xl bg-secondary-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-on-secondary-fixed" data-icon="cell_tower" style="font-variation-settings: 'FILL' 1;">cell_tower</span>
+</div>
+<div class="flex flex-col">
+<span class="font-headline-md text-headline-md text-on-tertiary dark:text-inverse-on-surface leading-tight">Roam Plug Admin</span>
+<span class="font-label-md text-label-md text-on-tertiary-container">Control Tower</span>
+</div>
+</div>
+<!-- Navigation Links -->
+<nav class="flex flex-col gap-0.5">
+<a class="flex items-center gap-3 px-3 py-2 rounded-full text-on-tertiary dark:text-inverse-on-surface font-label-lg text-label-lg hover:bg-tertiary-container dark:hover:bg-surface-container-high hover:text-on-tertiary dark:hover:text-on-surface transition-all duration-150 active:scale-98" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="dashboard">dashboard</span>
+<span>Overview</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-full text-on-tertiary dark:text-inverse-on-surface font-label-lg text-label-lg hover:bg-tertiary-container dark:hover:bg-surface-container-high hover:text-on-tertiary dark:hover:text-on-surface transition-all duration-150 active:scale-98" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="group">group</span>
+<span>People</span>
+</a>
+<a class="flex items-center justify-between px-3 py-2 rounded-full bg-secondary-container text-on-secondary-fixed font-label-lg text-label-lg transition-all duration-150 active:scale-98" href="#">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[20px]" data-icon="storefront" style="font-variation-settings: 'FILL' 1;">storefront</span>
+<span>Businesses</span>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-tertiary text-secondary-container font-label-md text-label-md">1</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-full text-on-tertiary dark:text-inverse-on-surface font-label-lg text-label-lg hover:bg-tertiary-container dark:hover:bg-surface-container-high hover:text-on-tertiary dark:hover:text-on-surface transition-all duration-150 active:scale-98" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="inventory_2">inventory_2</span>
+<span>Find stock</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-full text-on-tertiary dark:text-inverse-on-surface font-label-lg text-label-lg hover:bg-tertiary-container dark:hover:bg-surface-container-high hover:text-on-tertiary dark:hover:text-on-surface transition-all duration-150 active:scale-98" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="link_off">link_off</span>
+<span>Not linked</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-full text-on-tertiary dark:text-inverse-on-surface font-label-lg text-label-lg hover:bg-tertiary-container dark:hover:bg-surface-container-high hover:text-on-tertiary dark:hover:text-on-surface transition-all duration-150 active:scale-98" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="pause_circle">pause_circle</span>
+<span>Holds</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-full text-on-tertiary dark:text-inverse-on-surface font-label-lg text-label-lg hover:bg-tertiary-container dark:hover:bg-surface-container-high hover:text-on-tertiary dark:hover:text-on-surface transition-all duration-150 active:scale-98" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="receipt_long">receipt_long</span>
+<span>Orders</span>
+</a>
+<a class="flex items-center justify-between px-3 py-2 rounded-full text-on-tertiary dark:text-inverse-on-surface font-label-lg text-label-lg hover:bg-tertiary-container dark:hover:bg-surface-container-high hover:text-on-tertiary dark:hover:text-on-surface transition-all duration-150 active:scale-98" href="#">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-[20px]" data-icon="report_problem">report_problem</span>
+<span>Complaints</span>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-secondary-container text-on-secondary-fixed font-label-md text-label-md">2</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-full text-on-tertiary dark:text-inverse-on-surface font-label-lg text-label-lg hover:bg-tertiary-container dark:hover:bg-surface-container-high hover:text-on-tertiary dark:hover:text-on-surface transition-all duration-150 active:scale-98" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="travel_explore">travel_explore</span>
+<span>Wanted</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-full text-on-tertiary dark:text-inverse-on-surface font-label-lg text-label-lg hover:bg-tertiary-container dark:hover:bg-surface-container-high hover:text-on-tertiary dark:hover:text-on-surface transition-all duration-150 active:scale-98" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="chat">chat</span>
+<span>Messages</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-full text-on-tertiary dark:text-inverse-on-surface font-label-lg text-label-lg hover:bg-tertiary-container dark:hover:bg-surface-container-high hover:text-on-tertiary dark:hover:text-on-surface transition-all duration-150 active:scale-98" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="monitor_heart">monitor_heart</span>
+<span>Health</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-full text-on-tertiary dark:text-inverse-on-surface font-label-lg text-label-lg hover:bg-tertiary-container dark:hover:bg-surface-container-high hover:text-on-tertiary dark:hover:text-on-surface transition-all duration-150 active:scale-98" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="history">history</span>
+<span>Log</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-full text-on-tertiary dark:text-inverse-on-surface font-label-lg text-label-lg hover:bg-tertiary-container dark:hover:bg-surface-container-high hover:text-on-tertiary dark:hover:text-on-surface transition-all duration-150 active:scale-98" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="badge">badge</span>
+<span>Staff</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-full text-on-tertiary dark:text-inverse-on-surface font-label-lg text-label-lg hover:bg-tertiary-container dark:hover:bg-surface-container-high hover:text-on-tertiary dark:hover:text-on-surface transition-all duration-150 active:scale-98" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="settings">settings</span>
+<span>Settings</span>
+</a>
+</nav>
+</div>
+<!-- Footer User -->
+<div class="pt-2">
+<a class="flex items-center gap-3 px-3 py-2 rounded-full text-on-tertiary dark:text-inverse-on-surface font-label-lg text-label-lg hover:bg-tertiary-container transition-all duration-150" href="#">
+<span class="material-symbols-outlined text-[22px]" data-icon="account_circle">account_circle</span>
+<span>Deeki T</span>
+</a>
+</div>
+</aside>
+<!-- Main Workspace -->
+<div class="flex-1 ml-64 flex flex-col min-h-screen">
+<!-- TopNavBar -->
+<header class="bg-surface dark:bg-inverse-surface sticky top-0 z-30">
+<div class="flex justify-between items-center w-full max-w-7xl mx-auto px-8 py-4 gap-6">
+<!-- Wide white rounded search box -->
+<div class="flex-1 max-w-2xl relative">
+<span class="material-symbols-outlined absolute left-4 top-1/2 -translate-y-1/2 text-on-surface-variant text-[20px]" data-icon="search">search</span>
+<input class="w-full h-11 pl-12 pr-4 rounded-full bg-surface-container-lowest border border-outline-variant text-on-surface placeholder-on-surface-variant font-body-md text-body-md focus:outline-none focus:ring-2 focus:ring-primary-container" placeholder="Search people, businesses and parts" type="text"/>
+</div>
+<!-- Round bell button with yellow dot -->
+<div class="flex items-center gap-3">
+<button class="relative w-11 h-11 rounded-full bg-surface-container-lowest border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container-high transition-all duration-150 active:scale-98" type="button">
+<span class="material-symbols-outlined text-[22px]" data-icon="notifications">notifications</span>
+<span class="absolute top-2.5 right-2.5 w-2.5 h-2.5 rounded-full bg-secondary-container border-2 border-surface-container-lowest"></span>
+</button>
+</div>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="flex-1 w-full max-w-7xl mx-auto px-8 py-6 flex flex-col gap-6">
+<!-- Page Header -->
+<div class="flex flex-wrap items-center justify-between gap-4">
+<div class="flex items-center gap-4">
+<button class="w-11 h-11 rounded-full bg-surface-container-lowest border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container-high transition-all duration-150 active:scale-98" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="arrow_back">arrow_back</span>
+</button>
+<div class="w-14 h-14 rounded-full bg-primary-fixed text-on-primary-fixed flex items-center justify-center font-headline-md text-headline-md">
+            RG
+          </div>
+<div class="flex items-center gap-3">
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Riverside Garage</h1>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-lg text-label-lg">
+<span class="material-symbols-outlined text-[16px]" data-icon="schedule">schedule</span>
+<span>Waiting</span>
+</span>
+</div>
+</div>
+<!-- Right Action Buttons -->
+<div class="flex items-center gap-3">
+<button class="w-11 h-11 rounded-full bg-surface-container-lowest border border-outline-variant flex items-center justify-center text-on-surface hover:bg-surface-container-high transition-all duration-150 active:scale-98" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="more_horiz">more_horiz</span>
+</button>
+<button class="h-11 px-5 rounded-xl bg-surface-container-lowest border border-error text-error font-label-lg text-label-lg hover:bg-error-container/30 transition-all duration-150 active:scale-98" type="button">
+            Refuse
+          </button>
+<button class="h-11 px-5 rounded-xl bg-primary-container text-on-primary font-label-lg text-label-lg inline-flex items-center gap-2 hover:bg-primary transition-all duration-150 active:scale-98" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="check">check</span>
+<span>Approve</span>
+</button>
+</div>
+</div>
+<!-- Pill Tab Bar -->
+<div class="inline-flex items-center gap-1 p-1.5 rounded-full bg-surface-container-lowest border border-outline-variant/60 self-start">
+<button class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-primary-container text-on-primary font-label-lg text-label-lg transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="info">info</span>
+<span>About</span>
+</button>
+<button class="inline-flex items-center gap-2 px-4 py-2 rounded-full text-on-surface-variant hover:bg-surface-container-high font-label-lg text-label-lg transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="storefront">storefront</span>
+<span>Shops</span>
+</button>
+<button class="inline-flex items-center gap-2 px-4 py-2 rounded-full text-on-surface-variant hover:bg-surface-container-high font-label-lg text-label-lg transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="build">build</span>
+<span>Services</span>
+</button>
+<button class="inline-flex items-center gap-2 px-4 py-2 rounded-full text-on-surface-variant hover:bg-surface-container-high font-label-lg text-label-lg transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="photo_library">photo_library</span>
+<span>Photos</span>
+</button>
+<button class="inline-flex items-center gap-2 px-4 py-2 rounded-full text-on-surface-variant hover:bg-surface-container-high font-label-lg text-label-lg transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[18px]" data-icon="history">history</span>
+<span>History</span>
+</button>
+</div>
+<!-- Main Two-Column Row -->
+<div class="grid grid-cols-12 gap-6">
+<!-- Left Card: Details -->
+<section class="col-span-5 bg-surface-container-lowest rounded-xl p-6 border border-outline-variant/50 flex flex-col justify-between">
+<h2 class="font-headline-sm text-headline-sm text-on-surface mb-4">Details</h2>
+<div class="flex flex-col divide-y divide-outline-variant/50">
+<div class="py-3.5 flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface-variant">Phone</span>
+<span class="font-label-lg text-label-lg text-on-surface">876-555-0166</span>
+</div>
+<div class="py-3.5 flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface-variant">Email</span>
+<span class="font-label-lg text-label-lg text-on-surface">riverside.garage@example.com</span>
+</div>
+<div class="py-3.5 flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface-variant">Area</span>
+<span class="font-label-lg text-label-lg text-on-surface">May Pen</span>
+</div>
+<div class="pt-3.5 flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface-variant">Signed up</span>
+<span class="font-label-lg text-label-lg text-on-surface">9 Jan 2027</span>
+</div>
+</div>
+</section>
+<!-- Right Card: What they do -->
+<section class="col-span-7 bg-surface-container-lowest rounded-xl p-6 border border-outline-variant/50 flex flex-col">
+<h2 class="font-headline-sm text-headline-sm text-on-surface mb-4">What they do</h2>
+<div class="grid grid-cols-2 gap-4 flex-1">
+<!-- Tile 1: Mechanics -->
+<div class="p-4 rounded-xl border-2 border-secondary-container bg-surface-container-lowest flex items-center justify-between gap-3">
+<div class="flex items-center gap-3">
+<div class="w-11 h-11 rounded-xl bg-secondary-fixed/50 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-on-surface-variant text-[22px]" data-icon="build">build</span>
+</div>
+<span class="font-label-lg text-label-lg text-on-surface">Mechanics</span>
+</div>
+<span class="px-2.5 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-md text-label-md">Waiting</span>
+</div>
+<!-- Tile 2: Auto parts -->
+<div class="p-4 rounded-xl border border-outline-variant/50 bg-surface-container-lowest flex items-center justify-between gap-3">
+<div class="flex items-center gap-3">
+<div class="w-11 h-11 rounded-xl bg-surface-container-high flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-on-surface-variant text-[22px]" data-icon="settings">settings</span>
+</div>
+<span class="font-label-lg text-label-lg text-on-surface">Auto parts</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface-variant">Off</span>
+</div>
+<!-- Tile 3: Facilities -->
+<div class="p-4 rounded-xl border border-outline-variant/50 bg-surface-container-lowest flex items-center justify-between gap-3">
+<div class="flex items-center gap-3">
+<div class="w-11 h-11 rounded-xl bg-primary-fixed/60 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-primary-container text-[22px]" data-icon="apartment">apartment</span>
+</div>
+<span class="font-label-lg text-label-lg text-on-surface">Facilities</span>
+</div>
+<div class="flex items-center gap-1 text-on-surface-variant">
+<span class="material-symbols-outlined text-[16px]" data-icon="lock">lock</span>
+<span class="font-label-md text-label-md">Coming soon</span>
+</div>
+</div>
+<!-- Tile 4: Online services -->
+<div class="p-4 rounded-xl border border-outline-variant/50 bg-surface-container-lowest flex items-center justify-between gap-3">
+<div class="flex items-center gap-3">
+<div class="w-11 h-11 rounded-xl bg-primary-fixed/60 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-primary-container text-[22px]" data-icon="laptop_mac">laptop_mac</span>
+</div>
+<span class="font-label-lg text-label-lg text-on-surface">Online services</span>
+</div>
+<div class="flex items-center gap-1 text-on-surface-variant">
+<span class="material-symbols-outlined text-[16px]" data-icon="lock">lock</span>
+<span class="font-label-md text-label-md">Coming soon</span>
+</div>
+</div>
+</div>
+</section>
+</div>
+<!-- Wide Card: Ready for orders -->
+<section class="bg-surface-container-lowest rounded-xl p-6 border border-outline-variant/50">
+<h2 class="font-headline-sm text-headline-sm text-on-surface mb-6">Ready for orders</h2>
+<div class="relative flex items-center justify-between px-4">
+<!-- Connecting Line -->
+<div class="absolute left-10 right-10 top-4 h-0.5 bg-outline-variant/60 z-0"></div>
+<!-- 1. Map (Green) -->
+<div class="relative z-10 flex flex-col items-center gap-2">
+<div class="w-8 h-8 rounded-full bg-tertiary-fixed text-on-tertiary-fixed flex items-center justify-center ring-4 ring-surface-container-lowest">
+<span class="material-symbols-outlined text-[18px]" data-icon="check">check</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface">Map</span>
+</div>
+<!-- 2. Hours (Green) -->
+<div class="relative z-10 flex flex-col items-center gap-2">
+<div class="w-8 h-8 rounded-full bg-tertiary-fixed text-on-tertiary-fixed flex items-center justify-center ring-4 ring-surface-container-lowest">
+<span class="material-symbols-outlined text-[18px]" data-icon="check">check</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface">Hours</span>
+</div>
+<!-- 3. Phone (Green) -->
+<div class="relative z-10 flex flex-col items-center gap-2">
+<div class="w-8 h-8 rounded-full bg-tertiary-fixed text-on-tertiary-fixed flex items-center justify-center ring-4 ring-surface-container-lowest">
+<span class="material-symbols-outlined text-[18px]" data-icon="check">check</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface">Phone</span>
+</div>
+<!-- 4. Photo (Green) -->
+<div class="relative z-10 flex flex-col items-center gap-2">
+<div class="w-8 h-8 rounded-full bg-tertiary-fixed text-on-tertiary-fixed flex items-center justify-center ring-4 ring-surface-container-lowest">
+<span class="material-symbols-outlined text-[18px]" data-icon="check">check</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface">Photo</span>
+</div>
+<!-- 5. Services (Green) -->
+<div class="relative z-10 flex flex-col items-center gap-2">
+<div class="w-8 h-8 rounded-full bg-tertiary-fixed text-on-tertiary-fixed flex items-center justify-center ring-4 ring-surface-container-lowest">
+<span class="material-symbols-outlined text-[18px]" data-icon="check">check</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface">Services</span>
+</div>
+<!-- 6. Business (Amber) -->
+<div class="relative z-10 flex flex-col items-center gap-2">
+<div class="w-8 h-8 rounded-full bg-secondary-fixed text-on-secondary-fixed flex items-center justify-center ring-4 ring-surface-container-lowest">
+<span class="material-symbols-outlined text-[18px]" data-icon="check">check</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface">Business</span>
+</div>
+<!-- 7. Mechanics (Amber) -->
+<div class="relative z-10 flex flex-col items-center gap-2">
+<div class="w-8 h-8 rounded-full bg-secondary-fixed text-on-secondary-fixed flex items-center justify-center ring-4 ring-surface-container-lowest">
+<span class="material-symbols-outlined text-[18px]" data-icon="check">check</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface">Mechanics</span>
+</div>
+<!-- 8. Orders on (Grey) -->
+<div class="relative z-10 flex flex-col items-center gap-2">
+<div class="w-8 h-8 rounded-full bg-surface-container-high text-on-surface-variant flex items-center justify-center ring-4 ring-surface-container-lowest">
+<span class="material-symbols-outlined text-[18px]" data-icon="check">check</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface-variant">Orders on</span>
+</div>
+</div>
+</section>
+<!-- Four Small White Service Rows (2x2) -->
+<section class="grid grid-cols-2 gap-4">
+<!-- 1. Oil and filter -->
+<div class="bg-surface-container-lowest rounded-xl p-4 border border-outline-variant/50 flex items-center justify-between">
+<div class="flex items-center gap-3.5">
+<div class="w-11 h-11 rounded-xl bg-secondary-fixed/50 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-secondary text-[22px]" data-icon="oil_barrel">oil_barrel</span>
+</div>
+<span class="font-label-lg text-label-lg text-on-surface">Oil and filter</span>
+</div>
+<span class="font-label-lg text-label-lg text-on-surface-variant">from J$7,000</span>
+</div>
+<!-- 2. Tyre repair -->
+<div class="bg-surface-container-lowest rounded-xl p-4 border border-outline-variant/50 flex items-center justify-between">
+<div class="flex items-center gap-3.5">
+<div class="w-11 h-11 rounded-xl bg-surface-container-high flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-on-surface text-[22px]" data-icon="tire_repair">tire_repair</span>
+</div>
+<span class="font-label-lg text-label-lg text-on-surface">Tyre repair</span>
+</div>
+<span class="font-label-lg text-label-lg text-on-surface-variant">J$1,200</span>
+</div>
+<!-- 3. Brakes -->
+<div class="bg-surface-container-lowest rounded-xl p-4 border border-outline-variant/50 flex items-center justify-between">
+<div class="flex items-center gap-3.5">
+<div class="w-11 h-11 rounded-xl bg-error-container/60 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-error text-[22px]" data-icon="report">report</span>
+</div>
+<span class="font-label-lg text-label-lg text-on-surface">Brakes</span>
+</div>
+<span class="font-label-lg text-label-lg text-on-surface-variant">Look first</span>
+</div>
+<!-- 4. Battery -->
+<div class="bg-surface-container-lowest rounded-xl p-4 border border-outline-variant/50 flex items-center justify-between">
+<div class="flex items-center gap-3.5">
+<div class="w-11 h-11 rounded-xl bg-tertiary-fixed/60 flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-on-tertiary-fixed-variant text-[22px]" data-icon="battery_charging_full">battery_charging_full</span>
+</div>
+<span class="font-label-lg text-label-lg text-on-surface">Battery</span>
+</div>
+<span class="font-label-lg text-label-lg text-on-surface-variant">J$1,500</span>
+</div>
+</section>
+</main>
+</div>
+</body></html>
