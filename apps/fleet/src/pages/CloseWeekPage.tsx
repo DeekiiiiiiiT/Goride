@@ -77,6 +77,7 @@ import { CloseWeekLaneCard, CloseWeekIdentityRow } from '../components/fleet-fin
 import { CloseWeekDialogs } from '../components/fleet-financials/close-week/CloseWeekDialogs';
 import { resolvePayQueueOwed } from '../utils/driverSettlementsPayAmount';
 import { api } from '../services/api';
+import { WaitingThisWeek } from '../plan/WaitingWork';
 import type { StepId } from '../utils/tollPeriodGating';
 
 const MONEY = (n: number | null | undefined) => {
@@ -1592,6 +1593,7 @@ export function CloseWeekPage({
             </span>
           )}
         </div>
+        {weekAlreadyClosed ? null : <WaitingThisWeek className="mb-3" week={weekKey} onDone={() => void previewQuery.refetch()} />}
         {(preview?.weekBlockers || []).some((b) => b.code === 'EARLIER_WEEK_OPEN') ? (
           <label className="mb-3 block text-sm text-slate-700">
             An earlier week is still open. To close this week anyway, write the reason.

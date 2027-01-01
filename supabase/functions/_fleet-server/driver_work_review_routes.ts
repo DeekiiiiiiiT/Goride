@@ -13,7 +13,7 @@ import { readIdempotencyKey } from "./driver_offline_receipts.ts";
 import { actionsAllowedFor, supabaseWorkReviewStore, type WorkReviewRow } from "./driver_work_review.ts";
 import { decideHeldWork, heldWorkSummary, KEPT_WORK_TYPES, type PostHeldWork } from "./driver_work_review_decide.ts";
 import { readHandoverKit } from "./driver_handover.ts";
-import { putInKeptWork } from "./plan_held.ts";
+import { putInKeptWork, typedNumbers } from "./plan_held.ts";
 import { featureName } from "./plan_gate.ts";
 import type { FeatureKey } from "./plan_addresses.ts";
 import { requireInternalSecret } from "../_shared/requireInternalSecret.ts";
@@ -76,6 +76,7 @@ app.get(PREFIX, requirePermission("drivers.view"), async (c) => {
     items: rows.map((r: WorkReviewRow) => ({
       id: r.id,
       workType: r.work_type,
+      feature: r.feature_key ?? null,
       driverId: r.driver_id,
       driverName: names.get(r.driver_id) || null,
       vehicleId: r.vehicle_id,
@@ -240,7 +241,7 @@ app.post(`${PREFIX}/:id/actions`, requirePermission("drivers.edit"), async (c) =
   };
 
   const result = await decideHeldWork(
-    { store: supabaseWorkReviewStore(svc), post: { handover: postHandover, kit_check: postKitCheck, manual_trip: postManualTrip, report_update: postReportUpdate, ...KEPT_POSTS } },
+    { store: supabaseWorkReviewStore(svc), post: { handover: postHandover, kit_check: postKitCheck, manual_trip: postManualTrip, report_update: postReportUpdate, ...KEPT_POSTS, fuel_fill: (row) => putInKeptWork(row, fetch, typedNumbers((body as Rec).typed)) } },
     {
       organizationId: orgId,
       reviewId: String(c.req.param("id") || ""),

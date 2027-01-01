@@ -70,6 +70,20 @@ export async function companyPlan(orgId: string, read: PlanReader = readPlan): P
   return plan;
 }
 
+/** What a company's weeks hold. Everything, until packages are really on and say otherwise. */
+export async function weekParts(orgId: string): Promise<{ pay: boolean; tolls: boolean; fuel: boolean }> {
+  const plan = await companyPlan(orgId);
+  const has = (k: FeatureKey) => plan.mode !== "on" || !plan.states || plan.states[k]?.state !== "off";
+  return { pay: has("driver_pay"), tolls: has("tolls"), fuel: has("fuel") };
+}
+
+/** Whether each feature still shows, and whether it is fully on. A report follows the same plan as the screen. */
+export async function planLook(orgId: string): Promise<{ has: (k: string) => boolean; on: (k: string) => boolean }> {
+  const plan = await companyPlan(orgId);
+  const state = (k: string) => (plan.mode !== "on" || !plan.states ? "on" : plan.states[k as FeatureKey]?.state ?? "on");
+  return { has: (k) => state(k) !== "off", on: (k) => state(k) === "on" };
+}
+
 export type PlanAnswer =
   | { ok: true; watched?: FeatureKey }
   | { ok: false; code: "NOT_IN_PLAN" | "VIEW_ONLY" | "PLAN_UNKNOWN" | "OLD_WEEKS"; feature: FeatureKey };

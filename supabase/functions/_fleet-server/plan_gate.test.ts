@@ -1,7 +1,7 @@
 /** Packages on the server (docs/plans/fleet-packages.md, tests 10, 12, 33, 34, 46). */
 import { assert, assertEquals, assertNotEquals } from "jsr:@std/assert@1";
 import { companyPlan, type CompanyPlanState, forgetPlan, planAnswer, type PlanReader } from "./plan_gate.ts";
-import { heldKind, keptSummary, workKey, workTime } from "./plan_held.ts";
+import { heldKind, keptSummary, typedNumbers, withTyped, workKey, workTime } from "./plan_held.ts";
 
 const plan = (mode: "on" | "watch", states: Record<string, "on" | "view" | "off">): CompanyPlanState => ({
   mode, from: "live", states: Object.fromEntries(Object.entries(states).map(([k, state]) => [k, { state, why: "package", paused: false }])) as CompanyPlanState["states"],
@@ -55,4 +55,13 @@ Deno.test("an old app that sends no key still can't be kept twice", async () => 
 Deno.test("the fleet sees the numbers and photos, not the whole request", () => {
   const s = keptSummary({ payload_json: { server: "fleet-fuel", path: "/fuel-entries", body: { amount: -4200, liters: 21, receiptUrl: "https://x/a.jpg", secretThing: "no" } } });
   assertEquals(s, { amount: 4200, litres: 21, odometer: null, note: null, photos: ["https://x/a.jpg"] });
+});
+
+Deno.test("numbers typed by staff go into the fill, keep its money sign, and never touch other work", () => {
+  const t = typedNumbers({ amount: 3600, litres: 18, odometer: -5 });
+  assertEquals(t, { amount: 3600, litres: 18, odometer: undefined });
+  assertEquals(withTyped("fuel_fill", { id: "a", amount: 0, liters: 0 }, t), { id: "a", amount: 3600, liters: 18 });
+  assertEquals(withTyped("fuel_fill", { transaction: { type: "Expense", amount: 0, quantity: 0 } }, t), { transaction: { type: "Expense", amount: -3600, quantity: 18 } });
+  assertEquals(withTyped("toll_receipt", { amount_minor: 1 }, t), { amount_minor: 1 });
+  assertEquals(typedNumbers({ amount: "3600" }), null);
 });

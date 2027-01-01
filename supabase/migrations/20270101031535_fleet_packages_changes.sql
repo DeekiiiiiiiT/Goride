@@ -307,7 +307,7 @@ begin
     select c.state, c.due_on into v_kept from fleet.company_feature_changes c where c.id = v_change;
     v_after := case when v_kept.state = 'waiting' then fleet.plan_have(r.org, jsonb_build_object('version', v_new)) else fleet.plan_have(r.org) end;
     v_hit := v_hit || jsonb_build_object('organizationId', r.org, 'name', r.name, 'gains', fleet.plan_named(fleet.plan_minus(v_after, v_before)), 'losses', fleet.plan_named(fleet.plan_minus(v_before, v_after)),
-      'dueOn', case when v_kept.state = 'waiting' then v_kept.due_on end);
+      'dueOn', case when v_kept.state = 'waiting' then v_kept.due_on end, 'waitsFor', case when v_kept.state = 'waiting' then fleet.plan_waits_for(r.org, fleet.plan_next_monday(fleet.plan_today())) end);
   end loop;
   return jsonb_build_object('packageId', p.id, 'companies', v_hit);
 end $$;
@@ -377,7 +377,7 @@ begin
     for r in select o.id, o.name from public.organizations o where o.product_line = 'fleet' and not o.is_external order by o.name loop
       v_before := fleet.plan_have(r.id);
       if f.key = any (v_before) then
-        v_hit := v_hit || jsonb_build_object('organizationId', r.id, 'name', r.name, 'dueOn', v_due,
+        v_hit := v_hit || jsonb_build_object('organizationId', r.id, 'name', r.name, 'dueOn', v_due, 'waitsFor', fleet.plan_waits_for(r.id, v_due),
           'losses', fleet.plan_named(fleet.plan_minus(v_before, fleet.plan_have(r.id, jsonb_build_object('take', jsonb_build_array(f.key))))));
         perform fleet.plan_lose(r.id, 'take_away', f.key, null, null, v_why, p_by); -- holds it until the company's Monday
       end if;
@@ -460,7 +460,8 @@ begin
         update fleet.company_plan_features set ended_at = now(), row_version = row_version + 1 where organization_id = p_org and feature_key = v_key and ended_at is null;
         insert into fleet.company_plan_features (organization_id, feature_key, kind, price_minor, ends_on, why, made_by)
         values (p_org, v_key, case when q.part_of is not null then 'free' else v_how end,
-          case when v_how = 'free' or q.part_of is not null then null when v_key = f.key and p_data ? 'priceMinor' then fleet.plan_minor(p_data, 'priceMinor', 'The price') else q.extra_price_minor end,
+          case when v_how = 'free' or q.part_of is not null then null when v_key = f.key and p_data ? 'priceMinor' then fleet.plan_minor(p_data, 'priceMinor', 'The price')
+            when p_data -> 'prices' ? v_key then fleet.plan_minor(p_data -> 'prices', v_key, 'The price') else q.extra_price_minor end,
           v_ends, v_why, p_by) returning * into r;
         if v_ends is not null then
           perform fleet.plan_lose(p_org, 'free_ends', v_key, null, r.id, 'Free until ' || to_char(v_ends, 'FMDD FMMonth YYYY'), p_by, case when extract(isodow from v_ends) = 1 then v_ends else fleet.plan_next_monday(v_ends) end);
@@ -502,7 +503,8 @@ begin
   return jsonb_build_object('gains', fleet.plan_named(fleet.plan_minus(v_after, v_before)),
     'losses', case when c.state = 'waiting' then fleet.plan_named(fleet.plan_minus(v_after, fleet.plan_have(p_org, fleet.plan_change_as_if(c)))) else fleet.plan_named(fleet.plan_minus(v_before, v_after)) end,
     'dueOn', case when c.state = 'waiting' then c.due_on end, 'endsOn', v_ends, 'waitsFor', fleet.plan_waits_for(p_org, fleet.plan_next_monday(fleet.plan_today())),
-    'alsoAdded', case when p_action = 'company_add' then fleet.plan_named(array_remove(v_all, f.key)) else '[]'::jsonb end, 'total', fleet.plan_total(p_org));
+    'alsoAdded', case when p_action = 'company_add' then fleet.plan_named(array_remove(v_all, f.key)) else '[]'::jsonb end, 'total', fleet.plan_total(p_org),
+    'stamp', (select x.id || ':' || x.row_version from fleet.company_plans x where x.organization_id = p_org and x.state = 'current'));
 end $$;
 
 -- ── Asking ──────────────────────────────────────────────────────────────────────────────────────
@@ -601,6 +603,7 @@ $$;
 
 create function fleet.plan_changes_of(p_org uuid) returns jsonb language sql stable set search_path to '' as $$
   select coalesce(jsonb_agg(jsonb_build_object('id', c.id, 'kind', c.kind, 'feature', c.feature_key, 'featureName', f.name, 'package', k.name, 'dueOn', c.due_on, 'why', c.why, 'by', c.made_by, 'at', c.created_at,
+    'packageStaffOnly', k.staff_only, 'priceMinor', p.price_minor, 'minChargeMinor', p.min_charge_minor, 'packageFeatures', (select coalesce(jsonb_agg(x.feature_key), '[]') from fleet.package_version_features x where x.version_id = p.version_id),
     'losses', fleet.plan_named(l.keys), 'needsWeeks', l.keys && array['fuel', 'tolls', 'driver_pay']) order by c.due_on, c.created_at), '[]')
   from fleet.company_feature_changes c left join fleet.product_features f on f.key = c.feature_key left join fleet.company_plans p on p.id = c.plan_id left join fleet.package_versions v on v.id = p.version_id left join fleet.packages k on k.id = v.package_id
   cross join lateral (select fleet.plan_minus(fleet.plan_have(p_org), fleet.plan_have(p_org, fleet.plan_change_as_if(c))) as keys) l
@@ -613,7 +616,7 @@ create function fleet.plan_request_of(q fleet.plan_requests) returns jsonb langu
     'note', q.note, 'state', q.state, 'answer', q.answer, 'by', q.asked_by_name, 'askedAt', q.asked_at, 'answeredAt', q.answered_at, 'answeredBy', q.answered_by)
 $$;
 
-create function fleet.plan_read_company(p_org uuid, p_data jsonb) returns jsonb language sql stable set search_path to '' as $$
+create function fleet.plan_read_company(p_org uuid, p_data jsonb) returns jsonb language sql set search_path to '' as $$
   select jsonb_build_object('organizationId', o.id, 'name', o.name, 'serviceLines', o.service_lines, 'stamp', c.id || ':' || c.row_version,
     'package', jsonb_build_object('id', p.id, 'name', p.name, 'staffOnly', p.staff_only, 'current', p.current_version_id = v.id),
     'priceMinor', c.price_minor, 'minChargeMinor', c.min_charge_minor, 'priceWhy', c.price_why, 'packagePriceMinor', v.price_minor, 'nextPriceMinor', c.next_price_minor, 'nextPriceOn', c.next_price_on,
@@ -664,7 +667,7 @@ create function fleet.plan_read_requests(p_org uuid, p_data jsonb) returns jsonb
 $$;
 
 -- The company's own page. No other company, no cost to Roam, and Everything is never named as something to buy.
-create function fleet.plan_read_mine(p_org uuid, p_data jsonb) returns jsonb language sql stable set search_path to '' as $$
+create function fleet.plan_read_mine(p_org uuid, p_data jsonb) returns jsonb language sql set search_path to '' as $$
   with me as (select c.*, v.package_id, v.reads_per_driver, p.name as package, p.words, p.staff_only from fleet.company_plans c join fleet.package_versions v on v.id = c.version_id join fleet.packages p on p.id = v.package_id where c.organization_id = p_org and c.state = 'current'),
   st as (select * from fleet.plan_features(p_org))
   select jsonb_build_object('package', jsonb_build_object('name', me.package, 'words', me.words), 'priceMinor', me.price_minor, 'minChargeMinor', me.min_charge_minor, 'extraReads', me.extra_reads, 'total', fleet.plan_total(p_org) - 'unpriced',
@@ -680,7 +683,8 @@ create function fleet.plan_read_mine(p_org uuid, p_data jsonb) returns jsonb lan
   from me
 $$;
 
-create function public.svc_plan_read(p_what text, p_org uuid, p_data jsonb) returns jsonb language plpgsql stable security definer set search_path to '' as $$
+-- Not "stable": the photo reading limit keeps a row for each month, made the first time it is read.
+create function public.svc_plan_read(p_what text, p_org uuid, p_data jsonb) returns jsonb language plpgsql security definer set search_path to '' as $$
 declare v jsonb;
 begin
   if p_what not in ('packages', 'features', 'companies', 'company', 'requests', 'mine') then raise exception 'PLAN:wrong' using detail = 'That isn''t known.'; end if;

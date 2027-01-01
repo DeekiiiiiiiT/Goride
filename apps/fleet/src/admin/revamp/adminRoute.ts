@@ -3,7 +3,8 @@
  */
 import { useCallback, useEffect, useState } from 'react';
 
-export type CompanyTab = 'overview' | 'people' | 'cars' | 'activity';
+export type CompanyTab = 'overview' | 'people' | 'cars' | 'activity' | 'plan';
+export type PackagesTab = 'packages' | 'features' | 'companies' | 'requests';
 export type GasCardsView = 'summary' | 'upload' | 'imports' | 'settings' | 'log' | 'fleets' | 'payments' | 'login' | 'fee' | 'updates' | GasTab;
 /** The desktop page's tabs after Overview. A phone opens its own screen for each. */
 export type GasTab = 'history' | 'by-hand' | 'setup';
@@ -17,6 +18,7 @@ export type AdminRoute =
   | { page: 'company'; orgId: string; tab: CompanyTab }
   | { page: 'sign-ups'; filter?: 'waiting' | 'approved' | 'rejected' }
   | { page: 'people' }
+  | { page: 'packages'; tab: PackagesTab; item?: string }
   | { page: 'toll-platforms' }
   | { page: 'trackers' }
   | { page: 'gas-cards'; view?: GasCardsView }
@@ -28,7 +30,7 @@ export type AdminRoute =
 
 export type MenuPage = Exclude<AdminRoute['page'], 'company' | 'storage'>;
 
-const COMPANY_TABS: CompanyTab[] = ['overview', 'people', 'cars', 'activity'];
+const COMPANY_TABS: CompanyTab[] = ['overview', 'people', 'cars', 'activity', 'plan'];
 const SETTINGS_TABS: SettingsTab[] = ['general', 'features', 'sign-up', 'security', 'announcements', 'app-version'];
 
 export function parseAdminPath(pathname: string): AdminRoute {
@@ -46,6 +48,10 @@ export function parseAdminPath(pathname: string): AdminRoute {
       return { page: 'sign-ups', filter: b === 'approved' || b === 'rejected' ? b : 'waiting' };
     case 'people':
       return { page: 'people' };
+    case 'packages':
+      if (b === 'features') return { page: 'packages', tab: 'features', item: c };
+      if (b === 'companies' || b === 'requests') return { page: 'packages', tab: b };
+      return { page: 'packages', tab: 'packages', item: b };
     case 'toll-platforms':
       return { page: 'toll-platforms' };
     case 'trackers':
@@ -77,6 +83,8 @@ export function adminPath(route: AdminRoute): string {
       return route.filter && route.filter !== 'waiting' ? `/admin/sign-ups/${route.filter}` : '/admin/sign-ups';
     case 'people':
       return '/admin/people';
+    case 'packages':
+      return `/admin/packages${route.tab === 'packages' ? '' : `/${route.tab}`}${route.item ? `/${encodeURIComponent(route.item)}` : ''}`;
     case 'toll-platforms':
       return '/admin/toll-platforms';
     case 'trackers':
@@ -103,23 +111,52 @@ export function menuPageOf(route: AdminRoute): MenuPage {
   return route.page;
 }
 
+/** A page with unsaved changes asks first: it gets the leaving as something to do once the person says yes. */
+let leaveGuard: ((leave: () => void) => void) | null = null;
+export function setLeaveGuard(guard: ((leave: () => void) => void) | null) {
+  leaveGuard = guard;
+}
+
 export function useAdminRoute(): [AdminRoute, (next: AdminRoute, opts?: { replace?: boolean }) => void] {
   const [route, setRoute] = useState<AdminRoute>(() =>
     typeof window === 'undefined' ? { page: 'overview' } : parseAdminPath(window.location.pathname),
   );
 
   useEffect(() => {
-    const onPop = () => setRoute(parseAdminPath(window.location.pathname));
+    let here = window.location.pathname;
+    const onPop = () => {
+      if (leaveGuard) {
+        const to = window.location.pathname;
+        window.history.pushState(null, '', here); // stay until they answer
+        leaveGuard(() => {
+          window.history.replaceState(null, '', to);
+          here = to;
+          setRoute(parseAdminPath(to));
+        });
+        return;
+      }
+      here = window.location.pathname;
+      setRoute(parseAdminPath(here));
+    };
+    const onGo = () => {
+      here = window.location.pathname;
+    };
+    window.addEventListener('fa-went', onGo);
     window.addEventListener('popstate', onPop);
-    return () => window.removeEventListener('popstate', onPop);
+    return () => {
+      window.removeEventListener('popstate', onPop);
+      window.removeEventListener('fa-went', onGo);
+    };
   }, []);
 
-  const go = useCallback((next: AdminRoute, opts?: { replace?: boolean }) => {
+  const go = useCallback(function went(next: AdminRoute, opts?: { replace?: boolean }): void {
+    if (leaveGuard) return leaveGuard(() => went(next, opts));
     const path = adminPath(next);
     if (`${window.location.pathname}${window.location.search}` !== path) {
       if (opts?.replace) window.history.replaceState(null, '', path);
       else window.history.pushState(null, '', path);
     }
+    window.dispatchEvent(new Event('fa-went'));
     setRoute(next);
     window.scrollTo({ top: 0 });
   }, []);

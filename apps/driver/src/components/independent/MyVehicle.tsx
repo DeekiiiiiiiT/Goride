@@ -1,4 +1,5 @@
 // Section 05 (Stitch P2 my_vehicle_vehicle_status_panel): My Vehicle in the Cockpit look.
+import { useFleetPlan } from '../../hooks/useFleetPlan';
 import React, { useState } from 'react';
 import { AlertTriangle, Car, Check, ChevronRight, Wrench } from 'lucide-react';
 import { useAuth } from '../../contexts/AuthContext';
@@ -26,7 +27,9 @@ function Tile({ label, value }: { label: string; value: string }) {
 }
 
 export function MyVehicle({ onOpenCarKit }: { onOpenCarKit?: () => void }) {
-  const carKitEnabled = useDriverInventoryPhase3Enabled();
+  const plan = useFleetPlan();
+  const kitSwitch = useDriverInventoryPhase3Enabled();
+  const carKitEnabled = kitSwitch && (plan.has('driver_car_kit') || plan.has('maintenance'));
   const { user } = useAuth();
   const { driverRecord } = useCurrentDriver();
   const [reportOpen, setReportOpen] = useState(false);
@@ -71,13 +74,13 @@ export function MyVehicle({ onOpenCarKit }: { onOpenCarKit?: () => void }) {
         className="ck-glass flex min-h-[64px] w-full items-center gap-4 rounded-3xl px-5 text-left"
       >
         <Wrench className="h-6 w-6 shrink-0 ck-accent" aria-hidden />
-        <span className="flex-1 text-[17px] font-medium ck-text">My car kit</span>
+        <span className="flex-1 text-[17px] font-medium ck-text">{plan.has('driver_car_kit') ? 'My car kit' : 'Car service'}</span>
         <ChevronRight className="h-5 w-5 ck-muted" aria-hidden />
       </button>
     ) : null;
   const vehicleId = vehicle?.id ? String(vehicle.id) : null;
   const reportButton =
-    carKitEnabled && vehicleId ? (
+    carKitEnabled && vehicleId && plan.on('inspections') ? (
       <button type="button" onClick={() => setReportOpen(true)} className="ck-btn ck-btn-secondary w-full gap-2">
         <AlertTriangle className="h-5 w-5 ck-gold" aria-hidden />
         Report a car problem

@@ -172,13 +172,13 @@ end $$;
 
 -- ── A car that left the fleet ───────────────────────────────────────────────────────────────────
 -- It keeps every record and stops counting from the next 1st.
-create function public.svc_car_left_fleet(p_org uuid, p_vehicle text, p_on date) returns boolean language plpgsql security definer set search_path to '' as $$
+create function public.svc_car_left_fleet(p_org uuid, p_vehicle text, p_on date, p_why text) returns boolean language plpgsql security definer set search_path to '' as $$
 begin
-  update fleet.vehicles set left_fleet_on = p_on where id = p_vehicle and organization_id = p_org::text;
+  update fleet.vehicles set left_fleet_on = p_on, left_fleet_why = case when p_on is null then null else p_why end where id = p_vehicle and organization_id = p_org::text;
   return found;
 end $$;
-revoke all on function public.svc_car_left_fleet(uuid, text, date) from public, anon, authenticated;
-grant execute on function public.svc_car_left_fleet(uuid, text, date) to service_role;
+revoke all on function public.svc_car_left_fleet(uuid, text, date, text) from public, anon, authenticated;
+grant execute on function public.svc_car_left_fleet(uuid, text, date, text) to service_role;
 
 notify pgrst, 'reload schema';
 

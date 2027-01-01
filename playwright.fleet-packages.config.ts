@@ -17,9 +17,11 @@ export default defineConfig({
   retries: 0,
   reporter: [["list"]],
   outputDir: "test-results/fleet-packages",
-  use: { baseURL: testcopyUrl("fleet", "localhost"), trace: "off", screenshot: "off", video: "off" },
+  use: { baseURL: testcopyUrl("fleet", "localhost"), contextOptions: { reducedMotion: "reduce" }, trace: "off", screenshot: "off", video: "off" },
   projects: [
+    { name: "driver", testMatch: /fleet-packages-driver\.spec\.ts/ },
     { name: "server", testMatch: /fleet-packages-server\.spec\.ts/ },
     ...sizes.map((s) => ({ ...s, testMatch: /fleet-packages-screens\.spec\.ts/ })),
+    ...sizes.map((s) => ({ ...s, name: `company-${s.name}`, testMatch: /fleet-packages-company\.spec\.ts/ })),
   ],
 });

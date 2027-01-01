@@ -3,7 +3,8 @@ import { useMemo, useState } from 'react';
 import { Loader2, Mail, Plus, X } from 'lucide-react';
 import { jamaicaDay, nextRunAt, periodTitle, scheduleCovers, type ScheduleFrequency } from '@roam/finance-core';
 import { useScheduleMutations, useSchedules, type ReportSchedule, type ScheduleInput } from './reportsApi';
-import { TABS } from './reportsContext';
+import { TABS, tabsIn } from './reportsContext';
+import { usePlan } from '../../plan/PlanContext';
 import { Dialog, fieldClass, Segmented, SidePanel, TickChip } from './Overlay';
 import { CardError, CardSkeleton, Chip, cx, r } from './reportsUi';
 
@@ -184,6 +185,7 @@ function ScheduleDialog({ initial, onClose }: { initial: ReportSchedule | null; 
   const [sendDate, setSendDate] = useState(initial?.sendDate || '');
   const [sendTime, setSendTime] = useState(initial?.sendTime || '07:00');
   const [covers, setCovers] = useState<'previous' | 'year_to_date'>(initial?.covers || 'previous');
+  const { has } = usePlan();
   const [tabs, setTabs] = useState<string[]>(initial?.tabs || ['business', 'cars', 'drivers']);
   const [recipients, setRecipients] = useState<string[]>(initial?.recipients || []);
   const [email, setEmail] = useState('');
@@ -318,7 +320,7 @@ function ScheduleDialog({ initial, onClose }: { initial: ReportSchedule | null; 
         <div className="space-y-1.5">
           <span className={cx(r.label, 'block')}>Include</span>
           <div className="flex flex-wrap gap-2">
-            {TABS.map((t) => (
+            {tabsIn(has).map((t) => (
               <TickChip
                 key={t.key}
                 label={t.label}

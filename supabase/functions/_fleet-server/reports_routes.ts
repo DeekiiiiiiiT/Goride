@@ -58,6 +58,8 @@ import {
   type ReportOpsPair,
   type ReportTrendPoint,
 } from "../../../packages/finance-core/src/reportModel.ts";
+import { profitWords } from "../../../packages/finance-core/src/profitWords.ts";
+import { planLook } from "./plan_gate.ts";
 import { buildReportCsv, buildReportPdf, REPORT_TABS, type ReportTab, type ReportBundle } from "./reports_render.ts";
 
 const PREFIX = `${OPS_HTTP_PREFIX}/reports`;
@@ -401,13 +403,26 @@ export async function orgName(orgId: string): Promise<string> {
   return String((data as { name?: string } | null)?.name || "Your fleet");
 }
 
+/** How this company's plan names profit, and what its reports leave out. */
+export async function reportPlan(orgId: string): Promise<NonNullable<ReportBundle["plan"]>> {
+  const look = await planLook(orgId);
+  if (look.on("driver_pay")) return { profit: profitWords(look.on), has: look.has };
+  const { data, error } = await getServiceClient().from("organizations").select("service_lines").eq("id", orgId).maybeSingle();
+  if (error) throw new Error(error.message);
+  const lines = (data as { service_lines?: string[] } | null)?.service_lines ?? [];
+  return { profit: profitWords(look.on, lines.length === 1 && lines[0] === "rental"), has: look.has };
+}
+
 export async function buildBundle(
   orgId: string,
   p: ReportPeriod,
-  tabs: ReportTab[],
+  asked: ReportTab[],
   serviceLine: string | null,
   today: string,
 ): Promise<ReportBundle> {
+  const plan = await reportPlan(orgId);
+  const inPlan = asked.filter((t) => !["fuel", "tolls", "maintenance"].includes(t) || plan.has(t));
+  const tabs: ReportTab[] = inPlan.length ? inPlan : ["business"];
   const wantsOps = tabs.some((t) => t !== "business" && t !== "year");
   const [business, ops, year, fleet] = await Promise.all([
     tabs.includes("business") ? buildBusiness(orgId, p, serviceLine, today) : Promise.resolve(null),
@@ -440,6 +455,7 @@ export async function buildBundle(
     ops,
     carOps,
     year,
+    plan,
   };
 }
 

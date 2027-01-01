@@ -60,6 +60,7 @@ import { toast } from 'sonner';
 import { useTollV2Desk } from './tolls-v2/useTollV2Desk';
 import { TOLL_V2_WEEKS_KEY } from './tolls-v2/useTollV2Weeks';
 import { resolveTollsStepVariant, TOLLS_STEP_QUESTION } from './tolls-v2/resolveTollsStep';
+import { WaitingThisWeek } from '../../../plan/WaitingWork';
 import { BarIcon, NotOnPhone, OnPhone, PageAlerts, PhoneActions, PhoneAlert, PhoneFixed, PhoneFooter, PhonePartsOff, PhoneTitle } from '../../phone/PhoneFrame';
 
 const FuelManagementLazy = lazy(() =>
@@ -315,11 +316,15 @@ export function ReconRunPage({
     autoSkipKey.current = null;
   }, [line, weekKey]);
 
+  const evaluated = runQuery.data?.evaluation.steps;
   const nextStepId = useMemo(() => {
     const idx = RECON_STEP_ORDER.indexOf(activeStep);
     if (idx < 0 || idx >= RECON_STEP_ORDER.length - 1) return null;
+    // Without Driver pay the week ends with the matching: nothing but hidden steps left means this is the last one.
+    const rest = RECON_STEP_ORDER.slice(idx + 1);
+    if (evaluated && rest.every((id) => evaluated.find((s) => s.id === id)?.hidden)) return null;
     return RECON_STEP_ORDER[idx + 1] ?? null;
-  }, [activeStep]);
+  }, [activeStep, evaluated]);
 
   const activeGate = gateByStep.get(activeStep) ?? 'locked';
   // Backend keeps later steps locked until this step is explicitly completed.
@@ -759,7 +764,7 @@ export function ReconRunPage({
   const run = runQuery.data;
 
   const advanceToNext = async () => {
-    if (!nextStepId) return;
+    if (!nextStepId && !canMarkComplete) return;
     if (!canMarkComplete && !canSkipToNext) return;
     setAdvancing(true);
     // Decides from the given copy of the week, so a retry uses the fresh copy's gates.
@@ -769,7 +774,7 @@ export function ReconRunPage({
       if (st !== 'complete') return base;
       // Already complete — still chain past empty following steps if needed.
       const following = nextStepId;
-      if (isEmptyAutoSkip(base, following) && stepStatus(base, following) !== 'complete') {
+      if (following && isEmptyAutoSkip(base, following) && stepStatus(base, following) !== 'complete') {
         return completeThroughSkips(following, base);
       }
       return base;
@@ -786,7 +791,7 @@ export function ReconRunPage({
         payload = await advanceFrom(await fetchRun(line, weekKey));
       }
       await refreshRun(payload);
-      landAfterAdvance(payload, nextStepId, activeStep);
+      landAfterAdvance(payload, nextStepId ?? activeStep, activeStep);
     } catch (err) {
       const msg =
         err instanceof ReconApiError
@@ -978,6 +983,7 @@ export function ReconRunPage({
             />
           ) : null}
 
+          {weekClosed ? null : <WaitingThisWeek className="mb-5" inBar={activeStep !== 'close'} week={weekKey} onDone={() => void refreshRun()} />}
           {activeLocked ? (
             <LockedStepPanel
               lockedBy={activeLockedBy}
@@ -1073,7 +1079,7 @@ export function ReconRunPage({
               ) : (
                 <span className="max-md:hidden" />
               )}
-              {(canMarkComplete || canSkipToNext) && continueLabelStep && (activeStep !== 'tolls' || canSkipToNext) && activeStep !== 'sources' && !activeLocked ? (
+              {(canMarkComplete || canSkipToNext) && (continueLabelStep || !nextStepId) && (activeStep !== 'tolls' || canSkipToNext) && activeStep !== 'sources' && !activeLocked ? (
                 <button
                   type="button"
                   onClick={() => void advanceToNext()}
@@ -1081,7 +1087,7 @@ export function ReconRunPage({
                   data-testid="recon-continue"
                   className={cn(btn.primary, 'w-full min-w-0 max-md:!px-3 sm:w-auto')}
                 >
-                  {advancing ? 'Working…' : `Continue to ${RECON_STEP_LABELS[continueLabelStep]}`}
+                  {advancing ? 'Working…' : continueLabelStep ? `Continue to ${RECON_STEP_LABELS[continueLabelStep]}` : 'Done'}
                   {advancing ? null : <ArrowRight className="h-4 w-4" aria-hidden />}
                 </button>
               ) : null}

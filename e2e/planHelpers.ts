@@ -50,3 +50,14 @@ export const off = (org: string, ...features: string[]) => sql(`insert into flee
 export const backOn = (org: string, ...features: string[]) => sql(`delete from fleet.company_plan_features where organization_id=${q(org)} and feature_key in (${features.map(q).join(",")}); select fleet.plan_write_copy(${q(org)})`);
 /** Long enough for every server copy to ask again (PLAN_CACHE_MS in the test copy). */
 export const settle = () => new Promise((r) => setTimeout(r, 1800));
+
+/** The four packages as the fake data has them, kept aside while a check edits them. */
+const KEPT = ["packages", "package_versions", "package_version_features"];
+export const keepPackages = () => sql(`create schema if not exists check_keep; ${KEPT.map((t) => `create table if not exists check_keep.${t} as table fleet.${t};`).join(" ")}`);
+export function putPackagesBack(done = false) {
+  resetPlans();
+  sql(`begin; set local session_replication_role = replica;
+    ${[...KEPT].reverse().map((t) => `delete from fleet.${t};`).join(" ")}
+    ${KEPT.map((t) => `insert into fleet.${t} select * from check_keep.${t};`).join(" ")}
+    commit; ${done ? "drop schema check_keep cascade;" : ""}`);
+}

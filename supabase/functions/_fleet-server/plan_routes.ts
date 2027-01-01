@@ -13,6 +13,8 @@ import { waitingWork } from "./plan_waiting_work.ts";
 import { type ProductAdminUser, requireProductAdmin } from "./product_admin_guard.ts";
 import { effectiveRole, type RbacUser, requireAuth, requirePermission } from "./rbac_middleware.ts";
 import { getServiceClient } from "./service_client.ts";
+import * as kv from "./kv_store.tsx";
+import { recordBelongsToOrg } from "../_shared/orgRecordScope.ts";
 
 type Json = Record<string, unknown>;
 const BASE = "/make-server-37f42386";
@@ -154,11 +156,30 @@ export function registerPlanRoutes(app: Hono): void {
     return "no" in done ? done.no : c.json(done.out);
   });
 
+  // A car that left keeps every record and stops counting from the next 1st. No day = it is back.
+  app.post(`${BASE}/vehicles/:id/left-fleet`, requireAuth({ requireOrg: true }), requirePermission("vehicles.edit"), async (c: Context) => {
+    const b = await c.req.json().catch(() => ({})) as Json;
+    const on = b.on === null ? null : String(b.on ?? "");
+    const why = String(b.why ?? "");
+    if (on !== null && (!/^\d{4}-\d{2}-\d{2}$/.test(on) || Number.isNaN(Date.parse(on)) || !["sold", "written_off", "gave_back"].includes(why))) return c.json({ error: "Pick the day and what happened.", code: "wrong" }, 400);
+    if (on !== null && on > new Date(Date.now() - 5 * 3_600_000).toISOString().slice(0, 10)) return c.json({ error: "Pick today or a day before it.", code: "wrong" }, 400);
+    const { data, error } = await getServiceClient().rpc("svc_car_left_fleet", { p_org: getOrgId(c)!, p_vehicle: c.req.param("id"), p_on: on, p_why: on === null ? null : why });
+    if (error) return fault(c, "car left", error);
+    return data ? c.json({ ok: true }) : c.json({ error: "That car isn't in your fleet.", code: "gone" }, 404);
+  });
+
   // Driver work waiting in a week: listed before the week closes, and moved on.
   app.get(`${BASE}/driver-work-review/waiting`, requireAuth({ requireOrg: true }), requirePermission("drivers.view"), async (c: Context) => {
     const week = c.req.query("week") ?? "";
     if (!/^\d{4}-\d{2}-\d{2}$/.test(week)) return c.json({ error: "Pick a week.", code: "wrong" }, 400);
-    try { return c.json({ items: await waitingWork(getOrgId(c)!, week) }); } catch (e) { return fault(c, "waiting work", e); }
+    try {
+      const org = getOrgId(c)!, items = await waitingWork(org, week), names = new Map<string, string>();
+      for (const id of new Set(items.map((i) => String(i.driverId)))) {
+        const d = await kv.get(`driver:${id}`) as Json | null;
+        if (d && recordBelongsToOrg(d, org)) names.set(id, String(d.driverName || d.name || ""));
+      }
+      return c.json({ items: items.map((i) => ({ ...i, driverName: names.get(String(i.driverId)) || null })) });
+    } catch (e) { return fault(c, "waiting work", e); }
   });
   app.post(`${BASE}/driver-work-review/:id/next-week`, requireAuth({ requireOrg: true }), requirePermission("drivers.edit"), async (c: Context) => {
     const b = await c.req.json().catch(() => ({})) as Json;

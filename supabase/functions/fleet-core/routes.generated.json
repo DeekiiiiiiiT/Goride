@@ -1,7 +1,7 @@
 {
   "slug": "fleet-core",
-  "generatedAt": "2027-01-01T03:33:44.032Z",
-  "routeCount": 835,
+  "generatedAt": "2027-01-01T04:38:35.653Z",
+  "routeCount": 836,
   "routes": [
     "ALL /make-server-37f42386/webhooks/wipay-fleet-modules",
     "DELETE ${ADMIN_CAT}/:id",
@@ -497,6 +497,7 @@
     "POST ${BASE}/uber/exchange",
     "POST ${BASE}/uber/sync",
     "POST ${BASE}/uber/webhook",
+    "POST ${BASE}/vehicles/:id/left-fleet",
     "POST ${BASE}/worker/nightly",
     "POST ${BASE}/worker/tick",
     "POST ${BASE}/your-plan/ask",

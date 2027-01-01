@@ -16,6 +16,7 @@ import { buildOwedToOwner } from "./fuel_owed_to_owner.ts";
 import { C, Doc, money } from "./reports_render.ts";
 import { buildProfitLossReport, loadSetup, periodFromQuery, toInput } from "./statements_routes.ts";
 import { dayLabel, jamaicaDay, periodTitle, rangeLabel, YMD_RE, type ReportPeriod } from "../../../packages/finance-core/src/reportPeriods.ts";
+import { profitLine } from "../../../packages/finance-core/src/profitWords.ts";
 import { buildProfitLoss } from "../../../packages/finance-core/src/statements/profitLoss.ts";
 import { buildOwnerMoneyElsewhere, buildSetupView, type OwnerMoneyElsewhere } from "../../../packages/finance-core/src/statements/setup.ts";
 import {
@@ -592,8 +593,8 @@ export async function buildStatementsPdf(b: Bundle): Promise<Uint8Array> {
     d.kpis([
       { label: "Revenue", value: money(st.revenue) },
       { label: "Gross profit", value: money(st.grossProfit) },
-      { label: "Profit before depreciation", value: money(st.beforeDepreciation) },
-      { label: "Profit before tax", value: money(st.profitBeforeTax), color: st.profitBeforeTax >= 0 ? C.green : C.red },
+      { label: profitLine("Profit before depreciation", b.pl.words), value: money(st.beforeDepreciation) },
+      { label: profitLine("Profit before tax", b.pl.words), value: money(st.profitBeforeTax), color: st.profitBeforeTax >= 0 ? C.green : C.red },
     ]);
     const pnlRows: string[][] = [];
     for (const s of st.sections) {

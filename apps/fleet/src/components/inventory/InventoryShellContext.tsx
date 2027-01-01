@@ -12,6 +12,7 @@ import { asPagedItems, pagedTotal } from './inventoryData';
 import { inventoryApi } from './inventoryApi';
 import type { InventoryTabId } from './InventoryTabs';
 import { useAuth } from '../auth/AuthContext';
+import { useCanChange } from '../../plan/PlanContext';
 
 export type InventoryModalId =
   | 'none'
@@ -156,7 +157,7 @@ export function InventoryShellProvider({
   children: ReactNode;
 }) {
   const { resolvedRole } = useAuth();
-  const readOnly = resolvedRole === 'fleet_viewer';
+  const readOnly = !useCanChange() || resolvedRole === 'fleet_viewer';
   const [modal, setModal] = useState<InventoryModalId>('none');
   const [selectedItemId, setSelectedItemId] = useState<string | null>(null);
   const [selectedAssetId, setSelectedAssetId] = useState<string | null>(null);

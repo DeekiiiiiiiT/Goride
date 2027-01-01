@@ -187,7 +187,8 @@ function pickNextAction(steps: EvaluatedStep[], sources: ReconSourceSnapshot[]):
     };
   }
   const allComplete = steps.every((s) => s.status === 'complete');
-  if (allComplete) {
+  // No Driver pay in the plan: nothing to close once the matching is done.
+  if (allComplete && !steps.find((s) => s.id === 'close')?.hidden) {
     return { kind: 'close', targetId: 'close', label: 'Close week' };
   }
   return { kind: 'none', targetId: '', label: '—' };

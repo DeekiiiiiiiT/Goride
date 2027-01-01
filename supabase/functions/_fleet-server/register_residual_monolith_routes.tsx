@@ -1972,7 +1972,11 @@ export function registerResidualMonolithRoutes(app: Hono) {
         const ownDriver = await ownDriverOf(c);
         const vehicles = ownDriver ? companyVehicles.filter((v) => isOwnVehicle(v, ownDriver)) : companyVehicles;
         const withPictures = await enrichVehiclesWithPictures(supabase, vehicles);
-        return c.json(withPictures);
+        // Cars that left the fleet: kept on the car's own row, so an older screen saving the car can't bring it back.
+        const { data: left, error: leftError } = await supabase.from("fleet_vehicles").select("id, left_fleet_on, left_fleet_why").eq("organization_id", orgId).not("left_fleet_on", "is", null).limit(1000);
+        if (leftError) throw leftError;
+        const gone = new Map((left ?? []).map((v: any) => [String(v.id), v]));
+        return c.json((withPictures as any[]).map((v) => ({ ...v, leftFleetOn: gone.get(String(v.id))?.left_fleet_on ?? null, leftFleetWhy: gone.get(String(v.id))?.left_fleet_why ?? null })));
       }
 
       const { data, error } = await fromKvStore()

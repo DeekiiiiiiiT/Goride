@@ -4,6 +4,7 @@
  */
 import React, { useMemo } from 'react';
 import { Toaster } from 'sonner';
+import { PackagesPage } from '../packages/PackagesPage';
 import { TollPlatformsPage } from '../TollPlatformsPage';
 import { TrackersPage } from '../trackers/TrackersPage';
 import { GasCardsPage } from '../gascards/GasCardsPage';
@@ -68,7 +69,7 @@ function Routed({ token, staffName, staffRole, userRole, onSignOut }: { token: s
   );
 }
 
-function Page({ route, go, token, staffName }: { route: AdminRoute; go: (r: AdminRoute) => void; token: string; staffName: string }) {
+function Page({ route, go, token, staffName }: { route: AdminRoute; go: (r: AdminRoute, o?: { replace?: boolean }) => void; token: string; staffName: string }) {
   switch (route.page) {
     case 'overview':
       return <OverviewPage token={token} staffName={staffName} go={go} />;
@@ -80,6 +81,8 @@ function Page({ route, go, token, staffName }: { route: AdminRoute; go: (r: Admi
       return <SignUpsPage filter={route.filter ?? 'waiting'} go={go} />;
     case 'people':
       return <PeoplePage go={go} />;
+    case 'packages':
+      return <PackagesPage token={token} tab={route.tab} item={route.item} go={go} />;
     case 'toll-platforms':
       return <TollPlatformsPage accessToken={token} />;
     case 'trackers':

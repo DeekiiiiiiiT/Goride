@@ -62,6 +62,7 @@ import {
   LogCashTrigger,
   type LogCashOpenRequest,
 } from './LogCashQuickAction';
+import { usePlan } from '../../plan/PlanContext';
 import { usePermissions } from '../../hooks/usePermissions';
 import {
   ASSIGNMENT_OPTIONS,
@@ -248,7 +249,8 @@ export function Dashboard({ onSelectDriver, onNavigate }: Props) {
   const queryClient = useQueryClient();
   const { rideshareVisible, rushVisible } = useServiceLineScope();
   const { can } = usePermissions();
-  const canLogCash = can('settlements.collect');
+  const plan = usePlan();
+  const canLogCash = can('settlements.collect') && plan.on('driver_pay');
   const [logCashPickerOpen, setLogCashPickerOpen] = useState(false);
   const [logCashOpenRequest, setLogCashOpenRequest] = useState<LogCashOpenRequest | null>(null);
   const [logCashGateByDriver, setLogCashGateByDriver] = useState<

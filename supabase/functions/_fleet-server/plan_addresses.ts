@@ -75,8 +75,11 @@ export const PLAN_RULES: readonly PlanRule[] = [
   // Driver pay
   ...oldWeeks(need("driver_pay", "/settlements/pay", "/settlements/verify", "/settlements/:/approve", "/settlements/week-close", "/settlements/week-close/prepare",
     "/settlements/week-close/sync", "/settlements/week-close/retry-freeze")),
+  // A week is also where tolls and fuel are matched, so either one opens it. Sealing the earnings and the approvals belong to pay.
+  ...need("driver_pay", "/recon/runs/:/:/seal-earnings", "/recon/approvals/*"),
+  ...anyOf(["driver_pay", "tolls", "fuel"], "/recon/*"),
   ...need("driver_pay", "/settlements/*", "/driver-financial-periods/*", "/driver-payments/*", "/driver-payment-notices/*", "/driver-pay-info/*",
-    "/driver-bank-account", "/drivers/:/bank-account/*", "/driver-balances", "/recon/*", "/earnings-policies/*", "/fleet-bank-confirms/*", "/fleet-bank-statements/*"),
+    "/driver-bank-account", "/drivers/:/bank-account/*", "/driver-balances", "/earnings-policies/*", "/fleet-bank-confirms/*", "/fleet-bank-statements/*"),
 
   // Expenses, Bank & Cards, Statements
   ...need("statements", "/business-finance/statements/*"),

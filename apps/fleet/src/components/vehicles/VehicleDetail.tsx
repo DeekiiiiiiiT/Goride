@@ -1,3 +1,4 @@
+import { usePlan } from '../../plan/PlanContext';
 import React, { useMemo, useState, useEffect, useCallback, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { 
@@ -113,7 +114,8 @@ export function VehicleDetail({ vehicle, trips, onBack, onAssignDriver, onUpdate
   const queryClient = useQueryClient();
   const { serviceLines: orgServiceLines, rentalVisible } = useServiceLineScope();
   const { can: canDo } = usePermissions();
-  const showRental = rentalVisible && canDo('rentals.view');
+  const plan = usePlan();
+  const showRental = rentalVisible && canDo('rentals.view') && plan.has('rental');
   // Centralised hook handles window-focus refetch + conditional polling.
   const { data: myPendingCatalog, isSuccess: requestsKnown } = useMyPendingCatalogRequests();
 
@@ -1183,7 +1185,7 @@ export function VehicleDetail({ vehicle, trips, onBack, onAssignDriver, onUpdate
           <TabsList>
               {phone ? <TabsTrigger value="car">Car</TabsTrigger> : null}
               <TabsTrigger value="performance">Performance</TabsTrigger>
-              <TabsTrigger value="where-now">Where is it now</TabsTrigger>
+              {plan.has('tracking') ? <TabsTrigger value="where-now">Where is it now</TabsTrigger> : null}
               <TabsTrigger value="odometer">Odometer</TabsTrigger>
               <TabsTrigger value="km-tracking">Km tracking</TabsTrigger>
               <TabsTrigger value="profile">Profile</TabsTrigger>

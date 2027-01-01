@@ -34,9 +34,12 @@ import {
   RefreshCw,
   Eye,
   Car,
+  LogOut,
 } from 'lucide-react';
 import { cn } from '../ui/utils';
 import { primaryBtn, secondaryBtn } from '../dashboard/DashboardDriverTable';
+import { usePlan } from '../../plan/PlanContext';
+import { CarLeft } from '../../plan/CarLeft';
 import { useIsMobile } from '../ui/use-mobile';
 import {
   ResponsiveDialog,
@@ -102,6 +105,9 @@ import { BarIcon, NotOnPhone, PageAlerts, PhoneActions, PhoneAlert, PhoneFixed, 
 import { useRental } from '../rentals/rentalUse';
 import { addDays, today as todayInJamaica } from '../rentals/rentalTime';
 import { PhoneActionSheet, type PhoneSheetAction } from '../drivers/look/PhoneActionSheet';
+
+/** Sold, written off or given back: its records stay, it stops counting. */
+const LeftChip = () => <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[12px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200"><LogOut className="h-3.5 w-3.5" aria-hidden /> Left the fleet</span>;
 
 export function VehiclesPage({
   onNavigateToExpenseHub,
@@ -179,6 +185,8 @@ export function VehiclesPage({
   const [serviceOdo, setServiceOdo] = useState<number | undefined>(undefined);
   const [actionVehicleId, setActionVehicleId] = useState<string | null>(null);
   const [vehicleToDelete, setVehicleToDelete] = useState<string | null>(null); // Delete State
+  const [leftId, setLeftId] = useState<string | null>(null);
+  const plan = usePlan();
 
   // Filtering & View State
   const [searchQuery, setSearchQuery] = useState('');
@@ -752,13 +760,16 @@ export function VehiclesPage({
             </DropdownMenuItem>
           ) : null}
           <DropdownMenuSeparator />
-          <DropdownMenuItem className="min-h-[44px] rounded-xl" onClick={() => handleLogService(vehicle.id)} disabled={parked}>
+          {plan.on('maintenance') ? <DropdownMenuItem className="min-h-[44px] rounded-xl" onClick={() => handleLogService(vehicle.id)} disabled={parked}>
             <Wrench className="mr-2 h-[18px] w-[18px]" /> Log service
-          </DropdownMenuItem>
-          <DropdownMenuItem className="min-h-[44px] rounded-xl" onClick={() => handleAddFuel(vehicle.id)} disabled={parked || !onLogFuel}>
+          </DropdownMenuItem> : null}
+          {plan.on('fuel') ? <DropdownMenuItem className="min-h-[44px] rounded-xl" onClick={() => handleAddFuel(vehicle.id)} disabled={parked || !onLogFuel}>
             <Fuel className="mr-2 h-[18px] w-[18px]" /> Log fuel
+          </DropdownMenuItem> : null}
+          {plan.on('maintenance') || plan.on('fuel') ? <DropdownMenuSeparator /> : null}
+          <DropdownMenuItem className="min-h-[44px] rounded-xl" onClick={() => setLeftId(vehicle.id)} disabled={!can('vehicles.edit')}>
+            <LogOut className="mr-2 h-[18px] w-[18px]" /> Left the fleet
           </DropdownMenuItem>
-          <DropdownMenuSeparator />
           <DropdownMenuItem
             onClick={() => setVehicleToDelete(vehicle.id)}
             className="min-h-[44px] rounded-xl text-[#be123c] focus:bg-rose-50 focus:text-[#be123c]"
@@ -783,9 +794,10 @@ export function VehiclesPage({
       ...(canMarkHandedOver(vehicle)
         ? [{ key: 'handover', label: 'Mark handed over', icon: <ListChecks className="h-5 w-5" />, tint: 'bg-emerald-100 text-emerald-700', disabled: parked || handoverBusy, onSelect: () => setHandoverVehicleId(vehicle.id) }]
         : []),
-      { key: 'service', label: 'Log service', icon: <Wrench className="h-5 w-5" />, tint: 'bg-violet-100 text-violet-700', disabled: parked, onSelect: () => void handleLogService(vehicle.id) },
-      { key: 'fuel', label: 'Log fuel', icon: <Fuel className="h-5 w-5" />, tint: 'bg-amber-100 text-amber-700', disabled: parked || !onLogFuel, onSelect: () => handleAddFuel(vehicle.id) },
-      { key: 'delete', label: 'Delete vehicle', icon: <Trash2 className="h-5 w-5" />, danger: true, groupStart: true, disabled: !can('vehicles.delete'), onSelect: () => setVehicleToDelete(vehicle.id) },
+      ...(plan.on('maintenance') ? [{ key: 'service', label: 'Log service', icon: <Wrench className="h-5 w-5" />, tint: 'bg-violet-100 text-violet-700', disabled: parked, onSelect: () => void handleLogService(vehicle.id) }] : []),
+      ...(plan.on('fuel') ? [{ key: 'fuel', label: 'Log fuel', icon: <Fuel className="h-5 w-5" />, tint: 'bg-amber-100 text-amber-700', disabled: parked || !onLogFuel, onSelect: () => handleAddFuel(vehicle.id) }] : []),
+      { key: 'left', label: 'Left the fleet', icon: <LogOut className="h-5 w-5" />, tint: 'bg-slate-100 text-slate-700', groupStart: true, disabled: !can('vehicles.edit'), onSelect: () => setLeftId(vehicle.id) },
+      { key: 'delete', label: 'Delete vehicle', icon: <Trash2 className="h-5 w-5" />, danger: true, disabled: !can('vehicles.delete'), onSelect: () => setVehicleToDelete(vehicle.id) },
     ];
   };
 
@@ -1032,7 +1044,7 @@ export function VehiclesPage({
                         onDelete={(id) => setVehicleToDelete(id)}
                         trackerChip={<VehicleTrackerListChip now={trackerNowById.get(vehicle.id)} />}
                         badge={
-                          parked ? (
+                          vehicle.leftFleetOn ? <LeftChip /> : parked ? (
                             <span className="inline-flex items-center rounded-full bg-[#fffbeb] px-2.5 py-1 text-[12px] font-medium text-[#b45309] dark:bg-[#451a03] dark:text-[#fbbf24]">
                               {requestWords(vehicle).chip}
                             </span>
@@ -1080,15 +1092,15 @@ export function VehiclesPage({
                             </TableCell>
                             <TableCell>
                               <div className="flex flex-wrap items-center gap-1.5">
-                                <span
+                                {vehicle.leftFleetOn ? <LeftChip /> : <span
                                   className={cn(
                                     'inline-flex items-center rounded-full px-2.5 py-1 text-[12px] font-semibold',
                                     active ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700',
                                   )}
                                 >
                                   {vehicle.status || 'Inactive'}
-                                </span>
-                                {parked ? (
+                                </span>}
+                                {parked && !vehicle.leftFleetOn ? (
                                   <span
                                     className="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-1 text-[12px] font-medium text-amber-800"
                                     title={requestWords(vehicle).body}
@@ -1344,6 +1356,7 @@ export function VehiclesPage({
         </AlertDialogContent>
       </AlertDialog>
 
+      {leftId && vehicles.find((x) => x.id === leftId) ? <CarLeft car={vehicles.find((x) => x.id === leftId)!} onClose={() => setLeftId(null)} /> : null}
       <AlertDialog open={!!vehicleToDelete} onOpenChange={(open) => !open && setVehicleToDelete(null)}>
         <AlertDialogContent className="rvd">
           <AlertDialogHeader>

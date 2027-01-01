@@ -363,10 +363,13 @@ New tables in the `fleet` schema. Browsers can't read or write them; only the se
 | `package_versions` | each saved version: price, smallest charge, photo reads per driver | never changed once live; price ≥ 0 or blank |
 | `package_version_features` | which features and parts that version has | one row per pair |
 | `company_plans` | company, package version, agreed price, extra photo reads and their price, start, end, who, why | one current and at most one waiting per company |
-| `company_feature_changes` | each feature a company is waiting to lose: why, from when, what it waits for, and the package change it belongs to, if any | one waiting row per company and feature |
+| `company_feature_changes` | why a company is waiting to lose features: the cause, from when, and the package change it belongs to, if any | one row per cause; the features lost are always worked out, never stored |
 | `company_plan_features` | extras, free and turned off, with price, dates, reason | one active row per company and feature |
 | `plan_requests` | what a company or its staff asked for (package, feature, extra, reads), state, answer | one open request per company and thing |
 | `plan_commands` | every change: who, what, why, and the request's own key | the same key twice gives the first answer again |
+| `company_month_counts` | cars counted on the 1st of each month | one row per company and month |
+| `plan_settings` | `watch` (nobody refused, only written down) or `on` | one row |
+| `plan_watch` | what would have been refused while watching | counts per company, feature and address |
 | `company_feature_copy` | the last worked-out answer for each company, including pauses | rewritten in the same step as every change that can affect it: plan, feature, Pause, Resume, Take away, Bring back |
 
 - **Two people at once:** packages, company plans and features carry a version number. A save with an old number is refused.
@@ -376,6 +379,15 @@ New tables in the `fleet` schema. Browsers can't read or write them; only the se
 - **Carried over:** the six whole-product switches, and each Fleet company's own on/off settings, with split fill as a smaller part of Fuel. Old Fleet settings are then read and saved only through the new list. Enterprise and Delivery keep theirs. Safety switches used while building (such as `recon_v2`) are not packages and stay as they are.
 - **Index** every company column. Plans and history are never deleted; they are ended.
 - A package's photo reads per driver, and any extra block a company buys, feed the allowance that already exists.
+
+**As built (31 Dec 2026), where it differs from the lines above:**
+
+- A change that loses nothing happens at once. One that loses something happens on a Monday, Jamaica time (`fleet-plans-hourly`).
+- While a change waits, the company counts on both its current and its waiting version, so neither can be edited under it.
+- **Week Reconciliation** opens with any one of Driver pay, Tolls or Fuel. The server hides the steps for the rest, and without Driver pay the week ends with the matching.
+- **Profit:** without Driver pay there is no profit or margin, only money in and out, with the costs not counted named. With Driver pay but not every cost, it is called "Profit before maintenance" and so on, with no margin. One rule (`packages/finance-core/src/profitWords.ts`) for the screens, the PDF and the spreadsheet.
+- Logging cash on the Dashboard goes with Driver pay.
+- In Roam Driver, a button for something the fleet doesn't use isn't shown. With no answer yet, every button stays and what is sent is kept for the fleet.
 
 ## 10. Server
 

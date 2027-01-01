@@ -232,12 +232,13 @@ end $$;
 
 -- ── A car that left keeps its records and stops counting ────────────────────────────────────────
 alter table fleet.vehicles add column if not exists left_fleet_on date;
+alter table fleet.vehicles add column if not exists left_fleet_why text check (left_fleet_why in ('sold', 'written_off', 'gave_back'));
 create or replace view public.fleet_vehicles with (security_invoker = true) as
 select id, organization_id, license_plate, vin, make, model, year, color, status, current_driver_id, toll_tag_id, vehicle_catalog_id, legacy_kv_id, payload_json,
   created_at, updated_at, custody_status, handed_over_at, handed_over_by, custody_confirmed_at, custody_confirmed_by, service_lines, fleet_unit_id, home_base,
   do_not_drive, do_not_drive_reason, do_not_drive_set_at, severe_duty, plate_aliases, color_standard, picture_id, severe_duty_source, severe_duty_why,
   severe_duty_signs, severe_duty_checked_at, severe_duty_kept_normal_until, severe_duty_clear_since, severe_duty_kept_hard_until, gps_tracker_id, gps_tracker_since,
-  left_fleet_on
+  left_fleet_on, left_fleet_why
 from fleet.vehicles;
 
 -- ── The features and their smaller parts ────────────────────────────────────────────────────────
@@ -420,14 +421,21 @@ $$;
 -- ── The stored copy, written in the same step as every change that can affect it ────────────────
 create function fleet.plan_write_copy(p_org uuid) returns void
 language plpgsql security definer set search_path to '' as $$
-declare v jsonb;
+declare v jsonb; v_old jsonb; w record;
 begin
   select jsonb_object_agg(f.key, jsonb_build_object('state', f.state, 'why', f.why, 'paused', f.paused)) into v from fleet.plan_features(p_org) f;
+  select c.states into v_old from fleet.company_feature_copy c where c.organization_id = p_org;
   if v is null then
     delete from fleet.company_feature_copy c where c.organization_id = p_org;
   else
     insert into fleet.company_feature_copy (organization_id, states) values (p_org, v)
     on conflict (organization_id) do update set states = excluded.states, worked_out_at = now();
+  end if;
+  -- A week's steps follow the package, so the open weeks are worked out again when one of these three comes or goes.
+  if exists (select 1 from unnest(array['fuel', 'tolls', 'driver_pay']) k where v_old is not null and (v_old -> k ->> 'state') is distinct from (v -> k ->> 'state')) then
+    for w in select r.service_line, r.week_key from recon.week_runs r where r.organization_id = p_org::text and r.state <> 'closed' order by r.week_key desc limit 26 loop
+      perform public.recon_enqueue_week_desk(p_org::text, w.service_line, w.week_key, 0);
+    end loop;
   end if;
 end $$;
 

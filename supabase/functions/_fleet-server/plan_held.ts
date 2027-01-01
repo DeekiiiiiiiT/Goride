@@ -123,14 +123,34 @@ export async function keptWorkBeingAdded(c: Context): Promise<{ id: string; user
 
 export type PutInResult = { ok: true; recordType: string; recordId: string | null } | { ok: false; status: number; code: string; error?: string };
 
+/** What staff read off the photos themselves, while photo reading is stopped. */
+export type TypedNumbers = { amount?: number; litres?: number; odometer?: number };
+export function typedNumbers(v: unknown): TypedNumbers | null {
+  const b = obj(v);
+  const n = (x: unknown, max: number) => (typeof x === "number" && Number.isFinite(x) && x > 0 && x <= max ? x : undefined);
+  const t = { amount: n(b.amount, 10_000_000), litres: n(b.litres, 2_000), odometer: n(b.odometer, 5_000_000) };
+  return t.amount || t.litres || t.odometer ? t : null;
+}
+/** Only a fuel fill is typed by hand. The money keeps the sign it was sent with. */
+export function withTyped(type: string, body: Rec, t?: TypedNumbers | null): Rec {
+  if (!t || type !== "fuel_fill") return body;
+  const wrap = "cashTransaction" in body ? "cashTransaction" : "transaction" in body ? "transaction" : null;
+  const r = innerRecord(body);
+  const out = { ...r };
+  if (t.amount) out.amount = Number(r.amount) < 0 || str(r.type) === "Expense" ? -t.amount : t.amount;
+  if (t.litres) out["liters" in r || !("quantity" in r) ? "liters" : "quantity"] = t.litres;
+  if (t.odometer) out.odometer = t.odometer;
+  return wrap ? { ...body, [wrap]: out } : out;
+}
+
 /** Sends the kept request again. The item's own id is the key, so a second try can't add it twice. */
-export async function putInKeptWork(row: Pick<WorkReviewRow, "id" | "work_type" | "payload_json">, send: typeof fetch = fetch): Promise<PutInResult> {
+export async function putInKeptWork(row: Pick<WorkReviewRow, "id" | "work_type" | "payload_json">, send: typeof fetch = fetch, typed?: TypedNumbers | null): Promise<PutInResult> {
   const p = row.payload_json as { server?: string; path?: string; body?: Rec };
   if (!p.server || !p.path || !heldServers.has(p.server)) return { ok: false, status: 409, code: "NOT_ADDED" };
   const res = await send(`${Deno.env.get("SUPABASE_URL") ?? ""}/functions/v1/${p.server}${p.path}`, {
     method: "POST",
     headers: { "Content-Type": "application/json", "Idempotency-Key": row.id, [HELD_HEADER]: row.id, "X-Fleet-Cron-Secret": secret() },
-    body: JSON.stringify(p.body ?? {}),
+    body: JSON.stringify(withTyped(row.work_type, p.body ?? {}, typed)),
   });
   const reply = obj(await res.json().catch(() => ({})));
   if (!res.ok) {
