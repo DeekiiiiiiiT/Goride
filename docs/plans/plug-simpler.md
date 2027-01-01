@@ -38,12 +38,12 @@ Looked at by eye: about 95 screens, light, phone size.
 
 Left as they are, looked at and fine: welcome, sign in, adding a vehicle, logging fuel, saved fuel, papers, add a place, search, filter, route and bus pages, asking a shop to hold, booking, alerts. Help stays long on foot: emergency numbers come first and stay big.
 
-## To check while building
-- Nearby with Fuel picked: in one photo the row of types showed only More. Find out if it's the photo or a fault.
+## Checked while building
+- Nearby with Fuel picked: in one photo the row of types showed only More. It was the photo: all four types show on every later look.
 
 ## Data and server
 Today only fuel and services carry a cost. A part picked up from a shop is kept by the shop for 90 days and never reaches the person's spending, so "everything in one place" needs:
-- New table `explorer.car_cost`: owner, vehicle, kind (`part`, `wash`, `parking`, `toll`, `papers`, `other`), name, place, day, amount, money sign, and the hold it came from (unique, so once only). Own rows only. Removing the vehicle keeps them, as with fuel.
+- New table `explorer.car_cost`: owner, vehicle, kind (`part`, `wash`, `parking`, `toll`, `other`), name, place, day, amount, money sign, and the hold it came from (unique, so once only). Own rows only. Removing the vehicle keeps them, as with fuel.
 - `GET /my-vehicle` also gives `costs`. `POST`, `PATCH` and `DELETE /costs`. A sent key stops a double save.
 - A hold marked picked up offers "Add to spending" with the price filled in. The person says yes, because the shop may have charged something else.
 - Another country's money is shown with its own sign and never added in.

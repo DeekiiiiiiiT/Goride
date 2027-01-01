@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from 'react';
+import { Fragment, useEffect, useRef, useState } from 'react';
 import { useLocation, useNavigate, useSearchParams } from 'react-router-dom';
 import { publicGet } from '../api';
 import { wantedWords } from '../live/count';
@@ -83,15 +83,17 @@ function FitsMyCar({ car }: { car: Car | null | undefined }) {
           {areas.length > 1 ? <div className="rp-side" role="group" aria-label="Part of the car"><Pill on={!area} onClick={() => pick(null)}>All</Pill>{areas.map((a) => <Pill key={a.id} on={area === a} look={a} onClick={() => pick(area === a ? null : a.id)}>{a.label}</Pill>)}</div> : null}
           <div className="rp-stack">
             {stock.error && all.length ? <Say alert icon="cloud_off" title={stock.error}><Btn kind="second" icon="refresh" onClick={stock.again}>Try again</Btn></Say> : null}
-            {rows.map(({ part, id, look, hit }) => (
-              <button key={id} type="button" data-live-row="part" data-live-name={partName(part)} className="rp-card rp-fit" onClick={() => navigate(`/parts/${id}`)}>
+            {rows.map(({ part, id, look, hit }, n) => <Fragment key={id}>
+              {/* Said once, over the first one no shop has. */}
+              {stock.data && !hit && (!n || rows[n - 1].hit) ? <h2 className="rp-group">Not in a shop right now</h2> : null}
+              <button type="button" data-live-row="part" data-live-name={partName(part)} className="rp-card rp-fit" onClick={() => navigate(`/parts/${id}`)}>
                 <Tile look={look} size="s56" />
                 <span className="mid"><span className="rp-name">{partName(part)}</span>{part.manufacturer?.trim() || part.oem_part_number?.trim() ? <span className="rp-sub">{[part.manufacturer?.trim(), part.oem_part_number?.trim()].filter(Boolean).join(' · ')}</span> : null}
-                  {hit ? <span className="rp-sub has">{`In ${hit.shops} shop${hit.shops === 1 ? '' : 's'} · ${hit.shops > 1 && hit.price != null ? 'from ' : ''}${money(hit.price)}`}</span> : stock.data ? <span className="rp-sub">No shop has it right now</span> : null}
+                  {hit ? <span className="rp-sub has">{`In ${hit.shops} shop${hit.shops === 1 ? '' : 's'} · ${hit.shops > 1 && hit.price != null ? 'from ' : ''}${money(hit.price)}`}</span> : null}
                   {part.match_status === 'live' ? null : <span className="rp-sub"><span className="rp-chip">Ask the shop if it fits</span></span>}</span>
                 <Icon name="chevron_right" />
               </button>
-            ))}
+            </Fragment>)}
             {list.error ? <Say alert icon="cloud_off" title="Couldn't load parts"><Btn kind="second" icon="refresh" onClick={list.again}>Try again</Btn></Say>
               : !rows.length ? <Say icon="search" title={all.length ? 'No shop has any of these right now' : 'No parts listed for this car yet'}>{toShops}</Say> : null}
             <Btn kind="second wide" icon="storefront" onClick={() => navigate('/nearby?show=parts')}>Parts stores</Btn>

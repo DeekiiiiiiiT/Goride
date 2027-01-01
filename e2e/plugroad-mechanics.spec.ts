@@ -57,7 +57,7 @@ test("does both: Services, Parts and About", async ({ page }) => {
   await expect.poll(() => sql(`select string_agg(kind || count, ',' order by kind) from partners.plug_week where location_id = ${lit(g.shop)}`)).toBe("look1");
 });
 test("the car says what's due and how big it is", async ({ page }) => {
-  const at = somewhere(), g = await shop({ at }); await stand(page, at); const { p } = await driver({ late: true }); await signedIn(page, p, "/garage"); await btn(page, "Book a service").click(); await title(page, "Mechanics"); await expect(page.getByRole("group", { name: "Services" }).getByRole("button").first()).toContainText("Oil and filter"); await expect(tile(page, "Oil and filter")).toContainText("Due"); await look(page, "p-due");
+  const at = somewhere(), g = await shop({ at }); await stand(page, at); const { p } = await driver({ late: true }); await signedIn(page, p, "/garage"); await btn(page, /^Mechanic/).click(); await title(page, "Mechanics"); await expect(page.getByRole("group", { name: "Services" }).getByRole("button").first()).toContainText("Oil and filter"); await expect(tile(page, "Oil and filter")).toContainText("Due"); await look(page, "p-due");
   await go(page, "/garage/plan/oil"); await btn(page, "Book this").click(); await expect(tile(page, "Oil and filter")).toHaveAttribute("aria-pressed", "true"); await btn(page, /Find a shop/).click(); await expect(card(page, g)).toBeVisible();
 });
 test("signed out clears what was picked", async ({ page }) => {

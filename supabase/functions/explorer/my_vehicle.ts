@@ -67,6 +67,17 @@ export function readService(body: Row, today: string): Service | string {
   const done_by = body.doneBy === "shop" || body.doneBy === "me" ? body.doneBy : null;
   return { jobs: [...new Set(jobs)], name: words(body.name, 60) || null, odometer, done_on, done_by, shop: done_by === "me" ? null : words(body.shop, 80) || null, cost };
 }
+export const COST_KINDS = ["part", "wash", "parking", "toll", "other"] as const;
+export type Cost = { kind: string; name: string | null; place: string | null; paid_on: string; amount: number };
+/** What was paid for, or why it can't be saved. */
+export function readCost(body: Row, today: string): Cost | string {
+  const kind = String(body.kind || ""), paid_on = dayOf(body.paidOn), amount = Math.round(Number(body.amount) * 100) / 100, name = words(body.name, 80) || null;
+  if (!(COST_KINDS as readonly string[]).includes(kind)) return "Choose what it was";
+  if (!name && (kind === "part" || kind === "other")) return "Say what it was";
+  if (!paid_on || paid_on > today || paid_on < "1950-01-01") return "Check the date";
+  if (!(amount > 0 && amount < 1e9)) return "Check what you paid";
+  return { kind, name, place: words(body.place, 80) || null, paid_on, amount };
+}
 export type PaperIn = { kind: string; label: string | null; due_on: string; remind_days: number[] };
 export function readPaper(body: Row): PaperIn | string {
   const kind = String(body.kind || ""), label = words(body.label, 40) || null, due_on = dayOf(body.dueOn);
@@ -177,15 +188,16 @@ export function registerMyVehicle(app: Hono, deps: VehicleDeps) {
     if (mine.error || licence.error) throw mine.error || licence.error;
     const v = mine.data as Vehicle | null;
     if (!v) return c.json({ vehicle: null });
-    const [car, planned, fills, papers, picture, books] = await Promise.all([
+    const [car, planned, fills, costs, papers, picture, books] = await Promise.all([
       v.catalog_variant_id ? sb.from("vehicle_catalog").select("make,model,engine_displacement_cc,fuel_type,body_type,chassis_code,fuel_grade").eq("id", v.catalog_variant_id).maybeSingle() : Promise.resolve({ data: null, error: null }),
       planOf(sb, v, today()),
       db.from("fuel_log").select("id,litres,amount,price_per_litre,grade,odometer,station_id,created_at").eq("vehicle_id", v.id).order("created_at", { ascending: false }).limit(500),
+      db.from("car_cost").select("id,kind,name,place,paid_on,amount,money,hold_ask_id,created_at").eq("vehicle_id", v.id).order("paid_on", { ascending: false }).order("created_at", { ascending: false }).limit(500),
       db.from("reminder").select("id,kind,label,due_on,remind_days").eq("vehicle_id", v.id).neq("kind", "service").order("due_on"),
       v.picture_id ? sb.from("vehicle_picture").select("r2_key,status").eq("id", v.picture_id).is("deleted_at", null).maybeSingle() : Promise.resolve({ data: null, error: null }),
       v.catalog_variant_id ? sb.from("maintenance_manual_spec_row").select("value").eq("kind", "fuel").eq("key", "fuel_grade").eq("status", "active").contains("version_ids", [v.catalog_variant_id]).limit(20) : Promise.resolve({ data: [], error: null }),
     ]);
-    if (car.error || fills.error || papers.error) throw car.error || fills.error || papers.error;
+    if (car.error || fills.error || costs.error || papers.error) throw car.error || fills.error || costs.error || papers.error;
     // The page never fails for want of its picture.
     if (picture.error) console.error("[my vehicle] picture", picture.error.message);
     if (books.error) console.error("[my vehicle] fuel", books.error.message);
@@ -207,6 +219,7 @@ export function registerMyVehicle(app: Hono, deps: VehicleDeps) {
       plan: planned.plan,
       services: planned.services.map(({ receipt_path, ...s }) => ({ ...s, receipt: Boolean(receipt_path) })),
       fills: ((fills.data || []) as Row[]).map((f) => ({ ...f, station: f.station_id ? names.get(String(f.station_id)) || null : null })),
+      costs: costs.data || [],
       papers: [...((papers.data || []) as Row[]), ...(licence.data ? [licence.data as Row] : [])],
     });
   }));
@@ -455,6 +468,59 @@ export function registerMyVehicle(app: Hono, deps: VehicleDeps) {
     const had = await ownService(sb, user, c.req.param("id"));
     if (!had?.receipt_path) return c.json({ error: "We couldn't find that" }, 404);
     return c.json({ url: await deps.photo.link(had.receipt_path) });
+  }));
+
+  // What they paid for besides fuel and services.
+  app.post("/costs", run("Couldn't save it", async (c, sb, user) => {
+    const sent = await body(c), s = readCost(sent, phoneDay(sent.today, today())), db = sb.schema("explorer");
+    if (typeof s === "string") return c.json({ error: s }, 422);
+    if (!isId(sent.vehicleId) || !(await ownVehicle(sb, user.id, sent.vehicleId))) return c.json(NOT_YOURS, 404);
+    const key = isId(sent.key) ? sent.key : null, hold = isId(sent.holdId) ? sent.holdId : null;
+    // Sent twice, or that hold is already in their spending: the one that's there.
+    const had = async () => {
+      for (const [column, value] of [["sent_key", key], ["hold_ask_id", hold]] as const) {
+        if (!value) continue;
+        const { data, error } = await db.from("car_cost").select("id").eq("user_id", user.id).eq(column, value).maybeSingle();
+        if (error) throw error;
+        if (data) return String(data.id);
+      }
+      return null;
+    };
+    const first = await had();
+    if (first) return c.json({ id: first, again: true });
+    if (!(await deps.hit(sb, user.id, "cost", 60))) return c.json({ error: "Wait an hour, then try again" }, 429);
+    let money: string | null = null;
+    if (hold) {
+      const { data, error } = await sb.schema("partners").rpc("plug_my_holds", { p_user: user.id, p_ask: hold });
+      if (error) throw error;
+      const h = (data as { state: string; shop: { country: string } }[] | null)?.[0];
+      if (h?.state !== "picked_up") return c.json({ error: "We couldn't find that" }, 404);
+      const country = await sb.schema("geo").from("country").select("money_sign").eq("code", h.shop.country).maybeSingle();
+      if (country.error) throw country.error;
+      money = country.data?.money_sign ?? null;
+    }
+    const { data, error } = await db.from("car_cost").insert({ ...s, ...(hold ? { kind: "part" } : {}), money, user_id: user.id, vehicle_id: sent.vehicleId, hold_ask_id: hold, sent_key: key }).select("id").single();
+    if (error) {
+      const other = error.code === "23505" ? await had() : null;
+      if (other) return c.json({ id: other, again: true });
+      throw error;
+    }
+    return c.json({ id: data.id });
+  }));
+  app.patch("/costs/:id", run("Couldn't save it", async (c, sb, user) => {
+    const id = c.req.param("id"), sent = await body(c), s = readCost(sent, phoneDay(sent.today, today()));
+    if (typeof s === "string") return c.json({ error: s }, 422);
+    if (!isId(id)) return c.json({ error: "We couldn't find that" }, 404);
+    const { data, error } = await sb.schema("explorer").from("car_cost").update(s).eq("id", id).eq("user_id", user.id).select("id").maybeSingle();
+    if (error) throw error;
+    return data ? c.json({ ok: true }) : c.json({ error: "We couldn't find that" }, 404);
+  }));
+  app.delete("/costs/:id", run("Couldn't delete it", async (c, sb, user) => {
+    const id = c.req.param("id");
+    if (!isId(id)) return c.json({ error: "We couldn't find that" }, 404);
+    const { data, error } = await sb.schema("explorer").from("car_cost").delete().eq("id", id).eq("user_id", user.id).select("id").maybeSingle();
+    if (error) throw error;
+    return data ? c.json({ ok: true }) : c.json({ error: "We couldn't find that" }, 404);
   }));
 
   // Each morning, from the database's own timer.

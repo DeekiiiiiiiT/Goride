@@ -57,7 +57,7 @@ const ROUTES = [
   '/garage/plan',
   '/garage/plan/oil',
   '/garage/service',
-  '/garage/history',
+  '/garage/spending',
   '/garage/spending',
   '/garage/papers',
   '/parts',

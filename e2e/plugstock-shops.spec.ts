@@ -91,7 +91,7 @@ test("done test: the last one sold leaves the list, its swap stays; undoing the 
 test("look: the parts list, In stock only, the car's year (11)", async ({ page }) => {
   const p = parts(); const a = await shop(near, "List Shop"), b = await shop(mid, "List Shop Two"); link(await a.item({ price: 4500 }), p.pads); link(await b.item({ price: 3200 }), p.pads);
   await at(page, "/parts/results", { car: p.car }); await expect(page).toHaveURL(/#\/parts$/); await expect(page.getByText("Blue Roomy")).toBeVisible(); await expect(page.getByText("2018 Toyota Roomy")).toBeVisible(); const pads = page.locator("[data-live-row=part]").filter({ hasText: `Front pads ${p.w}` }), swap = page.locator("[data-live-row=part]").filter({ hasText: `Akebono pads ${p.w}` });
-  await expect(pads).toContainText("In 2 shops · from $3,200"); await expect(swap).toContainText("No shop has it right now"); await look(page, "k2-list");
+  await expect(pads).toContainText("In 2 shops · from $3,200"); await expect(page.getByRole("heading", { name: "Not in a shop right now" })).toHaveCount(1); await expect(swap).toBeVisible(); await look(page, "k2-list");
   await page.getByRole("switch", { name: "In stock only" }).click(); await expect(swap).toHaveCount(0); await expect(pads).toBeVisible(); await look(page, "k2-in-stock"); await pads.click(); await expect(page).toHaveURL(new RegExp(p.pads)); await btn(page, "Go back").click(); await expect(page).toHaveURL(/#\/parts$/); await expect(page.getByRole("switch", { name: "In stock only" })).toBeChecked();
   await btn(page, "Search all shops").first().click(); await expect(search(page)).toBeFocused(); await expect(page.getByRole("tab", { name: "All shops" })).toHaveAttribute("aria-selected", "true");
 });
@@ -202,7 +202,7 @@ test("look: the car's parts by picture; in stock first; the choice stays after B
   await part.click(); await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Zed thing ${p.w}`); await btn(page, "Go back").click(); await expect(chips(page).filter({ hasText: "Electrical" })).toHaveAttribute("aria-pressed", "true"); await expect(part).toHaveCount(1);
   await page.getByRole("switch", { name: "In stock only" }).click(); await expect(page.getByText("No shop has any of these right now")).toBeVisible(); await chips(page).filter({ hasText: "Electrical" }).click(); await expect(part).toHaveCount(1); await expect(part).toContainText("Oil filter");
   // Changing tab is no step: one Back leaves the page.
-  await page.goto("/#/garage"); await btn(page, "Find a part").click(); await page.getByRole("tab", { name: "All shops" }).click(); await expect(search(page)).toBeVisible(); await page.getByRole("tab", { name: "Fits my car" }).click(); await btn(page, "Go back").click(); await expect(page).toHaveURL(/#\/garage$/);
+  await page.goto("/#/garage"); await btn(page, /^Parts/).click(); await page.getByRole("tab", { name: "All shops" }).click(); await expect(search(page)).toBeVisible(); await page.getByRole("tab", { name: "Fits my car" }).click(); await btn(page, "Go back").click(); await expect(page).toHaveURL(/#\/garage$/);
   await page.emulateMedia({ colorScheme: "dark" }); await page.evaluate(() => document.documentElement.classList.add("dark")); await page.evaluate(() => { location.hash = "/parts"; }); await expect(part.first()).toBeVisible(); await look(page, "p1-dark");
 });
 test("look: Fits my car signed out, and with a car that Roam doesn't know yet", async ({ page }) => {

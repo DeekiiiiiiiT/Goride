@@ -17,7 +17,7 @@ import { amount, problemOf, setPick, usePick, type Garage } from './jobs';
 import { SizeSheet, useSize } from './Mechanics';
 import { MiniMap } from './map';
 import { PartPic } from './PartRow';
-import { directions, Gone, PlusCode, Wrong } from './Place';
+import { directions, Front, Gone, PlusCode, Wrong } from './Place';
 import { share } from './share';
 import { Btn, Icon, LinkBtn, Round, Say, Screen, SearchField, Tile, toast, useSheet, Waiting } from './parts';
 import { useSaved } from './saved';
@@ -32,8 +32,8 @@ function Part({ row, pack, onPhotos, onAsk }: { row: StockRow; pack: Pack | null
       {row.photo ? <button type="button" aria-label={`Photos of ${row.name}`} className="rp-pic" onClick={() => onPhotos(row)}><PartPic photo={row.photo} name={row.name} /></button> : <span className="rp-pic" aria-hidden="true"><PartPic name={row.name} /></span>}
       {/* A part Roam knows opens its own page. */}
       {row.partId ? <button type="button" className="mid" onClick={() => navigate(`/parts/${row.partId}`)}>{words}</button> : <div className="mid">{words}</div>}
-      {row.price == null ? <span className="price ask">Ask for the price</span> : <span className="price">{money(row.price, pack)}</span>}
-      {onAsk ? <Btn kind="second small" label={`Ask to hold ${row.name}`} onClick={() => onAsk(row)}>Ask to hold</Btn> : null}
+      <div className="side">{row.price == null ? <span className="price ask">Ask for the price</span> : <span className="price">{money(row.price, pack)}</span>}
+      {onAsk ? <Btn kind="second small" label={`Ask to hold ${row.name}`} onClick={() => onAsk(row)}>Ask to hold</Btn> : null}</div>
     </article>
   );
 }
@@ -92,7 +92,7 @@ export function ShopPage({ spot, pack }: { spot: Spot; pack: Pack | null }) {
             {tab === 'services' ? does ? <GarageServices garage={does} pack={pack} size={size.size} far={fix ? farLabel(metresTo(fix, does), pack?.distanceUnit) : ''} onSize={() => sheet.show('size')} /> : works.error ? <Say alert icon="cloud_off" title={works.status === 404 ? 'No services listed now' : works.error}>{works.status === 404 ? null : <Btn kind="second" icon="refresh" onClick={works.again}>Try again</Btn>}</Say> : <Waiting rows={4} label="Loading services" tall={72} />
             : tab === 'about' ? (
               <section aria-label="Shop">
-                <div className={`rp-hero ${shop.photo ? 'photo' : ''}`}><Tile look={lookOf(spot.type)} />{shop.photo ? <img src={photoUrl(shop.photo.big)} alt={`The front of ${name}`} decoding="async" onError={(e) => { e.currentTarget.style.display = 'none'; }} /> : null}</div>
+                {shop.photo ? <Front src={photoUrl(shop.photo.big)} alt={`The front of ${name}`} /> : null}
                 <div className="rp-card rp-list" style={{ paddingBottom: 4 }}>
                   <div style={{ paddingBottom: 12 }}>{shop.business && shop.business !== name ? <p className="rp-name" style={{ marginBottom: 8 }}>{shop.business}</p> : null}<span className="rp-chip good"><Icon name="check_circle" />Checked by Roam</span></div>
                   <div className="rp-line"><Icon name="location_on" /><span>{[shop.address, shop.parish].filter(Boolean).join(', ')}</span></div>

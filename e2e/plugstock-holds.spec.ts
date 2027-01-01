@@ -93,7 +93,7 @@ test("s10: signed out: sign in, and the filled sheet is back", async ({ page }) 
 
 test("s11: the same part again, and a 4th at once", async ({ page }) => {
   only("phone"); const s = await shop(), c = await customer(); const id = await ask(c, s); await plug(page, c, `/places/${s.place}`); await askFor(page, s); await sheet(page).getByLabel("Phone").fill("876 555 0142"); await sBtn(page, "Ask").click(); await expect(sheet(page).getByRole("alert")).toContainText("You already asked for this one."); await sBtn(page, "See it").click(); await expect(page).toHaveURL(new RegExp(id));
-  for (const n of [1, 2]) await ask(c, s, await s.item({ name: `Extra ${n}`, count: 2, price: 10 })); await page.goto(`${PLUG}/#/places/${s.place}`); await askFor(page, s, "Oil filter"); await sheet(page).getByLabel("Phone").fill("876 555 0142"); await sBtn(page, "Ask").click(); await expect(sheet(page).getByRole("alert")).toContainText("You can have 3 at a time."); await look(page, "hold-limit"); await sBtn(page, "My holds").click(); await expect(page.locator("[data-live-row=hold]")).toHaveCount(3);
+  for (const n of [1, 2]) await ask(c, s, await s.item({ name: `Extra ${n}`, count: 2, price: 10 })); await page.goto(`${PLUG}/#/places/${s.place}`); await askFor(page, s, "Oil filter"); await sheet(page).getByLabel("Phone").fill("876 555 0142"); await sBtn(page, "Ask").click(); await expect(sheet(page).getByRole("alert")).toContainText("You can have 3 at a time."); await look(page, "hold-limit"); await sBtn(page, "Orders and holds").click(); await expect(page.locator("[data-live-row=hold]")).toHaveCount(3);
 });
 
 test("look s12: three without an answer: asking goes off; the owner turns it on again", async ({ page }) => {
@@ -119,8 +119,8 @@ test("s14, s22: the shop changes it and lets it go: told in Alerts, which opens 
   await plug(page, c, "/me/alerts"); await expect(page.locator("[data-live-row]")).toHaveCount(3); await look(page, "hold-alerts"); await btn(page, /Your hold has ended/).click(); await expect(page).toHaveURL(new RegExp(id)); await expect(state(page)).toContainText("The shop let it go"); await w.context().close();
 });
 test("s22: the alert's page, signed out; and someone else's hold", async ({ page }) => {
-  only("phone"); const s = await shop(), c = await customer(), other = await customer("Bob Test"); const id = await ask(c, s); await plug(page, null, `/me/holds/${id}`); await expect(page.getByRole("heading", { name: "Sign in to see your hold" })).toBeVisible(); await look(page, "hold-out"); await page.goto(`${PLUG}/#/me/holds`); await expect(page.getByRole("heading", { name: "Sign in to see your holds" })).toBeVisible();
-  await plug(page, other, `/me/holds/${id}`); await expect(page.getByRole("heading", { name: "We couldn't find that hold" })).toBeVisible(); await btn(page, "My holds").click(); await expect(page.getByRole("heading", { name: "Nothing asked for yet" })).toBeVisible(); await look(page, "hold-none"); await btn(page, "Find a part").click(); await expect(page).toHaveURL(/parts\/find/);
+  only("phone"); const s = await shop(), c = await customer(), other = await customer("Bob Test"); const id = await ask(c, s); await plug(page, null, `/me/holds/${id}`); await expect(page.getByRole("heading", { name: "Sign in to see your hold" })).toBeVisible(); await look(page, "hold-out"); await page.goto(`${PLUG}/#/me/holds`); await expect(page.getByRole("heading", { name: "Sign in to see your orders and holds" })).toBeVisible();
+  await plug(page, other, `/me/holds/${id}`); await expect(page.getByRole("heading", { name: "We couldn't find that hold" })).toBeVisible(); await btn(page, /^Orders and holds/).click(); await expect(page.getByRole("heading", { name: "Nothing asked for yet" })).toBeVisible(); await look(page, "hold-none"); await btn(page, "Find a part").click(); await expect(page).toHaveURL(/parts\/find/);
 });
 
 test("look s24: no signal: ask, the list and its age, answering", async ({ page }) => {
@@ -168,9 +168,9 @@ test("look s30: long names, light and dark, the past ones", async ({ page }) => 
 });
 
 /** Turns Parts off for the whole test copy, so it runs on its own: $env:HOLDS_ALONE = "1". */
-test("s34: parts turned off in Settings: no Ask to hold; My holds still opens, and a hold can still be cancelled", async ({ page }) => {
+test("s34: parts turned off in Settings: no Ask to hold; Orders and holds still opens, and a hold can still be cancelled", async ({ page }) => {
   only("phone"); test.skip(!process.env.HOLDS_ALONE, "on its own"); const s = await shop(), c = await customer(); const id = await ask(c, s); await answer(s, id, "yes"); const flag = (v: boolean) => sql(`update public.platform_feature_flags set enabled = ${v} where name = 'plug.parts'`); flag(false);
-  try { await plug(page, c, `/places/${s.place}`); await expect(page.getByRole("heading", { level: 1 })).toBeVisible(); await page.waitForTimeout(1500); await expect(btn(page, /^Ask to hold/)).toHaveCount(0); await look(page, "hold-parts-off"); await page.goto(`${PLUG}/#/me`); await btn(page, "My holds").click(); await page.locator("[data-live-row=hold]").click(); await expect(state(page)).toContainText("Held for you"); await btn(page, "Cancel the hold").click(); await sBtn(page, "Cancel it").click(); await expect(state(page)).toContainText("Cancelled"); await btn(page, "Go back").click(); await expect(page.getByRole("heading", { level: 1 })).toHaveText("My holds"); } finally { flag(true); }
+  try { await plug(page, c, `/places/${s.place}`); await expect(page.getByRole("heading", { level: 1 })).toBeVisible(); await page.waitForTimeout(1500); await expect(btn(page, /^Ask to hold/)).toHaveCount(0); await look(page, "hold-parts-off"); await page.goto(`${PLUG}/#/me`); await btn(page, /^Orders and holds/).click(); await page.locator("[data-live-row=hold]").click(); await expect(state(page)).toContainText("Held for you"); await btn(page, "Cancel the hold").click(); await sBtn(page, "Cancel it").click(); await expect(state(page)).toContainText("Cancelled"); await btn(page, "Go back").click(); await expect(page.getByRole("heading", { level: 1 })).toHaveText("Orders and holds"); } finally { flag(true); }
 });
 
 test("s19: deleting the account ends the ask and lets the hold go", async ({ page }) => {

@@ -4,7 +4,7 @@ import { addMonths, planFor, serviceWords, toTell } from "./service_plan.ts";
 import { oneCar, otherPaper, readFields, standInRead } from "./vehicle_papers.ts";
 import { Hono } from "npm:hono@4.3.11";
 import { AiAllowanceError } from "../_fleet-server/ai_blocked.ts";
-import { paperWords, phoneDay, readingFits, readPaper, readService, registerMyVehicle } from "./my_vehicle.ts";
+import { paperWords, phoneDay, readCost, readingFits, readPaper, readService, registerMyVehicle } from "./my_vehicle.ts";
 
 /** A whole picture, one dot big. */
 const DOT = Uint8Array.from(atob("iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg=="), (c) => c.charCodeAt(0));
@@ -66,6 +66,13 @@ Deno.test("what is sent is checked", () => {
   assertEquals([readPaper({ kind: "other", dueOn: day }), readPaper({ kind: "licence" }), readPaper({ kind: "service", dueOn: day })], ["Say what it's called", "Say when it ends", "Choose which paper"]);
   assertEquals([readingFits(5, 10, null), readingFits(15, 10, 12), readingFits(11, 10, 12)], ["That's less than your last one, 10 km", "That's more than the one after it, 12 km", null]);
   assertEquals([paperWords({ kind: "fitness", label: null, due_on: "2027-01-01" }, day).title, paperWords({ kind: "other", label: "Badge", due_on: day }, day).title, paperWords({ kind: "licence", label: null, due_on: "2026-12-24" }, day).title], ["Your fitness ends in 7 days", "Badge ends today", "Your driver's licence has ended"]);
+});
+Deno.test("a cost besides fuel and services is checked", () => {
+  const ok = { kind: "part", name: " Front  pads ", place: "Hilltop", paidOn: "2027-01-01", amount: "3800.456" }, day = "2027-01-01";
+  assertEquals(readCost(ok, day), { kind: "part", name: "Front pads", place: "Hilltop", paid_on: "2027-01-01", amount: 3800.46 });
+  assertEquals(readCost({ kind: "wash", paidOn: day, amount: 800 }, day), { kind: "wash", name: null, place: null, paid_on: day, amount: 800 });
+  assertEquals([{ kind: "fuel" }, { name: " " }, { kind: "other", name: "" }, { paidOn: "2027-01-02" }, { paidOn: "soon" }, { amount: 0 }, { amount: "x" }, { amount: -5 }, { amount: 1e9 }].map((x) => readCost({ ...ok, ...x }, day)),
+    ["Choose what it was", "Say what it was", "Say what it was", "Check the date", "Check the date", "Check what you paid", "Check what you paid", "Check what you paid", "Check what you paid"]);
 });
 Deno.test("the pretend reader only reads what was written for it", () => {
   assertEquals([standInRead(new TextEncoder().encode('xxROAMPAPER{"plate":"1"}')), standInRead(new Uint8Array([1, 2]))], [{ plate: "1" }, {}]);

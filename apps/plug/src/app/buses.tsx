@@ -57,17 +57,10 @@ export function BusRow({ bus, pack }: { bus: Bus; pack: Pack | null }) {
 }
 const away = (stop: Pin, fix: Pin | null, pack: Pack | null) => (fix ? `${farLabel(metresTo(fix, stop), pack?.distanceUnit)} away` : null);
 
-/** One bus between two towns. */
-export function BusTicket({ bus, first, fix, pack }: { bus: BusTrip; first: boolean; fix: Pin | null; pack: Pack | null }) {
-  const navigate = useNavigate(); const fare = fareWords(bus, bus.fare, pack);
-  return (
-    <article className="rp-card rp-ticket" data-live-row="way" data-live-name={busName(bus)} aria-label={`${busName(bus)}, ${busWay(bus)}`} style={{ '--c1': BUS_LINE, '--c2': BUS_LINE } as CSSProperties}>
-      <header><BusSign number={bus.number} />{KIND[bus.kind]}</header>
-      <Stops stops={[{ name: bus.on.name, sub: away(bus.on, fix, pack), line: BUS_LINE }, { name: bus.off.name, sub: bus.off.town && bus.off.town !== bus.off.name ? bus.off.town : null, kind: 'end' }]} />
-      <div className="cut" aria-hidden="true" />
-      <footer><span><b className={fare.part ? 'words' : ''}>{fare.big}</b><small>{fare.small}</small></span><Btn kind={first ? '' : 'second'} label={`See ${busName(bus)}`} onClick={() => navigate(busPath(bus.id, bus.on.id, bus.off.id))}>See route</Btn></footer>
-    </article>
-  );
+/** One bus between two towns. Its own page has the rest. */
+export function BusWay({ bus, fix, pack }: { bus: BusTrip; fix: Pin | null; pack: Pack | null }) {
+  const navigate = useNavigate(), fare = fareWords(bus, bus.fare, pack), whole = bus.kind === 'premium' || bus.cash == null ? bus.card : bus.cash, far = fix ? farLabel(metresTo(fix, bus.on), pack?.distanceUnit) : null;
+  return <button type="button" className="rp-card rp-way" data-live-row="way" data-live-name={busName(bus)} aria-label={`${busName(bus)}, ${busWay(bus)}. From ${[bus.on.name, far].filter(Boolean).join(', ')}. ${fare.big}. ${fare.small}`} onClick={() => navigate(busPath(bus.id, bus.on.id, bus.off.id))}><BusSign number={bus.number} /><span className="mid"><b className="rp-name">{KIND[bus.kind]}</b><span className="rp-sub">{[bus.on.name, far].filter(Boolean).join(' · ')}</span>{fare.small === 'Cash' ? null : <span className="rp-sub">{fare.part ? `Full trip ${money(whole, pack)}` : bus.kind === 'premium' || bus.cash == null ? 'SmartFare card' : `${money(bus.card, pack)} with a card`}</span>}</span><strong className={fare.part ? 'words' : ''}>{fare.big}</strong><Icon name="chevron_right" /></button>;
 }
 
 export function BusScreen() {

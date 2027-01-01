@@ -59,7 +59,7 @@ export function Screen({ name, title, back, right, top, under, foot, col, plain,
       </header>
       {under}
       <main ref={keeps.ref} onScroll={keeps.onScroll} className={`rp-body ${plain ? 'plain' : ''}`}>{children}</main>
-      {foot ? <footer className={`rp-foot ${col ? 'col' : ''}`}>{foot}</footer> : null}
+      {foot ? <footer className={`rp-foot ${col ? 'col' : ''}`}>{foot}</footer> : null}<div className="rp-sys" aria-hidden="true" />
     </div>
   );
 }

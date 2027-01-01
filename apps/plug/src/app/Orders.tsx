@@ -6,11 +6,14 @@ import { countShop } from '../live/count';
 import { PhotoPages } from '../live/PhotoView';
 import { errText, NO_SIGNAL } from './account';
 import { telLink, whatsappLink } from './country';
+import { HoldCard, useHolds } from './Holds';
+import { isOpen, stateNow } from '../live/holds';
 import { lookOf } from './kinds';
 import { amount, areaOf, partsWords, sentAs, serviceLook, setPick, sizeName, sumLine } from './jobs';
 import { dayMonth, NeedsAccount, Row } from './Me';
 import { changed, useMine } from './mine';
 import { againOf, carWords, chipOf, inIts, mid, minutesLeft, NOT_DONE, PART, pastOf, pictureOf, signOf, STOPS, stopsDone, waits, when, type Order, type WrongReason } from './orderWords';
+import { dayOf } from './carBook';
 import { PhoneAlerts } from './PhoneAlerts';
 import { Btn, Failed, Icon, LinkBtn, Round, Say, Screen, Sheet, Tick, Tile, toast, useSheet, Waiting } from './parts';
 import { directions } from './Place';
@@ -98,16 +101,15 @@ function OneOrder({ id }: { id: string }) {
         : there && o.asking ? <Btn onClick={() => sheet.show('back')}>I have my car back</Btn>
           : o.state === 'accepted' && way ? <LinkBtn icon="directions" href={way} onClick={() => countShop(place, 'directions')}>Directions</LinkBtn>
             : lost ? <Btn icon="storefront" onClick={elsewhere}>Try another shop</Btn>
-              : o.state === 'done' && o.savedCar ? <Btn kind="second" onClick={() => navigate('/garage/history')}>{"See it in your car's history"}</Btn> : null;
+              : o.state === 'done' && o.savedCar ? <Btn kind="second" onClick={() => navigate(`/garage/spending?month=${dayOf(o.endedAt || new Date()).slice(0, 7)}`)}>See it in Spending</Btn> : null;
   const canSay = Boolean(o.canReport) && !(o.report && !o.report.outcome); const more = canCancel || there || canSay || past.length > 0; const reach = Boolean(call || chat || (way && o.open && o.state !== 'accepted' && o.state !== 'ready'));
   const sum = sumLine(o.jobs.length || o.fee ? o.agreed : null, !there && (o.wants.length > 0 || Boolean(o.problem)), pack); const jobs = o.jobs.filter((j) => !j.replaced);
   return (
     <>
       <Screen {...bar} title={`Order ${o.code.slice(0, 3)} ${o.code.slice(3)}`} right={<><NoSignal saved={mine.saved} />{more ? <Round icon="more_vert" kind="soft" label="More" onClick={() => sheet.show('more')} /> : null}</>} foot={foot || undefined} col>
-        <section role="status" className={`rp-state ${sign.kind}`} data-live-row="order" data-live-name={o.state}>{o.state === 'asked' && o.answerBy && minutesLeft(o.answerBy, now) <= 90 ? <Clock order={o} now={now} /> : <span className="mark"><Icon name={sign.icon} /></span>}<span className="mid"><h2>{sign.title}</h2>{sign.line ? <p>{sign.line}</p> : null}</span></section>
+        <section className={`rp-orderhead ${sign.kind}`} aria-label="How it's going"><div role="status" className="rp-state" data-live-row="order" data-live-name={o.state}>{o.state === 'asked' && o.answerBy && minutesLeft(o.answerBy, now) <= 90 ? <Clock order={o} now={now} /> : <span className="mark"><Icon name={sign.icon} /></span>}<span className="mid"><h2>{sign.title}</h2>{sign.line ? <p>{sign.line}</p> : null}</span></div>{stops == null ? null : <Stops done={stops} />}</section>
         {o.asking && there ? <p className="rp-line" style={{ alignItems: 'center' }}><Icon name="help" /><span>Do you have your car back?</span></p> : null}
         {o.report ? <p className="rp-card rp-told" role="status" data-live-row="report" data-live-name={o.report.outcome ? 'closed' : 'open'}><Icon name={o.report.outcome ? 'check_circle' : 'support_agent'} /><span><b>{o.report.outcome ? 'Roam looked at it' : 'Roam is looking at it'}</b><span className="rp-sub">{WRONGS.find((w) => w.id === o.report!.reason)?.label}</span></span></p> : null}
-        {stops == null ? null : <div className="rp-card" style={{ marginTop: 12, padding: '8px 12px' }}><Stops done={stops} /></div>}
         <section className="rp-card rp-ticket" aria-label={pays ? 'The bill' : 'What you need'}>
           <ul>
             {o.problem ? <li><Tile look={areaOf(o.problem.area).look} /><span className="mid"><b className="rp-name">{areaOf(o.problem.area).label}</b>{o.problem.words ? <span className="rp-sub">{o.problem.words}</span> : null}{o.photos?.length ? <button type="button" className="rp-thumbs" aria-label="Your photos" onClick={() => sheet.show('photos')}>{o.photos.map((p) => <img key={p.id} src={p.small} alt="" loading="lazy" />)}</button> : null}</span></li> : null}
@@ -118,11 +120,13 @@ function OneOrder({ id }: { id: string }) {
           <div className="cut" aria-hidden="true" />
           <div className="total"><span>{o.state === 'ready' ? 'To pay' : 'Total'}{o.open ? <span className="rp-chip"><Icon name="payments" />Pay at the shop</span> : o.paid === 'not_paid' ? <span className="rp-chip wait">Not paid</span> : null}</span><span><b className={o.bill == null && sum.big === 'Price after a look' ? 'words' : ''}>{o.bill == null ? sum.big : amount(o.bill, pack)}</b>{o.bill == null && sum.small ? <small>{sum.small}</small> : null}</span></div>
         </section>
-        <section className="rp-card rp-atshop" aria-label="The shop">
+        <section className="rp-card rp-atshop" aria-label="The shop and your car">
           {place && shop.onPlug ? <button type="button" className="rp-row" onClick={() => navigate(`/places/${encodeURIComponent(place)}`)}><Tile look={MECHANIC} /><span className="mid"><span className="rp-name">{shop.name}</span><span className="rp-sub">{[shop.address, shop.parish].filter(Boolean).join(', ')}</span></span><Icon name="chevron_right" /></button> : <div className="rp-row"><Tile look={MECHANIC} /><span className="mid"><span className="rp-name">{shop.name}</span><span className="rp-sub">{[shop.address, shop.parish].filter(Boolean).join(', ')}</span></span></div>}
+          <div className="rp-row"><Tile look={{ icon: 'automobile', tint: 'red' }} /><span className="mid"><span className="rp-name">{carWords(o.car)}</span><span className="rp-sub">{[sizeName(o.car.size), o.plate].filter(Boolean).join(', ')}</span></span></div>
+          {/* Said once: not again when it's what the top of the page says. */}
+          {sign.line.toLowerCase().includes(clock(o.comeAt).toLowerCase()) ? null : <div className="rp-row"><Tile look={{ icon: 'mantelpiece-clock', tint: 'violet' }} /><span className="mid rp-name">{clock(o.comeAt)}</span></div>}
           {reach ? <div className="rp-reach">{call ? <LinkBtn kind="second" icon="call" href={call} onClick={() => countShop(place, 'call')}>Call</LinkBtn> : null}{chat ? <LinkBtn kind="second" icon="chat" href={chat} onClick={() => countShop(place, 'whatsapp')}>WhatsApp</LinkBtn> : null}{way && o.open && o.state !== 'accepted' && o.state !== 'ready' ? <LinkBtn kind={call && chat ? 'second only' : 'second'} icon="directions" label="Directions" href={way} onClick={() => countShop(place, 'directions')}>{call && chat ? null : 'Directions'}</LinkBtn> : null}</div> : null}
         </section>
-        <section className="rp-card rp-list" style={{ padding: '4px 16px' }} aria-label="When and which car"><div className="rp-row"><Tile look={{ icon: 'mantelpiece-clock', tint: 'violet' }} /><span className="mid rp-name">{clock(o.comeAt)}</span></div><div className="rp-row"><Tile look={{ icon: 'automobile', tint: 'red' }} /><span className="mid"><span className="rp-name">{carWords(o.car)}</span><span className="rp-sub">{[sizeName(o.car.size), o.plate].filter(Boolean).join(', ')}</span></span></div></section>
         {o.state === 'asked' || o.state === 'offered' ? <PhoneAlerts why="Alert me when they answer" style={{ marginTop: 12 }} /> : null}
       </Screen>
       {sheet.open === 'more' ? <Sheet title={`Order ${o.code.slice(0, 3)} ${o.code.slice(3)}`} onClose={sheet.close}><div className="rp-list">
@@ -144,28 +148,37 @@ function OneOrder({ id }: { id: string }) {
 
 const OrderCard = ({ o, now, onClick }: { o: Order; now: number; onClick: () => void }) => { const chip = chipOf(o, now), stops = stopsDone(o); return (
   <button type="button" className={`rp-card rp-holdrow ${chip.kind === 'wait' ? 'wait' : 'good'}`} data-live-row="order" data-live-name={o.state} onClick={onClick}><Tile look={pictureOf(o)} size="s56" /><span className="mid"><span className="rp-name">{o.what}</span><span className="rp-sub">{o.shop.name}</span><span className={`rp-chip ${chip.kind}`}>{chip.text}</span>{stops == null ? null : <Stops done={stops} small />}</span><Icon name="chevron_right" /></button>); };
-export function MyOrdersScreen() {
-  const navigate = useNavigate(); const { cutOff, flagOn } = useAuth(); const { pack } = useRoad(); const mine = useMine<{ rows: Order[]; more: boolean }>('/orders', 'orders'); const now = useFresh(mine.data?.rows, mine.again); const [older, setOlder] = useState<{ rows: Order[]; more: boolean } | null>(null); const [busy, setBusy] = useState(false);
-  const first = mine.data?.rows; const all = first && [...first, ...(older?.rows || []).filter((o) => !first.some((x) => x.id === o.id))]; const open = all?.filter((o) => o.open) || [], before = all?.filter((o) => !o.open) || []; const left = older ? older.more : mine.data?.more;
+/** Everything they asked a shop for, mechanics and parts stores together: open ones first. */
+export function OrdersAndHoldsScreen() {
+  const navigate = useNavigate(); const { cutOff, flagOn } = useAuth(); const { pack } = useRoad(); const mine = useMine<{ rows: Order[]; more: boolean }>('/orders', 'orders'); const now = useFresh(mine.data?.rows, mine.again); const holds = useHolds(); const [older, setOlder] = useState<{ rows: Order[]; more: boolean } | null>(null); const [busy, setBusy] = useState(false); const [shown, setShown] = useState(20);
+  const first = mine.data?.rows, orders = first && [...first, ...(older?.rows || []).filter((o) => !first.some((x) => x.id === o.id))], left = Boolean(older ? older.more : mine.data?.more);
+  const openOrders = orders?.filter((o) => o.open) || [], ended = orders?.filter((o) => !o.open) || []; const openHolds = holds.rows?.filter((h) => isOpen(stateNow(h, holds.now))) || [];
+  // While older orders are still to come, a hold from before them waits too, so nothing is put in above what they've read.
+  const from = left && ended.length ? ended[ended.length - 1].askedAt : '';
+  const before = [...ended.map((o) => ({ at: o.askedAt, o })), ...(holds.rows || []).filter((h) => !openHolds.includes(h) && Date.parse(h.at) >= (Date.parse(from) || 0)).map((h) => ({ at: h.at, h }))].sort((a, b) => Date.parse(b.at) - Date.parse(a.at));
   const more = async () => {
+    if (before.length > shown) { setShown(shown + 20); return; }
     if (cutOff || !navigator.onLine) { toast(NO_SIGNAL); return; }
     setBusy(true);
-    try { const next = await plugSend<{ rows: Order[]; more: boolean }>(`/orders?before=${encodeURIComponent(before[before.length - 1].askedAt)}`, 'GET'); setOlder({ rows: [...(older?.rows || []), ...next.rows], more: next.more }); } catch (err) { toast(errText(err)); } finally { setBusy(false); }
+    try { const next = await plugSend<{ rows: Order[]; more: boolean }>(`/orders?before=${encodeURIComponent(ended[ended.length - 1].askedAt)}`, 'GET'); setOlder({ rows: [...(older?.rows || []), ...next.rows], more: next.more }); setShown(shown + 20); } catch (err) { toast(errText(err)); } finally { setBusy(false); }
   };
-  const go = (o: Order) => navigate(`/me/orders/${o.id}`); const book = flagOn('plug.mechanics') ? <Btn icon="build" onClick={() => navigate('/mechanics')}>Book a service</Btn> : null;
+  const go = (o: Order) => navigate(`/me/orders/${o.id}`), goHold = (id: string) => navigate(`/me/holds/${id}`);
+  const ready = Boolean((orders || mine.failed) && (holds.rows || holds.failed)), any = openOrders.length + openHolds.length + before.length > 0, both = mine.failed && holds.failed;
+  const again = mine.failed ? mine.again : holds.again;
   return (
-    <Screen name="orders" title="My orders" back="/me" ready={Boolean(all || mine.failed || mine.out)} right={<NoSignal saved={mine.saved} />} foot={all?.length && book ? book : undefined}>
-      {mine.out ? <NeedsAccount at="/me/orders" title="Sign in to see your orders" icon="receipt_long" /> : mine.failed ? <Failed title="Couldn't load your orders" again={mine.again} /> : !all ? <Waiting rows={4} tall={96} label="Loading your orders" />
-        : !all.length ? <Say look={MECHANIC} title="No orders yet">{book}</Say> : <>
-          {open.length ? <section aria-label="Open" className="rp-stack">{open.map((o) => <OrderCard key={o.id} o={o} now={now} onClick={() => go(o)} />)}</section> : null}
-          {before.length ? <section aria-label="Before"><h2 className="rp-group">Before</h2><div className="rp-card rp-list" style={{ padding: '4px 16px' }}>{before.map((o) => { const chip = chipOf(o, now); return <button key={o.id} type="button" className="rp-row" data-live-row="order" data-live-name={o.state} onClick={() => go(o)}><Tile look={pictureOf(o)} /><span className="mid"><span className="rp-name">{o.what}</span><span className="rp-sub">{o.shop.name}, {dayMonth(o.askedAt)}</span><span className={`rp-chip ${chip.kind}`}>{chip.text}</span></span>{o.bill == null ? null : <b className="rp-fare">{amount(o.bill, inIts(o, pack))}</b>}<Icon name="chevron_right" /></button>; })}</div></section> : null}
-          {left ? <div style={{ marginTop: 12 }}><Btn kind="second wide" busy={busy} onClick={() => { void more(); }}>{busy ? 'Loading…' : 'Show more'}</Btn></div> : null}
+    <Screen name="orders" title="Orders and holds" back="/me" ready={ready || mine.out} right={<NoSignal saved={mine.saved ?? holds.saved} />}>
+      {mine.out ? <NeedsAccount at="/me/orders" title="Sign in to see your orders and holds" icon="receipt_long" /> : both ? <Failed title="Couldn't load your orders and holds" again={() => { mine.again(); holds.again(); }} /> : !ready ? <Waiting rows={4} tall={96} label="Loading your orders and holds" />
+        : <>
+          {mine.failed || holds.failed ? <Failed title={mine.failed ? "Couldn't load your orders" : "Couldn't load your holds"} again={again} /> : null}
+          {openOrders.length + openHolds.length ? <section aria-label="Open" className="rp-stack">{openOrders.map((o) => <OrderCard key={o.id} o={o} now={now} onClick={() => go(o)} />)}{openHolds.map((h) => <HoldCard key={h.id} h={h} now={holds.now} old={holds.old} onClick={() => goHold(h.id)} />)}</section> : null}
+          {before.length ? <section aria-label="Before"><h2 className="rp-group">Before</h2><div className="rp-card rp-list" style={{ padding: '4px 16px' }}>{before.slice(0, shown).map((x) => { if ('h' in x) return <HoldCard key={x.h.id} h={x.h} now={holds.now} old={holds.old} onClick={() => goHold(x.h.id)} />; const { o } = x, chip = chipOf(o, now); return <button key={o.id} type="button" className="rp-row" data-live-row="order" data-live-name={o.state} onClick={() => go(o)}><Tile look={pictureOf(o)} size="s56" /><span className="mid"><span className="rp-name">{o.what}</span><span className="rp-sub">{o.shop.name}, {dayMonth(o.askedAt)}</span><span className={`rp-chip ${chip.kind}`}>{chip.text}</span></span>{o.bill == null ? null : <b className="rp-fare">{amount(o.bill, inIts(o, pack))}</b>}<Icon name="chevron_right" /></button>; })}</div></section> : null}
+          {before.length > shown || left ? <div style={{ marginTop: 12 }}><Btn kind="second wide" busy={busy} onClick={() => { void more(); }}>{busy ? 'Loading…' : 'Show more'}</Btn></div> : null}
+          {any || mine.failed || holds.failed ? null : <Say look={{ icon: 'receipt', tint: 'blue' }} title="Nothing asked for yet">{flagOn('plug.mechanics') ? <Btn icon="build" onClick={() => navigate('/mechanics')}>Book a service</Btn> : null}{flagOn('plug.parts') ? <Btn kind={flagOn('plug.mechanics') ? 'second' : ''} icon="search" onClick={() => navigate('/parts/find')}>Find a part</Btn> : null}</Say>}
         </>}
     </Screen>
   );
 }
 
-/** On Home while something is open: what it's waiting for, one tap away. */
 export function OpenOrderCard() {
   const navigate = useNavigate(); const { signedIn, cutOff } = useAuth(); const mine = useMine<{ rows: Order[] }>(signedIn || cutOff ? '/orders' : null, 'orders'); const now = useFresh(mine.data?.rows, mine.again); /* Home must stand whatever comes back. */ const open = (mine.data?.rows ?? []).filter((o) => o.open);
   if (!open.length) return null;

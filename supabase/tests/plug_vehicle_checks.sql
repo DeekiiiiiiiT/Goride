@@ -17,7 +17,7 @@ begin
     if has_function_privilege('anon', r.oid, 'execute') or has_function_privilege('authenticated', r.oid, 'execute') then raise exception 'public can run %', r.proname; end if;
     if not has_function_privilege('service_role', r.oid, 'execute') then raise exception 'the server cannot run %', r.proname; end if;
   end loop;
-  foreach t in array array['explorer.paper_read', 'explorer.app_setting', 'explorer.user_vehicle', 'explorer.reminder', 'explorer.service_log', 'explorer.fuel_log'] loop
+  foreach t in array array['explorer.paper_read', 'explorer.app_setting', 'explorer.user_vehicle', 'explorer.reminder', 'explorer.service_log', 'explorer.fuel_log', 'explorer.car_cost'] loop
     if has_table_privilege('anon', t, 'select') or has_table_privilege('authenticated', t, 'select, insert') then raise exception '% is open', t; end if;
   end loop;
 end $$;
@@ -170,10 +170,23 @@ select pg_temp.is(explorer.drop_fuel('00000000-0000-4000-9000-00000000000b', '00
 select pg_temp.is(explorer.drop_fuel('00000000-0000-4000-9000-00000000000a', '00000000-0000-4000-9000-0000000000f1'), 'ok', 'deleting it');
 select pg_temp.is((select count(*)::int from explorer.odometer_reading where reference_id = '00000000-0000-4000-9000-0000000000f1'), 0, 'its reading goes too');
 
+-- 6b. Other costs: one for each hold and each press of Save, and they stay when the car is taken off.
+insert into explorer.car_cost (user_id, vehicle_id, kind, name, paid_on, amount, hold_ask_id, sent_key) values ('00000000-0000-4000-9000-00000000000a', (select id from made), 'part', 'Zv pads', current_date, 3800, '00000000-0000-4000-9000-0000000000e1', '00000000-0000-4000-9000-0000000000e2');
+do $$
+declare bad text; n int := 0;
+begin
+  foreach bad in array array['''part'', 5, ''00000000-0000-4000-9000-0000000000e1'', null', '''part'', 5, null, ''00000000-0000-4000-9000-0000000000e2''', '''fuel'', 5, null, null', '''wash'', 0, null, null'] loop
+    begin execute 'insert into explorer.car_cost (user_id, vehicle_id, paid_on, kind, amount, hold_ask_id, sent_key) select ''00000000-0000-4000-9000-00000000000a'', id, current_date, ' || bad || ' from made';
+    exception when unique_violation or check_violation then n := n + 1; end;
+  end loop;
+  if n <> 4 then raise exception 'a wrong cost got in, only % of 4 refused', n; end if;
+end $$;
+
 -- 7. Removing wipes what the papers said, stops the car's reminders, and lets them add another.
 select pg_temp.is(explorer.remove_vehicle('00000000-0000-4000-9000-00000000000b', (select id from made)), false, 'someone else removing it');
 select pg_temp.is(explorer.remove_vehicle('00000000-0000-4000-9000-00000000000a', (select id from made)), true, 'removing it');
 select pg_temp.is((select num_nonnulls(plate, chassis, engine_number) from explorer.user_vehicle where id = (select id from made)), 0, 'plate, chassis and engine number are gone');
+select pg_temp.is((select count(*)::int from explorer.car_cost where user_id = '00000000-0000-4000-9000-00000000000a'), 1, 'what was paid stays');
 select pg_temp.is((select string_agg(kind, ',') from explorer.reminder where user_id = '00000000-0000-4000-9000-00000000000a'), 'licence', 'a licence is the person''s and stays');
 insert into explorer.user_vehicle (user_id) values ('00000000-0000-4000-9000-00000000000a');
 
@@ -192,5 +205,6 @@ select pg_temp.is(explorer.my_reports('00000000-0000-4000-9000-00000000000b'), '
 -- 10. The account goes, and everything with it.
 delete from explorer.profile where user_id = '00000000-0000-4000-9000-00000000000a';
 select pg_temp.is((select count(*)::int from explorer.paper_read where user_id = '00000000-0000-4000-9000-00000000000a'), 0, 'scans go with the account');
+select pg_temp.is((select count(*)::int from explorer.car_cost where user_id = '00000000-0000-4000-9000-00000000000a'), 0, 'costs go with the account');
 rollback;
 select 'plug vehicle checks passed' as result;

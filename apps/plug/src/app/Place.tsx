@@ -21,6 +21,9 @@ export const onFoot = (to: Pin & { type?: string }, from: Pin | null) => Boolean
 export const directions = (to: Pin & { type?: string }, from: Pin | null) => wayTo(to, { walk: onFoot(to, from) });
 export const Gone = ({ shop }: { shop?: boolean }) => { const navigate = useNavigate(); return <Screen name="place-gone" title={shop ? 'Shop' : 'Place'} back="/home"><Say look={shop ? lookOf('parts_store') : { icon: 'round-pushpin', tint: 'slate' }} title={shop ? "This shop isn't on Roam Plug" : "This place isn't on Roam Plug"}><Btn kind="second" onClick={() => navigate(shop ? '/nearby?show=parts' : '/nearby')}>{shop ? 'See parts stores' : "See what's near"}</Btn></Say></Screen>; };
 
+/** The photo at the top. Without one, or when it can't load, there is no box for it. */
+export function Front({ src, alt }: { src: string; alt: string }) { const [bad, setBad] = useState(''); return bad === src ? null : <div className="rp-hero photo"><img src={src} alt={alt} decoding="async" onError={() => setBad(src)} /></div>; }
+
 /** The plus code: the exact spot, to paste in any map. */
 export function PlusCode({ code }: { code?: string | null }) {
   if (!code) return null;
@@ -91,9 +94,9 @@ function PlacePage({ spot, pack }: { spot: Spot; pack: Pack | null }) {
         under={spot.routes?.length ? <div className="rp-tabline" role="tablist">{([['routes', 'Routes'], ['about', 'About']] as const).map(([key, label]) => <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => setTab(key)}>{label}</button>)}</div> : null}
         foot={<><LinkBtn icon="directions" href={directions(spot, fix)}>{spot.type === 'taxi_stand' && walk ? 'Walk to the stand' : 'Directions'}</LinkBtn>{call ? <a className="rp-btn second square" aria-label={`Call ${spot.name}`} href={call}><Icon name="call" /></a> : null}</>}>
         {tab === 'routes' && spot.routes ? <>{spot.photo || standLine({ how: spot.address, park: spot.park }) ? <section className="rp-card rp-standcard" aria-label="The stand">{spot.photo ? <StandPhotos stand={spot} /> : null}{standLine({ how: spot.address, park: spot.park }) ? <p className="rp-line" style={{ paddingBottom: 0 }}><Icon name="location_on" /><span>{standLine({ how: spot.address, park: spot.park })}</span></p> : null}</section> : null}<div className="rp-stack">{spot.routes.map((t) => <TripRow key={t.id} trip={t} pack={pack} from={false} card />)}</div><div style={{ marginTop: 16 }}><Btn kind="second wide" icon="add" onClick={() => sheet.show('suggest')}>Suggest a route</Btn></div></> : <>
-        <div className={`rp-hero ${spot.photo ? 'photo' : ''}`}><Face look={look} logo={spot.logo} />{spot.photo ? <img src={photoUrl(spot.photo)} alt={spot.name} decoding="async" onError={(e) => { e.currentTarget.style.display = 'none'; }} /> : null}</div>
+        {spot.photo ? <Front src={photoUrl(spot.photo)} alt={spot.name} /> : null}
         <section className="rp-card" aria-label="About">
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, flexWrap: 'wrap' }}>{open ? <><OpenChip open={open} /><span style={{ color: 'var(--app-muted)' }}>{open.more}</span></> : <b className="rp-name">{look.label}</b>}{fix ? <b className="rp-far" style={{ marginLeft: 'auto' }}>{farLabel(metresTo(fix, spot), pack?.distanceUnit)}</b> : null}</div>
+          <div className="rp-placehead"><Face look={look} logo={spot.logo} />{open ? <><OpenChip open={open} /><span style={{ color: 'var(--app-muted)' }}>{open.more}</span></> : <b className="rp-name">{look.label}</b>}{fix ? <b className="rp-far" style={{ marginLeft: 'auto' }}>{farLabel(metresTo(fix, spot), pack?.distanceUnit)}</b> : null}</div>
           {spot.at ? <button type="button" className="rp-row" aria-label={`At ${spot.at.name}`} onClick={() => navigate(`/places/${encodeURIComponent(spot.at!.id)}`)}><Tile look={lookOf(spot.at.type)} /><span className="mid"><span className="rp-sub">At</span><span className="rp-name">{spot.at.name}</span></span><Icon name="chevron_right" /></button> : null}
           {spot.address || spot.area ? <div className="rp-line" style={{ paddingBottom: 0 }}><Icon name="location_on" /><span>{[spot.address, spot.park ? `In ${spot.park}` : null, spot.area].filter((v, n, all) => v && !(n && all[0]?.includes(v))).join(', ')}</span></div> : null}
           <PlusCode code={spot.plus_code} />
