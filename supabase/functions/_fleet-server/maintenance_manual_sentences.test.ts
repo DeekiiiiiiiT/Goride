@@ -27,6 +27,8 @@ Deno.test("a sentence counts only when it says both replace and how long or how 
 
 Deno.test("a page of distances is worth a second read; a page of warning lamps or a printing date is not", () => {
   assertEquals(pageHasInterval("スパークプラグ\n100,000kmごと"), true);
+  // A bullet with no full stop is no sentence, but the page still prints an interval.
+  assertEquals(pageHasInterval("・ブレーキホース 5年ごとに交換"), true);
   assertEquals(pageHasInterval("警告灯の種類 表示\nABS（アンチロックブレーキシステム）警告灯"), false);
   assertEquals(pageHasInterval("2024年12月 発行"), false);
   assertEquals(pageHasInterval("Contents\nForeword"), false);

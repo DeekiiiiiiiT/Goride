@@ -123,7 +123,6 @@ export function pageHasSpecTable(text: string | null | undefined): boolean {
   return SPEC_TABLE_WORDS.test(value) && /\d/.test(value);
 }
 
-
 /** A length of time or a distance: 5年, 24か月, 40,000km, 4万キロ, "10,000 km", "2 years". A calendar year (2024年) is neither. */
 const TIME_OR_DISTANCE =
   /(?<![\d.])\d{1,2}\s*年|\d{1,3}\s*[かカヶケヵ]\s*月|\d[\d,.]*\s*(?:千|万)?\s*(?:km|キロ)|\b\d[\d,.]*\s*(?:kilomet(?:er|re)s?|miles?|months?|years?)\b/i;
@@ -161,8 +160,11 @@ export function replacementSentences(text: string | null | undefined): string[] 
   return found;
 }
 
-/** Does a maintenance sheet's page print a distance, or say when to replace something? Then an empty read may be a miss. */
+/**
+ * Does a maintenance sheet's page print a distance, or a length of time beside a word for replacing (a bullet or a
+ * heading may have no full stop, so the whole page counts, not its sentences)? Then an empty read may be a miss.
+ */
 export function pageHasInterval(text: string | null | undefined): boolean {
   const value = String(text ?? "").normalize("NFKC");
-  return /\d\s*(?:千|万)?\s*(?:km|キロ)/i.test(value) || replacementSentences(value).length > 0;
+  return /\d\s*(?:千|万)?\s*(?:km|キロ)/i.test(value) || (TIME_OR_DISTANCE.test(value) && REPLACE_WORDS.test(value));
 }
