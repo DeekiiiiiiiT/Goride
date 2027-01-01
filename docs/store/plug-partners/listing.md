@@ -6,7 +6,7 @@ Everything to paste into Play Console for `co.roam.plug.partners`. Nothing here 
 
 **App name (30 max):** Roam Plug Partners
 
-**Short description (80 max):** Stock, sales and job orders for parts stores and mechanics in Jamaica.
+**Short description (80 max):** Stock, sales and job orders for auto parts stores and mechanics.
 
 **Full description:**
 
