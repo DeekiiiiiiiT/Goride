@@ -82,7 +82,9 @@ describe('saving a file in the phone app', () => {
   });
 
   it('fetches a stored document before sharing it, and says so when it does not load', async () => {
-    const get = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(new Response('%PDF', { headers: { 'Content-Type': 'application/pdf' } }));
+    // The page's own Blob: on Node 22 a Response gives Node's Blob, which jsdom's FileReader refuses. A browser has only one.
+    const pdf = { ok: true, status: 200, blob: async () => new Blob(['%PDF'], { type: 'application/pdf' }) } as Response;
+    const get = vi.spyOn(globalThis, 'fetch').mockResolvedValueOnce(pdf);
     expect(await saveFromLink('Invoice', 'https://files.test/x')).toBe('shared');
     expect(h.writeFile.mock.calls[0][0].path).toMatch(/\/Invoice\.pdf$/);
     get.mockResolvedValueOnce(new Response('', { status: 404 }));
