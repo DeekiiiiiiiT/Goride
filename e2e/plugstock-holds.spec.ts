@@ -146,8 +146,8 @@ test("signal lost with the page open: says so, and never 'no answer'; a new hold
   await page.evaluate(() => { window.location.hash = "/me/holds/00000000-0000-4000-8000-000000000009"; }); await expect(page.getByRole("heading", { name: "No signal" })).toBeVisible({ timeout: 20_000 }); await expect(btn(page, "Try again")).toBeVisible(); await expect(page.getByText("We couldn't find that hold")).toHaveCount(0); await page.context().setOffline(false);
 });
 
-test("Partners: a till an hour fast still shows the ask; Home's row comes and goes by itself", async ({ page }) => {
-  only("phone"); const s = await shop(), c = await customer(); const w = await partners(page, s.owner); await expect(w.getByRole("link", { name: /asking to hold/ })).toHaveCount(0); await w.clock.install({ time: Date.now() + 60 * 60_000 }); const id = await ask(c, s); await w.goto("/"); const row = w.getByRole("link", { name: "1 asking to hold" }); await expect(row).toBeVisible(); await answer(s, id, "yes"); await w.clock.runFor(31_000); await expect(row).toHaveCount(0); await w.context().close();
+test("Partners: a till 50 minutes fast still shows the ask; Home's row comes and goes by itself", async ({ page }) => {
+  only("phone"); const s = await shop(), c = await customer(); const w = await partners(page, s.owner); await expect(w.getByRole("link", { name: /asking to hold/ })).toHaveCount(0); await w.clock.install({ time: Date.now() + 50 * 60_000 /* at an hour the sign-in runs out too, and the jump below cuts off its renewal */ }); const id = await ask(c, s); await w.goto("/"); const row = w.getByRole("link", { name: "1 asking to hold" }); await expect(row).toBeVisible(); await answer(s, id, "yes"); await w.clock.runFor(31_000); await expect(row).toHaveCount(0); await w.context().close();
 });
 
 test("two shops: an ask at the one that isn't picked is told on Home and on Holds", async ({ page }) => {
