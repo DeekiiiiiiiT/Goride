@@ -1,3 +1,5 @@
 .githooks/* text eol=lf
-# Database files are compared word for word with what is already in the database: Windows line endings break that.
+# A file that looks for lines inside a stored function needs the same line endings everywhere, or the test copy cannot be rebuilt on Windows.
 supabase/migrations/*.sql text eol=lf
+supabase/tests/*.sql text eol=lf
+supabase/seeds/*.sql text eol=lf

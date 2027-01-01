@@ -252,7 +252,8 @@ Deno.test("Honda's gearbox and oil-monitor rows are each for their own cars, nev
   assertEquals(isCarRemark("M/T"), true);
   assertEquals(isCarRemark(null, "Manual transmission oil"), true);
   assertEquals(isCarRemark(null, "Engine oil"), false);
-  assertEquals(isCarRemark("when replacing the timing belt", "Water pump"), false);
+  // What the words mean is worked out in one place, the database. Here any printed remark tells two lines apart.
+  assertEquals(isCarRemark("when replacing the timing belt", "Water pump"), true);
 
   // Printed twice with nothing to tell them apart: still a choice for the owner.
   const same = buildDraftRows({
@@ -262,5 +263,5 @@ Deno.test("Honda's gearbox and oil-monitor rows are each for their own cars, nev
     categories: CATEGORIES,
   });
   assertEquals(same.rows.map((r) => r.confidence), ["uncertain", "uncertain"]);
-  assertEquals(isCarRemark("platinum plug, iridium plug", "Spark plug"), false);
+  assertEquals(isCarRemark("platinum plug, iridium plug", "Spark plug"), true);
 });

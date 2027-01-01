@@ -49,6 +49,9 @@ export function EditManualRowDrawer({ open, token, manualId, manualTitle, row, c
   const [componentId, setComponentId] = useState("");
   const [km, setKm] = useState("");
   const [months, setMonths] = useState("");
+  const [rangeOn, setRangeOn] = useState(false);
+  const [kmMax, setKmMax] = useState("");
+  const [monthsMax, setMonthsMax] = useState("");
   const [firstOn, setFirstOn] = useState(false);
   const [firstKm, setFirstKm] = useState("");
   const [firstMonths, setFirstMonths] = useState("");
@@ -64,6 +67,9 @@ export function EditManualRowDrawer({ open, token, manualId, manualTitle, row, c
     setComponentId(row.component_id ?? "");
     setKm(str(row.interval_km));
     setMonths(str(row.interval_months));
+    setRangeOn(row.interval_km_max != null || row.interval_months_max != null);
+    setKmMax(str(row.interval_km_max));
+    setMonthsMax(str(row.interval_months_max));
     setFirstOn(row.first_interval_km != null || row.first_interval_months != null);
     setFirstKm(str(row.first_interval_km));
     setFirstMonths(str(row.first_interval_months));
@@ -89,6 +95,10 @@ export function EditManualRowDrawer({ open, token, manualId, manualTitle, row, c
       setError("Fill in the harder-driving numbers, or tick 'The manual gives one figure'.");
       return;
     }
+    if (rangeOn && ((kmMax !== "" && !(Number(kmMax) > Number(km || Infinity))) || (monthsMax !== "" && !(Number(monthsMax) > Number(months || Infinity))))) {
+      setError("The later figure of a range must be bigger than the first one.");
+      return;
+    }
     setBusy(true);
     setError("");
     try {
@@ -96,6 +106,8 @@ export function EditManualRowDrawer({ open, token, manualId, manualTitle, row, c
         component_id: componentId,
         interval_km: num(km),
         interval_months: num(months),
+        interval_km_max: rangeOn ? num(kmMax) : null,
+        interval_months_max: rangeOn ? num(monthsMax) : null,
         first_interval_km: firstOn ? num(firstKm) : null,
         first_interval_months: firstOn ? num(firstMonths) : null,
         severe_same_as_normal: oneFigure,
@@ -180,6 +192,19 @@ export function EditManualRowDrawer({ open, token, manualId, manualTitle, row, c
               <input className={`${INPUT} w-20`} type="number" value={months} onChange={(e) => setMonths(e.target.value)} aria-label="Normal months" />
               months
             </div>
+            <div className="mt-4 flex items-center justify-between gap-3 border-t border-[#ede9fe] pt-4">
+              <span className="text-[14px] font-semibold">The manual gives a range</span>
+              <Switch on={rangeOn} onChange={setRangeOn} label="The manual gives a range" />
+            </div>
+            {rangeOn ? (
+              <div className="mt-3 flex flex-wrap items-center gap-2 rounded-2xl bg-[#f6f2ff] p-3 text-[15px]">
+                Up to
+                <input className={`${INPUT} w-32`} type="number" value={kmMax} onChange={(e) => setKmMax(e.target.value)} aria-label="Latest km" />
+                km or
+                <input className={`${INPUT} w-20`} type="number" value={monthsMax} onChange={(e) => setMonthsMax(e.target.value)} aria-label="Latest months" />
+                months
+              </div>
+            ) : null}
             <div className="mt-4 flex items-center justify-between gap-3 border-t border-[#ede9fe] pt-4">
               <span className="text-[14px] font-semibold">Different first time</span>
               <Switch on={firstOn} onChange={setFirstOn} label="Different first time" />

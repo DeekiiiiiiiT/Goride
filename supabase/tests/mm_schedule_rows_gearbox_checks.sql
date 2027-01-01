@@ -55,14 +55,18 @@ SELECT pg_temp.say('a timing belt nobody recorded', pg_temp.fits(1, 4), 'none');
 SELECT pg_temp.say('with an oil monitor', pg_temp.fits(1, 5), 'none');
 SELECT pg_temp.say('without an oil monitor', pg_temp.fits(1, 6), 'CVT AT6 MT5 BLANK BARE CVT4');
 SELECT pg_temp.say('a viscous 4WD', pg_temp.fits(1, 7), 'none');
-SELECT pg_temp.say('the other 4WD row', pg_temp.fits(1, 8), 'CVT4');
-SELECT pg_temp.say('automatic where the book has no CVT row', pg_temp.fits(2, 11), 'CVT AT6 BLANK BARE');
+SELECT pg_temp.say('the other 4WD row', pg_temp.fits(1, 8), 'none');
+SELECT public.car_fact_set(ARRAY[pg_temp.id(21)], 'viscous_4wd', 'no');
+SELECT pg_temp.say('the other 4WD row, once the car is known not to be viscous', pg_temp.fits(1, 8), 'CVT4');
+SELECT pg_temp.say('automatic where the book has no CVT row', pg_temp.fits(2, 11), 'CVT AT6 BARE');
+SELECT pg_temp.say('words nobody explained', pg_temp.fits(2, 12), 'none');
+SELECT public.condition_phrase_set('when replacing the timing belt', 'words', NULL, 'owner');
 SELECT pg_temp.say('a job that only mentions the belt', pg_temp.fits(2, 12), 'CVT AT6 MT5 BLANK BARE');
 SELECT pg_temp.say('except turbo does not prove a belt', pg_temp.fits(2, 13), 'none');
-SELECT pg_temp.say('one row for two gearboxes', pg_temp.fits(2, 14), 'CVT AT6 BLANK BARE');
+SELECT pg_temp.say('one row for two gearboxes', pg_temp.fits(2, 14), 'CVT AT6 BARE');
 SELECT pg_temp.say('manual beside automatic', pg_temp.fits(2, 15), 'MT5');
 UPDATE public.maintenance_task_templates SET task_name = 'Automatic transmission oil', applies_to = NULL WHERE id = pg_temp.id(311);
-SELECT pg_temp.say('automatic named only in its name', pg_temp.fits(2, 11), 'CVT AT6 BLANK BARE');
+SELECT pg_temp.say('automatic named only in its name', pg_temp.fits(2, 11), 'CVT AT6 BARE');
 
 -- Approved one at a time in the printed order, as the nightly check does: the first row no longer blocks the right one.
 SELECT public.maintenance_manual_approve(pg_temp.id(101), ARRAY[pg_temp.id(300 + n)], NULL) FROM generate_series(1, 8) n ORDER BY n;
@@ -79,7 +83,7 @@ SELECT pg_temp.say('engine oil', pg_temp.due(21, 3), '15000 active');
 SELECT pg_temp.say('4WD oil', pg_temp.due(21, 4), '80000 active');
 
 -- Once a car is recorded as having the belt, the row is its.
-INSERT INTO public.catalog_component_applicability (scope, vehicle_catalog_id, component_id, applicable, reason) VALUES ('variant', pg_temp.id(11), pg_temp.id(202), true, 'Has a timing belt');
+INSERT INTO public.catalog_component_applicability (scope, vehicle_catalog_id, component_id, applicable, reason) SELECT 'variant', pg_temp.id(11), id, true, 'Has a timing belt' FROM public.maintenance_service_categories WHERE code = 'timing_belt';
 SELECT pg_temp.say('a belt that is on record', pg_temp.fits(1, 4) || ', ' || pg_temp.due(11, 2), 'CVT, 100000 active');
 
 SELECT 'schedule rows by gearbox: all checks passed' AS result;

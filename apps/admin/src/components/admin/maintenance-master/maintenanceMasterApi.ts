@@ -97,6 +97,11 @@ export type CarScheduleItem = {
   interval_months: number | null;
   hard_km: number | null;
   hard_months: number | null;
+  interval_km_max?: number | null;
+  interval_months_max?: number | null;
+  hard_km_max?: number | null;
+  hard_months_max?: number | null;
+  interval_is_guide?: boolean;
   hard_use: "sooner" | "same" | "only" | null;
   source_type: string;
   confidence: string | null;

@@ -35,6 +35,13 @@ export type ParsedManualRow = {
   normalMonths: number | null;
   severeKm: number | null;
   severeMonths: number | null;
+  /** The later end when the page prints a range ("every 5 to 7 years"); the plain field holds the earlier end. */
+  normalKmMax?: number | null;
+  normalMonthsMax?: number | null;
+  severeKmMax?: number | null;
+  severeMonthsMax?: number | null;
+  /** The page calls the figure a guide, not a fixed interval (目安). */
+  isGuide?: boolean;
   /** The page prints no severe figure for this row (the same interval applies to every car). */
   oneFigure: boolean;
   /** The first-service figure, when the table prints one. */
@@ -52,7 +59,7 @@ export type ParsedManualPage = {
 /** A maintenance table page rarely prints more than this; a bigger answer is a sign of a confused read. */
 export const MANUAL_MAX_ROWS_PER_PAGE = 60;
 const MAX_PART_NAME = 120;
-const MAX_APPLIES_TO = 60;
+const MAX_APPLIES_TO = 100;
 const MAX_KM = 1_000_000;
 const MAX_MONTHS = 600;
 
@@ -68,7 +75,9 @@ export function buildManualPagePrompt(args: {
     '{"rows":[{"part":"<part name in English>","applies_to":"<remark, or null>",',
     '"normal_km":<number or null>,"normal_months":<number or null>,',
     '"severe_km":<number or null>,"severe_months":<number or null>,"one_figure":<true or false>,',
-    '"first_km":<number or null>,"first_months":<number or null>,"confidence":"high"|"medium"|"low"}]}',
+    '"first_km":<number or null>,"first_months":<number or null>,',
+    '"normal_km_max":<number or null>,"normal_months_max":<number or null>,"severe_km_max":<number or null>,"severe_months_max":<number or null>,"guide":<true or false>,',
+    '"confidence":"high"|"medium"|"low"}]}',
     "",
     "Rules:",
     // Step D (D-1 / W-08): the page is read from its picture, so every table row is answered whole.
@@ -98,8 +107,15 @@ export function buildManualPagePrompt(args: {
     "- A line that holds only numbers and a bracket, with no part name, belongs to the part named on the line",
     "  above it. When a part's own line carries a years figure (for example エンジンオイル 1), that figure is",
     "  that part's interval and applies to every line of that part.",
-    "- applies_to is the remark column (備考) in English and short: \"Except turbo\", \"Turbo\",",
-    "  \"CVT, except turbo\", \"CVT, turbo\". Use null when the row has no remark.",
+    "- applies_to is every condition the page prints for the row (the remark column 備考, brackets after the part",
+    "  name, and the numbered notes *1 *2), in English and short: \"Except turbo\", \"CVT, turbo\", \"GD engine\",",
+    "  \"3-electrode plug\". A word that says which cars or which kind of part the row is for is never left out.",
+    "  Letters that name severe-driving conditions (【 】条件:A・C・D・E) say when the severe figure counts, not which",
+    "  cars the row is for: never put them in applies_to.",
+    "  Use null when the row has no condition. A note that prints two figures for two kinds is two rows.",
+    "- A range (\"every 5 to 7 years\", 5年から7年) keeps both ends: the earlier in normal_months (60), the later in",
+    "  normal_months_max (84). Never pick one end and never average. The _max fields are null when one figure is printed.",
+    "- guide is true only when the page calls the figure a guide or an estimate (目安), not a fixed interval.",
     "- Numbers are the converted whole numbers (integer km, integer months). Use null for a figure the page does",
     "  not print for that row. Never guess a number and never carry a number over from another row or page.",
     "- one_figure is true when the row prints no 「」 severe figure at all, so the same interval applies to",
@@ -152,14 +168,25 @@ function toCount(value: unknown, max: number): number | null {
   return whole;
 }
 
+/** Both ends of a figure. The later end counts only when it really is later; "5-7" in one field is a range too. */
+function toRange(value: unknown, later: unknown, max: number): [number | null, number | null] {
+  const inOne = typeof value === "string" ? value.replace(/,/g, "").match(/(\d+(?:\.\d+)?)\s*(?:-|–|—|~|～|〜|to)\s*(\d+(?:\.\d+)?)/i) : null;
+  const from = toCount(inOne ? inOne[1] : value, max);
+  const to = toCount(inOne ? inOne[2] : later, max);
+  return [from, from != null && to != null && to > from ? to : null];
+}
+
 function toText(value: unknown): string {
   if (typeof value !== "string") return "";
   return value.replace(/\s+/g, " ").trim().slice(0, MAX_PART_NAME);
 }
 
+/** "Severe condition: A, C, D, E": how the car is driven, never which car. Capital letters only. */
+const SEVERE_LETTERS = /[\s,;、(]*(?:【\s*】\s*条件|シビアコンディション(?:条件)?|(?:[Uu]nder )?[Ss]evere(?:[- ](?:[Dd]riving|[Uu]se))?(?: [Cc]onditions?)?)\s*[:：]?\s*[A-F](?:\s*(?:[,・·/、&]|and)\s*[A-F](?![A-Za-z0-9]))*(?![A-Za-z0-9])\)?/g;
+
 /** The remark, with the "null"/"-" a model writes for an empty cell treated as absent. */
 function toAppliesTo(value: unknown): string | null {
-  const text = toText(value).replace(/^["']|["']$/g, "").trim();
+  const text = toText(value).replace(/^["']|["']$/g, "").replace(SEVERE_LETTERS, "").replace(/^[\s,;、]+/, "").trim();
   if (!text || /^(null|none|n\/?a|-+|—)$/i.test(text)) return null;
   return text.slice(0, MAX_APPLIES_TO);
 }
@@ -215,13 +242,22 @@ export function parseManualPage(raw: unknown): ParsedManualPage {
     const row = item as Record<string, unknown>;
     const partAsPrinted = toText(row.part ?? row.part_name ?? row.partName ?? row.name);
     const oneFigure = toBool(row.one_figure ?? row.oneFigure);
+    const [normalKm, normalKmMax] = toRange(row.normal_km ?? row.normalKm, row.normal_km_max, MAX_KM);
+    const [normalMonths, normalMonthsMax] = toRange(row.normal_months ?? row.normalMonths, row.normal_months_max, MAX_MONTHS);
+    const [severeKm, severeKmMax] = toRange(row.severe_km ?? row.severeKm, row.severe_km_max, MAX_KM);
+    const [severeMonths, severeMonthsMax] = toRange(row.severe_months ?? row.severeMonths, row.severe_months_max, MAX_MONTHS);
     const parsed: ParsedManualRow = {
       partAsPrinted,
       appliesTo: toAppliesTo(row.applies_to ?? row.appliesTo ?? row.remark ?? row.note),
-      normalKm: toCount(row.normal_km ?? row.normalKm, MAX_KM),
-      normalMonths: toCount(row.normal_months ?? row.normalMonths, MAX_MONTHS),
-      severeKm: toCount(row.severe_km ?? row.severeKm, MAX_KM),
-      severeMonths: toCount(row.severe_months ?? row.severeMonths, MAX_MONTHS),
+      normalKm,
+      normalMonths,
+      severeKm,
+      severeMonths,
+      ...(normalKmMax != null ? { normalKmMax } : {}),
+      ...(normalMonthsMax != null ? { normalMonthsMax } : {}),
+      ...(severeKmMax != null ? { severeKmMax } : {}),
+      ...(severeMonthsMax != null ? { severeMonthsMax } : {}),
+      ...(toBool(row.guide) ? { isGuide: true } : {}),
       oneFigure,
       firstKm: toCount(row.first_km ?? row.firstKm, MAX_KM),
       firstMonths: toCount(row.first_months ?? row.firstMonths, MAX_MONTHS),
