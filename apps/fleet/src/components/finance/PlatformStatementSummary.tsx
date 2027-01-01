@@ -11,6 +11,7 @@ import { cn } from '../ui/utils';
 import { Skeleton } from '../ui/skeleton';
 import { ledgerFetchErrorCopy } from '../../utils/ledgerRangeError';
 import { formatUpdatedHhMm } from '../../utils/ledgerCursor';
+import { printPage, saveFile } from '../../utils/saveFile';
 
 type OpenTollReconOpts = { startYmd: string; endYmd: string };
 
@@ -138,13 +139,9 @@ export function PlatformStatementSummary({
       lines.push(`${row.platform},Cash collected,${row.cashCollected}`);
       lines.push(`${row.platform},Net earnings,${row.netEarnings ?? row.bankTransfer}`);
     }
-    const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `statement-${startDate}-${endDate}.csv`;
-    a.click();
-    URL.revokeObjectURL(a.href);
+    void saveFile(`statement-${startDate}-${endDate}.csv`, lines.join('\n'), 'text/csv');
   };
+  const printStatement = () => void printPage(`statement-${startDate}-${endDate}`);
 
   if (!startDate || !endDate) {
     return <p className="text-sm text-slate-500">Choose a statement week to see earnings.</p>;
@@ -202,7 +199,7 @@ export function PlatformStatementSummary({
           <button type="button" className="text-sm text-indigo-700 underline" onClick={downloadCsv}>
             Download statement (CSV)
           </button>
-          <button type="button" className="text-sm text-indigo-700 underline" onClick={() => window.print()}>
+          <button type="button" className="text-sm text-indigo-700 underline" onClick={printStatement}>
             Download PDF
           </button>
         </div>

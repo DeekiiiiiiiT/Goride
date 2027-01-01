@@ -16,6 +16,7 @@ import type {
 import { useAuth } from '../../auth/AuthContext';
 import { requireAuthHeaders } from '../../../utils/authHeaders';
 import { API_ENDPOINTS } from '../../../services/apiConfig';
+import { saveFile, type SaveResult } from '../../../utils/saveFile';
 
 export type StatementStatus = {
   state: 'checked' | 'draft' | 'in_progress' | 'empty';
@@ -198,7 +199,7 @@ export async function downloadStatements(
   format: 'pdf' | 'csv',
   compare: ExportCompare = 'before',
   parts: string[] = ['pl', 'bs', 'cf', 'notes'],
-): Promise<void> {
+): Promise<SaveResult> {
   const qs = new URLSearchParams({ period: p.kind, from: p.from, to: p.to, format, compare, parts: parts.join(',') });
   const res = await fetch(`${API_ENDPOINTS.fleetOps}/business-finance/statements/export?${qs}`, { headers: await requireAuthHeaders(null) });
   if (!res.ok) {
@@ -208,12 +209,5 @@ export async function downloadStatements(
   const blob = await res.blob();
   const cd = res.headers.get('Content-Disposition') || '';
   const name = /filename="([^"]+)"/.exec(cd)?.[1] || `Roam Fleet statements ${p.from} to ${p.to}.${format}`;
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return saveFile(name, blob);
 }

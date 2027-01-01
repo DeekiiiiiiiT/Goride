@@ -123,6 +123,7 @@ import { WorkforceInvitePanel, WorkforcePendingInvitesButton } from '../workforc
 import { HeldDriverWorkCard } from './HeldDriverWorkCard';
 import { PhoneFixed, PhoneFooter, usePhoneFrame } from '../phone/PhoneFrame';
 import { FuelOnPhoneChip, useFuelPhoneOutbox } from '../fuel/phone-fills/FuelPhoneWaitingCard';
+import { wentOut } from '../../utils/saveFile';
 /* Pop-ups on this page (Stitch drivers_list_* dialogs): a centred card on tablet/desktop,
    a sheet from the bottom on a phone (ResponsiveDialog switches by itself). */
 const DIALOG_CLS =
@@ -721,7 +722,7 @@ export function DriversPage({
     if (!can('transactions.export') && !can('drivers.view')) {
       return;
     }
-    exportDriverRows(filteredDrivers, 'drivers_export.csv');
+    void exportDriverRows(filteredDrivers, 'drivers_export.csv');
   };
 
   const exportDriverRows = (driversToExport: DriverProfile[], filename: string) => {
@@ -740,7 +741,7 @@ export function DriversPage({
       'License Expiry': csvSafe(d.licenseExpiry || ''),
       'Member Since': csvSafe(d.createdAt || ''),
     }));
-    exportToCSV(rows, filename);
+    return exportToCSV(rows, filename);
   };
 
   const handleExportSelected = () => {
@@ -750,8 +751,9 @@ export function DriversPage({
       toast.error('Select at least one driver');
       return;
     }
-    exportDriverRows(selected, 'drivers_selected_export.csv');
-    toast.success(`Exported ${selected.length} driver${selected.length === 1 ? '' : 's'}`);
+    void exportDriverRows(selected, 'drivers_selected_export.csv').then(
+      (out) => wentOut(out) && toast.success(`Exported ${selected.length} driver${selected.length === 1 ? '' : 's'}`),
+    );
   };
 
   const handleBulkStatusChange = async (nextStatus: 'Active' | 'Inactive'): Promise<boolean> => {

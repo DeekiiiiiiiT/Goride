@@ -1,3 +1,4 @@
+import { saveFile } from './saveFile';
 /**
  * Utility functions for handling CSV Export/Import operations.
  */
@@ -131,19 +132,8 @@ function parseCsvLine(text: string): string[] {
 }
 
 /**
- * Triggers a browser download of the given content.
+ * Saves the given content: a browser download, or the share window in the phone app.
  */
 export function downloadBlob(content: string, filename: string, mimeType: string = 'text/csv;charset=utf-8;') {
-    const blob = new Blob([content], { type: mimeType });
-    const link = document.createElement("a");
-    if (link.download !== undefined) {
-        const url = URL.createObjectURL(blob);
-        link.setAttribute("href", url);
-        link.setAttribute("download", filename);
-        link.style.visibility = 'hidden';
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
-        URL.revokeObjectURL(url);
-    }
+    return saveFile(filename, content, mimeType);
 }

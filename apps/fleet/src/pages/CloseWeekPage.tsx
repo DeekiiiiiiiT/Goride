@@ -78,6 +78,7 @@ import { CloseWeekDialogs } from '../components/fleet-financials/close-week/Clos
 import { resolvePayQueueOwed } from '../utils/driverSettlementsPayAmount';
 import { api } from '../services/api';
 import type { StepId } from '../utils/tollPeriodGating';
+import { saveFiles, wentOut } from '../utils/saveFile';
 
 const MONEY = (n: number | null | undefined) => {
   if (n == null || !Number.isFinite(n)) return '—';
@@ -756,7 +757,7 @@ export function CloseWeekPage({
     }
   };
 
-  const downloadWeekPack = () => {
+  const downloadWeekPack = async () => {
     if (!preview) {
       toast.message('Refresh preview first');
       return;
@@ -769,13 +770,7 @@ export function CloseWeekPage({
       reconEvidence: preview.reconEvidence ?? null,
     };
     const json = JSON.stringify(pack, null, 2);
-    const blob = new Blob([json], { type: 'application/json' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `week-pack-${preview.weekKey}-${preview.serviceLine ?? 'rideshare'}.json`;
-    a.click();
-    URL.revokeObjectURL(url);
+    const files = [{ name: `week-pack-${preview.weekKey}-${preview.serviceLine ?? 'rideshare'}.json`, content: json, type: 'application/json' }];
 
     const csvLines = [
       'kind,id,label,status,requirement,note',
@@ -794,15 +789,10 @@ export function CloseWeekPage({
       ),
     ];
     if (csvLines.length > 1) {
-      const csvBlob = new Blob([csvLines.join('\n')], { type: 'text/csv' });
-      const csvUrl = URL.createObjectURL(csvBlob);
-      const csvA = document.createElement('a');
-      csvA.href = csvUrl;
-      csvA.download = `week-pack-${preview.weekKey}-sources.csv`;
-      csvA.click();
-      URL.revokeObjectURL(csvUrl);
+      files.push({ name: `week-pack-${preview.weekKey}-sources.csv`, content: csvLines.join('\n'), type: 'text/csv' });
     }
-    toast.success('Week pack downloaded (JSON + sources CSV when available)');
+    const out = await saveFiles(files);
+    if (wentOut(out)) toast.success(`Week pack ${out === 'shared' ? 'shared' : 'downloaded'} (JSON + sources CSV when available)`);
   };
 
   const reviewLane = (lane: CloseLane, step?: StepId) => {
@@ -903,7 +893,7 @@ export function CloseWeekPage({
                 variant="outline"
                 size="sm"
                 className="h-9 gap-1.5"
-                onClick={downloadWeekPack}
+                onClick={() => void downloadWeekPack()}
                 disabled={!preview || previewLoading}
               >
                 <FileDown className="h-3.5 w-3.5" />

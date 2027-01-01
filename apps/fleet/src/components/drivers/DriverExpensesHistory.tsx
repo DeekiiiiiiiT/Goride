@@ -31,6 +31,7 @@ import { usePhoneFrame } from '../phone/PhoneFrame';
 import { PhoneStats } from '../phone/PhoneStats';
 import { PhoneFacts, PhoneRowList, PhoneSheetRow } from './look/PhoneRows';
 import { PhoneListOptions } from './look/PhoneMoney';
+import { wentOut } from '../../utils/saveFile';
 
 type PeriodType = 'daily' | 'weekly' | 'monthly';
 
@@ -479,8 +480,7 @@ export function DriverExpensesHistory({
       };
     });
 
-    exportToCSV(data, `driver_expenses_history_${periodType}_${driverId}`);
-    toast.success("Expenses Exported");
+    void exportToCSV(data, `driver_expenses_history_${periodType}_${driverId}`).then((out) => wentOut(out) && toast.success("Expenses Exported"));
   };
 
   const viewCard = (view: ExpenseView) => ({

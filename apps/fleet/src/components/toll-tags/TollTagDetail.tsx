@@ -20,6 +20,7 @@ import { BarIcon, PhoneActions, PhoneFixed, PhoneSearch, PhoneTitle } from '../p
 import { usePhoneSections } from '../phone/PhoneSections';
 import { PhoneStats } from '../phone/PhoneStats';
 import { PhoneRow } from '../settings/PhoneRow';
+import { saveFile } from '../../utils/saveFile';
 
 /**
  * One toll tag, like a small prepaid wallet: its T-Tag balance, what went on and off it in the chosen dates
@@ -190,13 +191,7 @@ export function TollTagDetail({
 
   const exportCsv = () => {
     const csv = activityCsv(shown, tag.tagNumber);
-    const blob = new Blob([csv], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `tag-${tag.tagNumber.slice(-4)}-${dates.from}-to-${dates.to}.csv`;
-    a.click();
-    URL.revokeObjectURL(url);
+    void saveFile(`tag-${tag.tagNumber.slice(-4)}-${dates.from}-to-${dates.to}.csv`, csv, 'text/csv');
   };
 
   const kindChips: Array<{ key: TxKindFilter; label: string }> = [

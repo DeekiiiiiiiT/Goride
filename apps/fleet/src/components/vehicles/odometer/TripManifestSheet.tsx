@@ -18,6 +18,7 @@ import { mileageCalculationService } from '../../../services/mileageCalculationS
 import { FuelCalculationService } from '../../../services/fuelCalculationService';
 import { formatDateJM } from '../../../utils/csv-helper';
 import { ListSkeleton } from '../../ui/LoadingSkeletons';
+import { saveFile, wentOut } from '../../../utils/saveFile';
 
 interface TripManifestSheetProps {
   isOpen: boolean;
@@ -57,22 +58,15 @@ export const TripManifestSheet: React.FC<TripManifestSheetProps> = ({
     }
   }, [isOpen, startAnchor, endAnchor, vehicleId]);
 
-  const handleDownload = () => {
+  const handleDownload = async () => {
       try {
           const headers = "Date,Platform,Distance (km),Duration (min),Pickup,Dropoff,Status\n";
           const rows = trips.map(t => 
               `${formatDateJM(t.date)},${t.platform},${t.distance},${t.duration},"${t.pickupLocation || ''}","${t.dropoffLocation || ''}",${t.status}`
           ).join("\n");
           
-          const blob = new Blob([headers + rows], { type: 'text/csv' });
-          const url = window.URL.createObjectURL(blob);
-          const a = document.createElement('a');
-          a.href = url;
-          a.download = `trip_manifest_${vehicleId}_${format(new Date(), 'yyyyMMdd')}.csv`;
-          document.body.appendChild(a);
-          a.click();
-          document.body.removeChild(a);
-          toast.success("Manifest downloaded");
+          const out = await saveFile(`trip_manifest_${vehicleId}_${format(new Date(), 'yyyyMMdd')}.csv`, headers + rows, 'text/csv');
+          if (wentOut(out)) toast.success(out === 'shared' ? "Manifest shared" : "Manifest downloaded");
       } catch (e) {
           toast.error("Download failed");
       }

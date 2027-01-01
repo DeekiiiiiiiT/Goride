@@ -1,7 +1,9 @@
 import { FinancialTransaction } from "../types/data";
+import { saveFile, type SaveResult } from './saveFile';
 
-export async function downloadCSV(data: any[], filename: string, options?: { checksum?: boolean; lockedBefore?: string }) {
-  if (!data || data.length === 0) return;
+export async function downloadCSV(data: any[], filename: string, options?: { checksum?: boolean; lockedBefore?: string }): Promise<SaveResult> {
+  // No rows, no file: the screen says "Exported 0" itself.
+  if (!data || data.length === 0) return 'saved';
 
   const headers = Object.keys(data[0]);
   
@@ -33,15 +35,7 @@ export async function downloadCSV(data: any[], filename: string, options?: { che
     finalContent += `\n\n# --- FLEET INTEGRITY FORENSIC AUDIT FOOTER ---\n# Checksum: sha256-${checksum}\n# Generated: ${new Date().toISOString()}\n# Fingerprint: ${crypto.randomUUID()}\n# Policy: Immutable Forensic Record`;
   }
 
-  const blob = new Blob([finalContent], { type: 'text/csv;charset=utf-8;' });
-  const url = URL.createObjectURL(blob);
-  const link = document.createElement('a');
-  link.setAttribute('href', url);
-  link.setAttribute('download', `${filename}.csv`);
-  link.style.visibility = 'hidden';
-  document.body.appendChild(link);
-  link.click();
-  document.body.removeChild(link);
+  return saveFile(`${filename}.csv`, finalContent);
 }
 
 async function generateSHA256(content: string): Promise<string> {

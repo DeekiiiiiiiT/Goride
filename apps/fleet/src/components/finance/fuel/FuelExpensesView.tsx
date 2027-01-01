@@ -34,6 +34,7 @@ import {
   txRejectReason,
   txTypeLabel,
 } from './FuelExpensePanels';
+import { saveFile, wentOut } from '../../../utils/saveFile';
 
 const PAGE = 50;
 
@@ -168,13 +169,8 @@ export function FuelExpensesView({
             .join(','),
         );
       }
-      const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `fuel-expenses-${startDate}-${endDate}.csv`;
-      a.click();
-      URL.revokeObjectURL(a.href);
-      toast.success(`Downloaded ${num(collected.length)} lines`);
+      const out = await saveFile(`fuel-expenses-${startDate}-${endDate}.csv`, lines.join('\n'));
+      if (wentOut(out)) toast.success(`${out === 'shared' ? 'Shared' : 'Downloaded'} ${num(collected.length)} lines`);
     } catch (err) {
       toast.error(err instanceof Error ? `The download failed: ${err.message}` : 'The download failed');
     } finally {
