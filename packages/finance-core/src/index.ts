@@ -521,6 +521,7 @@ export * from './bankDriverMatch.ts';
 export * from './bankOlderUploads.ts';
 export * from './reportPeriods.ts';
 export * from './reportModel.ts';
+export * from './profitWords.ts';
 export * from './statements/profitLoss.ts';
 export * from './statements/notes.ts';
 export * from './statements/assets.ts';

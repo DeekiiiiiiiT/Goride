@@ -14,6 +14,7 @@ import {
   Map as MapIcon,
   Navigation as NavIcon,
   Package,
+  PackageOpen,
   RefreshCw,
   Ship,
   SlidersHorizontal,
@@ -46,6 +47,7 @@ import { btn, CardShimmer, Chip, headingFont, IconCircle, Panel, SCard, type Ton
 import { SettingsHead } from './SettingsHead';
 import { PhoneHelp, PhoneTitle } from '../phone/PhoneFrame';
 import { PhoneRow } from './PhoneRow';
+import { YourPlan } from '../../plan/YourPlan';
 
 /**
  * Settings (Stitch "Roam Fleet Settings", 16 Dec): General, Integrations, Help & Training.
@@ -55,13 +57,14 @@ import { PhoneRow } from './PhoneRow';
  * each part of General is its own screen on phone. The open tab lives in the web address (?tab=).
  */
 
-type Tab = 'general' | 'integrations' | 'help';
+type Tab = 'general' | 'plan' | 'integrations' | 'help';
 /** Parts of General: cards on one page on desktop, a screen each on a phone. */
 type Part = 'driving' | 'checklist' | 'platforms' | 'preferences' | 'ownership';
 type View = 'home' | Tab | Part;
 
 const TABS: { id: Tab; label: string; helper: string; tone: Tone; icon: React.ReactNode }[] = [
   { id: 'general', label: 'General', helper: 'Checklist, preferences, ownership', tone: 'indigo', icon: <SlidersHorizontal className="h-5 w-5" /> },
+  { id: 'plan', label: 'Your plan', helper: 'What you have and what you can add', tone: 'emerald', icon: <PackageOpen className="h-5 w-5" /> },
   { id: 'integrations', label: 'Integrations', helper: 'Connect Uber Fleet', tone: 'sky', icon: <LinkIcon className="h-5 w-5" /> },
   { id: 'help', label: 'Help & Training', helper: 'Guides, install help and support', tone: 'violet', icon: <BookOpen className="h-5 w-5" /> },
 ];
@@ -75,7 +78,7 @@ const PARTS: Record<Part, string> = {
 };
 const isPart = (v: View): v is Part => v in PARTS;
 
-const VIEWS: View[] = ['general', 'integrations', 'help', ...(Object.keys(PARTS) as Part[])];
+const VIEWS: View[] = ['general', 'plan', 'integrations', 'help', ...(Object.keys(PARTS) as Part[])];
 
 /** Old bookmarks (?tab=hardening / maintenance) land on General. */
 function readView(): View {
@@ -150,6 +153,7 @@ export function SettingsPage() {
         {view === 'platforms' ? <ServiceLinesSettingsCard /> : null}
         {view === 'ownership' ? <OwnerSecurityCard /> : null}
         {view === 'preferences' ? <PreferencesCard phone /> : null}
+        {view === 'plan' ? <YourPlan /> : null}
         {view === 'integrations' ? <IntegrationsPanel phone /> : null}
         {view === 'help' ? <HelpPanel phone /> : null}
       </div>
@@ -195,6 +199,7 @@ export function SettingsPage() {
 
       <div role="tabpanel" id={`settings-panel-${tab}`} aria-labelledby={`settings-tab-${tab}`}>
         {tab === 'general' ? <GeneralPanel /> : null}
+        {tab === 'plan' ? <YourPlan /> : null}
         {tab === 'integrations' ? <IntegrationsPanel /> : null}
         {tab === 'help' ? <HelpPanel /> : null}
       </div>

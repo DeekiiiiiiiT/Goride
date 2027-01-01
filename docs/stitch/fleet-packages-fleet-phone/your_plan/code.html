@@ -1,0 +1,501 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Your plan</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "tertiary-fixed-dim": "#d5c1cd",
+            "primary": "#3525cd",
+            "surface": "#fbf8ff",
+            "secondary": "#006591",
+            "secondary-container": "#39b8fd",
+            "inverse-on-surface": "#f0efff",
+            "on-background": "#151a31",
+            "surface-container-lowest": "#ffffff",
+            "primary-fixed": "#e2dfff",
+            "surface-container-high": "#e5e7ff",
+            "on-tertiary-fixed-variant": "#51434c",
+            "outline-variant": "#c7c4d8",
+            "primary-container": "#4f46e5",
+            "on-tertiary-fixed": "#231820",
+            "on-surface": "#151a31",
+            "on-secondary-container": "#004666",
+            "secondary-fixed": "#c9e6ff",
+            "surface-dim": "#d4d8f7",
+            "surface-container": "#ececff",
+            "background": "#fbf8ff",
+            "error-container": "#ffdad6",
+            "on-secondary-fixed": "#001e2f",
+            "error": "#ba1a1a",
+            "inverse-primary": "#c3c0ff",
+            "primary-fixed-dim": "#c3c0ff",
+            "surface-bright": "#fbf8ff",
+            "on-tertiary-container": "#ead6e2",
+            "on-surface-variant": "#464555",
+            "tertiary-container": "#6b5c66",
+            "on-error": "#ffffff",
+            "on-primary-fixed": "#0f0069",
+            "on-secondary": "#ffffff",
+            "surface-container-low": "#f3f2ff",
+            "tertiary": "#53454e",
+            "on-error-container": "#93000a",
+            "on-secondary-fixed-variant": "#004c6e",
+            "tertiary-fixed": "#f1dde9",
+            "surface-container-highest": "#dde1ff",
+            "on-primary-fixed-variant": "#3323cc",
+            "on-primary": "#ffffff",
+            "on-tertiary": "#ffffff",
+            "secondary-fixed-dim": "#89ceff",
+            "surface-variant": "#dde1ff",
+            "on-primary-container": "#dad7ff",
+            "inverse-surface": "#2a2f47",
+            "outline": "#777587",
+            "surface-tint": "#4d44e3"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xl": "1.5rem",
+            "space-md": "1rem",
+            "space-lg": "1.25rem",
+            "space-sm": "0.5rem",
+            "margin": "1rem",
+            "space-xs": "0.25rem",
+            "gutter": "0.75rem"
+          },
+          "fontFamily": {
+            "title-lg": ["Plus Jakarta Sans"],
+            "body-sm": ["Inter"],
+            "body-lg": ["Inter"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "label-sm": ["Inter"],
+            "title-md": ["Plus Jakarta Sans"],
+            "label-md": ["Inter"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "label-lg": ["Inter"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "body-md": ["Inter"]
+          },
+          "fontSize": {
+            "title-lg": ["18px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "headline-sm": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "title-md": ["16px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "label-md": ["13px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "headline-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "headline-md": ["24px", { "lineHeight": "30px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      background-color: #f7f8fc;
+      font-family: 'Inter', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .canvas-wash {
+      background: linear-gradient(135deg, #e0e7ff 0%, #e0f2fe 48%, #fce7f3 100%);
+      mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0) 100%);
+      -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 1) 0%, rgba(0, 0, 0, 0) 100%);
+    }
+
+    .roam-card {
+      background-color: #ffffff;
+      border-radius: 24px;
+      border: 1px solid #eef0f6;
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+
+    .roam-dusk-lid {
+      background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
+    }
+
+    .roam-complete-lid {
+      background: linear-gradient(135deg, #4338ca 0%, #7c3aed 100%);
+    }
+
+    .btn-secondary {
+      background-color: #ffffff;
+      border: 1.5px solid #d7dbe8;
+      color: #0b1026;
+      border-radius: 14px;
+      min-height: 48px;
+      transition: transform 150ms ease, background-color 150ms ease;
+    }
+    .btn-secondary:active {
+      transform: scale(0.97);
+      background-color: #f7f8fc;
+    }
+
+    .torn-bill-card {
+      background-color: #ffffff;
+      border-top-left-radius: 24px;
+      border-top-right-radius: 24px;
+      border-top: 1px solid #eef0f6;
+      border-left: 1px solid #eef0f6;
+      border-right: 1px solid #eef0f6;
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.2);
+      position: relative;
+    }
+
+    .torn-edge {
+      height: 12px;
+      width: 100%;
+      background-image: radial-gradient(circle at 10px 12px, transparent 8px, #ffffff 8.5px);
+      background-size: 20px 12px;
+      background-repeat: repeat-x;
+      filter: drop-shadow(0 2px 2px rgba(79, 70, 229, 0.06));
+    }
+
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+
+    .bill-total {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 32px;
+      line-height: 38px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+      color: #0b1026;
+    }
+
+    .kb-avatar {
+      background: linear-gradient(135deg, #6366f1 0%, #38bdf8 100%);
+    }
+
+    /* Semantic Tool Tile Tints */
+    .tile-base { background-color: #f1f5f9; color: #475569; }
+    .tile-fuel { background-color: #ffedd5; color: #ea580c; }
+    .tile-tolls { background-color: #e0f2fe; color: #0284c7; }
+    .tile-driver-pay { background-color: #d1fae5; color: #059669; }
+    .tile-expenses { background-color: #ffe4e6; color: #e11d48; }
+    .tile-tracking { background-color: #ccfbf1; color: #0d9488; }
+    .tile-maintenance { background-color: #fef3c7; color: #d97706; }
+    .tile-inventory { background-color: #fdf0e0; color: #92400e; }
+    .tile-bank { background-color: #e0e7ff; color: #4f46e5; }
+    .tile-statements { background-color: #ede9fe; color: #7c3aed; }
+    .tile-gas-card { background-color: #ecfccb; color: #4d7c0f; }
+    .tile-rental { background-color: #fae8ff; color: #c026d3; }
+    .tile-emailed { background-color: #cffafe; color: #0891b2; }
+
+    /* Semantic Chips */
+    .chip-indigo { background-color: #e0e7ff; color: #4338ca; }
+    .chip-amber { background-color: #fef3c7; color: #b45309; }
+    .chip-slate { background-color: #f1f5f9; color: #334155; }
+
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center">
+<div class="w-full max-w-[390px] min-h-screen relative pb-12 overflow-x-hidden">
+<!-- Top Colour Wash -->
+<div class="canvas-wash absolute top-16 left-0 right-0 h-72 pointer-events-none z-0"></div>
+<!-- TopAppBar (Shared Component) -->
+<header class="sticky top-0 z-30 bg-surface-container-lowest dark:bg-inverse-surface h-16 w-full flex items-center justify-between px-4 shadow-sm">
+<div class="flex items-center gap-3">
+<button aria-label="Back" class="w-12 h-12 -ml-2 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-transform duration-150" data-icon="arrow_back" type="button">
+<span class="material-symbols-outlined text-on-surface">arrow_back</span>
+</button>
+<h1 class="text-headline-sm font-headline-sm text-on-surface dark:text-inverse-on-surface">Your plan</h1>
+</div>
+</header>
+<!-- Main Content -->
+<main class="relative z-10 px-4 pt-5 flex flex-col gap-6">
+<!-- 1. Full width Toolbox card -->
+<section class="roam-card overflow-hidden">
+<!-- 72px Roam dusk lid -->
+<div class="roam-dusk-lid h-[72px] px-5 pt-2.5 pb-3 flex flex-col items-center justify-between">
+<div class="w-10 h-1 rounded-full bg-on-primary/80"></div>
+<div class="w-full flex items-center justify-between">
+<span class="font-headline-sm text-headline-sm text-on-primary">Standard</span>
+<span class="font-label-sm text-label-sm text-on-primary/90 bg-on-primary/20 px-2.5 py-1 rounded-full">Active</span>
+</div>
+</div>
+<!-- Open tray with 6 tool tiles -->
+<div class="p-4 grid grid-cols-3 gap-3">
+<!-- Base -->
+<div class="flex flex-col items-center text-center gap-2 p-2.5 rounded-xl bg-surface-container-low/60">
+<div class="tile-base w-12 h-12 rounded-xl flex items-center justify-center" data-icon="home">
+<span class="material-symbols-outlined">home</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface">Base</span>
+</div>
+<!-- Fuel -->
+<div class="flex flex-col items-center text-center gap-2 p-2.5 rounded-xl bg-surface-container-low/60">
+<div class="tile-fuel w-12 h-12 rounded-xl flex items-center justify-center" data-icon="local_gas_station">
+<span class="material-symbols-outlined">local_gas_station</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface">Fuel</span>
+</div>
+<!-- Tolls -->
+<div class="flex flex-col items-center text-center gap-2 p-2.5 rounded-xl bg-surface-container-low/60">
+<div class="tile-tolls w-12 h-12 rounded-xl flex items-center justify-center" data-icon="toll">
+<span class="material-symbols-outlined">toll</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface">Tolls</span>
+</div>
+<!-- Driver pay -->
+<div class="flex flex-col items-center text-center gap-2 p-2.5 rounded-xl bg-surface-container-low/60">
+<div class="tile-driver-pay w-12 h-12 rounded-xl flex items-center justify-center" data-icon="account_balance_wallet">
+<span class="material-symbols-outlined">account_balance_wallet</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface">Driver pay</span>
+</div>
+<!-- Expenses -->
+<div class="flex flex-col items-center text-center gap-2 p-2.5 rounded-xl bg-surface-container-low/60">
+<div class="tile-expenses w-12 h-12 rounded-xl flex items-center justify-center" data-icon="receipt_long">
+<span class="material-symbols-outlined">receipt_long</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface">Expenses</span>
+</div>
+<!-- Tracking -->
+<div class="flex flex-col items-center text-center gap-1.5 p-2.5 rounded-xl bg-surface-container-low/60 relative">
+<div class="tile-tracking w-12 h-12 rounded-xl flex items-center justify-center" data-icon="share_location">
+<span class="material-symbols-outlined">share_location</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface">Tracking</span>
+<span class="chip-indigo font-label-sm text-label-sm px-2 py-0.5 rounded-full">Extra</span>
+</div>
+</div>
+</section>
+<!-- 2. Bill card with a torn lower edge -->
+<section class="flex flex-col">
+<div class="torn-bill-card p-5 flex flex-col gap-4">
+<div class="flex flex-col gap-2.5">
+<div class="flex items-center justify-between font-body-md text-body-md text-on-surface-variant">
+<span>14 cars × J$1,000</span>
+<span class="font-title-md text-title-md text-on-surface tabular-nums">J$14,000</span>
+</div>
+<div class="flex items-center justify-between font-body-md text-body-md text-on-surface-variant">
+<span>Tracking, 6 cars × J$500</span>
+<span class="font-title-md text-title-md text-on-surface tabular-nums">J$3,000</span>
+</div>
+</div>
+<div class="h-px bg-surface-container-high w-full"></div>
+<div class="bill-total tabular-nums">
+            J$17,000 a month
+          </div>
+<!-- Slim photo reading bar -->
+<div class="flex items-center justify-between gap-2 pt-1">
+<div class="flex items-center gap-2 text-on-surface-variant">
+<span class="material-symbols-outlined text-primary-container" data-icon="photo_camera">photo_camera</span>
+<span class="font-body-sm text-body-sm tabular-nums">Photo reading: 420 of 2,000</span>
+</div>
+<button class="btn-secondary px-3.5 font-label-md text-label-md whitespace-nowrap" type="button">
+              Ask for more
+            </button>
+</div>
+</div>
+<div class="torn-edge"></div>
+</section>
+<!-- 3. "You can add" section -->
+<section class="flex flex-col gap-3">
+<h2 class="font-title-lg text-title-lg text-on-surface px-1">You can add</h2>
+<div class="flex flex-col gap-3">
+<!-- Maintenance -->
+<div class="roam-card p-4 flex items-center justify-between gap-3">
+<div class="flex items-center gap-3 min-w-0">
+<div class="tile-maintenance w-12 h-12 rounded-xl flex-shrink-0 flex items-center justify-center" data-icon="build">
+<span class="material-symbols-outlined">build</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-title-md text-title-md text-on-surface">Maintenance</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Never miss a service</span>
+</div>
+</div>
+<button class="btn-secondary px-3.5 font-label-md text-label-md whitespace-nowrap flex-shrink-0" type="button">
+              Ask for this
+            </button>
+</div>
+<!-- Inventory -->
+<div class="roam-card p-4 flex items-center justify-between gap-3">
+<div class="flex items-center gap-3 min-w-0">
+<div class="tile-inventory w-12 h-12 rounded-xl flex-shrink-0 flex items-center justify-center" data-icon="inventory_2">
+<span class="material-symbols-outlined">inventory_2</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-title-md text-title-md text-on-surface">Inventory</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Parts and kit, counted</span>
+</div>
+</div>
+<span class="chip-amber font-label-md text-label-md px-3.5 py-2 rounded-full whitespace-nowrap flex-shrink-0">
+              Asked
+            </span>
+</div>
+<!-- Bank & Cards -->
+<div class="roam-card p-4 flex items-center justify-between gap-3">
+<div class="flex items-center gap-3 min-w-0">
+<div class="tile-bank w-12 h-12 rounded-xl flex-shrink-0 flex items-center justify-center" data-icon="account_balance">
+<span class="material-symbols-outlined">account_balance</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-title-md text-title-md text-on-surface">Bank &amp; Cards</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Match every dollar</span>
+</div>
+</div>
+<button class="btn-secondary px-3.5 font-label-md text-label-md whitespace-nowrap flex-shrink-0" type="button">
+              Ask for this
+            </button>
+</div>
+<!-- Statements -->
+<div class="roam-card p-4 flex items-center justify-between gap-3">
+<div class="flex items-center gap-3 min-w-0">
+<div class="tile-statements w-12 h-12 rounded-xl flex-shrink-0 flex items-center justify-center" data-icon="bar_chart">
+<span class="material-symbols-outlined">bar_chart</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-title-md text-title-md text-on-surface">Statements</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Profit and loss, ready to print</span>
+</div>
+</div>
+<button class="btn-secondary px-3.5 font-label-md text-label-md whitespace-nowrap flex-shrink-0" type="button">
+              Ask for this
+            </button>
+</div>
+<!-- Gas card updates -->
+<div class="roam-card p-4 flex items-center justify-between gap-3">
+<div class="flex items-center gap-3 min-w-0">
+<div class="tile-gas-card w-12 h-12 rounded-xl flex-shrink-0 flex items-center justify-center" data-icon="credit_card">
+<span class="material-symbols-outlined">credit_card</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-title-md text-title-md text-on-surface">Gas card updates</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Your cards, read for you</span>
+</div>
+</div>
+<button class="btn-secondary px-3.5 font-label-md text-label-md whitespace-nowrap flex-shrink-0" type="button">
+              Ask for this
+            </button>
+</div>
+<!-- Rental -->
+<div class="roam-card p-4 flex items-center justify-between gap-3">
+<div class="flex items-center gap-3 min-w-0">
+<div class="tile-rental w-12 h-12 rounded-xl flex-shrink-0 flex items-center justify-center" data-icon="car_rental">
+<span class="material-symbols-outlined">car_rental</span>
+</div>
+<div class="flex flex-col min-w-0">
+<span class="font-title-md text-title-md text-on-surface">Rental</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Rent out your cars</span>
+</div>
+</div>
+<button class="btn-secondary px-3.5 font-label-md text-label-md whitespace-nowrap flex-shrink-0" type="button">
+              Ask for this
+            </button>
+</div>
+</div>
+</section>
+<!-- 4. Complete wide card -->
+<section class="roam-card overflow-hidden">
+<div class="roam-complete-lid px-5 py-4 flex items-center justify-between">
+<span class="font-headline-sm text-headline-sm text-on-primary">Complete</span>
+<span class="font-label-sm text-label-sm text-on-primary/90 bg-on-primary/20 px-2.5 py-1 rounded-full">All tools</span>
+</div>
+<div class="p-5 flex flex-col gap-4">
+<p class="font-body-md text-body-md text-on-surface-variant">
+            Everything in Standard, plus five more tools
+          </p>
+<!-- Five small tiles -->
+<div class="flex items-center gap-2.5">
+<div class="tile-maintenance w-10 h-10 rounded-lg flex items-center justify-center" data-icon="build">
+<span class="material-symbols-outlined text-[20px]">build</span>
+</div>
+<div class="tile-inventory w-10 h-10 rounded-lg flex items-center justify-center" data-icon="inventory_2">
+<span class="material-symbols-outlined text-[20px]">inventory_2</span>
+</div>
+<div class="tile-bank w-10 h-10 rounded-lg flex items-center justify-center" data-icon="account_balance">
+<span class="material-symbols-outlined text-[20px]">account_balance</span>
+</div>
+<div class="tile-statements w-10 h-10 rounded-lg flex items-center justify-center" data-icon="bar_chart">
+<span class="material-symbols-outlined text-[20px]">bar_chart</span>
+</div>
+<div class="tile-gas-card w-10 h-10 rounded-lg flex items-center justify-center" data-icon="credit_card">
+<span class="material-symbols-outlined text-[20px]">credit_card</span>
+</div>
+</div>
+<button class="btn-secondary w-full font-label-lg text-label-lg" type="button">
+            Ask for Complete
+          </button>
+</div>
+</section>
+<!-- 5. "Your team asked for" section -->
+<section class="flex flex-col gap-3">
+<h2 class="font-title-lg text-title-lg text-on-surface px-1">Your team asked for</h2>
+<div class="roam-card p-4 flex flex-col gap-4">
+<div class="flex items-center justify-between gap-3">
+<div class="flex items-center gap-3">
+<div class="kb-avatar w-11 h-11 rounded-full flex items-center justify-center font-label-lg text-label-lg text-on-primary flex-shrink-0">
+                KB
+              </div>
+<div class="flex flex-col">
+<span class="font-title-md text-title-md text-on-surface">Keisha Brown</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Requested Statements</span>
+</div>
+</div>
+<div class="tile-statements w-11 h-11 rounded-xl flex items-center justify-center flex-shrink-0" data-icon="bar_chart">
+<span class="material-symbols-outlined">bar_chart</span>
+</div>
+</div>
+<div class="grid grid-cols-2 gap-3">
+<button class="btn-secondary font-label-md text-label-md" type="button">
+              Ask Roam
+            </button>
+<button class="btn-secondary font-label-md text-label-md" type="button">
+              Dismiss
+            </button>
+</div>
+</div>
+</section>
+<!-- 6. "Answers" section -->
+<section class="flex flex-col gap-3">
+<h2 class="font-title-lg text-title-lg text-on-surface px-1">Answers</h2>
+<div class="roam-card p-4 flex flex-col gap-4">
+<div class="flex items-start justify-between gap-3">
+<div class="flex items-center gap-3">
+<div class="tile-emailed w-12 h-12 rounded-xl flex items-center justify-center flex-shrink-0" data-icon="mail">
+<span class="material-symbols-outlined">mail</span>
+</div>
+<div class="flex flex-col">
+<span class="font-title-md text-title-md text-on-surface">Emailed reports</span>
+<span class="chip-slate font-label-sm text-label-sm px-2.5 py-0.5 rounded-full w-fit mt-1">
+                  Not this time
+                </span>
+</div>
+</div>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant">
+            We are still setting this up. Try again in March.
+          </p>
+<button class="btn-secondary w-full font-label-lg text-label-lg" type="button">
+            Ask again
+          </button>
+</div>
+</section>
+</main>
+</div>
+</body></html>

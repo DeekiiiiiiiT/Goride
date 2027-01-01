@@ -28,6 +28,7 @@ import { useIsMobile } from "../../ui/use-mobile";
 import { cn } from "../../ui/utils";
 import { btn, headingFont, PlateBox } from "./maintLook";
 import { PhoneRow } from "../../settings/PhoneRow";
+import { Changes } from '../../../plan/PlanContext';
 
 function vehicleLabel(row: {
   make?: string;
@@ -427,7 +428,7 @@ export function MaintenanceDueItemsDrawer({
           <div
             className="shrink-0 flex flex-col max-md:flex-row max-md:[&>*]:flex-1 gap-3 border-t border-[#f0f2f8] bg-white px-5 pt-4 pb-[max(16px,var(--safe-b))] dark:border-slate-800 dark:bg-slate-900 md:px-6"
           >
-            {onLogOdometer ? (
+            <Changes>{onLogOdometer ? (
               <Button type="button" variant="outline" className="h-12 w-full bg-white max-md:h-[52px]" onClick={() => onLogOdometer(vehicle.vehicleId)}>
                 Log odometer
               </Button>
@@ -436,7 +437,7 @@ export function MaintenanceDueItemsDrawer({
               <Button type="button" className="h-12 w-full max-md:h-[52px]" data-testid="mm-log-service" onClick={() => logService(vehicle.vehicleId)}>
                 Log service
               </Button>
-            ) : null}
+            ) : null}</Changes>
           </div>
         </SheetContent>
       </Sheet>

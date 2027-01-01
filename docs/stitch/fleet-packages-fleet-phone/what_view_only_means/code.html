@@ -1,0 +1,287 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Fuel (View Only)</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-dim": "#d4d8f7",
+            "on-secondary-fixed-variant": "#004c6e",
+            "on-primary-fixed": "#0f0069",
+            "error-container": "#ffdad6",
+            "surface-tint": "#4d44e3",
+            "on-tertiary-fixed": "#231820",
+            "on-primary-fixed-variant": "#3323cc",
+            "surface-container-lowest": "#ffffff",
+            "surface-container": "#ececff",
+            "inverse-surface": "#2a2f47",
+            "primary-container": "#4f46e5",
+            "surface-bright": "#fbf8ff",
+            "on-secondary-fixed": "#001e2f",
+            "primary-fixed-dim": "#c3c0ff",
+            "outline-variant": "#c7c4d8",
+            "secondary": "#006591",
+            "on-error-container": "#93000a",
+            "error": "#ba1a1a",
+            "inverse-primary": "#c3c0ff",
+            "on-background": "#151a31",
+            "on-error": "#ffffff",
+            "secondary-container": "#39b8fd",
+            "on-secondary-container": "#004666",
+            "on-surface-variant": "#464555",
+            "tertiary-fixed": "#f1dde9",
+            "surface-variant": "#dde1ff",
+            "on-surface": "#151a31",
+            "secondary-fixed": "#c9e6ff",
+            "secondary-fixed-dim": "#89ceff",
+            "surface-container-high": "#e5e7ff",
+            "on-primary": "#ffffff",
+            "surface": "#fbf8ff",
+            "tertiary-fixed-dim": "#d5c1cd",
+            "on-tertiary-container": "#ead6e2",
+            "inverse-on-surface": "#f0efff",
+            "on-tertiary-fixed-variant": "#51434c",
+            "tertiary-container": "#6b5c66",
+            "tertiary": "#53454e",
+            "surface-container-low": "#f3f2ff",
+            "on-secondary": "#ffffff",
+            "on-tertiary": "#ffffff",
+            "primary": "#3525cd",
+            "on-primary-container": "#dad7ff",
+            "background": "#fbf8ff",
+            "surface-container-highest": "#dde1ff",
+            "outline": "#777587",
+            "primary-fixed": "#e2dfff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "gutter": "0.75rem",
+            "margin": "1rem",
+            "space-md": "1rem",
+            "space-sm": "0.5rem",
+            "space-xl": "1.5rem",
+            "space-lg": "1.25rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "headline-lg": ["Plus Jakarta Sans"],
+            "label-sm": ["Inter"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "body-lg": ["Inter"],
+            "body-sm": ["Inter"],
+            "label-lg": ["Inter"],
+            "title-lg": ["Plus Jakarta Sans"],
+            "title-md": ["Plus Jakarta Sans"],
+            "body-md": ["Inter"],
+            "label-md": ["Inter"],
+            "headline-md": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "headline-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "headline-sm": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "title-lg": ["18px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "title-md": ["16px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "label-md": ["13px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "headline-md": ["24px", { "lineHeight": "30px", "letterSpacing": "-0.015em", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+    .icon-filled {
+      font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .roam-card-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+  </style>
+</head>
+<body class="bg-surface-container-low min-h-screen flex justify-center items-start font-body-md text-on-surface antialiased">
+<!-- Mobile 390px Frame -->
+<div class="relative w-[390px] min-h-[844px] bg-background flex flex-col justify-between overflow-hidden">
+<!-- Background: View-Only Fuel Page -->
+<div class="flex-1 flex flex-col">
+<!-- TopAppBar -->
+<header class="bg-surface-container-lowest w-full h-16 px-4 flex items-center justify-between shrink-0">
+<div class="flex items-center gap-3">
+<button aria-label="Back" class="w-10 h-10 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface active:scale-95 transition-transform duration-150" type="button">
+<span class="material-symbols-outlined text-[20px]">arrow_back</span>
+</button>
+<h1 class="font-headline-sm text-headline-sm text-on-surface">Fuel</h1>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-secondary-fixed text-secondary font-label-md text-label-md">
+<span class="material-symbols-outlined text-[15px]">visibility</span>
+<span>View only</span>
+</span>
+</div>
+<button aria-label="Download" class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low active:scale-95 transition-transform duration-150" type="button">
+<span class="material-symbols-outlined text-[22px]">download</span>
+</button>
+</header>
+<!-- Fuel Records Card -->
+<main class="px-4 pt-5 pb-6">
+<div class="bg-surface-container-lowest rounded-[24px] border border-outline-variant/40 roam-card-shadow overflow-hidden">
+<!-- Row 1 -->
+<div class="px-4 py-3.5 flex items-center justify-between border-b border-outline-variant/30">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-error-container/50 text-error flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined icon-filled text-[20px]">local_gas_station</span>
+</div>
+<div>
+<div class="flex items-center gap-2">
+<span class="font-title-md text-title-md text-on-surface">5138KT</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Andre Campbell</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">32.4 L</p>
+</div>
+</div>
+<div class="text-right">
+<p class="font-title-md text-title-md text-on-surface tabular-nums">J$6,480</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Sat 2 Jan</p>
+</div>
+</div>
+<!-- Row 2 -->
+<div class="px-4 py-3.5 flex items-center justify-between border-b border-outline-variant/30">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-error-container/50 text-error flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined icon-filled text-[20px]">local_gas_station</span>
+</div>
+<div>
+<div class="flex items-center gap-2">
+<span class="font-title-md text-title-md text-on-surface">1482PA</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Nadia Whyte</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">28.0 L</p>
+</div>
+</div>
+<div class="text-right">
+<p class="font-title-md text-title-md text-on-surface tabular-nums">J$5,600</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Fri 1 Jan</p>
+</div>
+</div>
+<!-- Row 3 -->
+<div class="px-4 py-3.5 flex items-center justify-between border-b border-outline-variant/30">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-error-container/50 text-error flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined icon-filled text-[20px]">local_gas_station</span>
+</div>
+<div>
+<div class="flex items-center gap-2">
+<span class="font-title-md text-title-md text-on-surface">9041BC</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Devon Grant</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">40.5 L</p>
+</div>
+</div>
+<div class="text-right">
+<p class="font-title-md text-title-md text-on-surface tabular-nums">J$8,100</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Thu 31 Dec</p>
+</div>
+</div>
+<!-- Row 4 -->
+<div class="px-4 py-3.5 flex items-center justify-between border-b border-outline-variant/30">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-error-container/50 text-error flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined icon-filled text-[20px]">local_gas_station</span>
+</div>
+<div>
+<div class="flex items-center gap-2">
+<span class="font-title-md text-title-md text-on-surface">3319LM</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Keisha Brown</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">24.2 L</p>
+</div>
+</div>
+<div class="text-right">
+<p class="font-title-md text-title-md text-on-surface tabular-nums">J$4,840</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Wed 30 Dec</p>
+</div>
+</div>
+<!-- Row 5 -->
+<div class="px-4 py-3.5 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-error-container/50 text-error flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined icon-filled text-[20px]">local_gas_station</span>
+</div>
+<div>
+<div class="flex items-center gap-2">
+<span class="font-title-md text-title-md text-on-surface">7720TR</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Omar Reid</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">35.0 L</p>
+</div>
+</div>
+<div class="text-right">
+<p class="font-title-md text-title-md text-on-surface tabular-nums">J$7,000</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Tue 29 Dec</p>
+</div>
+</div>
+</div>
+</main>
+</div>
+<!-- Dark Translucent Overlay -->
+<div class="absolute inset-0 bg-on-surface/45 backdrop-blur-[1px] z-10"></div>
+<!-- Foreground: 28px-Rounded White Bottom Sheet -->
+<section class="relative z-20 bg-surface-container-lowest rounded-t-[28px] px-5 pt-3 pb-7 shadow-2xl">
+<!-- Top Grab Handle -->
+<div class="w-10 h-1 rounded-full bg-outline-variant mx-auto mb-6"></div>
+<!-- Centered Eye Icon in Soft Sky-Blue Circle -->
+<div class="w-14 h-14 rounded-full bg-secondary-fixed text-secondary flex items-center justify-center mx-auto mb-4">
+<span class="material-symbols-outlined text-[28px]">visibility</span>
+</div>
+<!-- Centered Title -->
+<h2 class="font-headline-md text-headline-md text-on-surface text-center mb-6">View only</h2>
+<!-- Two Clean Permission Rows -->
+<div class="space-y-3.5 mb-7 px-1">
+<div class="flex items-center gap-3.5">
+<div class="w-7 h-7 rounded-full bg-secondary-fixed/70 text-secondary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[18px]">check</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface">See and export old fuel records</p>
+</div>
+<div class="flex items-center gap-3.5">
+<div class="w-7 h-7 rounded-full bg-surface-container-low text-on-surface-variant flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[18px]">close</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant">Add or change fuel</p>
+</div>
+</div>
+<!-- Two Full-Width Stacked Buttons -->
+<div class="space-y-3">
+<button class="w-full h-[52px] rounded-[14px] bg-gradient-to-r from-primary-container to-secondary-container text-on-primary font-label-lg text-label-lg flex items-center justify-center active:scale-[0.98] transition-transform duration-150" type="button">
+          Ask for Fuel
+        </button>
+<button class="w-full h-[52px] rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant text-on-surface font-label-lg text-label-lg flex items-center justify-center active:scale-[0.98] transition-transform duration-150" type="button">
+          Close
+        </button>
+</div>
+</section>
+</div>
+</body></html>

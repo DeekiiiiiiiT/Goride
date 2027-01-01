@@ -1,0 +1,264 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet Admin — Package: More</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-bright": "#f7f9fc",
+            "on-primary-fixed-variant": "#005049",
+            "surface-dim": "#d8dadd",
+            "background": "#f7f9fc",
+            "surface-container-high": "#e6e8eb",
+            "on-tertiary-fixed-variant": "#005048",
+            "outline-variant": "#bcc9c6",
+            "on-primary": "#ffffff",
+            "secondary-fixed-dim": "#89ceff",
+            "surface-container-highest": "#e0e3e6",
+            "on-tertiary-fixed": "#00201c",
+            "outline": "#6d7a77",
+            "on-secondary": "#ffffff",
+            "on-surface-variant": "#3d4947",
+            "on-error-container": "#93000a",
+            "on-tertiary": "#ffffff",
+            "primary-fixed-dim": "#6bd8cb",
+            "on-tertiary-container": "#f4fffb",
+            "on-secondary-fixed": "#001e2f",
+            "surface-container-low": "#f2f4f7",
+            "surface": "#f7f9fc",
+            "tertiary-container": "#008376",
+            "error-container": "#ffdad6",
+            "on-secondary-container": "#004666",
+            "tertiary-fixed": "#71f8e4",
+            "on-primary-container": "#f4fffc",
+            "on-background": "#191c1e",
+            "on-surface": "#191c1e",
+            "on-primary-fixed": "#00201d",
+            "surface-container-lowest": "#ffffff",
+            "primary": "#00685f",
+            "on-error": "#ffffff",
+            "secondary": "#006591",
+            "inverse-surface": "#2d3133",
+            "secondary-container": "#39b8fd",
+            "inverse-primary": "#6bd8cb",
+            "primary-container": "#008378",
+            "surface-variant": "#e0e3e6",
+            "tertiary-fixed-dim": "#4fdbc8",
+            "tertiary": "#00685d",
+            "error": "#ba1a1a",
+            "inverse-on-surface": "#eff1f4",
+            "secondary-fixed": "#c9e6ff",
+            "surface-container": "#eceef1",
+            "on-secondary-fixed-variant": "#004c6e",
+            "primary-fixed": "#89f5e7",
+            "surface-tint": "#006a61"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-md": "1rem",
+            "gutter": "0.75rem",
+            "space-lg": "1.25rem",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "space-xl": "1.5rem",
+            "margin": "1rem"
+          },
+          "fontFamily": {
+            "label-md": ["Inter"],
+            "headline-lg": ["Manrope"],
+            "title-md": ["Manrope"],
+            "metric-md": ["Manrope"],
+            "body-sm": ["Inter"],
+            "headline-md": ["Manrope"],
+            "body-md": ["Inter"],
+            "metric-lg": ["Manrope"],
+            "body-md-medium": ["Inter"],
+            "headline-sm": ["Manrope"],
+            "label-sm": ["Inter"]
+          },
+          "fontSize": {
+            "label-md": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "headline-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "title-md": ["16px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "metric-md": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "metric-lg": ["32px", { "lineHeight": "38px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "body-md-medium": ["15px", { "lineHeight": "22px", "fontWeight": "500" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+    .toolbox-shadow {
+      box-shadow: 0 16px 36px -16px rgba(0, 104, 95, 0.22);
+    }
+    .sheet-shadow {
+      box-shadow: 0 -12px 40px -8px rgba(25, 28, 30, 0.18);
+    }
+  </style>
+</head>
+<body class="bg-surface-container-low min-h-screen flex items-center justify-center p-0 sm:p-6 antialiased">
+<!-- 390px Mobile Viewport Container -->
+<div class="relative w-[390px] min-h-[844px] bg-surface overflow-hidden sm:rounded-[36px] sm:border sm:border-outline-variant/40 sm:shadow-2xl flex flex-col justify-between">
+<!-- Background Screen: "One Package: Standard" (Dimmed & Slightly Blurred) -->
+<div class="relative flex-1 flex flex-col bg-surface select-none pointer-events-none">
+<!-- Atmospheric Sky-to-Mint Top Wash -->
+<div class="absolute inset-x-0 top-0 h-64 bg-gradient-to-b from-secondary-fixed/40 via-primary-fixed/20 to-transparent pointer-events-none"></div>
+<!-- Sub-page Header -->
+<header class="relative z-10 flex items-center justify-between h-16 px-4">
+<div class="flex items-center gap-3">
+<button class="w-10 h-10 rounded-full bg-surface-container-lowest/90 border border-outline-variant/50 flex items-center justify-center text-on-surface" data-icon="arrow_back" type="button">
+<span class="material-symbols-outlined text-[20px]">arrow_back</span>
+</button>
+<div class="flex items-center gap-2.5">
+<h1 class="font-headline-md text-headline-md text-on-surface">Standard</h1>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-primary-fixed/60 text-on-primary-fixed-variant font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+              Live
+            </span>
+</div>
+</div>
+<button class="w-10 h-10 rounded-full bg-surface-container-lowest/90 border border-outline-variant/50 flex items-center justify-center text-on-surface" data-icon="more_horiz" type="button">
+<span class="material-symbols-outlined text-[20px]">more_horiz</span>
+</button>
+</header>
+<!-- Tools / Price Segmented Switch -->
+<div class="relative z-10 px-4 mt-2">
+<div class="bg-surface-container-lowest border border-outline-variant/60 rounded-xl p-1 flex items-center">
+<div class="flex-1 py-2.5 rounded-lg bg-gradient-to-r from-primary to-secondary text-on-primary text-center font-label-md text-label-md">
+            Tools
+          </div>
+<div class="flex-1 py-2.5 rounded-lg text-on-surface-variant text-center font-label-md text-label-md">
+            Price
+          </div>
+</div>
+</div>
+<!-- Standard Teal-to-Sky Toolbox Card -->
+<div class="relative z-10 px-4 mt-5">
+<div class="rounded-[24px] bg-surface-container-lowest border border-outline-variant/60 toolbox-shadow overflow-hidden">
+<!-- 72px Gradient Lid -->
+<div class="h-[72px] bg-gradient-to-r from-primary to-secondary px-5 pt-3 pb-4 flex flex-col justify-between">
+<div class="w-10 h-1 rounded-full bg-on-primary/50 mx-auto"></div>
+<div class="flex items-center justify-between text-on-primary">
+<span class="font-title-md text-title-md">Standard Toolbox</span>
+<span class="font-label-md text-label-md opacity-90">5 active</span>
+</div>
+</div>
+<!-- Open White Tray -->
+<div class="divide-y divide-outline-variant/40 px-4">
+<div class="py-3.5 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-xl bg-primary-fixed/40 text-primary flex items-center justify-center" data-icon="payments">
+<span class="material-symbols-outlined text-[20px]">payments</span>
+</div>
+<div>
+<p class="font-title-md text-title-md text-on-surface">Base</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Core dispatch &amp; routing</p>
+</div>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant text-[20px]" data-icon="chevron_right">chevron_right</span>
+</div>
+<div class="py-3.5 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-xl bg-secondary-fixed/50 text-secondary flex items-center justify-center" data-icon="local_gas_station">
+<span class="material-symbols-outlined text-[20px]">local_gas_station</span>
+</div>
+<div>
+<p class="font-title-md text-title-md text-on-surface">Fuel</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Card sync &amp; mileage</p>
+</div>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant text-[20px]" data-icon="chevron_right">chevron_right</span>
+</div>
+<div class="py-3.5 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-xl bg-primary-fixed/40 text-primary flex items-center justify-center" data-icon="toll">
+<span class="material-symbols-outlined text-[20px]">toll</span>
+</div>
+<div>
+<p class="font-title-md text-title-md text-on-surface">Tolls</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Automated pass billing</p>
+</div>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant text-[20px]" data-icon="chevron_right">chevron_right</span>
+</div>
+<div class="py-3.5 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-xl bg-secondary-fixed/50 text-secondary flex items-center justify-center" data-icon="account_balance_wallet">
+<span class="material-symbols-outlined text-[20px]">account_balance_wallet</span>
+</div>
+<div>
+<p class="font-title-md text-title-md text-on-surface">Driver pay</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Weekly settlement rules</p>
+</div>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant text-[20px]" data-icon="chevron_right">chevron_right</span>
+</div>
+<div class="py-3.5 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-xl bg-primary-fixed/40 text-primary flex items-center justify-center" data-icon="receipt_long">
+<span class="material-symbols-outlined text-[20px]">receipt_long</span>
+</div>
+<div>
+<p class="font-title-md text-title-md text-on-surface">Expenses</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Receipt capture &amp; limits</p>
+</div>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant text-[20px]" data-icon="chevron_right">chevron_right</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Dimmed & Slightly Blurred Backdrop Overlay -->
+<div class="absolute inset-0 z-20 bg-on-surface/35 backdrop-blur-[2px]"></div>
+<!-- Foreground Bottom Sheet: "Package: More" -->
+<div class="relative z-30 bg-surface-container-lowest rounded-t-[28px] sheet-shadow px-4 pt-3 pb-7">
+<!-- Grey Grab Handle -->
+<div class="w-10 h-1 rounded-full bg-outline-variant mx-auto mb-4"></div>
+<!-- Action Rows (56px+ tap targets, no title) -->
+<div class="divide-y divide-outline-variant/40">
+<!-- Row 1: Copy this package -->
+<button class="w-full min-h-[60px] px-2 flex items-center gap-3.5 text-left rounded-xl hover:bg-surface-container-low active:scale-[0.99] transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[22px] text-on-surface" data-icon="content_copy">content_copy</span>
+<span class="font-title-md text-title-md text-on-surface">Copy this package</span>
+</button>
+<!-- Row 2: Retire this package -->
+<button class="w-full min-h-[60px] px-2 flex items-center gap-3.5 text-left rounded-xl hover:bg-error-container/30 active:scale-[0.99] transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[22px] text-error" data-icon="archive">archive</span>
+<span class="font-title-md text-title-md text-error">Retire this package</span>
+</button>
+</div>
+<!-- Full-width Secondary "Close" Button -->
+<div class="mt-5">
+<button class="w-full h-[52px] rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant text-on-surface font-title-md text-title-md flex items-center justify-center hover:bg-surface-container-low active:scale-[0.99] transition-all duration-150" type="button">
+          Close
+        </button>
+</div>
+</div>
+</div>
+</body></html>

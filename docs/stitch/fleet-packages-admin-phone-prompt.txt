@@ -1,0 +1,275 @@
+ROAM FLEET ADMIN: PACKAGES: PHONE (APP): FULL DESIGN PROMPT (GOOGLE STITCH)
+
+HOW TO USE THIS FILE
+0) In Stitch, start a brand NEW project, choose "App" and "Balanced". Don't reuse an older project.
+1) First paste everything from the line "FIRST PASTE" down to the line "END OF FIRST PASTE" (the look, the rules, SCREEN 1 and SCREEN 2).
+2) Then paste one SCREEN block at a time, in order, from SCREEN 3 to SCREEN 25. Each block stands alone.
+3) Never paste the last section ("FOR CLAUDE: DO NOT PASTE").
+4) Finished means 25 drawings, one for each SCREEN number. Stitch sometimes skips one, so count them.
+
+
+==================== FIRST PASTE ====================
+
+Roam Fleet Admin - Packages (390 wide):
+
+Roam Fleet is an app that car-fleet companies in Jamaica use to run their cars, drivers and money. Roam Fleet Admin is where Roam's own staff look after those companies. This set designs a brand-new section, Packages: staff choose which features each package holds, set its price, put a company on a package, and see who has what. Concept: every package is a toolbox, and every feature is a tool tile that clicks into its tray. Design it as a bright, modern, premium phone app in the spirit of the newest Apple, Revolut and Linear apps: a fresh airy canvas, crisp white cards with soft depth, big clear type and big obvious buttons. Built with phone parts (cards, bottom sheets, one step for each screen, one wide button at the bottom), never a squeezed desktop. Every screen is 390 px wide, light mode, tall enough to show everything, with no inner scrolling. Draw only the screens asked for in this message.
+
+
+BRAND IDENTITY
+- Toolbox card (one for each package): a white 24 px rounded card shaped like an open toolbox. A 72 px lid in the package's gradient holds the package name in white and a small white handle on top; under it an open tray holds the tool tiles in neat slots. A tool that isn't in the package is an empty dashed slot.
+- Package colours: Starter = sky #0ea5e9 to cyan #22d3ee. Standard = teal #0d9488 to sky #0ea5e9. Complete = indigo #4f46e5 to violet #8b5cf6. Everything = slate #334155 to #64748b with a small padlock and the chip "Staff only". Rental Starter = fuchsia #c026d3 to rose #fb7185.
+- The tool tiles, one picture and colour for each feature, the same everywhere (a rounded square in the soft tint holding a rounded two-tone icon): Base = house, slate on #f1f5f9. Fuel = fuel pump, orange #ea580c on #ffedd5. Tolls = road with a barrier, sky #0284c7 on #e0f2fe. Driver pay = wallet, emerald #059669 on #d1fae5. Expenses = receipt, rose #e11d48 on #ffe4e6. Maintenance = wrench, amber #d97706 on #fef3c7. Inventory = box, brown #92400e on #fdf0e0. Bank & Cards = bank building, indigo #4f46e5 on #e0e7ff. Statements = bar chart, violet #7c3aed on #ede9fe. Emailed reports = envelope, cyan #0891b2 on #cffafe. Gas card updates = card with a round arrow, lime #4d7c0f on #ecfccb. Tracking = map pin with waves, teal #0d9488 on #ccfbf1. Rental = car key, fuchsia #c026d3 on #fae8ff.
+- Canvas: cool white #f6f8fb with a soft wash from sky #e0f2fe to mint #dcfce7 across the top, and two large blurred glows (teal #14b8a6 at 10% top right, sky #38bdf8 at 8% bottom left).
+- Primary: the "harbour" gradient from teal #0d9488 to sky #0ea5e9 for the one main button, the selected tab and switches that are on. Headings #0f172a, body #475569, small print #64748b, lines #e2e8f0.
+- Cards: pure white, 20 px corners, 1 px #e2e8f0 border, soft colourful shadow 0 16px 36px -16px rgba(13,148,136,0.22).
+- Chips: full pills, 13 px semibold, a small icon and a word, never wrapping. On, Live, Added = emerald #047857 on #d1fae5. Waiting, Paused, Change waiting = amber #b45309 on #fef3c7. Off, Taken away = rose #be123c on #ffe4e6. View only = sky #0369a1 on #e0f2fe. Extra, Given free = indigo #4338ca on #e0e7ff. Draft, Retired, In package, No price yet = slate #334155 on #f1f5f9.
+- Type: headings and numbers in "Manrope" with lined-up figures, body in "Inter" 15 px, small print 13 px. No monospace font.
+- Icons: Material Symbols Rounded, two-tone.
+- Company tile: a rounded square with the company's gradient and white initials. Kingston Rides Ltd "KR" indigo to sky. Portmore Wheels "PW" orange to yellow. Blue Mountain Fleet "BM" rose to orange. Montego Bay Cabs "MB" lime to emerald. Ocho Rios Wheels "OR" cyan to violet.
+- NO PICTURES: no people, faces or hands anywhere, and no generated photos. A photo spot is a plain light-grey #eef0f5 rounded box with a small outline image icon. No other company's logo.
+- Main page frame: a solid white 64 px top bar with a round menu button, the page's own name "Packages" in 20 px bold, and a 48 px round search button. Under it a fixed row of four tabs, "Packages", "Features", "Companies", "Requests" with a small amber "2"; the chosen one is a harbour-gradient pill. No bottom menu. Nothing shows behind or under the bars.
+- Opened page frame: the same top bar with a round back arrow, the page's name, and a 48 px "⋯" More button when asked for. One main button fixed in a solid white bar at the bottom.
+- Step frame: a round X, the name, and a slim progress line with "Step 1 of 3". A solid white bottom bar with "Back" (secondary, narrow) and the main button (wide).
+- Bottom sheets: white, 28 px top corners, a grey grab handle, buttons stacked full width at the bottom.
+- Buttons: 52 px tall, 14 px rounded. Primary = harbour gradient, white text. Secondary = white, 1.5 px #cbd5e1 border, ink text. Danger = white with a 1.5 px #f43f5e border and #e11d48 text; the last confirm is solid #e11d48 with white text.
+- Inputs: 52 px tall, 14 px rounded, the label always above. Switches are 52 px wide with the word "On" or "Off" beside them.
+- Sample data (use it exactly; the prices are examples only):
+  Today is Mon 11 Jan 2027. Signed in: Shanice Brown (SB), Fleet admin. Money is always J$ with commas.
+  Starter: J$600 a car each month, smallest charge J$3,000, 1 company. Standard: J$1,000 a car, smallest J$5,000, 2 companies. Complete: J$1,500 a car, smallest J$10,000, 1 company. Everything: No price yet, 1 company. Rental Starter: Draft, 0 companies.
+  Montego Bay Cabs: Starter, 4 cars, J$3,000 a month. Portmore Wheels: Standard, 6 cars, J$6,000. Kingston Rides Ltd: Standard, 11 cars, with Tracking on 4 cars and 500 extra photo reads, J$13,500. Blue Mountain Fleet: Complete, 18 cars, J$27,000, with Tracking given free until 31 January, moving down to Standard. Ocho Rios Wheels: Everything, 5 cars, No price yet.
+
+
+DESIGN PRINCIPLES
+- One job for each screen and one main button where the eye ends.
+- Little text. An explanation sits behind a small round (i) button, never as a sentence under a title.
+- Plain words a person would say out loud. No codes, no ids, no technical words.
+- Status is always an icon and a word, never colour alone. Every tap target is at least 48 px.
+- Every action is a button that looks like a button, never an underlined link.
+- Names and amounts match on every screen. Do not invent extra sections, buttons, numbers or warnings.
+
+
+SCREEN 1: PACKAGES
+The frame, colours, cards and style described above.
+Main page frame, Packages tab chosen.
+- One slim white row: a door icon, "New companies start on", "Everything", a chevron.
+- Toolbox cards stacked, full width, 150 px tall, each with a coloured lid and its tiles in one row of small slots: "Starter" chip "Live", Base, "J$600 a car", "1 company"; "Standard" chip "Live", Base, Fuel, Tolls, Driver pay, Expenses, "J$1,000 a car", "2 companies"; "Complete" chip "Live", five tiles and "+5", "J$1,500 a car", "1 company"; "Everything" slate lid, chip "Staff only", five tiles and "+8", "No price yet"; "Rental Starter" chip "Draft", Base and Rental.
+- Main button "New package" with a plus icon, fixed in a solid white bar at the bottom.
+
+
+SCREEN 2: ONE PACKAGE: STANDARD
+The frame, colours, cards and style described above.
+Opened page frame, name "Standard", chip "Live" beside it, "⋯" button. Main button "Save".
+- A switch of two parts: "Tools" (chosen) and "Price".
+- The toolbox, full width, with the teal to sky lid. In the tray, three tiles across, each with a small tick: Base with a padlock, Fuel, Tolls, Driver pay, Expenses. A thin line with a link icon joins Fuel and Tolls to Driver pay.
+- "Not in this package": quieter tiles, three across, each with a small plus: Maintenance, Inventory, Bank & Cards, Statements, Emailed reports, Gas card updates, Tracking, Rental.
+
+END OF FIRST PASTE
+
+
+SCREEN 3: ONE PACKAGE: PRICE
+Same Roam Fleet Admin phone frame, colours, cards, toolbox cards, tool tiles and style as the earlier screens in this project. Phone, 390 px wide, light mode, tall enough to show everything, no inner scrolling. No people, no photos.
+Opened page frame, name "Standard", chip "Live", "⋯" button. The switch shows "Tools" and "Price" (chosen). Main button "Save".
+- One white card with the fields: "Name" Standard; "What customers read" with "Run your week, from trips to driver pay"; "Price for each car, a month" J$1,000; "Smallest monthly charge" J$5,000; "Photo reads for each driver, a month" 200.
+- A row "2 companies are on this" with the tiles KR and PW and a chevron.
+
+
+SCREEN 4: INSIDE A FEATURE
+Same Roam Fleet Admin phone frame, colours, cards, toolbox cards, tool tiles and style as the earlier screens in this project. Phone, 390 px wide, light mode, tall enough to show everything, no inner scrolling. No people, no photos.
+A bottom sheet over the Standard package page, dimmed but recognisable behind. Title "Fuel" with the large Fuel tile, a round X.
+- A wide switch row "In Standard" On.
+- "Inside Fuel": "Split fill" Off, "Fuel Integrity" On, "Fuel Analytics" On.
+- A quiet row with a coin icon "Costs us about US$0.006 a fill".
+- Button "Done" (primary).
+
+
+SCREEN 5: PACKAGE: MORE
+Same Roam Fleet Admin phone frame, colours, cards, toolbox cards, tool tiles and style as the earlier screens in this project. Phone, 390 px wide, light mode, tall enough to show everything, no inner scrolling. No people, no photos.
+A bottom sheet over the Standard package page, dimmed but recognisable behind. No title. Two big rows with icons: "Copy this package", "Retire this package" in rose. A secondary button "Close".
+
+
+SCREEN 6: CHECK BEFORE SAVING
+Same Roam Fleet Admin phone frame, colours, cards, toolbox cards, tool tiles and style as the earlier screens in this project. Phone, 390 px wide, light mode, tall enough to show everything, no inner scrolling. No people, no photos.
+Opened page frame, name "Check before saving". Main button "Save changes", with a secondary "Go back" above it.
+- "Added": the Inventory tile, chip "Starts now". "Removed": the Expenses tile, chip "When each is ready".
+- Two company cards: Kingston Rides Ltd "Mon 18 Jan"; Portmore Wheels "Mon 18 Jan".
+- A card "Price for each car": "J$1,000" crossed out, "J$1,100" bold, and a tick box, not ticked, "Also change these 2 companies".
+
+
+SCREEN 7: NEW COMPANIES START ON
+Same Roam Fleet Admin phone frame, colours, cards, toolbox cards, tool tiles and style as the earlier screens in this project. Phone, 390 px wide, light mode, tall enough to show everything, no inner scrolling. No people, no photos.
+A bottom sheet over the Packages page, dimmed but recognisable behind. Title "New companies start on".
+- Four big choice rows, each with a mini lid in its colour: "Starter" J$600 a car; "Standard" J$1,000 a car, chosen with a tick; "Complete" J$1,500 a car; "Everything" chip "Staff only".
+- Button "Use Standard" (primary).
+
+
+SCREEN 8: FEATURES
+Same Roam Fleet Admin phone frame, colours, cards, toolbox cards, tool tiles and style as the earlier screens in this project. Phone, 390 px wide, light mode, tall enough to show everything, no inner scrolling. No people, no photos.
+Main page frame, Features tab chosen.
+- Thirteen feature cards, two across, 124 px tall: the tool tile, the name, small package-colour dots, and the number of companies: Base 5 with a padlock, Fuel 4, Tolls 4, Driver pay 4, Expenses 4, Maintenance 2, Inventory 2, Bank & Cards 2, Statements 2, Emailed reports 2, Gas card updates 1 with an amber chip "Paused", Tracking 3, Rental 1.
+
+
+SCREEN 9: ONE FEATURE: FUEL
+Same Roam Fleet Admin phone frame, colours, cards, toolbox cards, tool tiles and style as the earlier screens in this project. Phone, 390 px wide, light mode, tall enough to show everything, no inner scrolling. No people, no photos.
+Opened page frame, name "Fuel", "⋯" button. Main button "Save".
+- A top card with the large Fuel tile, chip "On", three small lids (Standard, Complete, Everything) and "4 companies" with their tiles.
+- "Price as an extra": field J$4,000; "Charge by" as four tiles: "Company" (chosen), "Car", "Tracked car", "Card".
+- "Inside Fuel": "Split fill" On, "Fuel Integrity" On, "Fuel Analytics" On.
+- Two buttons: "Pause" (secondary) and "Take away from everyone" (danger).
+
+
+SCREEN 10: PAUSE A FEATURE
+Same Roam Fleet Admin phone frame, colours, cards, toolbox cards, tool tiles and style as the earlier screens in this project. Phone, 390 px wide, light mode, tall enough to show everything, no inner scrolling. No people, no photos.
+A bottom sheet over the Fuel page, dimmed but recognisable behind. Title "Pause Fuel?", an amber pause icon.
+- "Waits": "Photo reading", "Gas card updates", "New fills from drivers". "Keeps working" with green ticks: "Staff typing in fills", "Closing weeks", "Paying drivers".
+- Field "Why?" with "Photo reading is down".
+- Buttons "Pause now" (solid amber #b45309, white text) and "Cancel" (secondary).
+
+
+SCREEN 11: TAKE AWAY FROM EVERYONE
+Same Roam Fleet Admin phone frame, colours, cards, toolbox cards, tool tiles and style as the earlier screens in this project. Phone, 390 px wide, light mode, tall enough to show everything, no inner scrolling. No people, no photos.
+Opened page frame with a round X, name "Take Fuel away?". Main button "Take away" (solid rose, resting in grey), with a secondary "Keep Fuel" above it.
+- "These go with it": the tiles Driver pay, Statements, Gas card updates joined to Fuel.
+- Four company cards: Kingston Rides Ltd "Mon 18 Jan"; Portmore Wheels "Mon 18 Jan"; Blue Mountain Fleet "After 2 open weeks"; Ocho Rios Wheels "After 1 open week".
+- A green row "Old records stay and can be seen".
+- Fields "Why?" and "Type FUEL to confirm".
+
+
+SCREEN 12: COMPANIES: WHO HAS WHAT
+Same Roam Fleet Admin phone frame, colours, cards, toolbox cards, tool tiles and style as the earlier screens in this project. Phone, 390 px wide, light mode, tall enough to show everything, no inner scrolling. No people, no photos.
+Main page frame, Companies tab chosen, with a 48 px filter button beside the tabs.
+- One wide tile: "J$49,500 a month" and "5 companies".
+- Five company cards, 104 px tall: company tile, name, a small lid with the package name, extras as tiny tiles, and the monthly total at the right: Blue Mountain Fleet, Complete, a Tracking tile, amber chip "Moving to Standard", J$27,000; Kingston Rides Ltd, Standard, Tracking and camera "+500", J$13,500; Portmore Wheels, Standard, J$6,000; Montego Bay Cabs, Starter, J$3,000; Ocho Rios Wheels, Everything, chip "No price yet".
+
+
+SCREEN 13: FILTER COMPANIES
+Same Roam Fleet Admin phone frame, colours, cards, toolbox cards, tool tiles and style as the earlier screens in this project. Phone, 390 px wide, light mode, tall enough to show everything, no inner scrolling. No people, no photos.
+A bottom sheet over the Companies page, dimmed but recognisable behind. Title "Filter".
+- "Package" as pills: Starter, Standard (chosen), Complete, Everything. "Has" as small tool tiles to pick: Fuel, Maintenance, Tracking (chosen), Rental. Two switches: "Change waiting" Off, "No price yet" Off. A row "Download list" with a download icon.
+- Buttons "Show 1 company" (primary) and "Clear" (secondary).
+
+
+SCREEN 14: REQUESTS
+Same Roam Fleet Admin phone frame, colours, cards, toolbox cards, tool tiles and style as the earlier screens in this project. Phone, 390 px wide, light mode, tall enough to show everything, no inner scrolling. No people, no photos.
+Main page frame, Requests tab chosen.
+- "Waiting": a card with the PW tile, "Portmore Wheels", the Maintenance tile, "We have 6 cars due for service", "Today, 8:15 AM", buttons "Say no" (secondary) and "Add it" (primary) side by side. A second card: MB tile, "Montego Bay Cabs", the Standard lid, "Move to Standard", "Sat 9 Jan", buttons "Say no" and "Add it" (both secondary).
+- "Answered": Kingston Rides Ltd "500 more photo reads" chip "Added"; Ocho Rios Wheels "Tracking" chip "Not this time".
+
+
+SCREEN 15: SAY NO TO A REQUEST
+Same Roam Fleet Admin phone frame, colours, cards, toolbox cards, tool tiles and style as the earlier screens in this project. Phone, 390 px wide, light mode, tall enough to show everything, no inner scrolling. No people, no photos.
+A bottom sheet over the Requests page, dimmed but recognisable behind. Title "Not this time", the PW and Maintenance tiles.
+- "Portmore Wheels will see your reason." Field "Reason" with "We are still setting this up for your area. Ask again in March."
+- Buttons "Send answer" (primary) and "Cancel" (secondary).
+
+
+SCREEN 16: COMPANY PAGE: PLAN
+Same Roam Fleet Admin phone frame, colours, cards, toolbox cards, tool tiles and style as the earlier screens in this project. Phone, 390 px wide, light mode, tall enough to show everything, no inner scrolling. No people, no photos.
+Opened page frame, name "Kingston Rides Ltd", "⋯" button. A sideways row of tabs: Overview, People, Cars, Activity, Plan (chosen). Main button "Change package".
+- The Standard toolbox, full width, with Base, Fuel, Tolls, Driver pay, Expenses, and a small "Extras" tray with Tracking and a camera tile "+500".
+- A bill card with a torn lower edge: "11 cars × J$1,000" J$11,000; "Tracking, 4 cars" J$2,000; "500 more photo reads" J$500; "J$13,500" in 32 px extra bold; "Cars counted Fri 1 Jan".
+- Two rows with chevrons: "Add a feature", "What changed".
+
+
+SCREEN 17: COMPANY PAGE: PLAN WITH A CHANGE WAITING
+Same Roam Fleet Admin phone frame, colours, cards, toolbox cards, tool tiles and style as the earlier screens in this project. Phone, 390 px wide, light mode, tall enough to show everything, no inner scrolling. No people, no photos.
+Opened page frame, name "Blue Mountain Fleet", "⋯" button, Plan tab chosen. No bottom button.
+- An amber-edged card: the Complete lid, a dotted arrow, the Standard lid; "Waiting for 2 weeks to close"; "28 Dec to 3 Jan" and "4 to 10 Jan", both "Open"; "Old price stays until then"; a secondary "Cancel this change".
+- A smaller amber-edged card: the Tracking tile, "Free Tracking ends Sun 31 Jan", a secondary "Cancel".
+- A sky-edged card: "1 old week still to be paid", "Andre Campbell is owed J$8,400".
+- The Complete toolbox with small amber clocks on Maintenance, Inventory, Bank & Cards, Statements and Emailed reports, and a small "Extras" tray with Tracking and the chip "Given free". "J$27,000" in 32 px, with "Then J$18,000".
+
+
+SCREEN 18: CHANGE PACKAGE: STEP 1, PICK
+Same Roam Fleet Admin phone frame, colours, cards, toolbox cards, tool tiles and style as the earlier screens in this project. Phone, 390 px wide, light mode, tall enough to show everything, no inner scrolling. No people, no photos.
+Step frame, name "Change package", "Step 1 of 3". Bottom bar: only the main button "Next".
+- Four toolbox cards stacked, 110 px tall: "Starter" J$600 a car; "Standard" J$1,000 a car, chip "Now"; "Complete" J$1,500 a car, chosen with a thick teal border and tick; "Everything" chip "Staff only".
+
+
+SCREEN 19: CHANGE PACKAGE: STEP 2, WHAT CHANGES
+Same Roam Fleet Admin phone frame, colours, cards, toolbox cards, tool tiles and style as the earlier screens in this project. Phone, 390 px wide, light mode, tall enough to show everything, no inner scrolling. No people, no photos.
+Step frame, name "Change package", "Step 2 of 3". Buttons "Back" and "Next".
+- Top: the BM tile, the Complete lid, an arrow, the Standard lid.
+- "They lose": the tiles Maintenance, Inventory, Bank & Cards, Statements, Emailed reports.
+- "Must finish first": "2 weeks still open"; "1 driver owes J$3,200".
+- A big line "Soonest: Mon 18 January". A green row "Old records stay and can be seen".
+
+
+SCREEN 20: CHANGE PACKAGE: STEP 3, PRICE
+Same Roam Fleet Admin phone frame, colours, cards, toolbox cards, tool tiles and style as the earlier screens in this project. Phone, 390 px wide, light mode, tall enough to show everything, no inner scrolling. No people, no photos.
+Step frame, name "Change package", "Step 3 of 3". Buttons "Back" and "Put on Complete".
+- Top: the KR tile, the Standard lid, an arrow, the Complete lid.
+- Fields "Price for each car, a month" J$1,400 with "Package price J$1,500" under it, and "Why a different price?" with "First year offer".
+- The bill card: "11 cars × J$1,400" J$15,400; "Tracking, 4 cars" J$2,000; "500 more photo reads" J$500; "J$17,900" in 32 px; chip "Starts now".
+
+
+SCREEN 21: ADD A FEATURE
+Same Roam Fleet Admin phone frame, colours, cards, toolbox cards, tool tiles and style as the earlier screens in this project. Phone, 390 px wide, light mode, tall enough to show everything, no inner scrolling. No people, no photos.
+Opened page frame with a round X, name "Add a feature". Main button "Add both".
+- The tiles they don't have, three across: Maintenance, Inventory, Bank & Cards, Statements (chosen), Emailed reports, Gas card updates, Tracking, Rental, and a camera tile "Photo reads".
+- A soft panel "Comes with it" with the Bank & Cards tile, ticked.
+- A switch of two parts: "As an extra" (chosen), "Give free".
+- Fields "Statements, a month" J$3,000 and "Bank & Cards, a month" J$2,000.
+
+
+SCREEN 22: EXTRA PHOTO READS
+Same Roam Fleet Admin phone frame, colours, cards, toolbox cards, tool tiles and style as the earlier screens in this project. Phone, 390 px wide, light mode, tall enough to show everything, no inner scrolling. No people, no photos.
+A bottom sheet over Kingston Rides Ltd's Plan page, dimmed but recognisable behind. Title "More photo reading", a camera tile.
+- A bar "1,140 of 2,300 used this month", half filled.
+- Four tiles: "None", "500" (chosen), "1,000", "Other". Field "Price a month" J$500.
+- Buttons "Save" (primary) and "Cancel" (secondary).
+
+
+SCREEN 23: ONE FEATURE FOR THIS COMPANY
+Same Roam Fleet Admin phone frame, colours, cards, toolbox cards, tool tiles and style as the earlier screens in this project. Phone, 390 px wide, light mode, tall enough to show everything, no inner scrolling. No people, no photos.
+A bottom sheet over Kingston Rides Ltd's Plan page, dimmed but recognisable behind. Title "Fuel" with the large tile, chips "On" and "In package".
+- Switches: "Split fill" On, "Fuel Integrity" On, "Fuel Analytics" Off. Field "Why?" with "They asked to hide it".
+- Buttons "Save" (primary) and "Turn off Fuel" (danger).
+
+
+SCREEN 24: TURN OFF A FEATURE FOR THIS COMPANY
+Same Roam Fleet Admin phone frame, colours, cards, toolbox cards, tool tiles and style as the earlier screens in this project. Phone, 390 px wide, light mode, tall enough to show everything, no inner scrolling. No people, no photos.
+A bottom sheet over Kingston Rides Ltd's Plan page, dimmed but recognisable behind. Title "Turn off Tolls?".
+- "Driver pay goes too": the two tiles joined by a line. "Must finish first": "1 week still open". A big line "Soonest: Mon 18 January". A green row "Old records stay and can be seen". Field "Why?".
+- Buttons "Turn off both" (solid rose) and "Keep Tolls" (secondary).
+
+
+SCREEN 25: RETIRE A PACKAGE
+Same Roam Fleet Admin phone frame, colours, cards, toolbox cards, tool tiles and style as the earlier screens in this project. Phone, 390 px wide, light mode, tall enough to show everything, no inner scrolling. No people, no photos.
+A bottom sheet over the Starter package page, dimmed but recognisable behind. Title "Retire Starter?", the Starter lid. "No new company can join. Montego Bay Cabs stays on it." Buttons "Retire" (danger) and "Keep it" (secondary).
+
+
+==================== FOR CLAUDE: DO NOT PASTE ====================
+
+BUILD NOTES
+- Plan: docs/plans/fleet-packages.md, screens A1 to A8. Phone frame exists: apps/fleet/src/admin/revamp/phoneBar.tsx (title, back, one action). Tabs and search are added to it.
+- Prices are samples. Real prices start blank ("No price yet").
+- Not drawn, built from what exists: the menu drawer, search opened, loading, empty, could not load, no match, no signal; new draft package (Screen 2 with an empty tray and "Make live"); unsaved changes, cancel a waiting change, resume, bring back, delete a draft (all use Screen 25's small sheet); "What changed" (a plain list).
+- Every feature tile on a company's Plan tab can carry one state chip: View only, Paused, Turned off by Roam, Given free, Taken away. Pressing the tile says where it comes from.
+- Look-only staff see the same pages with no change buttons.
+
+SCREENS
+1. PACKAGES
+2. ONE PACKAGE: STANDARD
+3. ONE PACKAGE: PRICE
+4. INSIDE A FEATURE
+5. PACKAGE: MORE
+6. CHECK BEFORE SAVING
+7. NEW COMPANIES START ON
+8. FEATURES
+9. ONE FEATURE: FUEL
+10. PAUSE A FEATURE
+11. TAKE AWAY FROM EVERYONE
+12. COMPANIES: WHO HAS WHAT
+13. FILTER COMPANIES
+14. REQUESTS
+15. SAY NO TO A REQUEST
+16. COMPANY PAGE: PLAN
+17. COMPANY PAGE: PLAN WITH A CHANGE WAITING
+18. CHANGE PACKAGE: STEP 1, PICK
+19. CHANGE PACKAGE: STEP 2, WHAT CHANGES
+20. CHANGE PACKAGE: STEP 3, PRICE
+21. ADD A FEATURE
+22. EXTRA PHOTO READS
+23. ONE FEATURE FOR THIS COMPANY
+24. TURN OFF A FEATURE FOR THIS COMPANY
+25. RETIRE A PACKAGE

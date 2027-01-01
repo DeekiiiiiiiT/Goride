@@ -122,6 +122,7 @@ import {
   type WeekCloseReconEvidence,
   type WeekCloseServiceLine,
 } from "./week_close_recon.ts";
+import { waitingDriverWork } from "./plan_waiting_work.ts";
 
 export type { CloseLaneForceOpts, CloseWeekOpts, PrepareWeekCloseOpts } from "./week_close_force_opts.ts";
 export { closeWeekLaneForceOpts, resolveCloseLaneForceOpts } from "./week_close_force_opts.ts";
@@ -2107,6 +2108,14 @@ async function closeWeekBody(
   }
   const driverIds = periodRows.map((p) => String(p.driver_id)).filter(Boolean);
   const serviceLine = normalizeWeekCloseServiceLine(opts?.serviceLine);
+  // Checked here as well as on the preview: if it can't be read, the week doesn't close.
+  const waiting = await waitingDriverWork(orgId, week);
+  if (waiting.length) {
+    return {
+      organizationId: orgId, weekKey: week, closed: false, driversClosed: 0, driversBlocked: periodRows.length, blockers: [...allBlockers, ...waiting],
+      perDriver: periodRows.map((p) => ({ driverId: String(p.driver_id), closed: false, blockers: waiting })),
+    };
+  }
 
   // P-2: after prepare, reuse P&L weekBlockers and only reload statements (skip engine P&L).
   let statementsByDriver: Map<string, WeekStatement[]>;

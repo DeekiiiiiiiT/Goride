@@ -1,0 +1,176 @@
+ROAM FLEET: YOUR PLAN: PHONE (APP): FULL DESIGN PROMPT (GOOGLE STITCH)
+
+HOW TO USE THIS FILE
+0) In Stitch, start a brand NEW project, choose "App" and "Balanced". Don't reuse an older project.
+1) First paste everything from the line "FIRST PASTE" down to the line "END OF FIRST PASTE" (the look, the rules, SCREEN 1 and SCREEN 2).
+2) Then paste one SCREEN block at a time, in order, from SCREEN 3 to SCREEN 13. Each block stands alone.
+3) Never paste the last section ("FOR CLAUDE: DO NOT PASTE").
+4) Finished means 13 drawings, one for each SCREEN number. Stitch sometimes skips one, so count them.
+
+
+==================== FIRST PASTE ====================
+
+Roam Fleet - Your plan (390 wide):
+
+Roam Fleet is the app a Jamaican car-fleet owner and their managers use to run their cars, drivers and money. This set designs how a fleet sees its plan: what they have, what they can add, and what a page looks like when something isn't in the plan. It also holds a few small new pop-ups for cars, driver work and closing a week. Concept: the plan is a toolbox, and every feature is a tool tile in its tray; what they can add sits on a shelf beside it. It must feel generous and inviting, never like a locked door or a sales page. Design it as a bright, colourful, premium consumer app in the spirit of the newest Airbnb, Stripe and Revolut. Every screen is a phone, 390px wide, built with phone parts (cards, bottom sheets, one wide button at the bottom), never a squeezed desktop. Light mode, tall enough to show everything, no inner scrolling, nothing cut off. Draw only the screens asked for in this message.
+
+
+BRAND IDENTITY
+- Toolbox card: a white 24px rounded card shaped like an open toolbox. A 72px lid in the "Roam dusk" gradient holds the package name in white and a small white handle on top; under it an open tray holds the tool tiles in neat slots.
+- The tool tiles, one picture and colour for each feature, the same everywhere (a rounded square in the soft tint holding a rounded two-tone icon): Base = house, slate on #f1f5f9. Fuel = fuel pump, orange #ea580c on #ffedd5. Tolls = road with a barrier, sky #0284c7 on #e0f2fe. Driver pay = wallet, emerald #059669 on #d1fae5. Expenses = receipt, rose #e11d48 on #ffe4e6. Maintenance = wrench, amber #d97706 on #fef3c7. Inventory = box, brown #92400e on #fdf0e0. Bank & Cards = bank building, indigo #4f46e5 on #e0e7ff. Statements = bar chart, violet #7c3aed on #ede9fe. Emailed reports = envelope, cyan #0891b2 on #cffafe. Gas card updates = card with a round arrow, lime #4d7c0f on #ecfccb. Tracking = map pin with waves, teal #0d9488 on #ccfbf1. Rental = car key, fuchsia #c026d3 on #fae8ff.
+- Canvas: #f7f8fc with a soft colour wash across the top from periwinkle #e0e7ff through sky #e0f2fe to blush #fce7f3, fading into the canvas.
+- Cards: pure white, 24px rounded, 1px #eef0f6 border, soft colourful shadow 0 20px 40px -20px rgba(79,70,229,0.25). Inner panels light lavender #f5f6fe, 16px corners.
+- Primary: the "Roam dusk" gradient from electric indigo #4f46e5 to bright sky #0ea5e9 for the one main button and the selected tab. Headings #0b1026, body #475569, small print #64748b, lines #e9ecf5.
+- Chips: full pills, 13px semibold, an icon and a word, never wrapping. In your plan, Added = emerald #047857 on #d1fae5. Asked, Waiting = amber #b45309 on #fef3c7. View only = sky #0369a1 on #e0f2fe with an eye icon. Extra = indigo #4338ca on #e0e7ff. Not this time = slate #334155 on #f1f5f9.
+- Type: Plus Jakarta Sans for headings and every number with lined-up figures; Inter for body 15px; small print 13px. No monospace.
+- Car plates sit in a small white rounded box with a 1px #d7dbe8 border. Avatars are white initials on a soft gradient.
+- Icons: rounded Material Symbols.
+- NO PICTURES: no people, faces or hands anywhere, and no generated photos. A photo spot is a plain light-grey #eef0f5 rounded box with a small outline image icon. No other company's logo.
+- Opened page frame: a solid white 64px top bar with a round back arrow and the page's own name in 20px bold. When a screen asks for a main button it is fixed in a solid white bar at the bottom, edge to edge. No bottom menu on these screens. Nothing shows behind or under the bars.
+- Buttons: 52px tall, 14px rounded. Primary = Roam dusk gradient, white text. Secondary = white, 1.5px #d7dbe8 border, ink text.
+- Bottom sheets: white, 28px top corners, a grey grab handle, buttons stacked full width at the bottom, the primary one on top.
+- Inputs: 52px tall, 14px rounded, the label always above.
+- Sample data (use it exactly; prices are examples only): today is Mon 11 Jan 2027. Fleet "Roam Jamaica Ltd", 14 cars. Signed in: Marcia Bennett (MB), Owner. Money is always J$ with commas.
+  The plan is Standard: Base, Fuel, Tolls, Driver pay, Expenses, with Tracking as an extra on 6 cars. 14 cars at J$1,000 is J$14,000, Tracking is J$3,000, together J$17,000 a month.
+  Drivers: Andre Campbell, Nadia Whyte, Devon Williams. Cars: 5138KT Toyota Roomy 2019, 1482PA Toyota Probox 2020, 2841GH Nissan Note 2018.
+
+
+DESIGN PRINCIPLES
+- One job for each screen and one main button where the eye ends.
+- Little text. An explanation sits behind a small round (i) button, never as a sentence under a title.
+- Plain words a person would say out loud. No codes, no ids, no technical words.
+- Status is always an icon and a word, never colour alone. Every tap target is at least 48 px.
+- Every action is a button that looks like a button, never an underlined link.
+- Names and amounts match on every screen. Do not invent extra sections, buttons, numbers or warnings.
+
+
+SCREEN 1: YOUR PLAN
+The frame, colours, cards and style described above.
+Opened page frame, name "Your plan". No bottom button.
+- Full width: the toolbox with the lid "Standard". In the tray: Base, Fuel, Tolls, Driver pay, Expenses, and Tracking with a small chip "Extra".
+- Next: a bill card with a torn lower edge: "14 cars × J$1,000" J$14,000; "Tracking, 6 cars × J$500" J$3,000; "J$17,000 a month" in 32px extra bold. Under it a slim bar with a camera icon, "Photo reading: 420 of 2,000", and a small secondary button "Ask for more".
+- "You can add": a shelf of cards stacked, each with the tool tile, the name, a few words and one secondary button: Maintenance "Never miss a service" "Ask for this"; Inventory "Parts and kit, counted" with the amber chip "Asked" in place of the button; Bank & Cards "Match every dollar" "Ask for this"; Statements "Profit and loss, ready to print" "Ask for this"; Gas card updates "Your cards, read for you" "Ask for this"; Rental "Rent out your cars" "Ask for this".
+- One wide card with the indigo to violet lid "Complete", "Everything in Standard, plus five more tools" with five small tiles, and a secondary button "Ask for Complete".
+- "Your team asked for": one row, avatar "KB", "Keisha Brown", the Statements tile, buttons "Ask Roam" and "Dismiss" (both secondary).
+- "Answers": one row, the Emailed reports tile, chip "Not this time", "We are still setting this up. Try again in March.", a secondary button "Ask again".
+
+
+SCREEN 2: ASK FOR A FEATURE
+The frame, colours, cards and style described above.
+A bottom sheet over the Your plan page, dimmed but recognisable behind. Title "Maintenance" with the large Maintenance tile.
+- Three short lines with green ticks: "Know what each car needs next", "Service papers read from a photo", "The right part for your exact car".
+- A quiet row "J$4,000 a month".
+- Field "Anything we should know?" with the grey hint "You can leave this empty".
+- Buttons "Send" (primary) and "Not now" (secondary).
+
+END OF FIRST PASTE
+
+
+SCREEN 3: ASK SENT
+Same Roam Fleet phone frame, colours, cards, toolbox, tool tiles and style as the earlier screens in this project. Phone, 390px wide, light mode, tall enough to show everything, no inner scrolling. No people, no photos.
+A bottom sheet over the Your plan page, dimmed but recognisable behind. A large green tick inside the Maintenance tile, "We have your request" in 22px bold, and one button "Done" (primary). Nothing else.
+
+
+SCREEN 4: ASK FOR A PACKAGE
+Same Roam Fleet phone frame, colours, cards, toolbox, tool tiles and style as the earlier screens in this project. Phone, 390px wide, light mode, tall enough to show everything, no inner scrolling. No people, no photos.
+A bottom sheet over the Your plan page, dimmed but recognisable behind. Title "Complete", with the indigo to violet toolbox lid.
+- "You get": five tiles with names: Maintenance, Inventory, Bank & Cards, Statements, Emailed reports.
+- Two lines: "Now" J$17,000 a month; "With Complete" J$24,000 a month in bold.
+- Field "Anything we should know?".
+- Buttons "Send" (primary) and "Not now" (secondary).
+
+
+SCREEN 5: NOT IN YOUR PLAN, FOR THE OWNER
+Same Roam Fleet phone frame, colours, cards, toolbox, tool tiles and style as the earlier screens in this project. Phone, 390px wide, light mode, tall enough to show everything, no inner scrolling. No people, no photos.
+Opened page frame, name "Maintenance". Main button "Ask for this".
+- One friendly card in the middle: an open toolbox with one glowing empty slot shaped for the Maintenance tile, which floats just above it. "Maintenance isn't in your plan" in 20px bold. Three short lines with ticks: "Know what each car needs next", "Service papers read from a photo", "The right part for your exact car".
+- A secondary button "Back to dashboard" above the main button.
+
+
+SCREEN 6: NOT IN YOUR PLAN, FOR A MANAGER
+Same Roam Fleet phone frame, colours, cards, toolbox, tool tiles and style as the earlier screens in this project. Phone, 390px wide, light mode, tall enough to show everything, no inner scrolling. No people, no photos.
+Opened page frame, name "Statements". Main button "Ask your owner".
+- The same friendly card: an open toolbox with a glowing empty slot and the Statements tile floating above it. "Statements isn't in your plan". Two short lines with ticks: "Profit and loss, ready to print", "See what you own and owe".
+- A secondary button "Back to dashboard" above the main button.
+
+
+SCREEN 7: A PAGE THAT IS VIEW ONLY
+Same Roam Fleet phone frame, colours, cards, toolbox, tool tiles and style as the earlier screens in this project. Phone, 390px wide, light mode, tall enough to show everything, no inner scrolling. No people, no photos.
+Opened page frame, name "Fuel", with the sky chip "View only" in the top bar beside the name and a 48px download button. No bottom button.
+- A white card with five fuel fills: "5138KT" Andre Campbell "32.4 L" J$6,480 "Sat 2 Jan"; "1482PA" Nadia Whyte "28.0 L" J$5,600 "Fri 1 Jan"; "2841GH" Devon Williams "35.1 L" J$7,020 "Thu 31 Dec"; "5138KT" Andre Campbell "30.2 L" J$6,040 "Wed 30 Dec"; "1482PA" Nadia Whyte "26.5 L" J$5,300 "Tue 29 Dec". Each row opens with a chevron. No edit or delete buttons anywhere.
+
+
+SCREEN 8: WHAT VIEW ONLY MEANS
+Same Roam Fleet phone frame, colours, cards, toolbox, tool tiles and style as the earlier screens in this project. Phone, 390px wide, light mode, tall enough to show everything, no inner scrolling. No people, no photos.
+A bottom sheet over the view-only Fuel page, dimmed but recognisable behind. An eye icon in a sky circle, title "View only".
+- Two rows: a green tick "See and export old fuel records"; a grey cross "Add or change fuel".
+- Buttons "Ask for Fuel" (primary) and "Close" (secondary).
+
+
+SCREEN 9: CAR LEFT THE FLEET
+Same Roam Fleet phone frame, colours, cards, toolbox, tool tiles and style as the earlier screens in this project. Phone, 390px wide, light mode, tall enough to show everything, no inner scrolling. No people, no photos.
+A bottom sheet over the page of the car 2841GH Nissan Note 2018, dimmed but recognisable behind. Title "Left the fleet", a car icon with a small wave-out arrow.
+- The plate box "2841GH", "Nissan Note 2018".
+- Field "Which day?" Mon 11 Jan 2027. "What happened?" as three tiles: "Sold" (chosen), "Written off", "Gave it back".
+- Two rows: a folder icon "All its records stay"; a calendar icon "Not counted from 1 February".
+- Buttons "Save" (primary) and "Cancel" (secondary).
+
+
+SCREEN 10: DRIVER WORK TO CHECK
+Same Roam Fleet phone frame, colours, cards, toolbox, tool tiles and style as the earlier screens in this project. Phone, 390px wide, light mode, tall enough to show everything, no inner scrolling. No people, no photos.
+Opened page frame, name "Driver work". No bottom button.
+- Four cards stacked, each with a grey photo box, the tool tile, the driver's avatar and name, the car's plate, the day, and its chip:
+  Fuel fill, Andre Campbell, 5138KT, "Today, 7:40 AM", chip "Waiting": buttons "Add now" (primary) and "Move to next week" (secondary).
+  Split fill, Nadia Whyte, 1482PA, "Sun 10 Jan", chip "Waiting": buttons "Add now" and "Move to next week" (both secondary).
+  Service paper, Devon Williams, 2841GH, "Sat 9 Jan", chip "Maintenance isn't in your plan": buttons "Keep as a note" and "Dismiss" (both secondary).
+  Service request, Nadia Whyte, 1482PA, "Brakes squeaking", "Fri 8 Jan", chip "Maintenance isn't in your plan": buttons "Keep as a note" and "Dismiss" (both secondary).
+
+
+SCREEN 11: ADD A WAITING FILL BY HAND
+Same Roam Fleet phone frame, colours, cards, toolbox, tool tiles and style as the earlier screens in this project. Phone, 390px wide, light mode, tall enough to show everything, no inner scrolling. No people, no photos.
+Opened page frame with a round X, name "Add this fill". Main button "Add fill".
+- Two grey photo boxes side by side, labelled "Pump" and "Dashboard", each with a small zoom button.
+- Under them: "Andre Campbell", plate "5138KT", "Today, 7:40 AM"; fields "Litres" 31.8, "Total" J$6,360, "Kilometres on the dashboard" 84,212.
+-
+
+
+SCREEN 12: CLOSE WEEK: WORK STILL WAITING
+Same Roam Fleet phone frame, colours, cards, toolbox, tool tiles and style as the earlier screens in this project. Phone, 390px wide, light mode, tall enough to show everything, no inner scrolling. No people, no photos.
+A bottom sheet over the Week Reconciliation page on its last step, dimmed but recognisable behind. Title "2 things to settle first", an amber hand-stop icon.
+- "Week of 4 to 10 Jan."
+- Two rows: the Fuel tile, "Nadia Whyte, split fill", "Sun 10 Jan"; the Tolls tile, "Devon Williams, toll receipt", "Sat 9 Jan". Each row has two secondary buttons, "Add now" and "Next week".
+- Buttons "Close week" (primary, resting in grey) and "Not yet" (secondary).
+
+
+SCREEN 13: PROFIT NAMED HONESTLY
+Same Roam Fleet phone frame, colours, cards, toolbox, tool tiles and style as the earlier screens in this project. Phone, 390px wide, light mode, tall enough to show everything, no inner scrolling. No people, no photos.
+Opened page frame, name "Overview".
+- Three big number cards: "Money in" J$842,300 (emerald); "Money out" J$611,900 (rose); "Profit before maintenance" J$230,400 (gradient edge) with a small (i) button.
+- A white card "Where money went" with five rows and soft bars: "Driver pay" J$386,000; "Fuel" J$142,500; "Tolls" J$38,400; "Fixed costs" J$36,000; "Other" J$9,000. There is no maintenance row.
+
+
+==================== FOR CLAUDE: DO NOT PASTE ====================
+
+BUILD NOTES
+- Plan: docs/plans/fleet-packages.md, screens F1 to F4, "Existing Fleet screens that change", rules 9 and 10, section 10 "Driver work is never lost".
+- The desktop top menu stays exactly as it is in the app. Port page content only.
+- Prices are samples. When Roam has set no price, the price line is left out.
+- The Fuel, Business Finance and car pages in these drawings exist already: take only the new piece from each (the chip, the name of the figure, the action).
+- Not drawn: loading, could not load, no signal (Fleet's shared set); "Your team asked for" empty (the card is left out); ask for more photo reading (same form as Screen 2 with the camera tile).
+- The Services card: "Add Rental" becomes "Ask for this" when Rental isn't in the plan. Same button style, no new drawing.
+- Roam Driver needs no drawing: a button for a missing feature isn't shown, and the existing "sent, your fleet will check it" message is reused.
+
+SCREENS
+1. YOUR PLAN
+2. ASK FOR A FEATURE
+3. ASK SENT
+4. ASK FOR A PACKAGE
+5. NOT IN YOUR PLAN, FOR THE OWNER
+6. NOT IN YOUR PLAN, FOR A MANAGER
+7. A PAGE THAT IS VIEW ONLY
+8. WHAT VIEW ONLY MEANS
+9. CAR LEFT THE FLEET
+10. DRIVER WORK TO CHECK
+11. ADD A WAITING FILL BY HAND
+12. CLOSE WEEK: WORK STILL WAITING
+13. PROFIT NAMED HONESTLY

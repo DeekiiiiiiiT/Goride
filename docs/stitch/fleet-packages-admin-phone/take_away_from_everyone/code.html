@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Take Fuel away? — Roam Fleet Admin</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-container-low": "#f2f4f7",
+            "primary-fixed": "#89f5e7",
+            "on-tertiary-fixed": "#00201c",
+            "surface-bright": "#f7f9fc",
+            "tertiary-fixed-dim": "#4fdbc8",
+            "surface-container-lowest": "#ffffff",
+            "primary": "#00685f",
+            "secondary": "#006591",
+            "surface-variant": "#e0e3e6",
+            "on-tertiary": "#ffffff",
+            "on-error": "#ffffff",
+            "on-surface": "#191c1e",
+            "on-secondary-container": "#004666",
+            "secondary-container": "#39b8fd",
+            "on-surface-variant": "#3d4947",
+            "error": "#ba1a1a",
+            "inverse-surface": "#2d3133",
+            "secondary-fixed": "#c9e6ff",
+            "surface": "#f7f9fc",
+            "background": "#f7f9fc",
+            "inverse-primary": "#6bd8cb",
+            "on-primary-fixed": "#00201d",
+            "outline": "#6d7a77",
+            "on-tertiary-container": "#f4fffb",
+            "primary-fixed-dim": "#6bd8cb",
+            "surface-dim": "#d8dadd",
+            "on-primary-container": "#f4fffc",
+            "primary-container": "#008378",
+            "secondary-fixed-dim": "#89ceff",
+            "surface-container-high": "#e6e8eb",
+            "surface-tint": "#006a61",
+            "tertiary-container": "#008376",
+            "on-tertiary-fixed-variant": "#005048",
+            "on-primary-fixed-variant": "#005049",
+            "on-primary": "#ffffff",
+            "on-secondary-fixed": "#001e2f",
+            "on-background": "#191c1e",
+            "outline-variant": "#bcc9c6",
+            "inverse-on-surface": "#eff1f4",
+            "error-container": "#ffdad6",
+            "tertiary": "#00685d",
+            "surface-container": "#eceef1",
+            "surface-container-highest": "#e0e3e6",
+            "on-secondary": "#ffffff",
+            "on-error-container": "#93000a",
+            "on-secondary-fixed-variant": "#004c6e",
+            "tertiary-fixed": "#71f8e4"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xs": "0.25rem",
+            "space-md": "1rem",
+            "margin": "1rem",
+            "gutter": "0.75rem",
+            "space-sm": "0.5rem",
+            "space-lg": "1.25rem",
+            "space-xl": "1.5rem"
+          },
+          "fontFamily": {
+            "headline-sm": ["Manrope"],
+            "metric-lg": ["Manrope"],
+            "headline-md": ["Manrope"],
+            "body-md-medium": ["Inter"],
+            "body-md": ["Inter"],
+            "metric-md": ["Manrope"],
+            "label-md": ["Inter"],
+            "headline-lg": ["Manrope"],
+            "body-sm": ["Inter"],
+            "label-sm": ["Inter"],
+            "title-md": ["Manrope"]
+          },
+          "fontSize": {
+            "headline-sm": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "metric-lg": ["32px", { "lineHeight": "38px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "body-md-medium": ["15px", { "lineHeight": "22px", "fontWeight": "500" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "metric-md": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "label-md": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "headline-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "title-md": ["16px", { "lineHeight": "22px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .harbour-card-shadow {
+      box-shadow: 0 16px 36px -16px rgba(13, 148, 136, 0.22);
+    }
+    .harbour-bottom-shadow {
+      box-shadow: 0 -8px 28px -12px rgba(13, 148, 136, 0.16);
+    }
+  </style>
+</head>
+<body class="bg-surface-container-low text-on-surface antialiased flex justify-center min-h-screen">
+<div class="w-full max-w-[390px] bg-surface min-h-screen relative flex flex-col">
+<!-- 1. Opened Page Top Bar -->
+<header class="sticky top-0 z-40 h-16 bg-surface-container-lowest px-4 flex items-center gap-3 shadow-sm">
+<button aria-label="Close" class="w-10 h-10 rounded-full bg-surface-container-low hover:bg-surface-container flex items-center justify-center text-on-surface transition-all duration-200 active:scale-95" type="button">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+<h1 class="font-headline-sm text-headline-sm font-bold text-on-surface tracking-tight">Take Fuel away?</h1>
+</header>
+<!-- Main Content Canvas -->
+<main class="flex-1 px-4 pt-4 pb-44 space-y-5">
+<!-- 2. "These go with it" Card -->
+<section class="bg-surface-container-lowest rounded-[20px] border border-outline-variant/40 p-5 harbour-card-shadow">
+<div class="flex items-center justify-between mb-4">
+<h2 class="font-title-md text-title-md font-bold text-on-surface">These go with it</h2>
+<span class="font-label-sm text-label-sm text-on-surface-variant bg-surface-container-low px-2.5 py-1 rounded-full">3 linked</span>
+</div>
+<!-- Connected Tool Tiles Flow -->
+<div class="flex flex-col items-center">
+<!-- Primary Fuel Tool Tile -->
+<div class="w-full rounded-2xl bg-gradient-to-r from-primary to-secondary p-3.5 flex items-center gap-3.5 text-on-primary shadow-sm">
+<div class="w-11 h-11 rounded-xl bg-surface-container-lowest/20 backdrop-blur-sm flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[24px]" style="font-variation-settings: 'FILL' 1;">local_gas_station</span>
+</div>
+<div class="flex-1 min-w-0">
+<p class="font-title-md text-title-md font-bold text-on-primary">Fuel</p>
+<p class="font-body-sm text-body-sm text-on-primary/85">Core fleet fuel tracking</p>
+</div>
+<span class="material-symbols-outlined text-[20px] text-on-primary/80">remove_circle_outline</span>
+</div>
+<!-- Connector Stem & Branch -->
+<div class="w-full flex flex-col items-center">
+<div class="w-0.5 h-3.5 bg-outline-variant"></div>
+<div class="w-[72%] h-3 border-t-2 border-x-2 border-outline-variant rounded-t-lg"></div>
+</div>
+<!-- Dependent Feature Tiles -->
+<div class="grid grid-cols-3 gap-2.5 w-full">
+<!-- Driver pay -->
+<div class="rounded-2xl bg-surface-bright border border-outline-variant/50 p-3 flex flex-col items-center text-center gap-2">
+<div class="w-10 h-10 rounded-xl bg-secondary-fixed/60 text-on-secondary-fixed flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]">payments</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface leading-tight">Driver pay</span>
+</div>
+<!-- Statements -->
+<div class="rounded-2xl bg-surface-bright border border-outline-variant/50 p-3 flex flex-col items-center text-center gap-2">
+<div class="w-10 h-10 rounded-xl bg-primary-fixed/60 text-on-primary-fixed flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]">receipt_long</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface leading-tight">Statements</span>
+</div>
+<!-- Gas card updates -->
+<div class="rounded-2xl bg-surface-bright border border-outline-variant/50 p-3 flex flex-col items-center text-center gap-2">
+<div class="w-10 h-10 rounded-xl bg-tertiary-fixed/60 text-on-tertiary-fixed flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]">credit_card</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface leading-tight">Gas card updates</span>
+</div>
+</div>
+</div>
+</section>
+<!-- 3. Affected Companies Section -->
+<section class="space-y-3">
+<div class="flex items-center justify-between px-1">
+<h2 class="font-title-md text-title-md font-bold text-on-surface">Affected companies</h2>
+<span class="font-label-md text-label-md text-on-surface-variant">4 fleets</span>
+</div>
+<div class="space-y-2.5">
+<!-- Company 1 -->
+<div class="bg-surface-container-lowest rounded-[18px] border border-outline-variant/40 px-4 py-3.5 flex items-center gap-3.5 harbour-card-shadow">
+<div class="w-10 h-10 rounded-xl bg-primary-fixed text-on-primary-fixed flex items-center justify-center font-title-md text-title-md font-bold shrink-0">
+              KR
+            </div>
+<div class="flex-1 min-w-0">
+<p class="font-body-md-medium text-body-md-medium text-on-surface truncate">Kingston Rides Ltd</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Mon 18 Jan</p>
+</div>
+<span class="material-symbols-outlined text-[18px] text-outline">schedule</span>
+</div>
+<!-- Company 2 -->
+<div class="bg-surface-container-lowest rounded-[18px] border border-outline-variant/40 px-4 py-3.5 flex items-center gap-3.5 harbour-card-shadow">
+<div class="w-10 h-10 rounded-xl bg-secondary-fixed text-on-secondary-fixed flex items-center justify-center font-title-md text-title-md font-bold shrink-0">
+              PW
+            </div>
+<div class="flex-1 min-w-0">
+<p class="font-body-md-medium text-body-md-medium text-on-surface truncate">Portmore Wheels</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Mon 18 Jan</p>
+</div>
+<span class="material-symbols-outlined text-[18px] text-outline">schedule</span>
+</div>
+<!-- Company 3 -->
+<div class="bg-surface-container-lowest rounded-[18px] border border-outline-variant/40 px-4 py-3.5 flex items-center gap-3.5 harbour-card-shadow">
+<div class="w-10 h-10 rounded-xl bg-tertiary-fixed text-on-tertiary-fixed flex items-center justify-center font-title-md text-title-md font-bold shrink-0">
+              BM
+            </div>
+<div class="flex-1 min-w-0">
+<p class="font-body-md-medium text-body-md-medium text-on-surface truncate">Blue Mountain Fleet</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">After 2 open weeks</p>
+</div>
+<span class="material-symbols-outlined text-[18px] text-outline">event_upcoming</span>
+</div>
+<!-- Company 4 -->
+<div class="bg-surface-container-lowest rounded-[18px] border border-outline-variant/40 px-4 py-3.5 flex items-center gap-3.5 harbour-card-shadow">
+<div class="w-10 h-10 rounded-xl bg-surface-container-high text-on-surface flex items-center justify-center font-title-md text-title-md font-bold shrink-0">
+              OR
+            </div>
+<div class="flex-1 min-w-0">
+<p class="font-body-md-medium text-body-md-medium text-on-surface truncate">Ocho Rios Wheels</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">After 1 open week</p>
+</div>
+<span class="material-symbols-outlined text-[18px] text-outline">event_upcoming</span>
+</div>
+</div>
+</section>
+<!-- 4. Reassurance Row -->
+<section class="rounded-2xl bg-primary-fixed/45 border border-primary-fixed-dim/60 px-4 py-3.5 flex items-center gap-3">
+<span class="material-symbols-outlined text-[22px] text-primary shrink-0" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<p class="font-label-md text-label-md text-on-primary-fixed-variant">Old records stay and can be seen</p>
+</section>
+<!-- 5. Confirmation Fields Card -->
+<section class="bg-surface-container-lowest rounded-[20px] border border-outline-variant/40 p-5 space-y-4 harbour-card-shadow">
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1.5" for="reason-input">Why?</label>
+<input class="w-full h-[50px] px-4 rounded-[14px] bg-surface-container-lowest border border-outline-variant/70 font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-all" id="reason-input" placeholder="Optional note for audit log" type="text"/>
+</div>
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1.5" for="confirm-input">Type FUEL to confirm</label>
+<input autocomplete="off" class="w-full h-[50px] px-4 rounded-[14px] bg-surface-container-lowest border border-outline-variant/70 font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-all" id="confirm-input" placeholder="FUEL" type="text"/>
+</div>
+</section>
+</main>
+<!-- 6. Bottom Action Bar -->
+<footer class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] bg-surface-container-lowest px-4 pt-3 pb-5 space-y-2.5 harbour-bottom-shadow z-40">
+<button class="w-full h-[52px] rounded-[14px] bg-surface-container-lowest border border-outline-variant/70 font-title-md text-title-md font-semibold text-on-surface hover:bg-surface-container-low active:scale-[0.98] transition-all duration-200" id="keep-btn" type="button">
+        Keep Fuel
+      </button>
+<button class="w-full h-[52px] rounded-[14px] bg-surface-container-high text-on-surface-variant font-title-md text-title-md font-semibold cursor-not-allowed transition-all duration-200" disabled="" id="take-away-btn" type="button">
+        Take away
+      </button>
+</footer>
+</div>
+<script>
+    const confirmInput = document.getElementById('confirm-input');
+    const takeAwayBtn = document.getElementById('take-away-btn');
+
+    confirmInput.addEventListener('input', (e) => {
+      const isConfirmed = e.target.value.trim() === 'FUEL';
+      if (isConfirmed) {
+        takeAwayBtn.disabled = false;
+        takeAwayBtn.classList.remove('bg-surface-container-high', 'text-on-surface-variant', 'cursor-not-allowed');
+        takeAwayBtn.classList.add('bg-error', 'text-on-error', 'shadow-sm', 'active:scale-[0.98]', 'cursor-pointer');
+      } else {
+        takeAwayBtn.disabled = true;
+        takeAwayBtn.classList.add('bg-surface-container-high', 'text-on-surface-variant', 'cursor-not-allowed');
+        takeAwayBtn.classList.remove('bg-error', 'text-on-error', 'shadow-sm', 'active:scale-[0.98]', 'cursor-pointer');
+      }
+    });
+  </script>
+</body></html>

@@ -16,6 +16,7 @@ import { PhoneActionSheet } from '../drivers/look/PhoneActionSheet';
 import { BusyLabel, ConfirmPopup, MCard, StateEmpty, StateError, btn, headingFont } from '../money/moneyLook';
 import { PhoneFooter } from '../phone/PhoneFrame';
 import { PhoneRow } from '../settings/PhoneRow';
+import { Changes, useCanChange } from '../../plan/PlanContext';
 
 function Pill({ children, tone = 'neutral' }: { children: React.ReactNode; tone?: 'neutral' | 'indigo' }) {
   return (
@@ -52,6 +53,7 @@ export function EarningsPolicyList({
   const [loadFailed, setLoadFailed] = useState(false);
   const [isEditorOpen, setIsEditorOpen] = useState(false);
   const [editingPolicy, setEditingPolicy] = useState<EarningsPolicy | null>(null);
+  const canChange = useCanChange();
   const [deleteId, setDeleteId] = useState<string | null>(null);
   const [deleteGuard, setDeleteGuard] = useState<EarningsPolicyDeleteGuardResult | null>(null);
   const [deleting, setDeleting] = useState(false);
@@ -174,7 +176,7 @@ export function EarningsPolicyList({
     setIsEditorOpen(true);
   };
 
-  const newPolicy = (
+  const newPolicy = !canChange ? null : (
     <button type="button" className={cn(btn.primary, 'shrink-0 max-sm:w-full')} onClick={() => openEditor(null)} data-testid="new-policy">
       <Plus className="h-4 w-4" aria-hidden />
       New policy
@@ -191,7 +193,7 @@ export function EarningsPolicyList({
         </div>
         {!phone ? newPolicy : null}
       </div>
-      {phone ? <PhoneFooter>{newPolicy}</PhoneFooter> : null}
+      {phone && newPolicy ? <PhoneFooter>{newPolicy}</PhoneFooter> : null}
 
       {loading ? (
         <div className="grid grid-cols-1 gap-6 max-md:gap-2.5 xl:grid-cols-2" aria-busy="true">
@@ -209,7 +211,7 @@ export function EarningsPolicyList({
           icon="tune"
           title="No earnings policies yet"
           message="Start with the default ladder (Bronze, Silver, Gold, Diamond), then change it to suit your fleet."
-          action={
+          action={!canChange ? undefined :
             <button type="button" className={btn.secondary} onClick={handleCreateDefault} disabled={creatingDefault}>
               <BusyLabel busy={creatingDefault} busyText="Creating…">
                 <Plus className="h-4 w-4" aria-hidden />
@@ -240,8 +242,8 @@ export function EarningsPolicyList({
                       </span>
                     </>
                   }
-                  label={`Edit ${policy.name}`}
-                  onClick={() => openEditor(policy)}
+                  label={`${canChange ? 'Edit' : 'Schedule for'} ${policy.name}`}
+                  onClick={() => (canChange ? openEditor(policy) : onViewSchedule?.(policy.id))}
                   moreLabel={`More actions for ${policy.name}`}
                   onMore={() => setActionsFor(policy)}
                 />
@@ -296,16 +298,17 @@ export function EarningsPolicyList({
                 </div>
 
                   <div className="mt-auto flex flex-wrap gap-3 pt-1">
-                    <button type="button" className={btn.secondary} onClick={() => openEditor(policy)} aria-label={`Edit ${policy.name}`}>
+                    <Changes><button type="button" className={btn.secondary} onClick={() => openEditor(policy)} aria-label={`Edit ${policy.name}`}>
                       <Pencil className="h-4 w-4" aria-hidden />
                       Edit
-                    </button>
+                    </button></Changes>
                     {onViewSchedule ? (
                       <button type="button" className={btn.secondary} onClick={() => onViewSchedule(policy.id)}>
                         <CalendarRange className="h-4 w-4" aria-hidden />
                         Schedule
                       </button>
                     ) : null}
+                    <Changes>
                     <button type="button" className={btn.secondary} onClick={() => handleClone(policy)}>
                       <Copy className="h-4 w-4" aria-hidden />
                       Clone
@@ -322,6 +325,7 @@ export function EarningsPolicyList({
                         Delete
                       </button>
                     ) : null}
+                    </Changes>
                   </div>
               </MCard>
             );
@@ -345,7 +349,7 @@ export function EarningsPolicyList({
             ...(!actionsFor.isDefault && policies.length > 1
               ? [{ key: 'delete', label: 'Delete policy', icon: <Trash2 className="h-5 w-5" />, danger: true, groupStart: true as const, onSelect: () => requestDelete(actionsFor.id) }]
               : []),
-          ].map((a) => ({
+          ].filter((a) => canChange || a.key === 'schedule').map((a) => ({
             ...a,
             onSelect: () => {
               setActionsFor(null);

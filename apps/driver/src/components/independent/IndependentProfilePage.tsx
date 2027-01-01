@@ -1,5 +1,6 @@
 // Section 07 (Stitch P2 profile_seat_memory / profile_choose_roam_tag / personal_information_seat_settings_sheet):
 // Profile in the Cockpit look. Same data and save rules as before (saved copies, needs-signal, locked tag).
+import { useFleetPlan } from '../../hooks/useFleetPlan';
 import React, { useCallback, useEffect, useMemo, useState, useId } from 'react';
 import { actionErrorText, NeedsSignalNote, useNeedsSignal } from '../offline/NeedsSignal';
 import { toast } from 'sonner';
@@ -38,6 +39,7 @@ function Row({ label, value, onClick, icon: Icon, children }: { label: string; v
 }
 
 export function IndependentProfilePage({ onNavigate }: Props) {
+  const plan = useFleetPlan();
   const { user } = useAuth();
   const { fleet, profile, isFleetDriver } = useDriver();
   const { driverRecord, loading: driverLoading } = useCurrentDriver();
@@ -206,7 +208,7 @@ export function IndependentProfilePage({ onNavigate }: Props) {
         </Row>
         <Row label="Documents" value={loading ? '' : docSummary} onClick={() => onNavigate('documents')} />
         <Row label="My Vehicle" value={loading ? '' : vehicleLine} onClick={() => onNavigate('vehicle')} />
-        {isFleetDriver ? <Row label="Bank account" value={bankLine} onClick={() => onNavigate('my-bank')} /> : null}
+        {isFleetDriver && plan.has('driver_pay') ? <Row label="Bank account" value={bankLine} onClick={() => onNavigate('my-bank')} /> : null}
         <Row label="Personal information" onClick={() => setPersonalOpen(true)} />
       </section>
 
