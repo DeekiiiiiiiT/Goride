@@ -386,7 +386,6 @@ Deno.test("a ticked copy is found in the car kept after one join, and after a se
   const supabase = {
     from: () => ({ select: () => ({ in: (_: string, ids: string[]) => ({ not: async () => ({ data: ids.filter((one) => into[one]).map((one) => ({ id: one, merged_into_id: into[one] })), error: null }) }) }) }),
   };
-  // deno-lint-ignore no-explicit-any
-  const out = await joinedCopiesOf(supabase as any, ["a", "x", "z"]);
+  const out = await joinedCopiesOf(supabase as unknown as Parameters<typeof joinedCopiesOf>[0], ["a", "x", "z"]);
   assertEquals(Object.fromEntries(out), { b: ["a"], c: ["a"], y: ["x"] });
 });
