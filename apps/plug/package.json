@@ -61,9 +61,9 @@
     "@types/react-dom": "^18.3.5",
     "@vitejs/plugin-react": "^4.7.0",
     "tailwindcss": "4.1.12",
-    "terser": "5.49.0",
+    "terser": "5.51.3",
     "typescript": "^5.7.3",
-    "vite": "6.3.5",
+    "vite": "6.4.6",
     "vitest": "^3.2.4"
   }
 }
