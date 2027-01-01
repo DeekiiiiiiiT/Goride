@@ -32,6 +32,8 @@ import {
   badgeNames,
   carsByBookName,
   engineCoversEveryCars,
+  listedCarsOf,
+  matchListedCars,
   matchCatalogueFamily,
   bookOwnRun,
   bookKindFromBookFacts,
@@ -1493,4 +1495,60 @@ Deno.test("a plug-in or fuel cell name in the title is that kind of the model, n
   assertEquals(place("Clarity Fuel Cell", "2019-10-01", [], "fcev"), ["zc4"]);
   assertEquals(place("Clarity PHEV", "2019-10-01", [], "phev"), ["zc5"]);
   assertEquals(place("CR-V e:FCEV", "2025-11-01", [], "fcev"), ["zc8"]);
+});
+
+// Toyota's C-HR notes, with the live catalogue's families on 1 Jan 2027 (MAXH10, ZGX10 and ZYX20 are hidden there).
+const chrSpan = (from: string, to: string | null) => {
+  const [year, month] = from.split("-").map(Number);
+  const [endYear, endMonth] = to ? to.split("-").map(Number) : [null, null];
+  return { from: year, fromMonth: month, to: endYear, toMonth: endMonth };
+};
+const chrFamily = (code: string, spans: Array<ReturnType<typeof chrSpan>>, model = "C-HR"): CatalogueFamily => ({
+  platform_id: code, name: `Toyota ${model}`, make: "Toyota", model, label: `${code} — Toyota ${model}`, years: spans,
+  cars: spans.map((span) => ({ make: "Toyota", model, chassis_code: code, years: [span] })),
+});
+const CHR = [
+  chrFamily("MAXH10", [chrSpan("2019-10", "2023-9")]), chrFamily("NGX10", [chrSpan("2016-11", "2019-9"), chrSpan("2019-10", "2023-9")]),
+  chrFamily("NGX50", [chrSpan("2016-11", "2019-9"), chrSpan("2019-10", "2023-9")]), chrFamily("ZGX10", [chrSpan("2016-11", "2022-12")]),
+  chrFamily("ZYX10", [chrSpan("2016-12", "2019-9")]), chrFamily("ZYX11", [chrSpan("2019-10", "2023-9")]), chrFamily("ZYX20", [chrSpan("2023-10", null)]),
+];
+const chrNote = (fileName: string, printedDate: string | null = null, more: Record<string, string> = {}) =>
+  listedCarsOf({ fileName, make: "Toyota", docType: "schedule", printedDate, ...more });
+
+Deno.test("a Toyota note goes to the cars on Toyota's own list: one that ended before the print date too, a hidden namesake never", () => {
+  const june = matchListedCars(CHR, "Toyota", "C-HR", chrNote("maintenancelist_2006_c-hr_passenger.pdf", "2020-06-01")!);
+  assertEquals(june.families.map((f) => f.platform_id), ["NGX10", "NGX50", "ZYX10", "ZYX11"]);
+  assertEquals(june.problem, null);
+  // The October 2020 note takes over from its own month.
+  assertEquals(june.run, { from_year: 2016, from_month: 11, to_year: 2020, to_month: 9 });
+  const october = matchListedCars(CHR, "Toyota", "C-HR", chrNote("maintenancelist_2010_c-hr_passenger.pdf", "2020-10-01")!);
+  assertEquals(october.families.map((f) => f.platform_id), ["NGX10", "NGX50", "ZYX11"]);
+  assertEquals(october.run, { from_year: 2019, from_month: 10, to_year: 2023, to_month: 9 });
+  // By name and date alone it is the wrong answer that reached live: kept here so the difference is plain.
+  assertEquals(matchCatalogueFamily(CHR, "Toyota", "C-HR", [], 2020).families.map((f) => f.platform_id), ["MAXH10", "NGX10", "NGX50", "ZGX10", "ZYX11"]);
+});
+
+Deno.test("the list is found by the note's own file name, and by nothing else", () => {
+  const codes = (name: string, date: string | null = null, more = {}) => chrNote(name, date, more)?.map((one) => one.code) ?? null;
+  const all = ["NGX10", "NGX50", "ZYX10", "ZYX11"];
+  assertEquals(codes("maintenancelist_2006_c-hr_passenger.pdf"), all);
+  assertEquals(codes("MaintenanceList_2006_C-HR_passenger (1).PDF", "2020-06-01"), all);
+  assertEquals(codes("maintenancelist_2006_c-hr_passenger.pdf", "2020-10-01"), null, "another day's note saved under this name");
+  assertEquals(codes("c-hr.pdf"), null);
+  assertEquals(codes("maintenancelist_9912_c-hr_passenger.pdf"), null, "a note newer than the saved list");
+  assertEquals(codes("maintenancelist_2006_c-hr_passenger.pdf", null, { make: "Honda" }), null);
+  assertEquals(codes("maintenancelist_2006_c-hr_passenger.pdf", null, { docType: "owners_manual" }), null);
+  assertEquals(codes("maintenancelist_2006_crown(210)_passenger.pdf")?.includes("GRS210"), true);
+});
+
+Deno.test("a listed car the catalogue does not have is not swapped for another car of its name", () => {
+  const match = matchListedCars(CHR.filter((f) => f.platform_id === "MAXH10"), "Toyota", "C-HR", chrNote("maintenancelist_2006_c-hr_passenger.pdf")!);
+  assertEquals([match.families.length, match.problem], [0, "not_in_catalogue"]);
+  assertEquals(match.close.map((f) => f.platform_id), ["MAXH10"]);
+});
+
+Deno.test("a body letter after the code, and a car of another name with the same code", () => {
+  const listed = [{ code: "ZRR80", from: null, until: null }];
+  const match = matchListedCars([chrFamily("ZRR80G", [chrSpan("2014-1", "2017-6")], "Noah"), chrFamily("ZRR80", [chrSpan("2014-1", "2017-6")], "Voxy")], "Toyota", "Noah", listed);
+  assertEquals(match.families.map((f) => f.platform_id), ["ZRR80G"]);
 });

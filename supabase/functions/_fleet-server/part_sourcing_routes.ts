@@ -13,6 +13,7 @@ import { registerPartsImportRoutes } from "./parts_import_routes.ts";
 import { registerPartsAutoMatchRoutes } from "./parts_auto_match_routes.ts";
 import { registerFleetFindPartsRoutes } from "./fleet_find_parts_routes.ts";
 import { registerCatalogRoutes } from "./catalog_routes.ts";
+import { registerLogoRoutes } from "./logo_routes.ts";
 import { enrichFleetParts, getCatalogParts, overlayUniversalStock, assembleMatchSections } from "./catalog_api.ts";
 import { listingsForVehicle } from "./listings_for_vehicle.ts";
 
@@ -501,6 +502,7 @@ export function registerPartSourcingRoutes(
 
   registerFleetFindPartsRoutes(route, supabase);
   registerCatalogRoutes(route, supabase);
+  registerLogoRoutes(route, supabase);
   registerPartsEnterpriseRoutes(route, supabase);
   registerPartsImportRoutes(route, supabase);
   registerPartsAutoMatchRoutes(route, supabase);

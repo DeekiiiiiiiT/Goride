@@ -4,6 +4,11 @@ import type { Tell } from "./my_vehicle.ts";
 
 type Push = (sb: SupabaseClient, userId: string, m: { title: string; body: string; link: string }) => Promise<boolean>;
 
+/** It's in the app, but no phone took it. */
+export class NoPhone extends Error {}
+/** For alerts that are soon out of date: in the app is enough, so a phone that refused it isn't tried again. */
+export const inAppWillDo = async (told: Promise<void>): Promise<void> => { try { await told; } catch (err) { if (!(err instanceof NoPhone)) throw err; } };
+
 export const tellPlugUser = (push: Push): Tell => async (sb, userId, title, body, about) => {
   const db = sb.schema("explorer"), wanted = `alert_${about.kind}`;
   const { data: who, error: whoError } = await db.from("profile").select(`${wanted},suspended_at`).eq("user_id", userId).maybeSingle();
@@ -23,7 +28,7 @@ export const tellPlugUser = (push: Push): Tell => async (sb, userId, title, body
   }
   const took = await push(sb, userId, { title, body, link: about.link });
   if (!about.once) return;
-  if (!took) throw new Error("no phone took the alert");
+  if (!took) throw new NoPhone("no phone took the alert");
   // It went out. Failing to write that down must not send it again.
   const { error } = await db.from("notification").update({ pushed_at: new Date().toISOString() }).match(mine);
   if (error) console.error("[tell plug] not marked", error.message);

@@ -19,6 +19,7 @@ import { trackedProviderCall, type ProviderCallEntry } from "./api_usage_logger.
 import { DEEPSEEK_VISION_MODEL } from "./deepseek_models.ts";
 import { readJsonAnswer } from "./manual_json_answer.ts";
 import { type Powertrain, toPowertrain } from "./manual_placement.ts";
+import { TOYOTA_NOTE_LIST } from "./toyota_note_list.ts";
 
 export const IDENTIFY_ROUTE = "maintenance-manual-reader/identify";
 /** One identify call may take this long. */
@@ -1437,6 +1438,84 @@ export function matchCatalogueFamily(
     families: winners,
     problem: null,
     run: kept.length || builtFrom ? runOf(kept, builtFrom) : null,
+    close: [],
+  };
+}
+
+/** One model code a Toyota note is for, and the build months the note speaks for (months as `monthIndex`; null = no limit). */
+export type ListedCar = { code: string; from: number | null; until: number | null };
+
+/**
+ * The model codes Toyota's own list gives a maintenance note, found by the note's file name. The notes print no code,
+ * so nothing on their pages says which cars they are for. Null for any other file, for a note newer than the saved
+ * list, and when the day the note prints is not the one in its name (then it is some other file under that name).
+ */
+export function listedCarsOf(
+  book: { fileName: string; make: string | null; docType: string | null; printedDate: string | null },
+  list: Record<string, string> = TOYOTA_NOTE_LIST,
+): ListedCar[] | null {
+  if (flat(book.make) !== "toyota" || book.docType !== "schedule") return null;
+  // A second download is saved as "… (1).pdf"; "crown(220)" is part of Toyota's own name.
+  const key = /^maintenancelist_(\d{4}.*?)(?:\s+\(\d+\))?\.pdf$/i.exec(book.fileName.trim())?.[1]?.toLowerCase();
+  const row = key && Object.hasOwn(list, key) ? list[key] : null;
+  if (!key || !row) return null;
+  const printed = /^(\d{4})-(\d{2})/.exec(String(book.printedDate ?? ""));
+  if (printed && printed[1].slice(2) + printed[2] !== key.slice(0, 4)) return null;
+  const month = (value: string) => (value ? monthIndex(Number(value.slice(0, 4)), Number(value.slice(4)), false) : null);
+  return row.split(" ").map((item) => {
+    const [code, months] = item.split(":");
+    const [from, until] = months.split("-");
+    return { code, from: month(from), until: month(until) };
+  });
+}
+
+const firstMonth = (span: Span) => (span.from == null ? -Infinity : monthIndex(span.from, span.fromMonth, false));
+const lastMonth = (span: Span) => (span.to == null ? Infinity : monthIndex(span.to, span.toMonth, true));
+
+/** Whether a version was built in the months a note speaks for. One with no dates is not ruled out. */
+export function builtInListedMonths(span: Span, listed: { from: number | null; until: number | null }): boolean {
+  return lastMonth(span) >= (listed.from ?? -Infinity) && firstMonth(span) < (listed.until ?? Infinity);
+}
+
+/**
+ * The families of a note whose cars the maker lists: the cars of the note's own name that carry a listed code and were
+ * built in its months. The day the note was printed never decides (a car that ended before it is still on the list), and
+ * a car that only shares the name is never taken, hidden or not.
+ */
+export function matchListedCars(
+  families: CatalogueFamily[],
+  make: string | null,
+  model: string | null,
+  listed: ListedCar[],
+): CatalogueMatch {
+  const hitsBy = (same: typeof sameModelName) =>
+    families.flatMap((family) => {
+      const spans = (family.cars ?? [])
+        .filter((car) => flat(car.make) === flat(make) && same(car.model, model))
+        .flatMap((car) => {
+          const own = listed.filter((one) => codeWords(car.chassis_code).some((code) => sameCode(code, flat(one.code))));
+          return own.flatMap(({ from, until }) =>
+            (car.years ?? [])
+              .filter((span) => builtInListedMonths(span, { from, until }))
+              // The next note takes over in its own month, so this one's run ends the month before.
+              .map((span): Span => until == null || lastMonth(span) < until
+                ? span
+                : { ...span, to: Math.floor((until - 1) / 12), toMonth: ((until - 1) % 12) + 1 })
+          );
+        });
+      return spans.length ? [{ family, spans }] : [];
+    });
+  const exact = hitsBy(sameModelName);
+  const hits = (exact.length ? exact : hitsBy(sameModelCore))
+    .sort((a, b) => String(a.family.label ?? a.family.name).localeCompare(String(b.family.label ?? b.family.name)));
+  if (!hits.length) {
+    return { family: null, families: [], problem: "not_in_catalogue", run: null, close: closeFamilies(families, make, model, listed.map((one) => one.code)) };
+  }
+  return {
+    family: hits.length === 1 ? hits[0].family : null,
+    families: hits.map((hit) => ({ ...hit.family, make, model: hit.family.cars?.find((car) => sameModelName(car.model, model))?.model ?? hit.family.model })),
+    problem: null,
+    run: runOf(hits.flatMap((hit) => hit.spans), null),
     close: [],
   };
 }

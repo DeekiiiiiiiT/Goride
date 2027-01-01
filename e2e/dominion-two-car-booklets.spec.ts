@@ -62,7 +62,7 @@ test.describe("Toyota's own booklet, June 2020", () => {
     await expect(row(page)).not.toContainText("now");
     await expect(page.getByTestId("mm-batch").getByRole("button", { name: /Add (this )?car/ })).toHaveCount(0);
     await fix(page);
-    await expect(page.getByTestId("mm-batch-versions")).toContainText("Ticked: the versions on sale when the booklet was printed, June 2020.");
+    await expect(page.getByTestId("mm-batch-versions")).toContainText("Ticked: the versions on the maker's own list for this note.");
     await expect(versions(page)).toHaveCount(5);
     for (const one of await versions(page).all()) await expect(one).toHaveAttribute("aria-checked", "true");
     await page.getByTestId("mm-batch-version-others").click();
@@ -93,7 +93,7 @@ test.describe("Toyota's own booklet, June 2020", () => {
     expect([book.year_from, book.month_from, book.year_to, book.month_to]).toEqual([2016, 11, 2020, 8]);
     expect(nameOf(book.car_scope.confirmed)).toBe("Roomy M900A 1KR-FE 2016, Roomy M900A 1KR-VET 2018, Roomy M910A 1KR-FE 2016, Tank M900A 1KR-FE 2016, Tank M910A 1KR-FE 2016");
     expect(nameOf(book.car_scope.left_out)).toBe("Roomy M900A 1KR-FE 2020, Roomy M900A 1KR-VET 2020, Roomy M910A 1KR-FE 2020");
-    expect(book.car_scope.note).toBe("Matched by print date, confirmed by you");
+    expect(book.car_scope.note).toBe("Matched by the maker's own list, confirmed by you");
     // The database's own gate agrees, car by car.
     expect(sql(`select count(*) from vehicle_catalog c where mm_manual_covers_car('${book.id}', c.id) is null`)).toBe("5");
     expect(sql(`select distinct mm_manual_covers_car('${book.id}', id) from vehicle_catalog where id in (${book.car_scope.left_out.map((one: string) => `'${one}'`)})`)).toBe("you left this version out when you added the book");

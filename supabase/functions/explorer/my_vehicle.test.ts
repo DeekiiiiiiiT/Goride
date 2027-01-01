@@ -113,7 +113,7 @@ Deno.test("papers aren't read when Roam Plug's own money for photos is used up",
 Deno.test("a paper reminder is marked after it's sent, never before", async () => {
   const due = [{ id: "a", user_id: "u1", kind: "fitness", label: null, due_on: "2027-01-06", day: 7 }, { id: "b", user_id: "u2", kind: "licence", label: null, due_on: "2027-01-06", day: 7 }];
   const steps: unknown[] = [], app = new Hono(), page = { select: () => page, is: () => page, not: () => page, gt: () => page, order: () => page, limit: () => Promise.resolve({ data: [], error: null }) } as Record<string, unknown>;
-  const rpc = (fn: string, args: Record<string, unknown>) => { if (fn === "mark_paper_told") steps.push(["marked", args]); return Promise.resolve({ data: fn === "papers_due" ? due : [], error: null }); };
+  const rpc = (fn: string, args: Record<string, unknown>) => { if (fn === "mark_paper_told") steps.push(["marked", args]); return Promise.resolve({ data: fn === "morning_people" && args.p_kind === "papers" ? due : [], error: null }); };
   registerMyVehicle(app, { admin: () => ({ schema: () => ({ rpc, from: () => page }) }), cron: () => Promise.resolve({ ok: true }), photo: { on: () => false }, now: () => new Date("2026-12-30T13:10:00Z"), tell: (_: unknown, user: string, title: string, __: string, about: { once?: string }) => { steps.push(["told", user, title, about.once]); return user === "u2" ? Promise.reject(new Error("no phone")) : Promise.resolve(); } } as never);
   const res = await app.request("/jobs/daily-alerts", { method: "POST" });
   assertEquals(await res.json(), { papers: 1, vehicles: 0, fuel: 0, ready: 0, labels: 0, failed: 1 });

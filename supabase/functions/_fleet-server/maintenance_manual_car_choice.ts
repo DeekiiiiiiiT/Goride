@@ -17,11 +17,13 @@
 import {
   badgeInFull,
   badgeNames,
+  builtInListedMonths,
   carByModelName,
   runOf,
   sameCode,
   sameModelName,
   type BuiltRun,
+  type ListedCar,
 } from "./maintenance_manual_identify.ts";
 import { compactCode, toMarket } from "./manual_placement.ts";
 
@@ -101,6 +103,8 @@ export type CarChoices = {
   /** Every name the booklet prints, and the catalogue's own name for it (null: no such car in the catalogue). */
   names: Array<{ printed: string; model: string | null }>;
   cars: CarChoice[];
+  /** The versions were ticked by the maker's own list of cars for this note, not by the day it was printed. */
+  listed?: true;
   /** The booklet's own words the versions were judged by. The upload sends them back, so both judge the same thing. */
   asked: {
     first_edition_date: string | null;
@@ -110,6 +114,8 @@ export type CarChoices = {
     /** The booklet names no car; `powertrain` is the kind its cover prints (null: it does not say). */
     names_no_car?: boolean;
     powertrain?: string | null;
+    /** The cars the maker's own list gives this note. */
+    listed?: ListedCar[];
   };
 };
 
@@ -188,11 +194,24 @@ export function namedCarsOf(
 type Judged = Pick<CarChoice, "state" | "can_tick" | "ticked" | "reason">;
 
 /** A version that fits but has no model family yet cannot carry a book; one that does not fit keeps that reason. */
-function judge(car: ChoiceCar, day: Parameters<typeof judgeFacts>[1], printed: Parameters<typeof judgeFacts>[2]): Judged {
-  const judged = judgeFacts(car, day, printed);
+function judge(car: ChoiceCar, day: Parameters<typeof judgeFacts>[1], printed: Parameters<typeof judgeFacts>[2], listed: ListedCar[] | null): Judged {
+  const judged = (listed && judgeListed(car, listed)) ?? judgeFacts(car, day, printed);
   if (car.platform_id || !judged.can_tick) return judged;
   const reason = "This version has no model family yet, so a book can't be added to it.";
   return { state: judged.ticked ? "not_ready" : judged.state, can_tick: false, ticked: false, reason };
+}
+
+/**
+ * A version judged by the maker's own list of cars for this note: that settles it, whenever the note was printed. Null
+ * when the list cannot say (no model code in the catalogue, or a listed code built in other months): the date then does.
+ */
+function judgeListed(car: ChoiceCar, listed: ListedCar[]): Judged | null {
+  const code = words(car.chassis_code);
+  if (!code) return null;
+  const own = listed.filter((one) => sameCode(shortCode(one.code), shortCode(code)));
+  if (!own.length) return { state: "not_named", can_tick: false, ticked: false, reason: `The maker's list of cars for this note does not have the ${code}.` };
+  const span = { from: num(car.production_start_year), fromMonth: month(car.production_start_month), to: num(car.production_end_year), toMonth: month(car.production_end_month) };
+  return span.from != null && own.some((one) => builtInListedMonths(span, one)) ? { state: "on_sale", can_tick: true, ticked: true, reason: "" } : null;
 }
 
 function judgeFacts(
@@ -293,6 +312,7 @@ export function carChoicesOf(args: {
   dates: BookDates;
   modelCodes?: string[] | null;
   engineCodes?: string[] | null;
+  listed?: ListedCar[] | null;
 }): CarChoices | null {
   const names = namedCarsOf(args.cars, args.model);
   if (!names) return null;
@@ -307,7 +327,7 @@ export function carChoicesOf(args: {
   };
   const order = names.map((name) => name.model).filter((name): name is string => Boolean(name));
   const wanted = args.cars.filter((car) => order.some((name) => sameModelName(name, car.model)));
-  const cars = wanted.map((car): CarChoice => ({ ...choiceOf(car), ...judge(car, { basis, anchor, last }, printed) }));
+  const cars = wanted.map((car): CarChoice => ({ ...choiceOf(car), ...judge(car, { basis, anchor, last }, printed, args.listed ?? null) }));
   const place = (car: CarChoice) => order.findIndex((name) => sameModelName(name, car.model));
   cars.sort((a, b) => place(a) - place(b) || byBuild(a, b));
   return {
@@ -315,11 +335,13 @@ export function carChoicesOf(args: {
     date: edition ? String(args.dates.first_edition_date) : print ? String(args.dates.printed_date) : null,
     names,
     cars,
+    ...(args.listed ? { listed: true as const } : {}),
     asked: {
       first_edition_date: args.dates.first_edition_date ?? null,
       printed_date: args.dates.printed_date ?? null,
       model_codes: printed.codes,
       engine_codes: printed.engines,
+      ...(args.listed ? { listed: args.listed } : {}),
     },
   };
 }
@@ -516,7 +538,7 @@ export function resolveCarChoice(args: {
       scope: {
         v: 1,
         basis: choices.basis,
-        note: BASIS_WORDS[choices.basis],
+        note: choices.listed ? "Matched by the maker's own list, confirmed by you" : BASIS_WORDS[choices.basis],
         date: choices.date,
         confirmed,
         // A version waiting for a fact was never the owner's to leave out: the book covers it once the fact is filled in.

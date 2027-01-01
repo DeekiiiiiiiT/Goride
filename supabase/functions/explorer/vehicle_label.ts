@@ -7,6 +7,7 @@ import { MAX_CERTIFICATE_BYTES, readPhotoJson } from "../_fleet-server/vehicle_d
 import { kickVehiclePictureWorker } from "../_fleet-server/vehicle_picture_kick.ts";
 import { cleanPhoto } from "./clean_photo.ts";
 import { NOT_YOURS } from "./garage_vehicle.ts";
+import type { Turn } from "./morning_turn.ts";
 import { isId, SEEN_LATER, SHARE_USED, type VehicleDeps } from "./my_vehicle.ts";
 import type { Car } from "./vehicle_papers.ts";
 
@@ -151,12 +152,13 @@ export function setUp(v: { catalog_variant_id: string | null; label_state: strin
   return { state: !v.catalog_variant_id ? "setting_up" : v.label_state === "confirmed" ? "known" : "car", finish: ["not_asked", "later", "not_found", "unreadable"].includes(v.label_state) };
 }
 
+type ToTell = { user_id: string; vehicle_id: string; sent: number };
 /** "Finish setting up your car": the next morning, then a week later, then never again. */
-export async function tellLabels(sb: SupabaseClient, deps: Pick<VehicleDeps, "tell" | "allowed">, now: Date): Promise<{ told: number; failed: number }> {
-  const db = sb.schema("explorer"), { data, error } = await db.rpc("labels_to_tell", { p_now: now.toISOString() });
-  if (error) throw error;
+export async function tellLabels(sb: SupabaseClient, deps: Pick<VehicleDeps, "tell" | "allowed">, now: Date, turn?: Turn): Promise<{ told: number; failed: number }> {
+  const db = sb.schema("explorer");
+  const everyone = async () => { const { data, error } = await db.rpc("labels_to_tell", { p_now: now.toISOString() }); if (error) throw error; return (data || []) as ToTell[]; };
   let told = 0, failed = 0;
-  for (const r of (data || []) as { user_id: string; vehicle_id: string; sent: number }[]) {
+  for await (const r of turn ? turn.people<ToTell>("labels") : await everyone()) {
     try {
       if (!(await deps.allowed(r.user_id, "plug.garage"))) continue;
       // Marked first, so a second run at the same moment never tells them twice.

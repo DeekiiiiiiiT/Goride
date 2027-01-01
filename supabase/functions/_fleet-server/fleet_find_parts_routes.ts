@@ -38,7 +38,6 @@ import { readComponentFitHints } from "./parts_component_fit_hints.ts";
 import { resolvePartsFitPairs } from "../../../packages/types/src/partsFitParam.ts";
 import { attachFleetPartPictures, readFleetPartLookup } from "./fleet_parts_lookup.ts";
 import { readBrakesOverview } from "./read_brakes_overview.ts";
-import { publicMediaUrl } from "../_shared/objectStorage/index.ts";
 import { isR2PrivateLinksEnabled, r2FromEnv, signFileLink } from "../_shared/objectStorage/index.ts";
 import { detectFileMagicBytes, extForMime } from "../_shared/fileMagic.ts";
 import {
@@ -53,11 +52,6 @@ import { loadFindPartsAskState, type FindPartsAskState } from "./log_service_fin
 import { listFleetPartsNotices, orgVehicleIdByCatalog } from "./log_service_parts_notices.ts";
 import { loadJobPositionMeta } from "./job_position_meta.ts";
 import { findPartMatches } from "./fleet_parts_match.ts";
-
-/** Maker logo key → media.roamfleet.co address (null when no logo). */
-export function makerLogoUrl(key: string | null): string | null {
-  return publicMediaUrl(key);
-}
 
 const PREFIX = "/make-server-37f42386/parts";
 
@@ -471,22 +465,6 @@ export function registerFleetFindPartsRoutes(app: RouteApp, supabase: SupabaseCl
         return c.json({ error: out.error }, out.status);
       }
       return c.json(out.body);
-    } catch (error) {
-      return c.json({ error: errorText(error) }, 500);
-    }
-  });
-
-  app.get(`${PREFIX}/catalog-makers`, ...view, async (c: Context) => {
-    try {
-      // Logos are keys in Cloudflare R2 (roam-public), served from media.roamfleet.co.
-      const { data, error } = await supabase.from("catalog_maker").select("make, logo_storage_path").order("make");
-      if (error) return c.json({ error: errorText(error) }, 500);
-      const items = (data ?? []).map((row) => {
-        const make = String((row as { make?: string }).make ?? "");
-        const key = (row as { logo_storage_path?: string | null }).logo_storage_path?.trim() || null;
-        return { make, logoUrl: makerLogoUrl(key) };
-      });
-      return c.json({ items });
     } catch (error) {
       return c.json({ error: errorText(error) }, 500);
     }
