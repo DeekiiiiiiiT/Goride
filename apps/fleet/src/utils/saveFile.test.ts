@@ -106,6 +106,7 @@ describe('the name of a file on the phone', () => {
     ['payout-history-7', 'text/csv;charset=utf-8;', 'payout-history-7.csv'],
     ['week 1.5', 'text/csv', 'week 1.5.csv'],
     ['photo.jpeg', '', 'photo.jpeg'],
+    ['roam_drivers.json', 'text/csv;charset=utf-8;', 'roam_drivers.json'],
     ['', 'application/pdf', 'file.pdf'],
   ])('%s → %s', (name, type, want) => expect(phoneFileName(name, type)).toBe(want));
   it('keeps the ending of a very long name', () => {

@@ -25,9 +25,11 @@ export function phoneFileName(name: string, type = ''): string {
   const ending = ENDINGS[type.split(';')[0].trim().toLowerCase()] ?? '';
   const clean = name.replace(/[\\/:*?"<>|#%\p{Cc}]+/gu, '-').replace(/^[.\s]+|[.\s]+$/g, '');
   const dot = clean.lastIndexOf('.');
-  const has = ending ? clean.toLowerCase().endsWith(ending) : dot > 0 && clean.length - dot <= 6;
-  const tail = has ? clean.slice(ending ? -ending.length : dot) : ending;
-  const stem = has ? clean.slice(0, clean.length - tail.length) : clean;
+  const own = dot > 0 ? clean.slice(dot) : '';
+  // The name's own ending wins (.json stays .json). Otherwise it gets the one for its type: "week 1.5" is no ending.
+  const has = Object.values(ENDINGS).includes(own.toLowerCase()) || (!ending && own !== '' && own.length <= 6);
+  const tail = has ? own : ending;
+  const stem = has ? clean.slice(0, dot) : clean;
   return `${Array.from(stem).slice(0, 80).join('').trim() || 'file'}${tail}`;
 }
 
