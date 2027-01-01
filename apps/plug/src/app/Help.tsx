@@ -7,7 +7,7 @@ import { lookOf, TYPE_LOOK, type Look } from './kinds';
 import { MiniMap } from './map';
 import { useParts } from './homeStore';
 import { NoPoint, OpenChip } from './Nearby';
-import { Btn, Failed, Icon, LinkBtn, Round, Say, Screen, Sheet, Tile, toast, useSheet, Waiting } from './parts';
+import { Btn, Face, Failed, Icon, LinkBtn, Round, Say, Screen, Sheet, Tile, toast, useSheet, Waiting } from './parts';
 import { directions } from './Place';
 import { shareSpot } from './share';
 import { useServer, type Seen, type Spot } from './spots';
@@ -93,7 +93,7 @@ export function HelpNearScreen() {
       {!at ? <NoPoint /> : ask.failed ? <Failed title={ask.status === 429 ? 'Wait a minute, then try again' : "Couldn't load help near you"} again={ask.again} /> : !lists ? <Waiting rows={3} tall={132} label="Loading help near you" /> : !rows?.length ? <Say look={look} title="Look on the map"><OnTheMap at={at} what={look.search} solid /><Btn kind="second" icon="add" onClick={() => navigate('/add')}>Add a place</Btn></Say> : (
         <div className="rp-stack">{rows.map((s) => {
           const call = telLink(s.phone, pack); const shut = s.open?.open === false; const way = <LinkBtn key="way" kind={call && !shut ? 'second' : ''} icon="directions" label={`Directions to ${s.name}`} href={directions(s, fix)}>Directions</LinkBtn>;
-          return <article key={s.id} className="rp-card" data-live-row="help" data-live-name={s.name}><button type="button" className="rp-row" style={{ minHeight: 56, padding: '0 0 12px' }} onClick={() => navigate(`/places/${encodeURIComponent(s.id)}`)}><Tile look={kind === 'tow' ? look : lookOf(s.type)} /><span className="mid"><span className="rp-name">{s.name}</span><span className="rp-sub">{s.open ? <><OpenChip open={s.open} /><span>{s.open.more}</span></> : call ? <span className="rp-chip">Call to check</span> : null}</span></span><span className="rp-far">{farLabel(s.metres, pack?.distanceUnit)}</span></button>
+          return <article key={s.id} className="rp-card" data-live-row="help" data-live-name={s.name}><button type="button" className="rp-row" style={{ minHeight: 56, padding: '0 0 12px' }} onClick={() => navigate(`/places/${encodeURIComponent(s.id)}`)}><Face look={kind === 'tow' ? look : lookOf(s.type)} logo={s.logo} /><span className="mid"><span className="rp-name">{s.name}</span><span className="rp-sub">{s.open ? <><OpenChip open={s.open} /><span>{s.open.more}</span></> : call ? <span className="rp-chip">Call to check</span> : null}</span></span><span className="rp-far">{farLabel(s.metres, pack?.distanceUnit)}</span></button>
             <div className={call ? 'rp-grid2' : 'rp-one'}>{call ? <LinkBtn kind={shut ? 'second' : ''} icon="call" label={`Call ${s.name}`} href={call}>Call</LinkBtn> : null}{way}</div></article>;
         })}</div>
       )}

@@ -81,7 +81,7 @@ function CarCard({ onAdd }: { onAdd: () => void }) {
 }
 function OwnCar({ mine, unit, onClick }: { mine: Mine; unit: 'km' | 'mi'; onClick: () => void }) {
   const car = mine.vehicle, next = mine.plan[0], { big, small } = next ? nextWords(next, unit) : { big: carName(car), small: car.odometer == null ? 'No odometer yet' : kmLabel(car.odometer, unit) };
-  return <button type="button" className={`rp-card rp-homerow ${next?.state || ''}`} onClick={onClick}><CarPic picture={car.picture} /><span className="mid"><span className="sr-only">My vehicle: </span><strong className={next ? '' : 'words'}>{big}</strong><small>{small}</small></span><Icon name="chevron_right" /></button>;
+  return <button type="button" className={`rp-card rp-homerow ${next?.state || ''}`} onClick={onClick}><CarPic car={car} /><span className="mid"><span className="sr-only">My vehicle: </span><strong className={next ? '' : 'words'}>{big}</strong><small>{small}</small></span><Icon name="chevron_right" /></button>;
 }
 
 const Switch = ({ on, label, onClick }: { on: boolean; label: string; onClick: () => void }) => <button type="button" role="switch" aria-checked={on} aria-label={label} className="rp-toggle" onClick={onClick}><span /></button>;

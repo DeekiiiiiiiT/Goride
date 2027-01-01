@@ -6,21 +6,30 @@ import 'leaflet.markercluster/dist/MarkerCluster.css';
 import type { Country, Pin } from './country';
 import { streetMap } from '@roam/street-map';
 import { lookOf } from './kinds';
+import { smallLogo } from './picture';
 
 const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-const pinHtml = (type: string, name: string, on = false) => { const look = lookOf(type); const label = name.replace(/[<>&"]/g, (c) => `&#${c.charCodeAt(0)};`); return `<button type="button" tabindex="-1" aria-label="${label}" class="rp-pin ${on ? 'on' : ''}"><span style="background:var(--${look.tint})"><img src="${import.meta.env.BASE_URL}icons/places/${look.icon}.svg" alt=""></span></button>`; };
+const plain = (words: string) => words.replace(/[<>&"]/g, (c) => `&#${c.charCodeAt(0)};`);
+/** Logos that couldn't load: the picture for the kind shows instead. */
+const broken = new Set<string>();
+const pinHtml = (type: string, name: string, on = false, logo?: string | null) => { const look = lookOf(type), own = logo && !broken.has(logo) ? logo : null; return `<button type="button" tabindex="-1" aria-label="${plain(name)}" class="rp-pin ${on ? 'on' : ''} ${own ? 'logo' : ''}"><span${own ? '' : ` style="background:var(--${look.tint})"`}><img ${own ? `data-logo="${plain(own)}" data-tint="${look.tint}" data-icon="${look.icon}" ` : ''}src="${own ? plain(smallLogo(own)) : `${import.meta.env.BASE_URL}icons/places/${look.icon}.svg`}" alt=""></span></button>`; };
+/** An image's error doesn't bubble, so it's caught on the way down. */
+function noLogo(e: Event) {
+  const img = e.target as HTMLElement | null; if (!(img instanceof HTMLImageElement) || !img.dataset.logo) return;
+  broken.add(img.dataset.logo); delete img.dataset.logo; img.closest('.rp-pin')?.classList.remove('logo'); img.parentElement!.style.background = `var(--${img.dataset.tint})`; img.src = `${import.meta.env.BASE_URL}icons/places/${img.dataset.icon}.svg`;
+}
 const pinIcon = (type: string, name: string, on = false) => L.divIcon({ className: '', html: pinHtml(type, name, on), iconSize: [48, 48], iconAnchor: [24, 24] });
-type Dot = Pin & { id: string; type: string; name: string; /** What their car's fuel costs there. */ price?: number | null; label?: string; /** That price is over a week old. */ old?: boolean };
+type Dot = Pin & { id: string; type: string; name: string; /** The company's. */ logo?: string | null; /** What their car's fuel costs there. */ price?: number | null; label?: string; /** That price is over a week old. */ old?: boolean };
 const priceTag = (words: string, old: boolean) => (words ? `<span class="rp-pinprice ${old ? 'old' : ''}">${words}</span>` : '');
-const dotIcon = (d: Dot, on: boolean) => L.divIcon({ className: '', html: pinHtml(d.type, d.label ? `${d.name}, ${d.label}` : d.name, on) + priceTag(d.label || '', Boolean(d.old)), iconSize: [48, 48], iconAnchor: [24, 24] });
-/** Several in one spot. All the same kind: that kind's own picture, how many, and the cheapest. Mixed: just how many. */
+const dotIcon = (d: Dot, on: boolean) => L.divIcon({ className: '', html: pinHtml(d.type, d.label ? `${d.name}, ${d.label}` : d.name, on, d.logo) + priceTag(d.label || '', Boolean(d.old)), iconSize: [48, 48], iconAnchor: [24, 24] });
+/** Several in one spot. All the same kind: that kind's own picture (one company's: its logo), how many, and the cheapest. Mixed: just how many. */
 function manyIcon(dots: Dot[], sign: (n: number) => string) {
   const look = lookOf(dots[0].type), same = dots.every((d) => lookOf(d.type).icon === look.icon), n = dots.length;
   if (!same) return L.divIcon({ className: '', html: `<button type="button" tabindex="-1" class="rp-many" aria-label="${n} places">${n}</button>`, iconSize: [48, 48], iconAnchor: [24, 24] });
   // A fresh price is worth more than an old cheaper one.
   const priced = dots.filter((d) => d.price != null), fresh = priced.filter((d) => !d.old), from = fresh.length ? fresh : priced;
   const words = from.length ? `from ${sign(Math.min(...from.map((d) => d.price!)))}` : '';
-  return L.divIcon({ className: '', html: pinHtml(dots[0].type, `${n} places${words ? `, ${words}` : ''}`).replace('</button>', `<b class="rp-pincount">${n > 99 ? '99+' : n}</b></button>`) + priceTag(words, from.length > 0 && !fresh.length), iconSize: [48, 48], iconAnchor: [24, 24] });
+  return L.divIcon({ className: '', html: pinHtml(dots[0].type, `${n} places${words ? `, ${words}` : ''}`, false, dots.every((d) => d.logo === dots[0].logo) ? dots[0].logo : null).replace('</button>', `<b class="rp-pincount">${n > 99 ? '99+' : n}</b></button>`) + priceTag(words, from.length > 0 && !fresh.length), iconSize: [48, 48], iconAnchor: [24, 24] });
 }
 type Group = L.LayerGroup & { refreshClusters: () => void; options: { maxClusterRadius: number } };
 /** How close two pins may be before they group. With prices under them they need more room, or one hides another's price. */
@@ -41,12 +50,12 @@ export function NearbyMap({ spots, ready, asked, sign, me, centre, box, picked, 
     const m = L.map(host.current!, { zoomControl: false, attributionControl: true }); m.attributionControl.setPrefix(false); m.attributionControl.setPosition('topright');
     if (box) m.fitBounds([[box.minLat, box.minLng], [box.maxLat, box.maxLng]], { animate: false }); else m.setView([15, 0], 1);
     streetMap().addTo(m); m.on('click', () => pick.current(null)); map.current = m;
-    const free = () => { along.current = false; }; m.on('dragstart', free); const fingers = (e: TouchEvent) => { if (e.touches.length > 1) free(); }; const el = host.current!; el.addEventListener('touchstart', fingers, { passive: true }); el.addEventListener('wheel', free, { passive: true });
+    const free = () => { along.current = false; }; m.on('dragstart', free); const fingers = (e: TouchEvent) => { if (e.touches.length > 1) free(); }; const el = host.current!; el.addEventListener('touchstart', fingers, { passive: true }); el.addEventListener('wheel', free, { passive: true }); el.addEventListener('error', noLogo, true);
     const many = L as typeof L & { markerClusterGroup: (o: object) => Group };
     group.current = many.markerClusterGroup({ showCoverageOnHover: false, maxClusterRadius: CLOSE, disableClusteringAtZoom: 17, animate: !still(), iconCreateFunction: (c: { getAllChildMarkers: () => (L.Marker & { dot: Dot })[] }) => manyIcon(c.getAllChildMarkers().map((x) => x.dot), write.current) }).addTo(m);
     group.current.on('clusterclick', free);
     const fit = new ResizeObserver(() => m.invalidateSize({ pan: false })); fit.observe(host.current!);
-    return () => { fit.disconnect(); el.removeEventListener('touchstart', fingers); el.removeEventListener('wheel', free); m.remove(); map.current = null; };
+    return () => { fit.disconnect(); el.removeEventListener('touchstart', fingers); el.removeEventListener('wheel', free); el.removeEventListener('error', noLogo, true); m.remove(); map.current = null; };
     // The map is made once; what's on it changes below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -60,7 +69,7 @@ export function NearbyMap({ spots, ready, asked, sign, me, centre, box, picked, 
     const now = new Map(spots.map((d) => [d.id, d])); let priced = false;
     marks.current.forEach(({ mark, dot }, id) => { const d = now.get(id); if (!d || d.lat !== dot.lat || d.lng !== dot.lng) { g.removeLayer(mark); marks.current.delete(id); } });
     for (const dot of spots) {
-      const drawn = JSON.stringify([dot.type, dot.name, dot.label, dot.old, dot.id === picked]), had = marks.current.get(dot.id);
+      const drawn = JSON.stringify([dot.type, dot.logo, dot.name, dot.label, dot.old, dot.id === picked]), had = marks.current.get(dot.id);
       if (had?.drawn === drawn) continue;
       if (had) { if (had.dot.label !== dot.label || had.dot.old !== dot.old) priced = true; Object.assign(had.mark, { dot }); had.mark.setIcon(dotIcon(dot, dot.id === picked)); marks.current.set(dot.id, { mark: had.mark, dot, drawn }); continue; }
       const mark = Object.assign(L.marker([dot.lat, dot.lng], { icon: dotIcon(dot, dot.id === picked), keyboard: false }), { dot }).on('click', () => pick.current(dot.id));

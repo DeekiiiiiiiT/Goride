@@ -89,7 +89,7 @@ export function AddScreen() {
         </>
       ) : (
         <div className="rp-card">
-          {banks.length ? <><h2 style={{ fontSize: 16 }}>Which {word.toLowerCase()}?</h2><div className="rp-pills" role="group" aria-label={`Which ${word.toLowerCase()}?`} style={{ marginBottom: 16 }}>{banks.map((b) => <Pill key={b} on={d.brand === b} onClick={() => pickBrand(b)}>{b}</Pill>)}</div></> : null}
+          {banks.length ? <><h2 style={{ fontSize: 16 }}>Which {word.toLowerCase()}?</h2><div className="rp-pills" role="group" aria-label={`Which ${word.toLowerCase()}?`} style={{ marginBottom: 16 }}>{banks.map((b) => <Pill key={b.name} look={lookOf(d.type)} logo={b.logo} on={d.brand === b.name} onClick={() => pickBrand(b.name)}>{b.name}</Pill>)}</div></> : null}
           <Field label="Name" value={d.name} onChange={(name) => change({ name })} bad={error?.on === 'name'} /><Bad on="name" />
           <h2 style={{ fontSize: 16 }}>Open</h2>
           <div className="rp-pills" role="group" aria-label="Open">{([['all', 'All day'], ['hours', 'Set hours'], ['unsure', 'Not sure']] as const).map(([id, words]) => <Pill key={id} on={d.open === id} onClick={() => change({ open: id })}>{words}</Pill>)}</div>

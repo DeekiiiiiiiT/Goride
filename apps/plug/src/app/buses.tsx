@@ -50,7 +50,7 @@ export function cheapest<T extends { id: string; fare: number | null }, B extend
 /** Where to get off: after getting on. A loop ends where it began, so that place is in the list twice. */
 export const getOff = (stops: BusStop[], on: BusStop, id: string | null): BusStop | null => stops.slice(stops.indexOf(on) + 1).find((s) => s.id === id) || stops.find((s) => s.id === id) || null;
 
-export const BusSign = ({ number, big }: { number: string; big?: boolean }) => <span className={`rp-sign ${big ? 'big' : ''}`} aria-hidden="true">{number}</span>;
+export const BusSign = ({ number, big }: { number: string; big?: boolean }) => <span className={`rp-busno ${big ? 'big' : ''}`} aria-hidden="true">{number}</span>;
 export function BusRow({ bus, pack }: { bus: Bus; pack: Pack | null }) {
   const navigate = useNavigate();
   return <button type="button" className="rp-row" data-live-row="bus" data-live-name={busName(bus)} aria-label={`${busName(bus)}, ${busWay(bus)}`} onClick={() => navigate(busPath(bus.id))}><BusSign number={bus.number} /><span className="mid"><span className="rp-name">{busWay(bus)}</span><span className="rp-sub">{KIND[bus.kind]}</span></span><span className="rp-fare">{money(bus.kind === 'premium' ? bus.card : bus.cash ?? bus.card, pack)}</span></button>;

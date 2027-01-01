@@ -82,6 +82,6 @@ export function learnKinds(lists: Lists | null | undefined) {
 }
 /** "Bank" for an ATM: this kind is always somebody's. Empty = it doesn't matter. */
 export const asksBrand = (type: string) => asks[type] || '';
-export const brandsOf = (type: string) => brands.filter((b) => (b.place_types || []).includes(type)).map((b) => b.name);
+export const brandsOf = (type: string) => brands.filter((b) => (b.place_types || []).includes(type)).map((b) => ({ name: b.name, logo: b.logo_url }));
 /** The kind of place this really is, when it has a page of its own. */
 export const ownKind = (has: string) => own[has] || '';

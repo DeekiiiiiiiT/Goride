@@ -64,7 +64,7 @@ export function NearbyScreen() {
   useEffect(() => { if (lost) navigate('/country', { replace: true, state: { to: `/nearby${String(params) ? `?${params}` : ''}` } }); }, [lost, navigate]); // eslint-disable-line react-hooks/exhaustive-deps -- params are read once, at the moment the country is lost
 
   const rows = ask.rows || []; const one = picked ? rows.find((r) => r.id === picked) : null; const list = one ? [one] : rows;
-  const pins = useMemo(() => (ask.rows || []).map(({ id, lat, lng, name, type, ...s }) => { const f = grade && type === 'gas_station' ? fuelSigns(s).find((x) => x.grade === grade) : null; return { id, lat, lng, name, type, price: f?.price ?? null, label: f ? money(f.price, pack, true) : '', old: Boolean(f?.old) }; }), [ask.rows, grade, pack]);
+  const pins = useMemo(() => (ask.rows || []).map(({ id, lat, lng, name, type, ...s }) => { const f = grade && type === 'gas_station' ? fuelSigns(s).find((x) => x.grade === grade) : null; return { id, lat, lng, name, type, logo: s.logo, price: f?.price ?? null, label: f ? money(f.price, pack, true) : '', old: Boolean(f?.old) }; }), [ask.rows, grade, pack]);
   const reach = fuelReach(find, pack?.distanceUnit), alone = onlyFuel(find) && !one && rows.length === 1 && rows[0].metres > reach;
   const change = (next: Find) => setParams(writeFind(params, next), { replace: true });
   const pick = (id: string | null) => { if (id === picked) return; const next = new URLSearchParams(params); if (id) next.set('p', id); else next.delete('p'); setParams(next, { replace: true }); if (id) setFull(false); };

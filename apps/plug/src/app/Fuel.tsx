@@ -12,7 +12,7 @@ import { fuelSpot } from './fuelSpot';
 import { NeedsAccount } from './Me';
 import { changed } from './mine';
 import { scanOdometer } from './odometer';
-import { Btn, Failed, Field, Icon, Picture, Round, Screen, Sheet, Tick, Tile, toast, useSheet, Waiting } from './parts';
+import { Btn, Face, Failed, Field, Icon, Picture, Round, Screen, Sheet, Tick, Tile, toast, useSheet, Waiting } from './parts';
 import { PickBtn } from './photo';
 import { oddPrice, scanPump } from './pump';
 import { darkPage, fromKm, kmLabel, toKm } from './settings';
@@ -31,7 +31,7 @@ const GRADES = ['e10_87', 'e10_90', 'diesel'];
 const FIND = { show: ['fuel'], open: false, far: 6000, must: [] };
 /** Standing at it: the phone's own spot is only so good. */
 const HERE = 250;
-type Done = { station: string | null; amount: number; litres: number; grade: string; km: number | null; rate: number | null; usual: number | null; next: { /** Missing from a server of before this. */ code?: string; every?: number | null; name: string; leftKm: number | null; dueOn: string | null; state: 'late' | 'soon' | 'ok' } | null; later: boolean };
+type Done = { station: string | null; logo?: string | null; amount: number; litres: number; grade: string; km: number | null; rate: number | null; usual: number | null; next: { /** Missing from a server of before this. */ code?: string; every?: number | null; name: string; leftKm: number | null; dueOn: string | null; state: 'late' | 'soon' | 'ok' } | null; later: boolean };
 const SAVED = 'plug-fuel-saved';
 
 export function LogFuelScreen() {
@@ -95,7 +95,7 @@ export function LogFuelScreen() {
     const rates = [...perLitre(mine.fills).values()], since = last != null ? km - last : null;
     const done = (later: boolean, server?: { station: string | null; previousOdometer: number | null; nextService: Done['next'] }) => {
       const prev = server ? server.previousOdometer : last, run = mine.fills.length && prev != null && km > prev ? km - prev : null;
-      sessionStorage.setItem(SAVED, JSON.stringify({ station: (server ? server.station : station?.name) || null, amount: paid, litres, grade, km: later ? (mine.fills.length ? since : null) : run, rate: run ? run / litres : null, usual: rateOf(rates), next: server?.nextService || null, later } satisfies Done));
+      sessionStorage.setItem(SAVED, JSON.stringify({ station: (server ? server.station : station?.name) || null, logo: rows?.find((r) => r.name === (server ? server.station : station?.name))?.logo || null, amount: paid, litres, grade, km: later ? (mine.fills.length ? since : null) : run, rate: run ? run / litres : null, usual: rateOf(rates), next: server?.nextService || null, later } satisfies Done));
       keep(KEY, null); changed(); navigate('/fuel/saved', { replace: true });
     };
     if (!navigator.onLine || cutOff || !signedIn) { enqueue('/fuel-logs', job); done(true); return; }
@@ -132,7 +132,7 @@ export function LogFuelScreen() {
       {error ? <p role="alert" className="rp-error"><Icon name="error" />{error}</p> : null}{ask ? <p role="alert" className="rp-error warn"><Icon name="error" />{ask}. If that's right, tap again</p> : null}
       <h2 className="rp-set">Fuel</h2>
       <div className="rp-grid3" role="radiogroup" aria-label="Fuel">{grades.map((g) => <button key={g} type="button" role="radio" aria-checked={grade === g} className={`rp-pick rp-grade g${gradeName(g)}`} onClick={() => change({ grade: g })}>{gradeName(g)}{grade === g ? <Tick /> : null}</button>)}</div>
-      <div className="rp-card rp-drive" style={{ marginTop: 16 }}><Tile look={LOOK} /><span className="mid"><b className="rp-name">{station?.name || 'Station'}</b><span className="rp-sub">{station ? (spot && spot.metres <= HERE + 150 ? "You're here" : spot ? farLabel(spot.metres, unit) : null) : d.none ? 'Not listed' : "Added when we're sure"}</span></span><Btn kind="second small" label="Change station" onClick={() => sheet.show('station')}>{station ? 'Change' : 'Choose'}</Btn></div>
+      <div className="rp-card rp-drive" style={{ marginTop: 16 }}><Face look={LOOK} logo={station && spot?.logo} /><span className="mid"><b className="rp-name">{station?.name || 'Station'}</b><span className="rp-sub">{station ? (spot && spot.metres <= HERE + 150 ? "You're here" : spot ? farLabel(spot.metres, unit) : null) : d.none ? 'Not listed' : "Added when we're sure"}</span></span><Btn kind="second small" label="Change station" onClick={() => sheet.show('station')}>{station ? 'Change' : 'Choose'}</Btn></div>
       {sheet.open ? <StationSheet rows={rows} failed={near.failed || !fix} unit={unit} now={station?.id || null} onClose={sheet.close} onPick={(s) => { change(s ? { station: { id: s.id, name: s.name }, none: false } : { station: null, none: true }); sheet.close(); }} /> : null}
     </Screen>
   );
@@ -142,7 +142,7 @@ function StationSheet({ rows, failed, unit, now, onPick, onClose }: { rows: Seen
   return <Sheet title="Where did you fill up?" onClose={onClose}>
     {rows?.length ? <Field label="Station" value={q} onChange={setQ} mode="search" placeholder="Name or road" /> : null}
     {!rows && !failed ? <Waiting rows={3} label="Loading stations" /> : !rows?.length ? <p style={{ marginBottom: 12 }}>We can't see stations near you right now.</p> : null}
-    <div className="rp-list">{shown.map((r) => <button key={r.id} type="button" className="rp-row" aria-pressed={now === r.id} onClick={() => onPick(r)}><Tile look={LOOK} /><span className="mid"><span className="rp-name">{r.name}</span>{r.address ? <span className="rp-sub">{r.address}</span> : null}</span><span className="rp-far">{farLabel(r.metres, unit)}</span></button>)}</div>
+    <div className="rp-list">{shown.map((r) => <button key={r.id} type="button" className="rp-row" aria-pressed={now === r.id} onClick={() => onPick(r)}><Face look={LOOK} logo={r.logo} /><span className="mid"><span className="rp-name">{r.name}</span>{r.address ? <span className="rp-sub">{r.address}</span> : null}</span><span className="rp-far">{farLabel(r.metres, unit)}</span></button>)}</div>
     <div style={{ marginTop: 12 }}><Btn kind="second wide" onClick={() => onPick(null)}>It's not listed</Btn></div>
   </Sheet>;
 }
@@ -175,7 +175,7 @@ export function FuelSavedScreen() {
           {next && days != null && !big ? <button type="button" className="rp-card" onClick={plan}><b>{daysWords(days)}</b><small>{days === 0 ? '' : 'to'} {job}</small></button> : null}
         </div>
         {!s.rate && !s.later && !s.km ? <p className="rp-card rp-drive"><Tile look={LOOK} /><span>Log your next fill to see your {unit} per litre.</span></p> : null}
-        <article className="rp-card slip"><Tile look={LOOK} /><span className="mid"><span className="rp-name">{s.station || 'Fuel'}</span><span className="rp-sub">{s.litres.toFixed(1)} L of {gradeName(s.grade)}</span></span><b>{money(s.amount, pack)}</b><span className="ok"><Icon name="check" /></span></article>
+        <article className="rp-card slip"><Face look={LOOK} logo={s.logo} /><span className="mid"><span className="rp-name">{s.station || 'Fuel'}</span><span className="rp-sub">{s.litres.toFixed(1)} L of {gradeName(s.grade)}</span></span><b>{money(s.amount, pack)}</b><span className="ok"><Icon name="check" /></span></article>
         {s.later ? <p className="rp-card rp-drive" role="status"><Icon name="cloud_off" /><span>No signal. It will send by itself</span></p> : null}
       </main>
       <footer className="rp-foot" style={{ background: 'none', border: 0 }}><Btn onClick={done}>Done</Btn></footer>

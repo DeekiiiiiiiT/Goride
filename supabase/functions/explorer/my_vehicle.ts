@@ -39,6 +39,7 @@ export type VehicleDeps = {
   now?: () => Date;
 };
 type Row = Record<string, unknown>;
+type StationRow = { id: string; name: string; brand: { slug: string; logo_url: string | null } | null };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 export const isId = (v: unknown): v is string => typeof v === "string" && UUID.test(v);
 const words = (v: unknown, most: number) => (typeof v === "string" ? v.replaceAll("\0", "").replace(/\s+/g, " ").trim().slice(0, most) : "");
@@ -250,23 +251,26 @@ export function registerMyVehicle(app: Hono, deps: VehicleDeps) {
     if (picture.error) console.error("[my vehicle] picture", picture.error.message);
     if (books.error) console.error("[my vehicle] fuel", books.error.message);
     const ids = [...new Set(((fills.data || []) as Row[]).map((f) => f.station_id).filter(Boolean))] as string[];
-    const names = new Map<string, string>();
+    const names = new Map<string, { name: string; logo: string | null }>();
     for (let i = 0; i < ids.length; i += 100) {
-      const { data, error } = await sb.schema("places").from("place").select("id,name").in("id", ids.slice(i, i + 100));
+      const { data, error } = await sb.schema("places").from("place").select("id,name,brand:brand_id(slug,logo_url)").in("id", ids.slice(i, i + 100));
       if (error) throw error;
-      for (const p of (data || []) as Row[]) names.set(String(p.id), String(p.name));
+      for (const p of (data || []) as unknown as StationRow[]) names.set(p.id, { name: p.name, logo: p.brand && p.brand.slug !== "independent" ? p.brand.logo_url || null : null });
     }
-    const cat = car.data as Row | null;
+    const cat = car.data as Row | null, make = v.make || cat?.make || null, drawn = pictureOf(v, picture.data as { r2_key: string | null; status: string } | null, now());
+    // Its maker's logo stands in until the car has a picture.
+    const maker = make && !drawn.url ? await sb.from("catalog_maker").select("logo_storage_path").ilike("make", String(make).replace(/[\\%_]/g, "\\$&")).not("logo_storage_path", "is", null).limit(1).maybeSingle() : { data: null, error: null };
+    if (maker.error) console.error("[my vehicle] maker", maker.error.message);
     return c.json({
       vehicle: {
-        id: v.id, nickname: v.nickname, year: v.year, make: v.make || cat?.make || null, model: v.model || cat?.model || null, plate: v.plate, chassis: v.chassis, color: v.color, fuel: v.fuel || cat?.fuel_type || null, cc: cat?.engine_displacement_cc ?? v.cc ?? null, body: cat?.body_type ?? null, grade: cat?.fuel_grade ?? null,
+        id: v.id, nickname: v.nickname, year: v.year, make, makerLogo: publicMediaUrl(maker.data?.logo_storage_path as string | undefined), model: v.model || cat?.model || null, plate: v.plate, chassis: v.chassis, color: v.color, fuel: v.fuel || cat?.fuel_type || null, cc: cat?.engine_displacement_cc ?? v.cc ?? null, body: cat?.body_type ?? null, grade: cat?.fuel_grade ?? null,
         // Nothing when the books couldn't be read: the car list alone could name the wrong pump.
         pump: books.error ? null : pumpGrade(cat, ((books.data || []) as Row[]).map((b) => b.value)),
-        catalogId: v.catalog_variant_id, adding: !v.catalog_variant_id, ...setUp(v), label: v.label_state, general: planned.general, scanned: Boolean(v.fitness_scanned_at && v.registration_scanned_at), odometer: planned.km, kmADay: planned.kmADay, addedOn: v.created_at, picture: pictureOf(v, picture.data as { r2_key: string | null; status: string } | null, now()),
+        catalogId: v.catalog_variant_id, adding: !v.catalog_variant_id, ...setUp(v), label: v.label_state, general: planned.general, scanned: Boolean(v.fitness_scanned_at && v.registration_scanned_at), odometer: planned.km, kmADay: planned.kmADay, addedOn: v.created_at, picture: drawn,
       },
       plan: planned.plan,
       services: planned.services.map(({ receipt_path, ...s }) => ({ ...s, receipt: Boolean(receipt_path) })),
-      fills: ((fills.data || []) as Row[]).map((f) => ({ ...f, station: f.station_id ? names.get(String(f.station_id)) || null : null })),
+      fills: ((fills.data || []) as Row[]).map((f) => ({ ...f, station: names.get(String(f.station_id))?.name || null, logo: names.get(String(f.station_id))?.logo || null })),
       costs: costs.data || [],
       papers: [...((papers.data || []) as Row[]), ...(licence.data ? [licence.data as Row] : [])],
     });
