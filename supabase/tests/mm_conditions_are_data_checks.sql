@@ -23,6 +23,7 @@ SELECT pg_temp.say('"' || v.t || '"', pg_temp.means(v.t), v.want) FROM (VALUES
   ('M/T', 'gearbox:manual'),
   ('4WD vehicle (viscous differential)', 'drive:4wd + viscous_4wd:yes'),
   ('Platinum/iridium plug', 'spark_plug:iridium_platinum'),
+  ('Platinum / Iridium plugs', 'spark_plug:iridium_platinum'),
   ('GD engine', 'engine:gd'), ('3NR-VE', 'engine:3nrve'), ('MA原動機搭載車', 'engine:ma'), ('1KR-FE, 1KR-VET', 'engine:1krfe/1krvet'),
   ('無段自動変速機付車', 'gearbox:cvt'), ('ドラムブレーキ付車のみ', 'drum_brakes:yes'), ('AT車のみ', 'gearbox:amt/cvt/dct/geared/single'),
   ('5AT', 'gearbox:geared + gears:5'), ('6MT', 'gearbox:manual + gears:6'), ('6-speed manual transmission', 'gearbox:manual + gears:6'), ('1AT', 'gearbox:single'), ('5AT/6AT', 'gearbox:geared + gears:5/6'), ('Automatic (CVT)', 'gearbox:cvt'), ('Automatic (CVT, DCT)', 'gearbox:cvt/dct'), ('FF (2WD)', 'drive:front'),

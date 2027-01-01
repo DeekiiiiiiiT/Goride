@@ -53,18 +53,19 @@ ALTER TABLE public.condition_phrase ENABLE ROW LEVEL SECURITY;
 REVOKE ALL ON public.car_fact_kind, public.car_fact, public.condition_phrase FROM PUBLIC, anon, authenticated;
 GRANT SELECT, INSERT, UPDATE ON public.car_fact_kind, public.car_fact, public.condition_phrase TO service_role;
 
--- The words that carry the meaning: "Vehicles equipped with CVT" and "CVT vehicles" are one wording.
+-- The words that carry the meaning: "Vehicles equipped with CVT" and "CVT vehicles" are one wording, and so are "plug"
+-- and "plugs".
 CREATE FUNCTION private.mm_phrase_key(p_text text)
  RETURNS text LANGUAGE sql IMMUTABLE SET search_path TO ''
 AS $function$
-  SELECT btrim(regexp_replace(
+  SELECT btrim(regexp_replace(regexp_replace(
     regexp_replace(
       regexp_replace( -- "AT車のみ" and "AT車" say the same
         regexp_replace(lower(regexp_replace(normalize(COALESCE(p_text, ''), NFKC), '車?(のみ)?\s*$', '')), '\m([am])/t\M', '\1t', 'g'),
         '[^[:alnum:]]+', ' ', 'g'),
       -- "wet type" is wet, but "type A" names a type
       '\m(vehicles?|cars?|models?|equipped|fitted|installed|with|for|the|an|of|system|only|type(?!\s+[[:alnum:]]\M)|a(?=\s+[[:alnum:]]{2}))\M', ' ', 'g'),
-    '\s+', ' ', 'g'));
+    '\s+', ' ', 'g'), '([a-z]{2}[a-rt-z])s\M', '\1', 'g'));
 $function$;
 
 -- One wording on its own. An engine name is read, not listed: "3NR-VE", "GD engine", "GD原動機搭載車".

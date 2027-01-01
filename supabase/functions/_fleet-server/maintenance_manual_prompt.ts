@@ -110,6 +110,8 @@ export function buildManualPagePrompt(args: {
     "- applies_to is every condition the page prints for the row (the remark column 備考, brackets after the part",
     "  name, and the numbered notes *1 *2), in English and short: \"Except turbo\", \"CVT, turbo\", \"GD engine\",",
     "  \"3-electrode plug\". A word that says which cars or which kind of part the row is for is never left out.",
+    "  Letters that name severe-driving conditions (【 】条件:A・C・D・E) say when the severe figure counts, not which",
+    "  cars the row is for: never put them in applies_to.",
     "  Use null when the row has no condition. A note that prints two figures for two kinds is two rows.",
     "- A range (\"every 5 to 7 years\", 5年から7年) keeps both ends: the earlier in normal_months (60), the later in",
     "  normal_months_max (84). Never pick one end and never average. The _max fields are null when one figure is printed.",
@@ -179,9 +181,12 @@ function toText(value: unknown): string {
   return value.replace(/\s+/g, " ").trim().slice(0, MAX_PART_NAME);
 }
 
+/** "Severe condition: A, C, D, E": how the car is driven, never which car. Capital letters only. */
+const SEVERE_LETTERS = /[\s,;、(]*(?:【\s*】\s*条件|シビアコンディション(?:条件)?|(?:[Uu]nder )?[Ss]evere(?:[- ](?:[Dd]riving|[Uu]se))?(?: [Cc]onditions?)?)\s*[:：]?\s*[A-F](?:\s*(?:[,・·/、&]|and)\s*[A-F](?![A-Za-z0-9]))*(?![A-Za-z0-9])\)?/g;
+
 /** The remark, with the "null"/"-" a model writes for an empty cell treated as absent. */
 function toAppliesTo(value: unknown): string | null {
-  const text = toText(value).replace(/^["']|["']$/g, "").trim();
+  const text = toText(value).replace(/^["']|["']$/g, "").replace(SEVERE_LETTERS, "").replace(/^[\s,;、]+/, "").trim();
   if (!text || /^(null|none|n\/?a|-+|—)$/i.test(text)) return null;
   return text.slice(0, MAX_APPLIES_TO);
 }
