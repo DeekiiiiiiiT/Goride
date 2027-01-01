@@ -753,6 +753,10 @@ end $$;
 revoke all on procedure fleet.rental_night() from public, anon, authenticated;
 
 -- ── Nobody but the server ───────────────────────────────────────────────────────────────────────
+revoke all on function public.svc_rental_command(uuid, uuid, uuid, text, jsonb, text[]) from public, anon, authenticated;
+revoke all on function public.svc_rental_read(uuid, text, jsonb) from public, anon, authenticated;
+revoke all on function public.svc_rental_forget_cars(uuid, text[]) from public, anon, authenticated;
+revoke all on function public.svc_rental_private(uuid, text, uuid) from public, anon, authenticated;
 do $$
 declare f record;
 begin

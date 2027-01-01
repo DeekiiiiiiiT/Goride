@@ -35,7 +35,10 @@ language sql security definer set search_path to '' as $$
   with gone as (delete from fleet.rental_file_purges where file = any (p_files) returning 1) select count(*)::integer from gone
 $$;
 
-revoke all on function fleet.rental_file_used(uuid, text), public.svc_rental_file_sent(uuid, text), public.svc_rental_files_due(integer), public.svc_rental_files_gone(text[]) from public, anon, authenticated;
+revoke all on function fleet.rental_file_used(uuid, text) from public, anon, authenticated;
+revoke all on function public.svc_rental_file_sent(uuid, text) from public, anon, authenticated;
+revoke all on function public.svc_rental_files_due(integer) from public, anon, authenticated;
+revoke all on function public.svc_rental_files_gone(text[]) from public, anon, authenticated;
 grant execute on function public.svc_rental_file_sent(uuid, text), public.svc_rental_files_due(integer), public.svc_rental_files_gone(text[]) to service_role;
 
 do $$
