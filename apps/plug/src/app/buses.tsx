@@ -1,7 +1,7 @@
 import { useMemo, useState, type CSSProperties } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { errText, useSend } from './account';
-import { farLabel, metresTo, money, type Pack, type Pin } from './country';
+import { farLabel, metresTo, money, shownSign, type Pack, type Pin } from './country';
 import { kindOf } from './kinds';
 import { LineMap } from './map';
 import { Btn, Failed, Field, Icon, LinkBtn, Pill, Round, Say, Screen, Sheet, toast, useSheet, Waiting } from './parts';
@@ -123,7 +123,7 @@ function BusWrong({ bus, pack, onClose }: { bus: Bus; pack: Pack | null; onClose
       <p>This goes to Roam Plug, so we can fix what we show. It isn't a complaint to {bus.company}.</p>
       <h3>What's wrong?</h3>
       <div className="rp-pills" role="group" aria-label="What's wrong" style={{ marginBottom: 16 }}>{WRONG.map(([id, label]) => <Pill key={id} on={what === id} onClick={() => { setWhat(id); setError(''); }}>{label}</Pill>)}</div>
-      {what === 'fare' ? <Field label="What did you pay?" hint="Optional" prefix={pack?.money.sign} mode="decimal" max={9} value={paid} onChange={(v) => { setPaid(v); setError(''); }} /> : null}
+      {what === 'fare' ? <Field label="What did you pay?" hint="Optional" prefix={shownSign(pack?.money.sign)} mode="decimal" max={9} value={paid} onChange={(v) => { setPaid(v); setError(''); }} /> : null}
       {what === 'stop' ? <><h3>Which stop?</h3><div className="rp-pills" role="group" aria-label="Which stop" style={{ marginBottom: 16 }}>{stops.map((s) => <Pill key={s.id} on={stop === s.id} onClick={() => { setStop(s.id); setError(''); }}>{s.name}</Pill>)}</div></> : null}
       {what && what !== 'fare' ? <Field label={what === 'stop' ? "What's wrong with it?" : 'Tell us more'} hint={what === 'other' ? undefined : 'Optional'} max={300} value={note} onChange={(v) => { setNote(v); setError(''); }} /> : null}
       {error ? <p role="alert" className="rp-error"><Icon name="error" />{error}</p> : null}

@@ -13,7 +13,7 @@ test('Nearby opens on the everyday things, then on the one picked', async ({ pag
   await expect(rows).toHaveCount(3);
   await page.goto('/#/nearby?show=fuel');
   await expect(rows).toHaveCount(1);
-  await expect(rows).toContainText('J$210.00');
+  await expect(rows).toContainText('$210.00');
   await page.goto('/#/nearby?show=mechanic');
   await expect(page.getByText('Know a good one?')).toBeVisible();
   await expect(page.getByRole('button', { name: 'Add a place' }).last()).toBeVisible();

@@ -1,6 +1,6 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { publicGet } from '../api';
-import { clockCountry, inBox, type Country, type Pack, type Pin } from './country';
+import { clockCountry, inBox, metresTo, type Country, type Pack, type Pin } from './country';
 import { getChosen, onChosen, placeAllowed } from './settings';
 
 /** Where the person is and which country they look at. Kept on the phone only. There is never a made-up location: no phone location and no town chosen means we don't know. */
@@ -105,13 +105,15 @@ export function begin() {
   window.addEventListener('online', () => { void loadCountries(); if (state.code) void loadPack(state.code); });
 }
 
+/** The parts pages read where they are from the session. */
+const tellParts = (lat: number, lng: number, accuracy: number) => { sessionStorage.setItem('plug-lat', String(lat)); sessionStorage.setItem('plug-lng', String(lng)); sessionStorage.setItem('plug-accuracy', String(accuracy)); };
 /** Asks the phone where it is. The older pages read the same answer from the session. */
 export function locate(/** Not a spot from half a minute ago: they may have walked. */ now = false): Promise<boolean> {
   if (!navigator.geolocation) { set({ fixState: 'off' }); settle(); return Promise.resolve(false); }
   if (state.fixState !== 'on') set({ fixState: 'asking' });
   return new Promise((done) => navigator.geolocation.getCurrentPosition((pos) => {
     const { latitude: lat, longitude: lng, accuracy } = pos.coords;
-    sessionStorage.setItem('plug-lat', String(lat)); sessionStorage.setItem('plug-lng', String(lng)); sessionStorage.setItem('plug-accuracy', String(accuracy));
+    tellParts(lat, lng, accuracy);
     set({ fix: { lat, lng, accuracy }, fixState: 'on' });
     window.dispatchEvent(new Event('plug-located'));
     settle(); done(true);
@@ -119,6 +121,27 @@ export function locate(/** Not a spot from half a minute ago: they may have walk
     if (!state.fix) { sessionStorage.setItem('plug-accuracy', '999'); set({ fixState: 'off' }); window.dispatchEvent(new Event('plug-located')); } else set({ fixState: 'on' });
     settle(); done(false);
   }, { enableHighAccuracy: true, timeout: 12_000, maximumAge: now ? 0 : 30_000 }));
+}
+
+/** Small moves and a shaky signal don't count. */
+const MOVED = 100, SHAKY = 150;
+/** Follows the phone while a page is open and on screen. It never asks: only once location is already on. Returns the way to stop. */
+export function followPhone(): () => void {
+  if (!navigator.geolocation) return () => undefined;
+  let id: number | null = null;
+  const stop = () => { if (id != null) navigator.geolocation.clearWatch(id); id = null; };
+  const start = () => {
+    if (id != null || document.hidden) return;
+    id = navigator.geolocation.watchPosition((pos) => {
+      const { latitude: lat, longitude: lng, accuracy } = pos.coords, was = state.fix;
+      const better = was && accuracy < was.accuracy / 2 && was.accuracy > SHAKY;
+      if (was && !better && (accuracy > Math.max(SHAKY, was.accuracy) || metresTo(was, { lat, lng }) < MOVED)) return;
+      tellParts(lat, lng, accuracy); set({ fix: { lat, lng, accuracy }, fixState: 'on' }); settle();
+    }, () => undefined, { enableHighAccuracy: true, timeout: 30_000, maximumAge: 5_000 });
+  };
+  const seen = () => (document.hidden ? stop() : start());
+  start(); document.addEventListener('visibilitychange', seen);
+  return () => { document.removeEventListener('visibilitychange', seen); stop(); };
 }
 
 const packs = new Map<string, Promise<Pack | null>>();

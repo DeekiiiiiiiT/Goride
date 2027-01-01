@@ -10,12 +10,28 @@ import { lookOf } from './kinds';
 const still = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches;
 const pinHtml = (type: string, name: string, on = false) => { const look = lookOf(type); const label = name.replace(/[<>&"]/g, (c) => `&#${c.charCodeAt(0)};`); return `<button type="button" tabindex="-1" aria-label="${label}" class="rp-pin ${on ? 'on' : ''}"><span style="background:var(--${look.tint})"><img src="${import.meta.env.BASE_URL}icons/places/${look.icon}.svg" alt=""></span></button>`; };
 const pinIcon = (type: string, name: string, on = false) => L.divIcon({ className: '', html: pinHtml(type, name, on), iconSize: [48, 48], iconAnchor: [24, 24] });
-type Dot = Pin & { id: string; type: string; name: string };
+type Dot = Pin & { id: string; type: string; name: string; /** What their car's fuel costs there. */ price?: number | null; label?: string; /** That price is over a week old. */ old?: boolean };
+const priceTag = (words: string, old: boolean) => (words ? `<span class="rp-pinprice ${old ? 'old' : ''}">${words}</span>` : '');
+const dotIcon = (d: Dot, on: boolean) => L.divIcon({ className: '', html: pinHtml(d.type, d.label ? `${d.name}, ${d.label}` : d.name, on) + priceTag(d.label || '', Boolean(d.old)), iconSize: [48, 48], iconAnchor: [24, 24] });
+/** Several in one spot. All the same kind: that kind's own picture, how many, and the cheapest. Mixed: just how many. */
+function manyIcon(dots: Dot[], sign: (n: number) => string) {
+  const look = lookOf(dots[0].type), same = dots.every((d) => lookOf(d.type).icon === look.icon), n = dots.length;
+  if (!same) return L.divIcon({ className: '', html: `<button type="button" tabindex="-1" class="rp-many" aria-label="${n} places">${n}</button>`, iconSize: [48, 48], iconAnchor: [24, 24] });
+  // A fresh price is worth more than an old cheaper one.
+  const priced = dots.filter((d) => d.price != null), fresh = priced.filter((d) => !d.old), from = fresh.length ? fresh : priced;
+  const words = from.length ? `from ${sign(Math.min(...from.map((d) => d.price!)))}` : '';
+  return L.divIcon({ className: '', html: pinHtml(dots[0].type, `${n} places${words ? `, ${words}` : ''}`).replace('</button>', `<b class="rp-pincount">${n > 99 ? '99+' : n}</b></button>`) + priceTag(words, from.length > 0 && !fresh.length), iconSize: [48, 48], iconAnchor: [24, 24] });
+}
+type Group = L.LayerGroup & { refreshClusters: () => void; options: { maxClusterRadius: number } };
+/** How close two pins may be before they group. With prices under them they need more room, or one hides another's price. */
+const CLOSE = 44, CLOSE_PRICED = 72;
 
 /** `covered` is how much of the map's height the list hides. */
-export function NearbyMap({ spots, me, centre, box, picked, onPick, covered, turn }: { spots: Dot[]; me: Pin | null; centre: Pin | null; box: Country['box'] | null; picked: string | null; onPick: (id: string | null) => void; covered: number; /** Goes up when "My location" is tapped. */ turn: number }) {
-  const host = useRef<HTMLDivElement>(null); const map = useRef<L.Map | null>(null); const group = useRef<L.LayerGroup | null>(null); const pick = useRef(onPick); pick.current = onPick;
-  const marks = useRef(new Map<string, { mark: L.Marker; dot: Dot }>()); const hidden = useRef(covered); hidden.current = covered;
+export function NearbyMap({ spots, ready, asked, sign, me, centre, box, picked, onPick, covered, turn }: { spots: Dot[]; /** The answer is in. */ ready: boolean; /** What was asked, without where: a new question is a new view. */ asked: string; sign: (n: number) => string; me: Pin | null; centre: Pin | null; box: Country['box'] | null; picked: string | null; onPick: (id: string | null) => void; covered: number; /** Goes up when "My location" is tapped. */ turn: number }) {
+  const host = useRef<HTMLDivElement>(null); const map = useRef<L.Map | null>(null); const group = useRef<Group | null>(null); const pick = useRef(onPick); pick.current = onPick;
+  const marks = useRef(new Map<string, { mark: L.Marker; dot: Dot; drawn: string }>()); const write = useRef(sign); write.current = sign;
+  /** The map moves along with them until they move it themself. */
+  const along = useRef(true); const hidden = useRef(covered); hidden.current = covered;
   const look = (at: Pin, zoom: number, slide = false) => {
     const m = map.current; if (!m) return;
     const up = (m.getSize().y * hidden.current) / 2;
@@ -25,10 +41,12 @@ export function NearbyMap({ spots, me, centre, box, picked, onPick, covered, tur
     const m = L.map(host.current!, { zoomControl: false, attributionControl: true }); m.attributionControl.setPrefix(false); m.attributionControl.setPosition('topright');
     if (box) m.fitBounds([[box.minLat, box.minLng], [box.maxLat, box.maxLng]], { animate: false }); else m.setView([15, 0], 1);
     streetMap().addTo(m); m.on('click', () => pick.current(null)); map.current = m;
-    const many = L as typeof L & { markerClusterGroup: (o: object) => L.LayerGroup };
-    group.current = many.markerClusterGroup({ showCoverageOnHover: false, maxClusterRadius: 44, disableClusteringAtZoom: 17, animate: !still(), iconCreateFunction: (c: { getChildCount: () => number }) => L.divIcon({ className: '', html: `<button type="button" tabindex="-1" class="rp-many" aria-label="${c.getChildCount()} places">${c.getChildCount()}</button>`, iconSize: [48, 48], iconAnchor: [24, 24] }) }).addTo(m);
+    const free = () => { along.current = false; }; m.on('dragstart', free); const fingers = (e: TouchEvent) => { if (e.touches.length > 1) free(); }; const el = host.current!; el.addEventListener('touchstart', fingers, { passive: true }); el.addEventListener('wheel', free, { passive: true });
+    const many = L as typeof L & { markerClusterGroup: (o: object) => Group };
+    group.current = many.markerClusterGroup({ showCoverageOnHover: false, maxClusterRadius: CLOSE, disableClusteringAtZoom: 17, animate: !still(), iconCreateFunction: (c: { getAllChildMarkers: () => (L.Marker & { dot: Dot })[] }) => manyIcon(c.getAllChildMarkers().map((x) => x.dot), write.current) }).addTo(m);
+    group.current.on('clusterclick', free);
     const fit = new ResizeObserver(() => m.invalidateSize({ pan: false })); fit.observe(host.current!);
-    return () => { fit.disconnect(); m.remove(); map.current = null; };
+    return () => { fit.disconnect(); el.removeEventListener('touchstart', fingers); el.removeEventListener('wheel', free); m.remove(); map.current = null; };
     // The map is made once; what's on it changes below.
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
@@ -36,28 +54,48 @@ export function NearbyMap({ spots, me, centre, box, picked, onPick, covered, tur
   useEffect(() => { if (box && !centre) map.current?.fitBounds([[box.minLat, box.minLng], [box.maxLat, box.maxLng]], { animate: false, paddingBottomRight: [0, map.current.getSize().y * hidden.current] }); }, [box]); // eslint-disable-line react-hooks/exhaustive-deps
   useEffect(() => {
     const g = group.current; if (!g) return;
-    g.clearLayers(); marks.current.clear();
-    for (const dot of spots) { const mark = L.marker([dot.lat, dot.lng], { icon: pinIcon(dot.type, dot.name, dot.id === picked), keyboard: false }).on('click', () => pick.current(dot.id)); marks.current.set(dot.id, { mark, dot }); g.addLayer(mark); }
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [spots]);
+    // Only what changed is touched, so a pin never blinks while they drive.
+    const room = spots.some((d) => d.label) ? CLOSE_PRICED : CLOSE;
+    if (spots.length && g.options.maxClusterRadius !== room) { g.options.maxClusterRadius = room; g.clearLayers(); marks.current.clear(); }
+    const now = new Map(spots.map((d) => [d.id, d])); let priced = false;
+    marks.current.forEach(({ mark, dot }, id) => { const d = now.get(id); if (!d || d.lat !== dot.lat || d.lng !== dot.lng) { g.removeLayer(mark); marks.current.delete(id); } });
+    for (const dot of spots) {
+      const drawn = JSON.stringify([dot.type, dot.name, dot.label, dot.old, dot.id === picked]), had = marks.current.get(dot.id);
+      if (had?.drawn === drawn) continue;
+      if (had) { if (had.dot.label !== dot.label || had.dot.old !== dot.old) priced = true; Object.assign(had.mark, { dot }); had.mark.setIcon(dotIcon(dot, dot.id === picked)); marks.current.set(dot.id, { mark: had.mark, dot, drawn }); continue; }
+      const mark = Object.assign(L.marker([dot.lat, dot.lng], { icon: dotIcon(dot, dot.id === picked), keyboard: false }), { dot }).on('click', () => pick.current(dot.id));
+      marks.current.set(dot.id, { mark, dot, drawn }); g.addLayer(mark);
+    }
+    if (priced) g.refreshClusters();
+  }, [spots, picked]);
+  const shown = Boolean(picked && spots.some((s) => s.id === picked));
   useEffect(() => {
-    marks.current.forEach(({ mark, dot }) => mark.setIcon(pinIcon(dot.type, dot.name, dot.id === picked)));
-    const on = picked ? marks.current.get(picked)?.dot : null;
-    if (on) look(on, Math.max(map.current?.getZoom() || 15, 15), true);
-  }, [picked, spots]); // eslint-disable-line react-hooks/exhaustive-deps
+    const on = shown && picked ? marks.current.get(picked)?.dot : null;
+    if (on) { along.current = false; look(on, Math.max(map.current?.getZoom() || 15, 15), true); }
+  }, [picked, shown]); // eslint-disable-line react-hooks/exhaustive-deps -- only when what is picked changes, not each time the pins do
   // Close enough to walk, or as wide as it takes to see the nearest few.
-  const near = spots.slice(0, 3); const key = centre ? `${centre.lat.toFixed(4)},${centre.lng.toFixed(4)}:${near.map((s) => s.id).join()}:${turn}` : '';
+  const near = spots.slice(0, 3); const answered = useRef(''); if (ready) answered.current = asked;
+  // Once it's been answered, an answer that comes later is not a new view.
+  const key = centre ? `${asked}:${answered.current === asked}:${turn}` : ''; const fitted = useRef<Pin | null>(null);
   useEffect(() => {
     if (!centre || !map.current) return;
+    along.current = !shown; fitted.current = centre;
     let zoom = 16;
     const m = map.current; const tall = m.getSize().y * (1 - hidden.current) - 80;
     for (; zoom > 9; zoom -= 1) { const at = m.project([centre.lat, centre.lng], zoom); if (near.every((s) => { const p = m.project([s.lat, s.lng], zoom); return Math.abs(p.x - at.x) < m.getSize().x / 2 - 30 && Math.abs(p.y - at.y) < Math.max(40, tall / 2); })) break; }
     look(centre, zoom, turn > 0);
   }, [key]); // eslint-disable-line react-hooks/exhaustive-deps
+  // They moved: the map goes along, as close in as it was.
   useEffect(() => {
-    if (!me || !map.current) return undefined;
-    const dot = L.marker([me.lat, me.lng], { icon: L.divIcon({ className: '', html: '<div class="rp-me"></div>', iconSize: [22, 22], iconAnchor: [11, 11] }), interactive: false, keyboard: false, zIndexOffset: -100 }).addTo(map.current);
-    return () => { dot.remove(); };
+    if (!centre || !map.current || fitted.current === centre) return;
+    if (along.current) look(centre, map.current.getZoom(), true);
+  }, [centre?.lat, centre?.lng]); // eslint-disable-line react-hooks/exhaustive-deps -- only when they move
+  const dot = useRef<L.Marker | null>(null);
+  useEffect(() => {
+    if (!map.current) return;
+    if (!me) { dot.current?.remove(); dot.current = null; return; }
+    if (dot.current) { dot.current.setLatLng([me.lat, me.lng]); return; }
+    dot.current = L.marker([me.lat, me.lng], { icon: L.divIcon({ className: '', html: '<div class="rp-me"></div>', iconSize: [22, 22], iconAnchor: [11, 11] }), interactive: false, keyboard: false, zIndexOffset: -100 }).addTo(map.current);
   }, [me?.lat, me?.lng]); // eslint-disable-line react-hooks/exhaustive-deps
   return <div ref={host} className="rp-map" role="region" aria-label="Map" />;
 }

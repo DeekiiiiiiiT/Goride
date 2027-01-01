@@ -7,7 +7,9 @@ type Alert = { title: string; body: string; link: string };
 type Went = { took: number; failed: number };
 
 /** The alert's row in explorer.notification is written by the caller. True when at least one phone took it, or none is set up. */
-export async function pushToPlug(sb: SupabaseClient, userId: string, m: Alert): Promise<boolean> {
+export async function pushToPlug(sb: SupabaseClient, userId: string, alert: Alert): Promise<boolean> {
+  // Roam Plug shows Jamaica's money as "$". The row keeps the sign it was written with.
+  const m = { ...alert, title: alert.title.replace(/\bJ\$/g, "$"), body: alert.body.replace(/\bJ\$/g, "$") };
   const sent = await Promise.all([toPhones(sb, userId, m), toBrowsers(sb, userId, m)].map((p) => p.catch((err): Went => { console.error("[plug push]", (err as Error)?.message || "failed"); return { took: 0, failed: 1 }; })));
   return sent.some((s) => s.took > 0) || sent.every((s) => s.failed === 0);
 }

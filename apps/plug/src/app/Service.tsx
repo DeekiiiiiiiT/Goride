@@ -11,6 +11,7 @@ import { fromKm, kmLabel, toKm } from './settings';
 import { keep, read, useRoad } from './store';
 import { CarScreen, useUnit } from './Vehicle';
 import { carName, dayLabel, dayOf, dueChip, every, jobLook, JOBS, ours, serviceTitle, typed, type Due, type Mine, type Service } from './carBook';
+import { shownSign } from './country';
 
 export function PlanScreen() {
   const navigate = useNavigate(); const unit = useUnit();
@@ -85,7 +86,7 @@ function Form({ mine, was, first }: { mine: Mine; was: Service | null; first: st
     {extra.length ? <p className="rp-sub" style={{ margin: '10px 4px 0' }}>{serviceTitle({ jobs: extra, name: d.name }, mine.plan)}</p> : null}
     <div className="rp-grid2" style={{ marginTop: 20 }}><Field label="When" type="date" value={d.on} onChange={(on) => change({ on })} /><Field label="Odometer" hint={unit} mode="decimal" value={d.odometer} onChange={(odometer) => change({ odometer })} max={9} /></div>
     <h2 style={{ margin: '4px 0 12px' }}>Who did it?</h2><div className="rp-pills" role="group" aria-label="Who did it?" style={{ marginBottom: 16 }}>{([['shop', 'A shop'], ['me', 'I did']] as const).map(([id, label]) => <Pill key={id} on={d.by === id} onClick={() => change({ by: d.by === id ? null : id })}>{label}</Pill>)}</div>
-    <div className={d.by === 'me' ? '' : 'rp-grid2'}>{d.by === 'me' ? null : <Field label="Shop" hint="Optional" value={d.shop} onChange={(shop) => change({ shop })} max={80} />}<Field label="Cost" hint="Optional" prefix={pack?.money.sign} mode="decimal" value={d.cost} onChange={(cost) => change({ cost })} max={12} /></div>
+    <div className={d.by === 'me' ? '' : 'rp-grid2'}>{d.by === 'me' ? null : <Field label="Shop" hint="Optional" value={d.shop} onChange={(shop) => change({ shop })} max={80} />}<Field label="Cost" hint="Optional" prefix={shownSign(pack?.money.sign)} mode="decimal" value={d.cost} onChange={(cost) => change({ cost })} max={12} /></div>
     <div className="rp-photo" style={{ height: photo ? 160 : 72 }}>{photo ? <img src={photo} alt="The receipt" /> : <span className="rp-inline"><Icon name="receipt_long" />{was?.receipt ? 'Change the receipt' : 'Add the receipt'}</span>}<input type="file" accept="image/*" aria-label={photo || was?.receipt ? 'Change the receipt' : 'Add the receipt'} onChange={(e) => { const file = e.target.files?.[0]; e.target.value = ''; if (file) void smaller(file).then(setPhoto).catch(() => toast("Couldn't read that photo")); }} />{photo ? <Round icon="close" label="Remove the photo" kind="float" onClick={() => setPhoto(null)} /> : null}</div>
     {seen && !photo ? <div className="rp-photo" style={{ height: 'auto', marginTop: 12 }}><img src={seen} alt="Your receipt" style={{ height: 'auto' }} /></div> : was?.receipt && !photo ? <div style={{ marginTop: 12 }}><Btn kind="second wide" icon="receipt_long" busy={opening} onClick={() => { void seeReceipt(); }}>See the receipt</Btn></div> : null}
     <div style={{ marginTop: 16 }}>{error ? <p ref={alert} role="alert" className="rp-error"><Icon name="error" />{error}</p> : null}<Btn kind="wide" busy={busy} onClick={() => { void save(); }}>Save</Btn></div>

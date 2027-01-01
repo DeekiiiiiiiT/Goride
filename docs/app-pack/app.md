@@ -62,7 +62,7 @@ Shared code (`packages/`, `supabase/`) is in scope only where one of these apps 
 
 ## Local settings
 - **Language:** English (Jamaica). Plain words, little text.
-- **Currency:** Jamaican dollars, always written **J$** (e.g. J$12,400). Never a bare `$`. Negative: "J$500 owed". One formatter per app (Driver: `jmd` in `components/cockpit/money.ts`).
+- **Currency:** Jamaican dollars, always written **J$** (e.g. J$12,400). Never a bare `$`, **except in Roam Plug**, which shows `$12,400` (owner, 1 Jan 2027; still stored as `J$`, and Plug Admin keeps J$). Negative: "J$500 owed". One formatter per app (Driver: `jmd` in `components/cockpit/money.ts`).
 - **Country:** Jamaica only. Sample data uses Jamaican places and names. Never other countries' places, logos or brands.
 - **Weeks:** pay and recon weeks run Monday to Sunday and are shown as ranges (Driver Cockpit: "Mon 14 – Sun 20 Dec 2026", from `components/cockpit/weekRange.ts`). Monthly figures split weeks by day.
 - **Time zone:** America/Jamaica.
@@ -80,6 +80,7 @@ Where each app lists its screens (read the file; it's the source of truth):
 
 ## Active jobs
 Who is working on what right now (factory playbook Phase 0, step 5). Each line: job · worktree / branch · what it touches.
+- plug-fuel-near · `C:/Roam/goride-plug-fuel-near` / `plug-fuel-near` · Roam Plug gas stations: distance limit, live location, prices on rows and pins, `$` sign; the open station list closed (`apps/plug`, `platform-catalog`, `explorer/my_vehicle.ts`, Fleet and Driver station list). Plan: `docs/plans/plug-fuel-near.md`
 - plug-mechanics · `C:/Roam/goride-plug-mechanics` / `plug-mechanics` · ordering a car service in Roam Plug, sent to a mechanic shop in Partners (`apps/plug`, `apps/partners`, Plug Admin, `partners`, `explorer`, `platform-catalog`). Slice 1 being built (31 Dec 2026)
 - two-car-booklets · `.claude/worktrees/two-car-booklets-faaa6b` / `claude/two-car-booklets-faaa6b` · Dominion "Add car documents": a booklet that names two cars is confirmed version by version (`manuals/batch`, `maintenance_manual_car_choice.ts`, one migration that goes on live before the server). Built and tested, not live (31 Dec 2026)
 - fleet-signup-kind · `.claude/worktrees/fleet-signup-products-b04c89` / `claude/fleet-signup-products-b04c89` · Roam Fleet sign-up asks what you run (`apps/fleet/src/components/auth`, `fleet_owner_provision.ts`, `/signup`). Built and tested, not live (30 Dec 2026)

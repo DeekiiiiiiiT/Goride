@@ -1,8 +1,8 @@
-import { useCallback, useEffect, useMemo, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { publicGet } from '../api';
 import type { Hours } from '../live/stock';
-import { confidenceLabel, gradeLabel, pricedGrades, quoteAge, readPumpQuote, type JaaPrices } from '../live/pumpPrice';
-import { metresTo, openLine, type Pack, type Pin } from './country';
+import { confidenceLabel, gradeLabel, pricedGrades, quoteAge, quoteDays, readPumpQuote, type JaaPrices } from '../live/pumpPrice';
+import { fuelFar, metresTo, openLine, type Pack, type Pin } from './country';
 import { EVERYDAY, kindOf, type Kind } from './kinds';
 import { keep, read } from './store';
 import type { Trip } from './trips';
@@ -11,7 +11,19 @@ export type Spot = Pin & { id: string; name: string; type: string; address: stri
 export type Seen = Spot & { metres: number; open: { open: boolean; more: string } | null };
 export type Find = { show: string[]; open: boolean; far: number; must: string[] };
 
-export const readFind = (p: URLSearchParams): Find => ({ show: (p.get('show') || '').split(',').filter(kindOf), open: p.get('open') === '1', far: Math.max(0, Number(p.get('far')) || 0), must: (p.get('must') || '').split(',').filter((s) => MUST.includes(s)) });
+/** Only gas stations: they have their own distances, and always one. */
+export const onlyFuel = (f: Pick<Find, 'show'>) => f.show.length === 1 && f.show[0] === 'fuel';
+const FUEL_FARS = [...fuelFar('km'), ...fuelFar('mi')];
+export const readFind = (p: URLSearchParams): Find => {
+  const f = { show: (p.get('show') || '').split(',').filter(kindOf), open: p.get('open') === '1', far: Math.max(0, Number(p.get('far')) || 0), must: (p.get('must') || '').split(',').filter((s) => MUST.includes(s)) };
+  return onlyFuel(f) && !FUEL_FARS.includes(f.far) ? { ...f, far: 0 } : f;
+};
+/** Something else to look for. The two sets of distances don't mix. */
+export const showing = (f: Find, show: string[]): Find => ({ ...f, show, far: onlyFuel({ show }) === onlyFuel(f) ? f.far : 0 });
+/** How far a gas station may be. */
+export const fuelReach = (f: Find, unit?: Pack['distanceUnit']) => { const [, start, most] = fuelFar(unit); return f.far ? Math.min(f.far, Math.max(most, 6000)) : start; };
+/** The server never tells of gas stations further than this. */
+const FUEL_ASK = 6_900;
 export function writeFind(p: URLSearchParams, f: Find): URLSearchParams {
   const next = new URLSearchParams(p);
   const put = (k: string, v: string) => (v ? next.set(k, v) : next.delete(k));
@@ -25,15 +37,19 @@ export const filtersOn = (f: Find) => (f.open ? 1 : 0) + (f.far ? 1 : 0) + f.mus
 export function nearbyPath(code: string, at: Pin, find: Find): string {
   const asked = find.show.map(kindOf).filter(Boolean) as Kind[], kinds = asked.length ? asked : EVERYDAY.map(kindOf).filter(Boolean) as Kind[];
   const all = (of: (k: Kind) => string[]) => [...new Set(kinds.flatMap(of))].sort().join(',');
-  const q = new URLSearchParams({ country: code, lat: at.lat.toFixed(2), lng: at.lng.toFixed(2), types: all((k) => k.types), metres: String(find.far ? find.far + 900 : 50_000) });
+  const q = new URLSearchParams({ country: code, lat: at.lat.toFixed(2), lng: at.lng.toFixed(2), types: all((k) => k.types), metres: String(onlyFuel(find) ? FUEL_ASK : find.far ? find.far + 900 : 50_000) });
   const has = all((k) => k.has); if (has) q.set('has', has);
   if (find.must.length) q.set('must', [...find.must].sort().join(','));
   return `/nearby?${q}`;
 }
 export function seenFrom(rows: Spot[], at: Pin, find: Find, pack: Pack | null, now = Date.now()): Seen[] {
-  return rows.map((s) => ({ ...s, metres: metresTo(at, s), open: openLine(s.hours, pack?.timeZone, now) }))
-    .filter((s) => (!find.far || s.metres <= find.far) && (!find.open || s.open?.open))
+  const fuel = !find.show.length || find.show.includes('fuel'), reach = fuelReach(find, pack?.distanceUnit), /* A shop with a pump counts too, when it's only fuel they want. */ pump = (s: Spot) => onlyFuel(find) || (fuel && s.type === 'gas_station');
+  const all = rows.map((s) => ({ ...s, metres: metresTo(at, s), open: openLine(s.hours, pack?.timeZone, now) }))
+    .filter((s) => !find.open || s.open?.open)
     .sort((a, b) => a.metres - b.metres || a.name.localeCompare(b.name));
+  const near = all.filter((s) => s.metres <= (pump(s) ? reach : find.far || Infinity));
+  // No gas station that close: the nearest one, so nobody is left with nothing.
+  return onlyFuel(find) && !near.length ? all.filter(pump).slice(0, 1) : near;
 }
 
 export type Asked<T> = { data: T | null; failed: boolean; status: number; /** When this copy came, if it's an old one. */ saved: number | null; again: () => void };
@@ -61,17 +77,29 @@ export function useServer<T>(path: string | null, copy?: string, any = false): A
 export function useNearby(code: string | null, at: Pin | null, find: Find, pack: Pack | null, copy?: string) {
   const path = code && at ? nearbyPath(code, at, find) : null;
   const ask = useServer<{ rows: Spot[] }>(path, copy);
-  const key = JSON.stringify(find);
+  const key = JSON.stringify(find), about = path?.replace(/&(lat|lng)=[^&]*/g, '') || '';
+  // Driving on into the next square: what was here stays on screen until the next answer comes, or if none does.
+  const last = useRef<{ about: string; at: Pin; rows: Spot[] } | null>(null);
+  useEffect(() => { if (ask.data && at) last.current = { about, at, rows: ask.data.rows }; }, [ask.data]); // eslint-disable-line react-hooks/exhaustive-deps -- where it was asked from, not where they are now
+  const kept = !ask.data && at && last.current?.about === about && metresTo(last.current.at, at) < 5000 ? last.current.rows : null;
+  // Driving on with the old ones on screen: try again by itself.
+  const stuck = ask.failed && Boolean(kept), { again } = ask;
+  useEffect(() => { if (!stuck) return undefined; const t = setTimeout(again, 15_000); return () => clearTimeout(t); }, [stuck, again]);
+  const from = ask.data?.rows || kept;
   // eslint-disable-next-line react-hooks/exhaustive-deps
-  const rows = useMemo(() => (ask.data && at ? seenFrom(ask.data.rows, at, find, pack) : null), [ask.data, at?.lat, at?.lng, key, pack]);
-  return { ...ask, rows };
+  const rows = useMemo(() => (from && at ? seenFrom(from, at, find, pack) : null), [from, at?.lat, at?.lng, key, pack]);
+  return { ...ask, failed: ask.failed && !kept, rows };
 }
 
 const short: Record<string, string> = { e10_87: '87', e10_90: '90', diesel: 'Diesel', ulsd: 'ULSD' };
 export const gradeName = (grade: string) => short[grade] || gradeLabel(grade);
 /** The pump prices, each with who said so and how long ago. */
-export const fuelSigns = (s: Pick<Spot, 'prices' | 'jaa_prices' | 'price_updated_at'>) => pricedGrades(s.prices, s.jaa_prices).map((grade) => {
-  const quote = readPumpQuote(s.prices, grade, s.jaa_prices);
-  return { grade, name: gradeName(grade), price: quote.price!, said: [confidenceLabel(quote), quoteAge(quote, s.price_updated_at)].filter(Boolean).join(' · ') };
+export const fuelSigns = (s: Pick<Spot, 'prices' | 'jaa_prices' | 'price_updated_at'>, now = Date.now()) => pricedGrades(s.prices, s.jaa_prices).map((grade) => {
+  const quote = readPumpQuote(s.prices, grade, s.jaa_prices), days = quoteDays(quote, s.price_updated_at, now);
+  return { grade, name: gradeName(grade), price: quote.price!, days, /** Over a week: shown faded. */ old: days == null ? Boolean(quote.outdated) : days > 7, said: [confidenceLabel(quote), quoteAge(quote, s.price_updated_at)].filter(Boolean).join(' · ') };
 });
+/** The ones for a row in the list. ULSD only for a car that takes it; everyone else finds it on the station's page. */
+export const rowSigns = (s: Parameters<typeof fuelSigns>[0], mine: string | null, now = Date.now()) => fuelSigns(s, now).filter((f) => ['e10_87', 'e10_90', 'diesel'].includes(f.grade) || f.grade === mine);
+/** "9 d", "3 wk", "2 mo". */
+export const oldLabel = (days: number) => (days < 14 ? `${days} d` : days < 60 ? `${Math.round(days / 7)} wk` : `${Math.round(days / 30)} mo`);
 export const agoLabel = (at: number, now = Date.now()) => { const m = Math.round((now - at) / 60_000); return m < 2 ? 'just now' : m < 60 ? `${m} min ago` : m < 1440 ? `${Math.round(m / 60)} h ago` : `${Math.round(m / 1440)} d ago`; };

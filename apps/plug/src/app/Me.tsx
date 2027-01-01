@@ -17,7 +17,7 @@ import { choose, useChosen, type Maps, type Theme } from './settings';
 import { shareFile } from './share';
 import { useRoad } from './store';
 import { MAP_LICENCE } from '@roam/street-map';
-import { whatsappLink } from './country';
+import { plainMoney, whatsappLink } from './country';
 
 type Pic = Pick<Look, 'icon' | 'tint'>;
 const pic = (icon: string, tint: Pic['tint']): Pic => ({ icon, tint });
@@ -112,8 +112,8 @@ export function AlertsScreen() {
   useEffect(() => { if (rows) clearAlerts(); }, [Boolean(rows)]); // eslint-disable-line react-hooks/exhaustive-deps
   const seen = (id?: string) => { if (rows) mine.set({ rows: rows.map((a) => (!id || a.id === id ? { ...a, read_at: a.read_at || new Date().toISOString() } : a)) }); return plugSend('/me/alerts/read', 'POST', id ? { id } : {}).then(changed); };
   const Group = ({ title, all }: { title: string; all: Alert[] }) => (all.length ? <><h2 className="rp-group">{title}</h2><div className="rp-stack">{all.map((a) => (
-    <button key={a.id} type="button" className={`rp-card rp-alert ${a.read_at ? '' : 'new'}`} data-live-row="" aria-label={`${a.read_at ? '' : 'New. '}${a.title}. ${a.body || ''}`} onClick={() => { if (!a.read_at) void seen(a.id).catch(() => undefined); if (a.link) navigate(a.link); }}>
-      <Tile look={ALERT[a.kind || ''] || ALERT.news} /><span className="mid"><span className="rp-name">{a.title}</span>{a.body ? <span className="rp-sub">{a.body}</span> : null}<span className="rp-sub">{isToday(a.created_at) ? new Date(a.created_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : dayMonth(a.created_at)}</span></span>{a.link ? <Icon name="chevron_right" /> : null}
+    <button key={a.id} type="button" className={`rp-card rp-alert ${a.read_at ? '' : 'new'}`} data-live-row="" aria-label={plainMoney(`${a.read_at ? '' : 'New. '}${a.title}. ${a.body || ''}`)} onClick={() => { if (!a.read_at) void seen(a.id).catch(() => undefined); if (a.link) navigate(a.link); }}>
+      <Tile look={ALERT[a.kind || ''] || ALERT.news} /><span className="mid"><span className="rp-name">{plainMoney(a.title)}</span>{a.body ? <span className="rp-sub">{plainMoney(a.body)}</span> : null}<span className="rp-sub">{isToday(a.created_at) ? new Date(a.created_at).toLocaleTimeString('en-US', { hour: 'numeric', minute: '2-digit' }) : dayMonth(a.created_at)}</span></span>{a.link ? <Icon name="chevron_right" /> : null}
     </button>))}</div></> : null);
   return (
     <Screen name="alerts" title="Alerts" back="/me" right={mine.out ? undefined : <Round icon="settings" kind="soft" label="Alert settings" onClick={() => navigate('/me/alert-settings')} />} ready={Boolean(rows || mine.failed || mine.out)}

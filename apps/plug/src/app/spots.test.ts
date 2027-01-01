@@ -24,7 +24,7 @@ describe('the list', () => {
     expect(seenFrom(rows, here, find('far=1000'), JM).map((s) => s.id)).toEqual(['shut', 'near', 'always']);
     expect(seenFrom(rows, here, find('open=1'), JM).map((s) => s.id)).toEqual(['always']);
   });
-  it('shows pump prices with who said so', () => { expect(fuelSigns({ prices: { e10_87: 178.4 }, jaa_prices: { diesel: { price: 182.1, price_date: '2026-12-18' } }, price_updated_at: null })).toEqual([{ grade: 'e10_87', name: '87', price: 178.4, said: 'Community price' }, { grade: 'diesel', name: 'Diesel', price: 182.1, said: 'JAA · 18 Dec' }]); });
+  it('shows pump prices with who said so', () => { expect(fuelSigns({ prices: { e10_87: 178.4 }, jaa_prices: { diesel: { price: 182.1, price_date: '2026-12-18' } }, price_updated_at: null })).toMatchObject([{ grade: 'e10_87', name: '87', price: 178.4, said: 'Community price' }, { grade: 'diesel', name: 'Diesel', price: 182.1, said: 'JAA · 18 Dec' }]); });
 });
 describe('kinds from Dominion', () => {
   it('a new kind, its filter and its bank show up; what the app knows is not changed', () => {

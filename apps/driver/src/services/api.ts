@@ -1335,10 +1335,6 @@ export const api = {
     return response.json();
   },
 
-  async getStations() {
-    return catalogPages('driver', '/v1/stations', 'stations');
-  },
-
   async runFuelBackfill() {
     const response = await fetchWithRetry(`${API_ENDPOINTS.fuel}/admin/backfill-fuel-integrity`, {
         method: 'POST',

@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { plugSend } from '../api';
 import { removeJob, sentAs, type OfflineJob } from '../offline';
 import { errText } from './account';
-import { money, type Pack } from './country';
+import { money, shownSign, type Pack } from './country';
 import { saveFile } from './Me';
 import { changed } from './mine';
 import { Btn, Field, Icon, Pill, Round, Say, Sheet, Tile, toast, useSheet } from './parts';
@@ -64,7 +64,7 @@ function EntrySheet({ e, mine, onClose }: { e: Entry; mine: Mine; onClose: () =>
     <Sheet title={mode === 'delete' ? 'Delete this?' : e.title} sub={[dayLabel(e.day), time].filter(Boolean).join(', ')} onClose={onClose}
       foot={mode === 'see' ? <><Btn kind="second" icon="edit" onClick={() => { if (s) navigate(`/garage/service?id=${s.id}`, { replace: true }); else setMode('fix'); }}>Fix it</Btn><Btn kind="danger" icon="delete" onClick={() => setMode('delete')}>Delete</Btn></> : mode === 'fix' ? <Btn busy={busy} onClick={save}>Save</Btn> : <><Btn kind="second" onClick={() => setMode('see')}>Keep it</Btn><Btn kind="danger" busy={busy} onClick={drop}>Delete</Btn></>}>
       {e.job?.refused && mode === 'see' ? <p className="rp-error" role="alert"><Icon name="error" />{e.job.refused}</p> : null}
-      {mode === 'fix' ? <><div className="rp-grid2"><Field label="You paid" prefix={pack?.money.sign} mode="decimal" value={paid} onChange={setPaid} max={12} /><Field label="Litres" mode="decimal" value={litres} onChange={setLitres} max={8} /></div><Field label="Odometer" hint={unit} mode="decimal" value={km} onChange={setKm} max={9} /></> : mode === 'delete' ? <p>It goes from your history and spending. This can't be undone.</p> : <dl className="rp-facts">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
+      {mode === 'fix' ? <><div className="rp-grid2"><Field label="You paid" prefix={shownSign(pack?.money.sign)} mode="decimal" value={paid} onChange={setPaid} max={12} /><Field label="Litres" mode="decimal" value={litres} onChange={setLitres} max={8} /></div><Field label="Odometer" hint={unit} mode="decimal" value={km} onChange={setKm} max={9} /></> : mode === 'delete' ? <p>It goes from your history and spending. This can't be undone.</p> : <dl className="rp-facts">{facts.map(([k, v]) => <div key={k}><dt>{k}</dt><dd>{v}</dd></div>)}</dl>}
       {error ? <p className="rp-error" role="alert" style={{ marginTop: 12 }}><Icon name="error" />{error}</p> : null}
     </Sheet>
   );

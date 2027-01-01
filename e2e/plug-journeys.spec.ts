@@ -69,7 +69,7 @@ test('eight Plug journeys', async ({ page }) => {
   await page.getByRole('textbox', { name: 'You paid' }).fill('6244');
   await page.getByRole('textbox', { name: 'Litres' }).fill('35');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(page.getByText('J$6,244')).toBeVisible();
+  await expect(page.getByText('$6,244')).toBeVisible();
   await press(page, /Done/);
   await press(page, /service plan/i);
   await press(page, /Oil change/);

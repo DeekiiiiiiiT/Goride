@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
-import { farLabel, metresTo, money, openLine, telLink, type Pack, type Pin } from './country';
+import { farLabel, metresTo, money, shownSign, openLine, telLink, type Pack, type Pin } from './country';
 import { errText, useSend } from './account';
 import { BY_CAR, HERE_LOOK, lookOf, ownKind } from './kinds';
 import { MiniMap } from './map';
@@ -135,7 +135,7 @@ export function Wrong({ spot, pack, onClose }: { spot: Pick<Spot, 'id' | 'name' 
     <Sheet title="Something's wrong" sub={spot.name} onClose={onClose} foot={<Btn busy={busy} onClick={() => { void go(); }}>Send</Btn>}>
       <div className="rp-grid2" role="group" aria-label="What's wrong">{WHATS.filter(([id]) => id !== 'price' || ['gas_station', 'toll_plaza', 'parts_store'].includes(spot.type)).map(([id, label, icon]) => <button key={id} type="button" aria-pressed={what === id} className="rp-pick flat" onClick={() => { setWhat(id); setError(''); }}><Icon name={icon} />{label}{what === id ? <Tick /> : null}</button>)}</div>
       <div style={{ marginTop: 16 }}>
-        {what === 'price' ? <>{grades.length ? <div className="rp-pills" role="group" aria-label="Which fuel" style={{ marginBottom: 12 }}>{grades.map(([id, name]) => <Pill key={id} on={grade === id} onClick={() => setGrade(id)}>{name}</Pill>)}</div> : null}<Field label="What's the right price?" hint="Optional" prefix={pack?.money.sign} mode="decimal" value={price} onChange={(v) => { setPrice(v); setError(''); }} max={12} /></> : null}
+        {what === 'price' ? <>{grades.length ? <div className="rp-pills" role="group" aria-label="Which fuel" style={{ marginBottom: 12 }}>{grades.map(([id, name]) => <Pill key={id} on={grade === id} onClick={() => setGrade(id)}>{name}</Pill>)}</div> : null}<Field label="What's the right price?" hint="Optional" prefix={shownSign(pack?.money.sign)} mode="decimal" value={price} onChange={(v) => { setPrice(v); setError(''); }} max={12} /></> : null}
         {what && !['price', 'closed', 'not_here'].includes(what) ? <Field label={what === 'moved' ? 'Where is it now?' : what === 'hours' ? 'What are the right hours?' : "What's wrong?"} hint={what === 'other' ? undefined : 'Optional'} value={note} onChange={(v) => { setNote(v); setError(''); }} max={300} /> : null}
         {error ? <p role="alert" className="rp-error"><Icon name="error" />{error}</p> : null}
       </div>

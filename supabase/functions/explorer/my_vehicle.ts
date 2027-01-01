@@ -3,6 +3,7 @@
 import type { Context, Hono } from "npm:hono@4.3.11";
 import type { SupabaseClient, User } from "npm:@supabase/supabase-js@2";
 import { publicMediaUrl } from "../_shared/objectStorage/index.ts";
+import { pumpGrade } from "../_shared/pumpGrade.ts";
 import { kmPerDay } from "../_shared/plugCore.ts";
 import { type DocumentReadDeps, MAX_CERTIFICATE_BYTES, readVehicleCertificate } from "../_fleet-server/vehicle_document_read.ts";
 import { kickVehiclePictureWorker } from "../_fleet-server/vehicle_picture_kick.ts";
@@ -176,16 +177,18 @@ export function registerMyVehicle(app: Hono, deps: VehicleDeps) {
     if (mine.error || licence.error) throw mine.error || licence.error;
     const v = mine.data as Vehicle | null;
     if (!v) return c.json({ vehicle: null });
-    const [car, planned, fills, papers, picture] = await Promise.all([
+    const [car, planned, fills, papers, picture, books] = await Promise.all([
       v.catalog_variant_id ? sb.from("vehicle_catalog").select("make,model,engine_displacement_cc,fuel_type,body_type,chassis_code,fuel_grade").eq("id", v.catalog_variant_id).maybeSingle() : Promise.resolve({ data: null, error: null }),
       planOf(sb, v, today()),
       db.from("fuel_log").select("id,litres,amount,price_per_litre,grade,odometer,station_id,created_at").eq("vehicle_id", v.id).order("created_at", { ascending: false }).limit(500),
       db.from("reminder").select("id,kind,label,due_on,remind_days").eq("vehicle_id", v.id).neq("kind", "service").order("due_on"),
       v.picture_id ? sb.from("vehicle_picture").select("r2_key,status").eq("id", v.picture_id).is("deleted_at", null).maybeSingle() : Promise.resolve({ data: null, error: null }),
+      v.catalog_variant_id ? sb.from("maintenance_manual_spec_row").select("value").eq("kind", "fuel").eq("key", "fuel_grade").eq("status", "active").contains("version_ids", [v.catalog_variant_id]).limit(20) : Promise.resolve({ data: [], error: null }),
     ]);
     if (car.error || fills.error || papers.error) throw car.error || fills.error || papers.error;
     // The page never fails for want of its picture.
     if (picture.error) console.error("[my vehicle] picture", picture.error.message);
+    if (books.error) console.error("[my vehicle] fuel", books.error.message);
     const ids = [...new Set(((fills.data || []) as Row[]).map((f) => f.station_id).filter(Boolean))] as string[];
     const names = new Map<string, string>();
     for (let i = 0; i < ids.length; i += 100) {
@@ -197,6 +200,8 @@ export function registerMyVehicle(app: Hono, deps: VehicleDeps) {
     return c.json({
       vehicle: {
         id: v.id, nickname: v.nickname, year: v.year, make: v.make || cat?.make || null, model: v.model || cat?.model || null, plate: v.plate, chassis: v.chassis, color: v.color, fuel: v.fuel || cat?.fuel_type || null, cc: cat?.engine_displacement_cc ?? v.cc ?? null, body: cat?.body_type ?? null, grade: cat?.fuel_grade ?? null,
+        // Nothing when the books couldn't be read: the car list alone could name the wrong pump.
+        pump: books.error ? null : pumpGrade(cat, ((books.data || []) as Row[]).map((b) => b.value)),
         catalogId: v.catalog_variant_id, adding: !v.catalog_variant_id, ...setUp(v), label: v.label_state, general: planned.general, scanned: Boolean(v.fitness_scanned_at && v.registration_scanned_at), odometer: planned.km, kmADay: planned.kmADay, addedOn: v.created_at, picture: pictureOf(v, picture.data as { r2_key: string | null; status: string } | null, now()),
       },
       plan: planned.plan,

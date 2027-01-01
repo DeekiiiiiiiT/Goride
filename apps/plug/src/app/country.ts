@@ -16,11 +16,15 @@ export type Pin = { lat: number; lng: number };
 
 export const inBox = (at: Pin, { box }: Pick<Country, 'box'>) => at.lat >= box.minLat && at.lat <= box.maxLat && at.lng >= box.minLng && at.lng <= box.maxLng;
 
-/** The way this country writes money: "J$1,850", "J$178.40". */
+/** Jamaica's own sign is stored as "J$" and shown as "$". Every other country's is shown as it is. Compare signs as they're stored, never as they're shown. */
+export const shownSign = (sign: string | undefined) => (sign === 'J$' ? '$' : sign);
+/** The same, inside words the server wrote. */
+export const plainMoney = (words: string) => words.replace(/\bJ\$/g, '$');
+/** The way this country's money is shown: "$1,850", "$178.40". */
 export function money(value: number | null | undefined, pack: Pack | null, cents = false): string {
   if (!pack || value == null || !Number.isFinite(Number(value))) return '';
   const whole = !cents && Number.isInteger(Number(value));
-  return `${pack.money.sign}${Number(value).toLocaleString('en-US', { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 })}`;
+  return `${shownSign(pack.money.sign)}${Number(value).toLocaleString('en-US', { minimumFractionDigits: whole ? 0 : 2, maximumFractionDigits: 2 })}`;
 }
 
 export function metresTo(from: Pin, to: Pin): number {
@@ -36,6 +40,8 @@ export function farLabel(metres: number, unit: Pack['distanceUnit'] = 'km'): str
 }
 /** How far to look, in metres. 0 is any distance. */
 export const howFar = (unit: Pack['distanceUnit'] = 'km') => [...(unit === 'mi' ? [402, 805, 1609, 3219, 8047] : [500, 1000, 2000, 5000, 10_000]), 0];
+/** Gas stations: never further than the server tells. The middle one is where it starts. */
+export const fuelFar = (unit: Pack['distanceUnit'] = 'km') => (unit === 'mi' ? [1609, 3219, 4828] : [2000, 4000, 6000]);
 export const howFarLabel = (metres: number, unit: Pack['distanceUnit'] = 'km') => (!metres ? 'Any' : unit === 'mi' ? (metres < 1000 ? `${metres < 600 ? '¼' : '½'} mi` : `${Math.round(metres / 1609)} mi`) : metres < 1000 ? `${metres} m` : `${metres / 1000} km`);
 
 const digits = (v: string) => v.replace(/\D/g, '');

@@ -11,7 +11,7 @@ describe('mechanics', () => {
   });
   it('turns the plan into services', () => { expect(dueServices([{ code: 'oil', state: 'late' }, { code: 'oil_filter', state: 'soon' }, { code: 'brakes', state: 'ok' }, { code: 'fuel_filter', state: 'late' }])).toEqual(['oil_filter']); expect(bookable('fuel_filter')).toBeNull(); expect(bookable('tires')).toBe('new_tyres'); });
   it('says a price', () => {
-    expect(sumLine(10000, true, testPack)).toEqual({ big: 'J$10,000', small: '+ price after a look' }); expect(sumLine(null, true, testPack)).toEqual({ big: 'Price after a look', small: '' }); expect(sumLine(0, false, testPack).big).toBe('Free');
+    expect(sumLine(10000, true, testPack)).toEqual({ big: '$10,000', small: '+ price after a look' }); expect(sumLine(null, true, testPack)).toEqual({ big: 'Price after a look', small: '' }); expect(sumLine(0, false, testPack).big).toBe('Free');
     expect([doesIt(oil, 'car'), doesIt(oil, 'suv'), doesIt(oil, 'pickup')]).toEqual([true, false, true]); expect(partsWords(oil)).toBe('Parts included. 4 litres, 5W-30');
   });
   it("uses the shop's own clock", () => {

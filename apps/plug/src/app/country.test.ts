@@ -40,7 +40,7 @@ describe('how far', () => {
   it('measures', () => { expect(Math.round(metresTo({ lat: 18.01, lng: -76.79 }, { lat: 18.02, lng: -76.79 }))).toBe(1112); });
 });
 describe('money and phones', () => {
-  it('writes money that country\'s way', () => { expect([money(4500, JM), money(178.4, JM), money(178, JM, true), money(null, JM), money(5, null), money(9.5, UK)]).toEqual(['J$4,500', 'J$178.40', 'J$178.00', '', '', '£9.50']); });
+  it('writes money that country\'s way', () => { expect([money(4500, JM), money(178.4, JM), money(178, JM, true), money(null, JM), money(5, null), money(9.5, UK)]).toEqual(['$4,500', '$178.40', '$178.00', '', '', '£9.50']); });
   it('rings the right number', () => {
     expect(['876-555-0101', '(658) 555 0101', '1 876 555 0101', '555-0101', '+44 7700 900123', '', null, 'none'].map((n) => telLink(n, JM))).toEqual(['tel:+18765550101', 'tel:+16585550101', 'tel:+18765550101', 'tel:+18765550101', 'tel:+447700900123', null, null, null]);
     expect([whatsappLink('6585550100', JM), whatsappLink('7700 900123', UK), whatsappLink(null, JM)]).toEqual(['https://wa.me/16585550100', 'https://wa.me/447700900123', null]);

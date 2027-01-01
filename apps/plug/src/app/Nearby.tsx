@@ -1,26 +1,32 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { farLabel, howFar, howFarLabel, money, type Pack } from './country';
+import { pumpFor } from './carBook';
+import { farLabel, fuelFar, howFar, howFarLabel, money, type Pack } from './country';
 import { buttonOf, FIND_PART, useParts } from './homeStore';
 import { KINDS, kindOf, lookOf, HERE_LOOK } from './kinds';
 import { NearbyMap } from './map';
 import { Btn, Face, Failed, Icon, Pill, Round, Say, ServiceBtn, Sheet, Tick, Tile, toast, useBack, useKeepsPlace, useSheet, Waiting } from './parts';
 import { BottomBar } from './BottomBar';
-import { agoLabel, filtersOn, fuelSigns, MUST, readFind, useNearby, writeFind, type Find, type Seen } from './spots';
-import { centreOf, chooseCountry, locate, setTown, stayHere, useRoad } from './store';
+import { agoLabel, filtersOn, fuelReach, fuelSigns, MUST, oldLabel, onlyFuel, readFind, rowSigns, showing, useNearby, writeFind, type Find, type Seen } from './spots';
+import { centreOf, chooseCountry, followPhone, locate, setTown, stayHere, useRoad } from './store';
+import { useVehicle } from './Vehicle';
 
 export const OpenChip = ({ open }: { open: { open: boolean } }) => <span className={`rp-chip ${open.open ? 'good dot' : 'bad'}`}>{open.open ? 'Open' : 'Closed'}</span>;
+/** What each fuel costs there. Theirs stands out; one over a week old is faded, with its age. */
+function Prices({ signs, pack, mine }: { signs: ReturnType<typeof rowSigns>; pack: Pack | null; mine: string | null }) {
+  return <span className="rp-prices">{signs.map((f) => <span key={f.grade} data-live-row="price" className={`rp-fuelprice g${f.name} ${f.old ? 'old' : ''} ${f.grade === mine ? 'mine' : ''}`}><b>{f.name}</b><span>{money(f.price, pack, true)}</span>{f.old && f.days != null ? <small>{oldLabel(f.days)}</small> : null}</span>)}</span>;
+}
 /** One place in a list: its picture, name, whether it's open, one useful fact and how far. */
-export function SpotRow({ spot, pack, show = [], onClick }: { spot: Omit<Seen, 'metres'> & { metres: number | null }; pack: Pack | null; show?: string[]; onClick: () => void }) {
-  const fuel = spot.type === 'gas_station' ? fuelSigns(spot)[0] : null;
+export function SpotRow({ spot, pack, show = [], mine = null, onClick }: { spot: Omit<Seen, 'metres'> & { metres: number | null }; pack: Pack | null; show?: string[]; /** The fuel their car takes. */ mine?: string | null; onClick: () => void }) {
+  const signs = spot.type === 'gas_station' ? rowSigns(spot, mine) : [];
   // Looking for a restroom and this is a gas station that has one: say so.
   const why = show.map(kindOf).find((k) => k && !k.types.includes(spot.type) && (k.has.some((h) => spot.has.includes(h)) || k.types.some((t) => spot.here?.includes(t))));
-  const fact = why ? `${why.label} here` : fuel ? `${fuel.name} · ${money(fuel.price, pack, true)}` : spot.at ? `At ${spot.at.name}` : spot.open ? spot.open.more : spot.address || lookOf(spot.type).label;
+  const fact = why ? `${why.label} here` : signs.length ? spot.open?.more : spot.at ? `At ${spot.at.name}` : spot.open ? spot.open.more : spot.address || lookOf(spot.type).label;
   return (
     <button type="button" className="rp-row" data-live-row="place" data-live-name={spot.name} onClick={onClick}>
       <Face look={lookOf(spot.type)} logo={spot.logo} />
-      <span className="mid"><span className="rp-name">{spot.name}</span><span className="rp-sub">{spot.open ? <OpenChip open={spot.open} /> : null}<span>{fact}</span></span></span>
-      {spot.metres != null ? <span className="rp-far">{farLabel(spot.metres, pack?.distanceUnit)}</span> : null}
+      <span className="mid"><span className="rp-namefar"><span className="rp-name">{spot.name}</span>{signs.length && spot.metres != null ? <span className="rp-far">{farLabel(spot.metres, pack?.distanceUnit)}</span> : null}</span>{spot.open || fact ? <span className="rp-sub">{spot.open ? <OpenChip open={spot.open} /> : null}{fact ? <span>{fact}</span> : null}</span> : null}{signs.length ? <Prices signs={signs} pack={pack} mine={mine} /> : null}</span>
+      {spot.metres != null && !signs.length ? <span className="rp-far">{farLabel(spot.metres, pack?.distanceUnit)}</span> : null}
     </button>
   );
 }
@@ -39,7 +45,7 @@ export function NoPoint() {
 
 export function NearbyScreen() {
   const road = useRoad(); const { code, pack, town, fix, fixState, away, moved, countries, countriesFailed } = road;
-  const [params, setParams] = useSearchParams(); const navigate = useNavigate(); const sheet = useSheet<'filter'>(); const back = useBack(); const mine = useParts().ids.filter((id) => id !== FIND_PART);
+  const [params, setParams] = useSearchParams(); const navigate = useNavigate(); const sheet = useSheet<'filter'>(); const back = useBack(); const buttons = useParts().ids.filter((id) => id !== FIND_PART);
   const find = useMemo(() => readFind(params), [params]); const picked = params.get('p');
   const centre = centreOf(road);
   const ask = useNearby(code, centre, find, pack, 'plug-nearby-last');
@@ -49,11 +55,17 @@ export function NearbyScreen() {
   const area = useRef<HTMLDivElement>(null); const from = useRef<{ y: number; h: number; moved: boolean } | null>(null);
   const keeps = useKeepsPlace(Boolean(ask.rows));
   useEffect(() => { if (fixState === 'idle') void locate(); }, [fixState]);
+  // The dot, the distances and the nearest stations keep up while they drive. Only on this page, and only while it's on screen.
+  const follow = fixState === 'on' && !town;
+  useEffect(() => (follow ? followPhone() : undefined), [follow]);
+  const car = useVehicle().data?.vehicle, grade = pumpFor(car);
   // Location off and no country known, or the phone is somewhere that isn't live.
   const lost = (away && !town) || (!code && fixState === 'off' && (countries || countriesFailed));
   useEffect(() => { if (lost) navigate('/country', { replace: true, state: { to: `/nearby${String(params) ? `?${params}` : ''}` } }); }, [lost, navigate]); // eslint-disable-line react-hooks/exhaustive-deps -- params are read once, at the moment the country is lost
 
   const rows = ask.rows || []; const one = picked ? rows.find((r) => r.id === picked) : null; const list = one ? [one] : rows;
+  const pins = useMemo(() => (ask.rows || []).map(({ id, lat, lng, name, type, ...s }) => { const f = grade && type === 'gas_station' ? fuelSigns(s).find((x) => x.grade === grade) : null; return { id, lat, lng, name, type, price: f?.price ?? null, label: f ? money(f.price, pack, true) : '', old: Boolean(f?.old) }; }), [ask.rows, grade, pack]);
+  const reach = fuelReach(find, pack?.distanceUnit), alone = onlyFuel(find) && !one && rows.length === 1 && rows[0].metres > reach;
   const change = (next: Find) => setParams(writeFind(params, next), { replace: true });
   const pick = (id: string | null) => { if (id === picked) return; const next = new URLSearchParams(params); if (id) next.set('p', id); else next.delete('p'); setParams(next, { replace: true }); if (id) setFull(false); };
   const share = full ? 1 : one ? 0.36 : 0.56; const height = drag ?? undefined;
@@ -75,12 +87,12 @@ export function NearbyScreen() {
       </header>
       <div className="rp-near-top">
         <div className="rp-services" role="group" aria-label="What to look for">
-          {mine.length ? <div className={`own ${mine.length > 4 ? 'many' : ''}`} style={{ flexGrow: Math.min(mine.length, 4) }}>{mine.map((id) => { const on = find.show.includes(id); return <ServiceBtn key={id} look={buttonOf(id)!} on={on} onClick={() => change({ ...find, show: on ? [] : [id] })} />; })}</div> : null}
-          <button type="button" className="rp-service" aria-label={count ? `More, ${count} on` : 'More'} onClick={() => sheet.show('filter')}><span className="rp-tile s56" style={{ background: 'var(--app-raised)', fontSize: 28 }}><Icon name="tune" /></span>More{count || (find.show.length === 1 && !mine.includes(find.show[0])) ? <Tick /> : null}</button>
+          {buttons.length ? <div className={`own ${buttons.length > 4 ? 'many' : ''}`} style={{ flexGrow: Math.min(buttons.length, 4) }}>{buttons.map((id) => { const on = find.show.includes(id); return <ServiceBtn key={id} look={buttonOf(id)!} on={on} onClick={() => change(showing(find, on ? [] : [id]))} />; })}</div> : null}
+          <button type="button" className="rp-service" aria-label={count ? `More, ${count} on` : 'More'} onClick={() => sheet.show('filter')}><span className="rp-tile s56" style={{ background: 'var(--app-raised)', fontSize: 28 }}><Icon name="tune" /></span>More{count || (find.show.length === 1 && !buttons.includes(find.show[0])) ? <Tick /> : null}</button>
         </div>
       </div>
       <div className="rp-near" ref={area}>
-        <NearbyMap spots={rows} me={fix} centre={centre} box={pack?.box || null} picked={one ? picked : null} onPick={pick} covered={full ? 0.56 : share} turn={turn} />
+        <NearbyMap spots={pins} ready={Boolean(ask.rows)} asked={`${code}:${town?.id || ''}:${JSON.stringify(find)}`} sign={(n) => money(n, pack, true)} me={fix} centre={centre} box={pack?.box || null} picked={one ? picked : null} onPick={pick} covered={full ? 0.56 : share} turn={turn} />
         {full && drag == null ? null : (
           <div className="rp-over" style={{ bottom: height != null ? height + 12 : `calc(${share * 100}% + 12px)` }}>
             <Round icon="my_location" label="My location" kind="float" onClick={() => { setTown(null); void locate().then((ok) => { if (ok) setTurn((n) => n + 1); else toast("Location is off. Turn it on in your phone's settings"); }); }} />
@@ -94,7 +106,7 @@ export function NearbyScreen() {
             {!centre ? <NoPoint />
               : ask.failed ? <Failed title="Couldn't load places" again={ask.again} />
                 : !ask.rows ? <Waiting label="Loading places" />
-                  : list.length ? <>{list.map((s) => <SpotRow key={s.id} spot={s} pack={pack} show={find.show} onClick={() => navigate(`/places/${encodeURIComponent(s.id)}`)} />)}{one ? <div style={{ paddingTop: 12 }}><Btn kind="second wide" onClick={() => pick(null)}>Show all</Btn></div> : null}</>
+                  : list.length ? <>{alone ? <p className="rp-group">None within {howFarLabel(reach, pack?.distanceUnit)}. The nearest:</p> : null}{list.map((s) => <SpotRow key={s.id} spot={s} pack={pack} show={find.show} mine={grade} onClick={() => navigate(`/places/${encodeURIComponent(s.id)}`)} />)}{one ? <div style={{ paddingTop: 12 }}><Btn kind="second wide" onClick={() => pick(null)}>Show all</Btn></div> : null}</>
                     : <Say look={find.show.length === 1 ? kindOf(find.show[0]) : { icon: 'round-pushpin', tint: 'blue' }} title={count ? 'Nothing matches' : 'Know a good one?'}>{count ? <Btn kind="second" icon="close" onClick={() => change({ show: find.show.slice(0, 1), open: false, far: 0, must: [] })}>Clear filters</Btn> : null}<Btn kind={count ? 'second' : ''} icon="add" onClick={() => navigate('/add')}>Add a place</Btn></Say>}
           </div>
         </section>
@@ -116,9 +128,9 @@ function Filter({ find, onDone, onClose }: { find: Find; onDone: (f: Find) => vo
     <Sheet title="Filter" onClose={onClose} foot={<><button type="button" className="rp-btn second" style={{ flex: 'none' }} onClick={() => setF({ show: [], open: false, far: 0, must: [] })}>Clear</button><Btn onClick={() => onDone(f)}>{n == null ? 'Show places' : n >= 200 ? 'Show 200+ places' : `Show ${n} ${n === 1 ? 'place' : 'places'}`}</Btn></>}>
       <div style={{ display: 'flex', alignItems: 'center' }}><h3 style={{ flex: 1, margin: 0 }}>Open now</h3><button type="button" role="switch" aria-checked={f.open} aria-label="Open now" className="rp-toggle" onClick={() => setF({ ...f, open: !f.open })}><span /></button></div>
       <h3 style={{ marginTop: 8 }}>How far</h3>
-      <div className="rp-pills" role="group" aria-label="How far">{howFar(unit).map((m) => <Pill key={m} on={f.far === m} onClick={() => setF({ ...f, far: m })}>{howFarLabel(m, unit)}</Pill>)}</div>
+      <div className="rp-pills" role="group" aria-label="How far">{onlyFuel(f) ? fuelFar(unit).map((m, i) => <Pill key={m} on={fuelReach(f, unit) === m} onClick={() => setF({ ...f, far: i === 1 ? 0 : m })}>{howFarLabel(m, unit)}</Pill>) : howFar(unit).map((m) => <Pill key={m} on={f.far === m} onClick={() => setF({ ...f, far: m })}>{howFarLabel(m, unit)}</Pill>)}</div>
       <h3>What are you looking for?</h3>
-      <div className="rp-grid4">{kinds.map((k) => <ServiceBtn key={k.id} look={k} on={f.show.includes(k.id)} onClick={() => setF({ ...f, show: flip(f.show, k.id) })} />)}</div>
+      <div className="rp-grid4">{kinds.map((k) => <ServiceBtn key={k.id} look={k} on={f.show.includes(k.id)} onClick={() => setF(showing(f, flip(f.show, k.id)))} />)}</div>
       <h3>It must have</h3>
       <div className="rp-pills" role="group" aria-label="It must have">{MUST.map((id) => <Pill key={id} on={f.must.includes(id)} look={HERE_LOOK[id]} onClick={() => setF({ ...f, must: flip(f.must, id) })}>{HERE_LOOK[id].label}</Pill>)}</div>
     </Sheet>

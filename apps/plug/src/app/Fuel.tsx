@@ -7,7 +7,7 @@ import { enqueue } from '../offline';
 import { Line } from './AddVehicle';
 import { errText } from './account';
 import { setHasCar } from './car';
-import { farLabel, money } from './country';
+import { farLabel, money, shownSign } from './country';
 import { fuelSpot } from './fuelSpot';
 import { NeedsAccount } from './Me';
 import { changed } from './mine';
@@ -27,7 +27,8 @@ const empty = (): Draft => ({ key: crypto.randomUUID(), odometer: '', grade: '',
 const LOOK = { icon: 'fuel-pump', tint: 'red' } as const;
 const STOPS = ['Odometer', 'Pump', 'Check'];
 const GRADES = ['e10_87', 'e10_90', 'diesel'];
-const FIND = { show: ['fuel'], open: false, far: 0, must: [] };
+/** As far as the server tells: they may be logging it later. */
+const FIND = { show: ['fuel'], open: false, far: 6000, must: [] };
 /** Standing at it: the phone's own spot is only so good. */
 const HERE = 250;
 type Done = { station: string | null; amount: number; litres: number; grade: string; km: number | null; rate: number | null; usual: number | null; next: { /** Missing from a server of before this. */ code?: string; every?: number | null; name: string; leftKm: number | null; dueOn: string | null; state: 'late' | 'soon' | 'ok' } | null; later: boolean };
@@ -48,7 +49,7 @@ export function LogFuelScreen() {
   const last = mine?.vehicle.odometer ?? null; const km = typed(d.odometer) == null ? null : toKm(typed(d.odometer)!, unit);
   const step = Math.min(3, Math.max(1, Math.floor(Number(params.get('step')) || 1)));
   const grades = useMemo(() => { const priced = spot ? fuelSigns(spot).map((s) => s.grade) : []; return [...new Set([...(priced.length ? priced : GRADES)])]; }, [spot]);
-  const grade = d.grade && grades.includes(d.grade) ? d.grade : (mine?.vehicle.grade && grades.includes(mine.vehicle.grade) ? mine.vehicle.grade : mine?.fills.find((f) => f.grade && grades.includes(f.grade))?.grade || '');
+  const grade = d.grade && grades.includes(d.grade) ? d.grade : (mine?.vehicle.pump && grades.includes(mine.vehicle.pump) ? mine.vehicle.pump : mine?.fills.find((f) => f.grade && grades.includes(f.grade))?.grade || '');
   useEffect(() => { if (step >= 2 && listening) gps.current?.numbersOpen(); }, [step, listening]);
   const paid = typed(d.paid), litres = typed(d.litres);
   // A photo still being read is forgotten once they've moved on: it never moves the page or changes a number under them.
@@ -125,7 +126,7 @@ export function LogFuelScreen() {
         <div className="top"><div className="rp-odo"><label><input inputMode="numeric" autoComplete="off" aria-label="Odometer" maxLength={9} placeholder="Odometer" style={{ width: d.odometer ? `${Number(d.odometer).toLocaleString('en-US').length * 0.55 + 0.2}em` : undefined }} value={d.odometer === '' ? '' : Number(d.odometer).toLocaleString('en-US')} onChange={(e) => type({ odometer: e.target.value.replace(/\D/g, '').slice(0, 7) })} />{d.odometer ? <span>{unit}</span> : null}</label>{since ? <span className="since">{since}</span> : null}<PickBtn icon="photo_camera" kind="round" label={d.odometer ? 'Scan the odometer again' : 'Scan the odometer'} camera busy={Boolean(reading)} onFile={(file) => { void scanOdo(file); }} /></div></div>
         <div className="cut" />
         <div className="low"><div className="head"><h2>Pump or receipt</h2><PickBtn icon="photo_camera" kind="round" label={d.paid || d.litres ? 'Scan the pump again' : 'Scan the pump'} camera busy={Boolean(reading)} onFile={(file) => { void scanThePump(file); }} /></div>
-          <div className="rp-grid2"><Field label="You paid" prefix={pack?.money.sign} mode="decimal" value={d.paid} onChange={(v) => type({ paid: v })} max={12} /><Field label="Litres" mode="decimal" value={d.litres} onChange={(v) => type({ litres: v })} max={8} /></div>
+          <div className="rp-grid2"><Field label="You paid" prefix={shownSign(pack?.money.sign)} mode="decimal" value={d.paid} onChange={(v) => type({ paid: v })} max={12} /><Field label="Litres" mode="decimal" value={d.litres} onChange={(v) => type({ litres: v })} max={8} /></div>
           {reading ? <p className="rp-sub" role="status">Reading it…</p> : paid && litres ? <p className="rp-sub" role="status">{money(paid / litres, pack, true)} a litre</p> : null}</div>
       </section>
       {error ? <p role="alert" className="rp-error"><Icon name="error" />{error}</p> : null}{ask ? <p role="alert" className="rp-error warn"><Icon name="error" />{ask}. If that's right, tap again</p> : null}

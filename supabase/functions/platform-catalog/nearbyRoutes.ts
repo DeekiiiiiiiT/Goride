@@ -14,6 +14,22 @@ export type NearbyDeps = {
 export const LOOK_A_MINUTE = 60;
 export const TYPE_A_MINUTE = 30;
 export const FARTHEST = 50_000;
+/** Gas stations are only told this far out, whatever is asked: nobody takes the whole list. The phone's point can be 900 m off. */
+export const FUEL_FARTHEST = 6_900;
+
+const metresBetween = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => {
+  const rad = (v: number) => (v * Math.PI) / 180;
+  const h = Math.sin(rad(b.lat - a.lat) / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(rad(b.lng - a.lng) / 2) ** 2;
+  return 2 * 6_371_000 * Math.asin(Math.min(1, Math.sqrt(h)));
+};
+/** Drops the gas stations too far out. With none close, the nearest one stays, so the country isn't an empty screen. */
+export function fuelNearby(rows: Row[], at: { lat: number; lng: number }): Row[] {
+  const far = (r: Row) => metresBetween(at, { lat: Number(r.lat), lng: Number(r.lng) });
+  const pumps = rows.filter((r) => r.type === "gas_station");
+  const close = new Set(pumps.filter((r) => far(r) <= FUEL_FARTHEST));
+  if (!close.size && pumps.length) close.add(pumps.reduce((a, b) => (far(b) < far(a) ? b : a)));
+  return rows.filter((r) => r.type !== "gas_station" || close.has(r));
+}
 
 class Bad extends Error {
   constructor(readonly status: 400 | 429, message: string, readonly retryAfter?: number) { super(message); }
@@ -81,7 +97,11 @@ export function registerNearbyRoutes(app: Hono<any>, deps: NearbyDeps) {
     if (!(metres > 0)) throw new Bad(400, "Choose how far");
     const args = { p_country: country(c.req.query("country")), p_lat: at.lat, p_lng: at.lng, p_types: slugs(c.req.query("types")), p_has: slugs(c.req.query("has")), p_must: slugs(c.req.query("must")), p_metres: Math.round(Math.min(metres, FARTHEST)) };
     await limit(c, "plug-near", LOOK_A_MINUTE);
-    return { rows: await deps.jaa(await call<Row[]>("places", "plug_nearby", args)), next: null };
+    const found = await call<Row[]>("places", "plug_nearby", args);
+    // Nothing that close and gas was asked for: look once more for the nearest one.
+    const none = args.p_metres < FARTHEST && args.p_types.includes("gas_station") && !found.some((r) => r.type === "gas_station");
+    const nearest = none ? await call<Row[]>("places", "plug_nearby", { ...args, p_types: ["gas_station"], p_has: [], p_metres: FARTHEST, p_limit: 1 }) : [];
+    return { rows: await deps.jaa(fuelNearby([...found, ...nearest], at)), next: null };
   }));
 
   app.get("/v1/search", answer("Couldn't search", async (c) => {

@@ -118,7 +118,7 @@ export async function look(page: Page, name: string) {
       if (s.textDecorationLine.includes("underline")) out.push(`${n}: looks like a link`);
       if (/^(BUTTON|A)$/.test(e.tagName) && [...e.children].some((c) => { const b = c.getBoundingClientRect(); return b.width > 0 && (b.right > r.right + 1 || b.left < r.left - 1); }) || (e.tagName === "A" && e.scrollWidth > e.clientWidth + 2 && s.display.includes("flex"))) out.push(`${n}: words cut off`);
     }
-    const t = document.body.innerText; if (/(^|[^J])\$\s?\d/.test(t)) out.push("an amount without J$"); if (/undefined|NaN|\[object|Holo Parts/.test(t)) out.push("broken words"); return [...new Set(out)];
+    const t = document.body.innerText; if (document.querySelector(".rp")) { if (/J\$/.test(t)) out.push("J$ in Roam Plug, which shows $"); } else if (/(^|[^J])\$\s?\d/.test(t)) out.push("an amount without J$"); if (/undefined|NaN|\[object|Holo Parts/.test(t)) out.push("broken words"); return [...new Set(out)];
   }, isPhone(page) ? 48 : 44);
   if (PHONE && page.url().startsWith("http://localhost/")) bad.push(...await underButtons(page));
   if (shots) { mkdirSync(shots, { recursive: true }); await page.screenshot({ path: join(shots, `${base.info().project.name}-${name}.png`) }); }
