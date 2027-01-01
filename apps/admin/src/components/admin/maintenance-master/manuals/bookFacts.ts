@@ -416,6 +416,37 @@ function textLines(items: PdfTextItem[]): PdfTextItem[][] {
 }
 
 
+/** A maker's maintenance list (点検整備方式): the checks and replacements of one car line, engine by engine. */
+const MAINTENANCE_LIST = /点\s*検\s*整\s*備\s*方\s*式/;
+
+/**
+ * A maintenance list's own words that some of its cars have another engine: a check only for "cars fitted with the 8NR
+ * engine" (8NR原動機搭載車), or one figure for the turbo and one for the rest (過給器付 … 上記以外). Never the bare 過給装置:
+ * that is a part's name.
+ */
+const LIST_SPLITS_ENGINES = /[0-9][A-Z0-9]{1,4}\s*原\s*動\s*機\s*搭\s*載\s*車|過\s*給\s*器\s*付.{0,12}上\s*記\s*以\s*外/;
+
+/** Whether this page is a maintenance list's and says itself that its figures differ by engine. */
+export function listSplitsEngines(text: string): boolean {
+  const plain = String(text ?? "").normalize("NFKC");
+  return MAINTENANCE_LIST.test(plain) && LIST_SPLITS_ENGINES.test(plain);
+}
+
+/**
+ * The page's text (NFKC) without a maintenance list's notes on the cars a check is NOT for: 「電気自動車」「燃料電池自動車」
+ * は点検不要, and 電気自動車、燃料電池自動車のトランスアクスルを含む. Toyota prints them beside most checks of a petrol or
+ * hybrid car's list (the C-HR's, June 2020: 32 times each), so they never prove what the car is. The words can be cut by
+ * a line end anywhere. Only on a maintenance list's page: every other page is read as it is printed.
+ */
+function withoutLeftOutCars(text: string): string {
+  if (!MAINTENANCE_LIST.test(text)) return text;
+  const electric = "電\\s*気\\s*自\\s*動\\s*車";
+  const fuelCell = "燃\\s*料\\s*電\\s*池\\s*(?:自\\s*動\\s*)?車";
+  return text
+    .replace(new RegExp(`「\\s*(?:${electric}|${fuelCell})\\s*」`, "g"), " ")
+    .replace(new RegExp(`${electric}\\s*[、,・]\\s*${fuelCell}`, "g"), " ");
+}
+
 /**
  * Whether the book is written for every engine of its car rather than one (BU-ENG-05): a book that says, in its own
  * words, that its petrol and hybrid wording are both meant (Toyota's ガソリン車／ハイブリッド車 note) and that prints
@@ -425,6 +456,8 @@ function textLines(items: PdfTextItem[]): PdfTextItem[][] {
  * A car's owner's manual always prints 型式 (the eight C-HR books print it on three pages) and its engine code, so
  * those books never take this path: their own codes settle the engine first. A book that never prints them, like the
  * C-HR multimedia book (c-hr_mm_202007.pdf, 244 pages, no 型式, no engine code), is the case this rule is for.
+ * A maker's maintenance list is the other one: it prints no code either, and says itself when a figure is for some of
+ * its engines only (`LIST_SPLITS_ENGINES`).
  */
 export function coversEveryEngine(pages: Array<{ pdf_page: number; text: string }>): boolean {
   let both = false;
@@ -435,6 +468,7 @@ export function coversEveryEngine(pages: Array<{ pdf_page: number; text: string 
     if (SPECIFICATIONS_PAGE.test(text)) return false;
     if (engineCodesIn(text).length) return false;
     if (BOTH_FUELS.test(text)) both = true;
+    if (listSplitsEngines(text)) both = true;
   }
   return both;
 }
@@ -568,7 +602,7 @@ const PLUG_IN_NAME = /プラグイン\s*ハイブリッド|\bPHE?V\b/;
 export function bookPowertrainOf(pages: Array<{ pdf_page: number; text: string }>): BookPowertrain | null {
   const all = pages
     .filter((page) => String(page.text ?? "").trim())
-    .map((page) => ({ pdf_page: page.pdf_page, text: String(page.text).normalize("NFKC") }));
+    .map((page) => ({ pdf_page: page.pdf_page, text: withoutLeftOutCars(String(page.text).normalize("NFKC")) }));
   if (!all.length) return null;
   const front = all.filter((page) => page.pdf_page <= 15);
   // BU-ENG-54: the front matter runs to the first chapter page, not to a fixed page 15. The 2610 book prints its

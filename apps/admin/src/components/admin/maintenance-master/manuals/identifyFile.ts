@@ -9,6 +9,7 @@
  */
 import {
   bookSpecPages,
+  listSplitsEngines,
   coversEveryEngine,
   editionDate,
   NOT_A_MANUAL_REASONS,
@@ -144,6 +145,15 @@ export function withBookEdition(answer: IdentifyResult, edition: BookEdition | n
       ? { year_from: edition.year, month_from: edition.month, year_to: null, month_to: null }
       : {}),
   };
+}
+
+/**
+ * The answer for a book that says it is for every engine of its car. A maintenance list names an engine only to say
+ * which figure is whose ("8NR原動機搭載車"), so a code the reader took from it must not narrow the list to that engine.
+ * Any other book keeps its codes: one can be printed on a page that is a picture, which the browser's words never show.
+ */
+export function everyEngineAnswer(result: IdentifyResult, pages: Array<{ text: string }>): IdentifyResult {
+  return { ...result, ...(pages.some((page) => listSplitsEngines(page.text)) ? { engine_codes: [] } : {}), engine_covers_every: true };
 }
 
 /**
@@ -379,7 +389,7 @@ export async function identifyPdf(
   const proof = facts.powertrain.value?.proved ? facts.powertrain.value : null;
   return {
     result: {
-      ...(every ? { ...withEdition, engine_covers_every: true } : withEdition),
+      ...(every ? everyEngineAnswer(withEdition, everyPage) : withEdition),
       pages: pagesWithSpecs,
       // BU-ENG-41: the powertrain the book's own words prove, so the car it adds carries the catalogue's words and the
       // trigger derives the right family. A clue is never sent here: it is the matcher's, not a proof.
