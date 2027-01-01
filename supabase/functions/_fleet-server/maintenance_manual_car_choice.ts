@@ -356,6 +356,14 @@ export function coverPowertrain(cover: string | null | undefined): "ice" | "hev"
   return petrol === hybrid ? null : petrol ? "ice" : "hev";
 }
 
+/** The maker's own second badge, filed as its own make: Honda prints the Acura Integra's booklet with "Honda" only. */
+const OWN_BADGES: Record<string, string[]> = { honda: ["Acura"] };
+
+/** Every make a booklet that names no car may be for: the one it prints, and that maker's own second badge. */
+export function makesOfBooklet(make: string): string[] {
+  return [make, ...(OWN_BADGES[make.trim().toLowerCase()] ?? [])];
+}
+
 /**
  * The cars a booklet that names none may be for: the maker's cars of the kind its cover prints whose owner's manual is
  * on file. None is ticked, because nothing in the booklet says which. A car that has a schedule from the same day or
@@ -482,6 +490,9 @@ export function resolveCarChoice(args: {
     ticked.push(car);
   }
   const noName = choices.basis === "owners_manuals";
+  const makes = [...new Map(ticked.map((car) => [car.make.trim().toLowerCase(), car.make.trim()])).values()];
+  // A book is saved under one make, and covers only that make's cars.
+  if (makes.length > 1) return { ok: false, error: `Tick ${makes.join(" or ")} cars, not both: one booklet is saved for one make.` };
   const order = noName
     ? [...new Set(ticked.map((car) => car.model))]
     : choices.names.map((name) => name.model).filter((name): name is string => Boolean(name));

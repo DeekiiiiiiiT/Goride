@@ -6,9 +6,9 @@
 import { useState } from "react";
 import type { CarChoices } from "../manualsApi";
 import { BTN_GLASS, LIcon } from "../library/libraryUi";
-import { basisLine, missingNamesLine, versionLine, versionLines, versionTitle, type VersionLine } from "./carVersions";
+import { basisLine, missingNamesLine, severalMakes, versionLine, versionLines, versionTitle, type VersionLine } from "./carVersions";
 
-function VersionTick({ car, on, onToggle }: { car: VersionLine; on: boolean; onToggle: () => void }) {
+function VersionTick({ car, on, withMake, onToggle }: { car: VersionLine; on: boolean; withMake: boolean; onToggle: () => void }) {
   return (
     <button
       type="button"
@@ -25,7 +25,7 @@ function VersionTick({ car, on, onToggle }: { car: VersionLine; on: boolean; onT
         className={`text-[24px] ${on ? "text-[#6d4aff]" : "text-[#797588]"}`}
       />
       <span className="min-w-0 flex-1">
-        <span className="block text-[15px] font-semibold [overflow-wrap:anywhere]">{versionTitle(car)}</span>
+        <span className="block text-[15px] font-semibold [overflow-wrap:anywhere]">{versionTitle(car, withMake)}</span>
         <span className="block text-[13px] text-[#484556]">{versionLine(car)}</span>
         {car.why ? <span className="block text-[13px] text-[#92400e]">{car.why}</span> : null}
       </span>
@@ -63,7 +63,7 @@ export function CarVersionsPicker({ choices, ticks, market, built, error, onTogg
       {error ? <p className="rounded-2xl bg-[#ffe4e6] px-4 py-3 text-[14px] text-[#be123c]" role="alert">{error}</p> : null}
       <div role="group" aria-label="Car versions this booklet is for" className="space-y-2">
         {[...main, ...shown].map((car) => (
-          <VersionTick key={car.id} car={car} on={ticks.includes(car.id)} onToggle={() => onToggle(car.id)} />
+          <VersionTick key={car.id} car={car} withMake={severalMakes(choices)} on={ticks.includes(car.id)} onToggle={() => onToggle(car.id)} />
         ))}
       </div>
       {folded.length ? (

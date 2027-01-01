@@ -281,7 +281,7 @@ export function oneLetterFix(row: Pick<FinalRow, "kind" | "key" | "value" | "pri
 export function closeForNote(note: string | null | undefined): { kind: "no_car" | "duplicate" | "other"; reason: string } | null {
   const n = String(note ?? "");
   if (!n) return null;
-  if (/covers none of these cars|have no [a-z ]+ version|have no manual gearbox/i.test(n)) {
+  if (/covers none of these cars|is for another version of the car|have no [a-z ]+ version|have no manual gearbox/i.test(n)) {
     return { kind: "no_car", reason: "The book prints this for a version that isn't in Dominion's car catalogue." };
   }
   if (/built inside the book's years/i.test(n)) {
