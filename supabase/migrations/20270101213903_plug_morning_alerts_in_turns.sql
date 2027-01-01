@@ -11,6 +11,8 @@ create table explorer.morning_work (
   held_until timestamptz not null,
   -- Tried today. One that failed is tried again tomorrow, so it never holds up the rest.
   done boolean not null default false,
+  -- Only on 'all': a turn ended with something left, so the morning isn't over even if another turn found nothing.
+  again boolean not null default false,
   primary key (day, what)
 );
 comment on table explorer.morning_work is 'What the morning alerts have done today, so a second run never does it again and a stopped one is carried on. Kept for 3 days.';
@@ -33,7 +35,7 @@ create function explorer.morning_start(p_day date, p_run uuid) returns void
 language sql security definer set search_path = '' as $$
   delete from explorer.morning_work where day < p_day - 3;
   insert into explorer.morning_work (day, what, run, held_until) values (p_day, 'all', p_run, now() + interval '5 minutes')
-  on conflict (day, what) do update set run = excluded.run, held_until = excluded.held_until, done = false;
+  on conflict (day, what) do update set run = excluded.run, held_until = excluded.held_until, done = false, again = false;
 $$;
 
 -- 3. The next few people to tell, of one kind.
@@ -87,8 +89,9 @@ $$;
 create function explorer.morning_end(p_day date, p_run uuid, p_more boolean) returns void
 language sql security definer set search_path = '' as $$
   delete from explorer.morning_work where day = p_day and run = p_run and not done and what <> 'all';
+  update explorer.morning_work set again = true, done = false where day = p_day and what = 'all' and p_more;
   update explorer.morning_work w set held_until = now(),
-    done = not p_more and not exists (select 1 from explorer.morning_work m where m.day = p_day and m.what <> 'all' and not m.done and m.held_until > now())
+    done = not w.again and not exists (select 1 from explorer.morning_work m where m.day = p_day and m.what <> 'all' and not m.done and m.held_until > now())
   where w.day = p_day and w.what = 'all' and w.run = p_run;
 $$;
 
@@ -109,11 +112,19 @@ begin
   ) into req_id;
   return req_id;
 end $$;
+-- The last minute: still not done is a failed run, which the watch on our jobs shows in Dominion.
+create function private.check_plug_morning() returns void
+language plpgsql security definer set search_path = '' as $$
+begin
+  if exists (select 1 from explorer.morning_work where day = (now() at time zone 'utc')::date and what = 'all' and done) then return; end if;
+  if not exists (select 1 from explorer.user_vehicle where removed_at is null) and not exists (select 1 from explorer.reminder where due_on is not null) then return; end if;
+  raise exception 'Roam Plug''s morning alerts did not finish today';
+end $$;
 do $$
 begin
   if not exists (select 1 from pg_extension where extname = 'pg_cron') then raise notice 'pg_cron missing; no Roam Plug timers'; return; end if;
   perform cron.unschedule(jobid) from cron.job where jobname = 'plug-daily-alerts';
-  perform cron.schedule('plug-daily-alerts', '* 13-16 * * *', $job$select private.invoke_plug_daily_alerts() where (now() at time zone 'utc')::time >= '13:10'$job$);
+  perform cron.schedule('plug-daily-alerts', '* 13-16 * * *', $job$select private.invoke_plug_daily_alerts() where (now() at time zone 'utc')::time >= '13:10'; select private.check_plug_morning() where (now() at time zone 'utc')::time >= '16:59'$job$);
 end $$;
 
 -- 7. Closed to everyone but the server.
@@ -126,5 +137,6 @@ begin
   end loop;
   revoke all on function private.hold_morning(date, uuid, text[], integer) from public, anon, authenticated, service_role;
   revoke all on function private.invoke_plug_daily_alerts() from public, anon, authenticated, service_role;
+  revoke all on function private.check_plug_morning() from public, anon, authenticated, service_role;
 end $$;
 notify pgrst, 'reload schema';

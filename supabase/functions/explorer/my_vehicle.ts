@@ -12,6 +12,7 @@ import { NOT_YOURS, ownVehicle } from "./garage_vehicle.ts";
 import { Turn } from "./morning_turn.ts";
 import { cleanJpeg } from "./plug_things.ts";
 import { labelSent, registerVehicleLabel, setUp, tellLabels } from "./vehicle_label.ts";
+import { inAppWillDo } from "./tell_plug.ts";
 import { daysTo, type Done, type Due, planFor, type Rule, serviceWords, toTell } from "./service_plan.ts";
 import { oneCar, otherPaper, type Paper, readFields } from "./vehicle_papers.ts";
 
@@ -155,7 +156,7 @@ async function lookAt(sb: SupabaseClient, tell: Tell, vehicleId: string, today: 
   if (!moved(told, v.service_told)) return { next };
   if (items.length) {
     const { title, body } = serviceWords(items);
-    try { await tell(sb, v.user_id, title, body, { kind: "service", link: "/garage/plan", once: await onceFor(v.id, items, told) }); } catch (sorry) { return { next, sorry }; }
+    try { await inAppWillDo(tell(sb, v.user_id, title, body, { kind: "service", link: "/garage/plan", once: await onceFor(v.id, items, told) })); } catch (sorry) { return { next, sorry }; }
   }
   const { error: keepError } = await sb.schema("explorer").from("user_vehicle").update({ service_told: told }).eq("id", v.id);
   if (keepError) throw keepError;
@@ -188,7 +189,7 @@ async function lookAtCars(sb: SupabaseClient, tell: Tell, turn: Turn): Promise<{
           if (sorry) throw sorry;
         }
         vehicles += 1;
-      } catch (err) { console.error("[my vehicle] service alert", (err as { message?: string })?.message || "failed"); failed += 1; }
+      } catch (err) { console.error("[my vehicle] service alert", (err as { message?: string })?.message || "failed"); failed += 1; turn.sent(); }
       seen.push(v.what);
     }
     if (seen.length) await turn.did(seen);
@@ -523,7 +524,7 @@ export function registerMyVehicle(app: Hono, deps: VehicleDeps) {
       for await (const f of turn.people<{ user_id: string; vehicle_id: string; filled_on: string }>("fuel")) {
         try {
           if (!(await deps.allowed(f.user_id, "plug.fuel_log"))) continue;
-          await deps.tell(sb, f.user_id, "Filled up lately?", "Log it to see your km per litre.", { kind: "fuel", link: "/fuel", once: `fuel:${f.vehicle_id}:${f.filled_on}` });
+          await inAppWillDo(deps.tell(sb, f.user_id, "Filled up lately?", "Log it to see your km per litre.", { kind: "fuel", link: "/fuel", once: `fuel:${f.vehicle_id}:${f.filled_on}` }));
           const { error: markError } = await db.rpc("mark_fuel_told", { p_vehicle: f.vehicle_id, p_day: f.filled_on });
           if (markError) throw markError;
           fuel += 1;

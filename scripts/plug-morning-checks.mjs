@@ -25,20 +25,21 @@ async function call() {
   return { s: r.status, b };
 }
 
-// Who is who: every 10th car is past its 50,000 km service, every 20th has a paper ending in 7 days, every 25th should have filled up by now.
+// Who is who: every 10th car is past its 55,000 km service, every 20th has a paper ending in 7 days, every 25th should have filled up by now.
 const DUE = 'n % 10 = 0', PAPER = 'n % 20 = 1', FUEL = 'n % 25 = 2', mine = "user_id in (select id from auth.users where email like 'zzmorning-%@local.test')";
-const clean = () => sql(`delete from explorer.notification where ${mine}; delete from explorer.profile where ${mine}; delete from auth.users where email like 'zzmorning-%@local.test'; ${measure ? '' : "delete from explorer.morning_work where day = (now() at time zone 'utc')::date;"}`);
+const clean = () => sql(`delete from explorer.notification where ${mine}; delete from explorer.profile where ${mine}; delete from auth.users where email like 'zzmorning-%@local.test'; delete from public.vehicle_catalog where make = 'Zzmorning'; ${measure ? '' : "delete from explorer.morning_work where day = (now() at time zone 'utc')::date;"}`);
 function make(cars) {
   sql(`
 create temp table z as select n, gen_random_uuid() as u, gen_random_uuid() as v from generate_series(1, ${cars}) n;
-create temp table m as select id, row_number() over (order by id) - 1 as n, count(*) over () as all_of from (select id from public.vehicle_catalog where retired_at is null and merged_into_id is null order by id limit 150) c;
+insert into public.vehicle_catalog (make, model, production_start_year) select 'Zzmorning', 'Zzmodel ' || n, 2015 from generate_series(1, 160) n;
+create temp table m as select id, row_number() over (order by id) - 1 as n, count(*) over () as all_of from public.vehicle_catalog where make = 'Zzmorning';
 insert into auth.users (id, email) select u, 'zzmorning-' || n || '@local.test' from z;
 insert into explorer.profile (user_id) select u from z on conflict do nothing;
-insert into explorer.user_vehicle (id, user_id, catalog_variant_id, starting_odometer, created_at, make, model, label_state) select z.v, z.u, m.id, 48210, now() - interval '30 days', 'Toyota', 'Test', 'confirmed' from z join m on m.n = z.n % m.all_of;
-insert into explorer.odometer_reading (user_id, vehicle_id, reading, source, recorded_at) select u, v, 48300, 'fuel', now() - interval '20 days' from z;
-insert into explorer.odometer_reading (user_id, vehicle_id, reading, source, recorded_at) select u, v, case when ${DUE} then 50100 else 48400 end, 'fuel', now() - interval '1 day' from z;
+insert into explorer.user_vehicle (id, user_id, catalog_variant_id, starting_odometer, created_at, make, model, label_state) select z.v, z.u, m.id, 50010, now(), 'Toyota', 'Test', 'confirmed' from z join m on m.n = z.n % m.all_of;
+insert into explorer.odometer_reading (user_id, vehicle_id, reading, source, recorded_at) select u, v, 50015, 'fuel', now() - interval '20 days' from z;
+insert into explorer.odometer_reading (user_id, vehicle_id, reading, source, recorded_at) select u, v, case when ${DUE} then 55100 else 50020 end, 'fuel', now() - interval '1 day' from z;
 insert into explorer.reminder (user_id, vehicle_id, kind, due_on, remind_days) select u, v, 'fitness', (now() at time zone 'utc')::date + 7, '{30,7,0}' from z where ${PAPER};
-insert into explorer.fuel_log (user_id, vehicle_id, litres, amount, odometer, client_id, created_at) select u, v, 30, 6000, 48210 + d, gen_random_uuid()::text, now() - make_interval(days => 30 - d) from z, unnest(array[0, 4, 8]) d where ${FUEL};`);
+insert into explorer.fuel_log (user_id, vehicle_id, litres, amount, odometer, client_id, created_at) select u, v, 30, 6000, 49900 + d, gen_random_uuid()::text, now() - make_interval(days => 30 - d) from z, unnest(array[0, 4, 8]) d where ${FUEL};`);
 }
 const who = (kind, where) => num(`select count(*) from (select split_part(substr(u.email, 11), '@', 1)::int as n, (select count(*) from explorer.notification x where x.user_id = u.id and x.kind = '${kind}') as got from auth.users u where u.email like 'zzmorning-%@local.test') t where ${where}`);
 const all = () => sql("select coalesce((select done::text from explorer.morning_work where day = (now() at time zone 'utc')::date and what = 'all'), 'none')");
@@ -47,6 +48,8 @@ async function untilDone(together = 1, most = 40) {
   const got = []; for (let i = 0; i < most && all() !== 'true'; i++) got.push(...await Promise.all(Array.from({ length: together }, call)));
   return got;
 }
+/** The last minute of the window: does the timer say the morning didn't finish? */
+const late = () => { try { sql('select private.check_plug_morning()'); return false; } catch { return true; } };
 const sum = (got, k) => got.reduce((t, r) => t + (r.b?.[k] ?? 0), 0);
 
 try {
@@ -63,14 +66,21 @@ try {
     check(`${fuel} fuel reminders, each once`, who('fuel', `${FUEL} and got = 1`) === fuel && who('fuel', `not (${FUEL}) and got > 0`) === 0, who('fuel', 'got > 0'));
     check('papers went in the first turns, before any car', got.slice(0, 2).every((r) => r.b.papers > 0), got.slice(0, 2).map((r) => r.b));
     check('the timer calls nobody once it is done', timer() === 'nothing', timer());
+    check('a finished morning is no failure', late() === false, 'failed');
     const before = num(`select count(*) from explorer.notification where ${mine}`); await call();
     check('called again the same day: nothing new', num(`select count(*) from explorer.notification where ${mine}`) === before && all() === 'true', before);
+
+    // Two turns at once: the first ends with something left, the second found nothing.
+    const day = "(now() at time zone 'utc')::date", [a, b] = ['a', 'b'].map((x) => `'00000000-0000-4000-8000-00000000000${x}'`);
+    sql(`select explorer.morning_start(${day}, ${a}); select explorer.morning_start(${day}, ${b}); select explorer.morning_end(${day}, ${a}, true); select explorer.morning_end(${day}, ${b}, false)`);
+    check('a turn that found nothing never ends the morning for one with something left', all() === 'false', all());
 
     // A run that stopped half way: it told 30 cars and never marked them, and held 300 more.
     sql(`with gone as (select v.id from explorer.user_vehicle v join auth.users u on u.id = v.user_id where u.email like 'zzmorning-%' and v.service_told <> '{}' order by v.id limit 30), again as (update explorer.user_vehicle set service_told = '{}' where id in (select id from gone))
       update explorer.morning_work set done = false, held_until = now() + interval '5 minutes' where what in (select 'car:' || id from gone union all (select 'car:' || v.id from explorer.user_vehicle v join auth.users u on u.id = v.user_id where u.email like 'zzmorning-%' order by v.id limit 300))`);
     const held = await call();
     check('what another run holds is left alone, and the morning is not over', all() === 'false' && held.b.vehicles === 0, [all(), held.b]);
+    check('one that never finished shows as a failed job', late() === true, 'no failure');
     check('the timer then calls again', timer() !== 'nothing', 'nothing');
     await new Promise((r) => setTimeout(r, 4000));
     sql("update explorer.morning_work set held_until = now() - interval '1 second' where not done");

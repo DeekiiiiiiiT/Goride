@@ -2,6 +2,7 @@ import { assertEquals } from "jsr:@std/assert@1";
 import { Hono } from "npm:hono@4.3.11";
 import { Turn } from "./morning_turn.ts";
 import { registerMyVehicle } from "./my_vehicle.ts";
+import { NoPhone } from "./tell_plug.ts";
 
 const AT = new Date("2027-01-04T13:10:00Z");
 type Args = Record<string, unknown>;
@@ -30,9 +31,9 @@ Deno.test("out of time: what wasn't reached is not said to be done", async () =>
 });
 
 /** The whole job, with made-up answers. */
-async function morning(rows: Record<string, { what: string }[]>, broken: string[] = []) {
+async function morning(rows: Record<string, { what: string }[]>, broken: string[] = [], fails?: Error) {
   const d = desk(rows, broken), told: string[] = [], app = new Hono();
-  registerMyVehicle(app, { admin: () => d.sb, cron: () => Promise.resolve({ ok: true }), allowed: () => Promise.resolve(true), photo: { on: () => false }, now: () => AT, tell: (_: unknown, user: string, title: string, __: string, about: { once?: string }) => { told.push(`${user} ${title} ${about.once}`); return Promise.resolve(); } } as never);
+  registerMyVehicle(app, { admin: () => d.sb, cron: () => Promise.resolve({ ok: true }), allowed: () => Promise.resolve(true), photo: { on: () => false }, now: () => AT, tell: (_: unknown, user: string, title: string, __: string, about: { once?: string }) => { told.push(`${user} ${title} ${about.once}`); return fails ? Promise.reject(fails) : Promise.resolve(); } } as never);
   const res = await app.request("/jobs/daily-alerts", { method: "POST" });
   return { d, told, answer: await res.json() };
 }
@@ -44,6 +45,12 @@ Deno.test("many papers don't use up more than one turn, and the morning isn't ov
 Deno.test("one list that can't be read stops nothing else, and the timer calls again", async () => {
   const { d, told, answer } = await morning({ fuel: [{ what: "fuel:v1:2027-01-01", user_id: "u1", vehicle_id: "v1", filled_on: "2027-01-01" } as never] }, ["papers"]);
   assertEquals([answer, told, d.of("morning_end")[0].p_more], [{ papers: 0, vehicles: 0, fuel: 1, ready: 0, labels: 0, failed: 1 }, ["u1 Filled up lately? fuel:v1:2027-01-01"], true]);
+});
+Deno.test("a phone that refuses a fuel reminder isn't tried again; one that never got into the app is", async () => {
+  const fuel = [{ what: "fuel:v1:2027-01-01", user_id: "u1", vehicle_id: "v1", filled_on: "2027-01-01" } as never];
+  const phone = await morning({ fuel }, [], new NoPhone("no phone")), app = await morning({ fuel }, [], new Error("down"));
+  assertEquals([phone.answer.fuel, phone.answer.failed, phone.d.of("mark_fuel_told").length], [1, 0, 1]);
+  assertEquals([app.answer.fuel, app.answer.failed, app.d.of("mark_fuel_told").length], [0, 1, 0]);
 });
 Deno.test("a car with nothing new is looked at once and costs nothing more; a quiet morning is over", async () => {
   const cars = some(3, "car").map((c, i) => ({ ...c, id: `v${i}`, catalog_variant_id: "m1", fuel: null, starting_odometer: 1000, created_at: "2027-01-01T00:00:00Z", service_told: {}, km: 1000, done: [] }));
