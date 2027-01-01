@@ -30,6 +30,24 @@ const b64 = (v: unknown) => btoa(JSON.stringify(v)).replace(/=+$/, "").replace(/
 /** A two-step sign-in carrying these roles. The stub answers "who is this?" from the token itself. */
 const bearer = (roles: string[]) => `Bearer ${b64({ alg: "none" })}.${b64({ aal: "aal2", sub: roles.join("+"), roles })}.sig`;
 
+/** People inside a company, with the older role name still saved on their login. The company itself says what they are. */
+const COMPANY_PEOPLE: Record<string, string> = {
+  fleet_owner: "admin", fleet_manager: "manager", fleet_accountant: "fleet_accountant", fleet_viewer: "viewer",
+  enterprise_owner: "admin", driver: "driver",
+};
+const COMPANY = Object.keys(COMPANY_PEOPLE).map((role) => `company:${role}`);
+function companyFacts(url: URL): unknown[] {
+  const who = (column: string) => url.searchParams.get(column)?.match(/^eq\.company:(.+)$/)?.[1];
+  const table = url.pathname.split("/").pop();
+  const owner = who("owner_id"), member = who("user_id");
+  if (table === "organizations" && owner?.endsWith("_owner")) return [{ id: TARGET.id, product_line: owner.split("_")[0] }];
+  if (table === "user_roles" && member && !member.endsWith("_owner") && member !== "driver") {
+    return [{ id: "seat-1", status: "active", scope_id: TARGET.id, granted_at: "2026-01-01", roles: { name: member } }];
+  }
+  if (table === "fleet_workforce_memberships" && member === "driver") return [{ organization_id: TARGET.id, service_line: "rideshare", status: "active" }];
+  return [];
+}
+
 /** Changes that reached the database, the sign-in service or the outside world. */
 let changes: string[] = [];
 const json = (body: unknown, status = 200) => new Response(JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } });
@@ -38,12 +56,12 @@ globalThis.fetch = (input: string | URL | Request, init?: RequestInit) => {
   const url = new URL(req.url);
   if (url.pathname === "/auth/v1/user" && req.method === "GET") {
     const { sub, roles } = JSON.parse(atob(req.headers.get("Authorization")!.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
-    return Promise.resolve(json({ id: sub, email: `${sub}@staff.test`, app_metadata: { role: roles[0], roles }, user_metadata: {} }));
+    return Promise.resolve(json({ id: sub, email: `${sub}@staff.test`, app_metadata: { role: COMPANY_PEOPLE[roles[0].replace("company:", "")] ?? roles[0], roles }, user_metadata: {} }));
   }
   if (req.method !== "GET" && req.method !== "HEAD") changes.push(`${req.method} ${url.pathname}`);
   if (url.pathname === "/auth/v1/admin/users") return Promise.resolve(json({ users: url.searchParams.get("page") === "2" ? [] : [TARGET] }));
   if (url.pathname.startsWith("/auth/v1/admin/users/")) return Promise.resolve(json(TARGET));
-  return Promise.resolve(json([]));
+  return Promise.resolve(json(req.method === "GET" ? companyFacts(url) : []));
 };
 
 // The routes are loaded after the stub is in place, so no client can be built on the real fetch.
@@ -68,7 +86,7 @@ async function call(app: { request: (path: string, init: RequestInit) => Respons
   changes = [];
   const res = await app.request(real(path), {
     method,
-    headers: { Authorization: bearer(roles), "Content-Type": "application/json", "X-Roam-Settings-Segment": "fleet", "X-Product-Line": "fleet" },
+    headers: { ...(roles.length ? { Authorization: bearer(roles) } : {}), "Content-Type": "application/json", "X-Roam-Settings-Segment": "fleet", "X-Product-Line": "fleet" },
     body: JSON.stringify({ reason: "test", email: TARGET.email, userId: TARGET.id, suspend: true, password: "a-long-password", serviceLines: ["rideshare"], trackerId: "ABC1234", vehicleId: "car-1", ...extra }),
   });
   return { status: res.status, text: await res.text(), changes };
@@ -217,26 +235,61 @@ Deno.test({ name: "storage clean-up: fleet ops may check what would go, and only
   }
 } });
 
-Deno.test({ name: "feature switches: an analyst is refused on every one, the owner and support still can", ...quiet, fn: async () => {
-  const may: Record<string, string[]> = {
-    strict_org_isolation: [...PLATFORM_OWNERS, "platform_support"],
-    strict_org_filter: [...PLATFORM_OWNERS, "platform_support"],
-    rush_ui: PLATFORM_OWNERS,
-  };
+const SWITCH_ROLES = [...PLATFORM_OWNERS, "platform_support"];
+const NOT_SWITCH_ROLES = ["platform_analyst", "fleet_admin", "fleet_ops", "fleet_admin_viewer", ...COMPANY];
+
+Deno.test({ name: "feature switches: only the platform owner and support may change one, and a refusal stores nothing", ...quiet, fn: async () => {
+  // The two named addresses are also called on their own: in the full server the ":name" address, listed first, answers for them.
+  const alone = new Hono();
+  for (const r of core.routes.filter((r) => /\/admin\/feature-flags\/(initialize|emergency-disable)$/.test(r.path))) alone.on(r.method, r.path, r.handler);
+  const at = (name: string): Address => ["POST", `${P}/admin/feature-flags/${name}`];
+  const cases: Array<[app: Hono, address: Address, allowed: string[]]> = [
+    [core, at("strict_org_isolation"), SWITCH_ROLES],
+    [core, at("strict_org_filter"), SWITCH_ROLES],
+    [core, at("recon_v2"), SWITCH_ROLES],
+    [core, at("rush_ui"), PLATFORM_OWNERS],
+    [alone, at("initialize"), SWITCH_ROLES],
+    [alone, at("emergency-disable"), SWITCH_ROLES],
+  ];
   const wrong: string[] = [];
-  for (const [name, allowed] of Object.entries(may)) {
-    for (const role of EVERYONE) {
-      const r = await call(core, ["POST", `${P}/admin/feature-flags/${name}`], [role], { enabled: true });
-      if ((r.status === 200) !== allowed.includes(role) || (!allowed.includes(role) && (r.status !== 403 || r.changes.length))) {
-        wrong.push(`${role} ${name} → ${r.status} ${r.text.slice(0, 120)} ${r.changes.join(", ")}`);
-      }
+  for (const [app, address, allowed] of cases) {
+    for (const role of [...SWITCH_ROLES, ...NOT_SWITCH_ROLES]) {
+      // enabledForOrgs: a company owner may not switch it for their own company either.
+      const r = await call(app, address, [role], { enabled: true });
+      const own = await call(app, address, [role], { enabled: false, enabledForOrgs: address[1].endsWith("isolation") ? undefined : [TARGET.id] });
+      const good = allowed.includes(role)
+        ? r.status === 200 && r.changes.some((c) => c.includes("kv_store")) && own.status === 200
+        : [r, own].every((x) => x.status === 403 && !x.changes.length) &&
+          // Company staff get as far as the switch rule itself; a driver is stopped before it.
+          (!role.startsWith("company:") || role === "company:driver" || r.text.includes("Only the platform owner and support"));
+      if (!good) wrong.push(`${role} ${address[1]} → ${r.status}/${own.status} ${r.text.slice(0, 120)} ${r.changes.join(", ")}`);
+    }
+    const out = await call(app, address, [], { enabled: true });
+    if (out.status !== 401 || out.changes.length) wrong.push(`signed out ${address[1]} → ${out.status}`);
+  }
+  assertEquals(wrong, []);
+} });
+
+Deno.test({ name: "feature switches: every other address that writes one refuses companies and look-only staff too", ...quiet, fn: async () => {
+  const addresses = unique(core.routes.filter((r) => isChange(r) && /feature-flags|\/tiered-kill/.test(r.path)).map((r) => [r.method, r.path]));
+  assert(addresses.length >= 5, `found only ${addresses.length} switch addresses`);
+  const wrong: string[] = [];
+  for (const address of addresses) {
+    for (const role of NOT_SWITCH_ROLES) {
+      const r = await call(core, address, [role], { enabled: true, killed: true });
+      if (r.status !== 403 || r.changes.length) wrong.push(`${role} ${address.join(" ")} → ${r.status} ${r.changes.join(", ")}`);
     }
   }
-  const others = unique(core.routes.filter((r) => isChange(r) && /feature-flags|kill|tiered/.test(r.path)).map((r) => [r.method, r.path]));
-  for (const address of others) {
-    const r = await call(core, address, ["platform_analyst"], { enabled: true });
-    if (r.status !== 403 || r.changes.length) wrong.push(`platform_analyst ${address.join(" ")} → ${r.status}`);
-  }
-  assert(others.length >= 3, `found only ${others.length} switch addresses`);
   assertEquals(wrong, []);
+} });
+
+Deno.test({ name: "feature switches: reading them works as before", ...quiet, fn: async () => {
+  const read = async (path: string, role: string) => {
+    const res = await core.request(P + path, { headers: { Authorization: bearer([role]) } });
+    await res.text();
+    return res.status;
+  };
+  for (const role of [...SWITCH_ROLES, "platform_analyst", "company:fleet_owner"]) {
+    assertEquals([role, await read("/admin/feature-flags", role), await read("/admin/feature-flags/recon_v2", role)], [role, 200, 404], "404: let in, and no such switch is saved here");
+  }
 } });

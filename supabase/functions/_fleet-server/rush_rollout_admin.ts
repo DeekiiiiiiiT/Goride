@@ -72,41 +72,23 @@ export function isRushRolloutFlag(flagName: string): flagName is RushRolloutFlag
   return (RUSH_ROLLOUT_FLAG_NAMES as readonly string[]).includes(flagName);
 }
 
-/** Rush rollout flags: platform owner only. Other flags: owner/support or fleet_owner scoped to own org. An analyst only looks. */
-export function canMutateFeatureFlag(
-  user: RbacUser,
-  flagName: string,
-  targetOrgId?: string | null,
-): { allowed: boolean; reason?: string } {
-  if (user.resolvedRole === "platform_analyst") {
-    return { allowed: false, reason: "Your access is look-only. Ask an owner to make this change." };
-  }
-  if (flagName === FEATURE_FLAGS.STRICT_ORG_ISOLATION) {
-    if (!hasPlatformStaffAccess(user) && !hasPlatformOwnerAccess(user)) {
-      return { allowed: false, reason: "The strict org isolation switch requires platform staff" };
-    }
-    return { allowed: true };
-  }
-  if (isRushRolloutFlag(flagName)) {
-    if (!hasPlatformOwnerAccess(user)) {
-      return { allowed: false, reason: "Rush rollout flags require platform owner" };
-    }
-    return { allowed: true };
-  }
+/**
+ * Who may change feature switches: the platform owner and support. A switch acts on every company,
+ * so nobody from a company may, not even for their own; an analyst only looks.
+ */
+export function canChangeFeatureSwitches(user: RbacUser): boolean {
+  return hasPlatformOwnerAccess(user) || user.resolvedRole === "platform_support";
+}
 
-  if (hasPlatformOwnerAccess(user) || hasPlatformStaffAccess(user)) {
-    return { allowed: true };
+/** One named switch. The Rush rollout ones stay with the platform owner. */
+export function canMutateFeatureFlag(user: RbacUser, flagName: string): { allowed: boolean; reason?: string } {
+  if (!canChangeFeatureSwitches(user)) {
+    return { allowed: false, reason: "Only the platform owner and support can change feature switches." };
   }
-
-  if (user.resolvedRole === "fleet_owner") {
-    const ownOrg = user.organizationId || user.userId;
-    if (targetOrgId && targetOrgId !== ownOrg) {
-      return { allowed: false, reason: "Fleet owners can only mutate flags for their own org" };
-    }
-    return { allowed: true };
+  if (isRushRolloutFlag(flagName) && !hasPlatformOwnerAccess(user)) {
+    return { allowed: false, reason: "Rush rollout flags require platform owner" };
   }
-
-  return { allowed: false, reason: "Forbidden" };
+  return { allowed: true };
 }
 
 export function canViewPlatformOrgAdmin(user: RbacUser): boolean {

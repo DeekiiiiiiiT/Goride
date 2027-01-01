@@ -1,8 +1,9 @@
 import { randomUUID } from "node:crypto";
+import { readFileSync } from "node:fs";
 import { expect, test, type Page } from "@playwright/test";
 import { signInAs, totp } from "./dominionTestcopySignIn";
-import { caller, ORG, q, runtime, sql } from "./driverPayCheckHelpers";
-import { TESTCOPY_API } from "./testcopySlot";
+import { caller, ORG, q, runtime, signIn, sql } from "./driverPayCheckHelpers";
+import { TESTCOPY_API, TESTCOPY_LOGINS } from "./testcopySlot";
 
 /** Fleet Admin staff who may only look (platform_analyst, fleet_admin_viewer), and the ones who may change things. */
 const made: string[] = [];
@@ -116,14 +117,30 @@ test("server: fleet ops may check a storage clean-up but not run it", async () =
   expect((await ops("POST", "/fleet-core/fleet-admin/storage/cleanup", { dryRun: true })).status).not.toBe(403);
 });
 
-test("server: the analyst cannot change a feature switch and support can", async () => {
+test("server: only the platform owner and support can change a feature switch", async () => {
   // A switch nothing reads, so no company in the test copy is affected.
   const path = "/fleet-core/admin/feature-flags/look_only_check";
-  const saved = () => sql("select count(*) from public.kv_store_37f42386 where key like '%look_only_check%'");
+  const saved = () => sql("select coalesce(md5(string_agg(key || value::text, '|' order by key)), '') from public.kv_store_37f42386 where key like 'feature_flag:%'");
+  const { accounts } = JSON.parse(readFileSync(TESTCOPY_LOGINS, "utf8")) as { accounts: Record<string, { email: string }> };
+  const company = (name: string) => {
+    const [key, { email }] = Object.entries(accounts).find(([, a]) => a.email.startsWith(name))!;
+    return signIn(key, email);
+  };
   try {
-    expect((await caller(await staffToken("platform_analyst"))("POST", path, { enabled: true })).status).toBe(403);
-    expect(saved()).toBe("0");
-    expect((await caller(await staffToken("platform_support"))("POST", path, { enabled: true })).status).toBe(200);
+    const before = saved();
+    const refused = { analyst: await staffToken("platform_analyst"), owner: await company("testfleet-owner"), manager: await company("testfleet-manager") };
+    for (const [who, token] of Object.entries(refused)) {
+      for (const address of [path, path.replace("look_only_check", "initialize"), path.replace("look_only_check", "emergency-disable")]) {
+        expect([who, address, (await caller(token)("POST", address, { enabled: true })).status]).toEqual([who, address, 403]);
+      }
+    }
+    const signedOut = await fetch(`${TESTCOPY_API}/functions/v1${path}`, { method: "POST", headers: { apikey: runtime("SUPABASE_ANON_KEY"), "Content-Type": "application/json" }, body: '{"enabled":true}' });
+    expect(signedOut.status).toBe(401);
+    expect(saved()).toBe(before);
+    expect((await caller(refused.owner)("GET", "/fleet-core/admin/feature-flags")).status).toBe(200);
+    for (const role of ["platform_support", "platform_owner"]) {
+      expect([role, (await caller(await staffToken(role))("POST", path, { enabled: true })).status]).toEqual([role, 200]);
+    }
   } finally {
     sql("delete from public.kv_store_37f42386 where key like '%look_only_check%'");
   }

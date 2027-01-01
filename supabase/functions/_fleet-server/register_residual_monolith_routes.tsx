@@ -11443,7 +11443,6 @@ export function registerResidualMonolithRoutes(app: Hono) {
 
 
   // POST /admin/feature-flags/initialize — Initialize default flags (one-time setup)
-  // NOTE: Also allows fleet_owner (admin) for initial setup by product owner
   // Uses strict: false to skip feature flag check during initialization (chicken-egg problem)
   app.post("/make-server-37f42386/admin/feature-flags/initialize", requireAuth({ strict: false }), async (c) => {
     try {
@@ -11453,8 +11452,9 @@ export function registerResidualMonolithRoutes(app: Hono) {
       }
       const mfaBlock = platformMfaRequiredResponse(c, rbacUser);
       if (mfaBlock) return mfaBlock;
-      if (!hasPlatformOwnerAccess(rbacUser) && rbacUser.resolvedRole !== 'fleet_owner') {
-        return c.json({ error: "Forbidden — platform owner or fleet owner required" }, 403);
+      const { canChangeFeatureSwitches } = await import("./rush_rollout_admin.ts");
+      if (!canChangeFeatureSwitches(rbacUser)) {
+        return c.json({ error: "Only the platform owner and support can change feature switches." }, 403);
       }
 
       await initializeDefaultFlags();
@@ -11482,8 +11482,9 @@ export function registerResidualMonolithRoutes(app: Hono) {
       const rbacUser = c.get('rbacUser') as RbacUser;
       const mfaBlock = platformMfaRequiredResponse(c, rbacUser);
       if (mfaBlock) return mfaBlock;
-      if (!hasPlatformOwnerAccess(rbacUser) && rbacUser.resolvedRole !== 'fleet_owner') {
-        return c.json({ error: "Forbidden — platform owner or fleet owner required" }, 403);
+      const { canChangeFeatureSwitches } = await import("./rush_rollout_admin.ts");
+      if (!canChangeFeatureSwitches(rbacUser)) {
+        return c.json({ error: "Only the platform owner and support can change feature switches." }, 403);
       }
 
       console.warn(`[FeatureFlags] EMERGENCY DISABLE triggered by ${rbacUser.email || rbacUser.userId}`);
