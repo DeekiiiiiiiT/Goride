@@ -6,6 +6,7 @@ Written 31 Dec 2026. Built 31 Dec 2026, not live.
 - **Live on the web since 31 Dec 2026** (PR 318): all six slices, the five database files and the server. No company has Rental until its owner adds it.
 - Second opinion (48 points) worked in: section 14. Drawings (53 phone, 47 desktop): build checklist in section 16.
 - Code reviewed twice; every finding is fixed and has its own check.
+- **Tried on a real phone** (31 Dec 2026, test copy, shrunk like the Play build): a whole hand over and take back with the real camera and a signature. Found and fixed: the phone app could not share or open the agreement, receipt or bill.
 - **Next:** Roam Fleet 16 (1.0.15) goes to Play so phones get Rental. Before a real renter: the lawyer's agreement wording, the insurer's written word, and the accountant on GCT and any licence.
 
 ### How it went live
