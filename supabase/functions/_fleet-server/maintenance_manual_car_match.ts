@@ -16,7 +16,7 @@
  * This file also holds the book helpers both directions share (placement book, cars of a book, re-ticking).
  */
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
-import { leftOutOf } from "./maintenance_manual_car_choice.ts";
+import { scopeLimitOf } from "./maintenance_manual_car_choice.ts";
 import { createManualJobDb } from "./maintenance_manual_job_db.ts";
 import { placeRow, placingRemark, resolveDraftClashes, specKeyFor, tickNote, versionsInYears, type DraftRow, type PlaceBook, type SpecVersion } from "./maintenance_manual_specs_prompt.ts";
 import { placeCondition } from "./spec_condition.ts";
@@ -108,7 +108,7 @@ function loadBookCars(supabase: SupabaseClient, row: Record<string, unknown>): P
     make: row.make == null ? null : String(row.make),
     model: row.model == null ? null : String(row.model),
     models: Array.isArray(row.models) ? (row.models as unknown[]).map(String) : null,
-    leftOut: leftOutOf(row),
+    ...scopeLimitOf(row),
   });
 }
 

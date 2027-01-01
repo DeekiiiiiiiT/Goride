@@ -5,6 +5,9 @@
  * cars and ticks the ones on sale that day; the owner checks the ticks and confirms. The build dates that are saved
  * come from the confirmed versions, never from a typed date. This file holds the words and small rules the window
  * needs; what can be ticked is always the server's answer.
+ *
+ * A schedule that names no car (Honda prints one for all its petrol cars) uses the same list: the maker's cars whose
+ * owner's manual is on file, none ticked. It is saved for the ticked cars only, with no build dates.
  */
 import { builtRunLabel, type CarChoice, type CarChoices, type ScopePreviewAnswer } from "../manualsApi";
 import { engineWords } from "./engineWords";
@@ -37,7 +40,8 @@ export function versionLines(choices: CarChoices, market: string | null): { main
       locked: !car.can_tick || !car.market,
       why: car.can_tick && !car.market ? "The catalogue has no country for this version. Fill it in under Vehicles first." : car.reason,
     }));
-  const isMain = (car: VersionLine) => !car.locked && (car.ticked || car.state === "not_sure");
+  const isMain = (car: VersionLine) =>
+    !car.locked && (choices.basis === "owners_manuals" ? car.state !== "ended_before" : car.ticked || car.state === "not_sure");
   const main = lines.filter(isMain);
   // Nothing was on sale that day: show every version, so the owner sees why.
   return main.length ? { main, others: lines.filter((car) => !isMain(car)) } : { main: lines, others: [] };
@@ -68,6 +72,7 @@ function monthOf(date: string | null): string {
 export function basisLine(choices: CarChoices): string {
   if (choices.basis === "print_date") return `Ticked: the versions on sale when the booklet was printed, ${monthOf(choices.date)}.`;
   if (choices.basis === "first_edition") return `Ticked: the versions on sale at the booklet's first edition, ${monthOf(choices.date)}.`;
+  if (choices.basis === "owners_manuals") return "This booklet names no car. Tick the cars whose owner's manual goes with it.";
   return "The booklet prints no date, so Roam can't tell which versions it is for. Tick them yourself.";
 }
 
@@ -86,6 +91,8 @@ export function missingNamesLine(choices: CarChoices): string {
 export function carVersionsQuestion(choices: CarChoices, answer: CarVersionsAnswer, market: string | null): string {
   if (answer.step === "checking") return "Checking these cars…";
   if (answer.error) return answer.error;
+  const noName = choices.basis === "owners_manuals";
+  if (noName && !choices.cars.length) return "This booklet names no car, and no owner's manual on file fits it. Add the cars' owner's manuals first.";
   const { main, others } = versionLines(choices, market);
   if (!main.some((car) => !car.locked)) {
     const blank = [...main, ...others].filter((car) => car.state === "not_ready" || (car.can_tick && !car.market));
@@ -93,8 +100,11 @@ export function carVersionsQuestion(choices: CarChoices, answer: CarVersionsAnsw
       const what = blank.some((car) => car.state === "not_ready") ? "model family" : "country";
       return `Your catalogue has no ${what} for these cars yet. Fill it in under Vehicles, then add this file again.`;
     }
-    return "None of your catalogue's versions of these cars fit this booklet.";
+    return noName
+      ? "Every car this booklet could be for already has a schedule from the same day or later."
+      : "None of your catalogue's versions of these cars fit this booklet.";
   }
+  if (noName) return "This booklet names no car. Tick the cars it goes with.";
   const names = choices.names.map((name) => name.model ?? name.printed);
   return `This booklet names ${names.length === 2 ? "two" : names.length} cars: ${list(names)}. Check the versions it is for.`;
 }

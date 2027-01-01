@@ -9,6 +9,10 @@
  * The basis is saved with the book ("matched by print date, confirmed by you"): it is the owner's answer, and is never
  * shown as something the car maker printed. The preview and the upload both call `resolveCarChoice`, so what the
  * window shows is what is saved. A book with one name never comes here.
+ *
+ * A schedule that names NO car is matched here too: Honda prints one booklet for all its petrol cars and one for its
+ * hybrids, and each car's owner's manual says which one goes with it. Roam lists the maker's cars whose owner's manual is
+ * on file (`manualChoicesOf`), ticks none, and the book covers only the ones the owner ticks.
  */
 import {
   badgeInFull,
@@ -38,9 +42,13 @@ export type ChoiceCar = {
   production_start_month?: number | null;
   production_end_year?: number | null;
   production_end_month?: number | null;
+  powertrain?: string | null;
 };
 
-export type ChoiceBasis = "print_date" | "first_edition" | "owner";
+/** A book on file that covers a catalogue car (`mm_books_on_cars`). */
+export type CarBook = { car_id: string; manual_id: string; doc_type: string; printed_date?: string | null };
+
+export type ChoiceBasis = "print_date" | "first_edition" | "owner" | "owners_manuals";
 
 export type ChoiceState =
   /** On sale on the booklet's day. */
@@ -56,7 +64,9 @@ export type ChoiceState =
   /** The booklet prints a model code or an engine, and this version has another one. */
   | "not_named"
   /** On sale that day, but the catalogue row cannot carry a book yet (no model family). */
-  | "not_ready";
+  | "not_ready"
+  /** It already has a schedule printed on the same day or later. */
+  | "has_newer";
 
 export type CarChoice = {
   id: string;
@@ -80,6 +90,8 @@ export type CarChoice = {
   ticked: boolean;
   /** Why it is not ticked, or what the catalogue does not say. Blank when there is nothing to add. */
   reason: string;
+  /** The owner's manuals on file for it. Only for a booklet that names no car. */
+  owners_manuals?: string[];
 };
 
 export type CarChoices = {
@@ -90,7 +102,15 @@ export type CarChoices = {
   names: Array<{ printed: string; model: string | null }>;
   cars: CarChoice[];
   /** The booklet's own words the versions were judged by. The upload sends them back, so both judge the same thing. */
-  asked: { first_edition_date: string | null; printed_date: string | null; model_codes: string[]; engine_codes: string[] };
+  asked: {
+    first_edition_date: string | null;
+    printed_date: string | null;
+    model_codes: string[];
+    engine_codes: string[];
+    /** The booklet names no car; `powertrain` is the kind its cover prints (null: it does not say). */
+    names_no_car?: boolean;
+    powertrain?: string | null;
+  };
 };
 
 export type BookDates = { first_edition_date?: string | null; printed_date?: string | null };
@@ -104,6 +124,8 @@ export type CarScope = {
   confirmed: string[];
   /** Versions of the named cars the owner did not confirm: the book never fills them. */
   left_out: string[];
+  /** Only for a booklet that names no car: the owner's manuals on file of the confirmed versions. */
+  owners_manuals?: string[];
   missing_names: string[];
   confirmed_by: string | null;
   confirmed_at: string;
@@ -231,6 +253,35 @@ function shortCode(value: string): string {
   return part ?? "";
 }
 
+/** The catalogue facts a version is listed with. */
+function choiceOf(car: ChoiceCar): Omit<CarChoice, keyof Judged> {
+  return {
+    id: String(car.id),
+    platform_id: words(car.platform_id),
+    make: String(car.make ?? "").trim(),
+    model: String(car.model ?? "").trim(),
+    chassis_code: words(car.chassis_code),
+    engine_code: words(car.engine_code),
+    engine_type: words(car.engine_type),
+    engine_displacement_l: num(car.engine_displacement_l),
+    drivetrain: words(car.drivetrain),
+    trim: words(car.catalog_trim),
+    market: toMarket(car.market),
+    year_from: num(car.production_start_year),
+    month_from: month(car.production_start_month),
+    year_to: num(car.production_end_year),
+    month_to: month(car.production_end_month),
+  };
+}
+
+/** Oldest first, then by model code and engine. */
+function byBuild(a: CarChoice, b: CarChoice): number {
+  return (a.year_from ?? 0) * 12 + (a.month_from ?? 0) - ((b.year_from ?? 0) * 12 + (b.month_from ?? 0)) ||
+    String(a.chassis_code ?? "").localeCompare(String(b.chassis_code ?? "")) ||
+    String(a.engine_code ?? "").localeCompare(String(b.engine_code ?? "")) ||
+    a.id.localeCompare(b.id);
+}
+
 /**
  * Every version of the cars a two-name booklet names, judged by its date. Null when the booklet names one car (nothing
  * changes for it) or none of its names is in the catalogue.
@@ -256,31 +307,9 @@ export function carChoicesOf(args: {
   };
   const order = names.map((name) => name.model).filter((name): name is string => Boolean(name));
   const wanted = args.cars.filter((car) => order.some((name) => sameModelName(name, car.model)));
-  const cars = wanted.map((car): CarChoice => ({
-    id: String(car.id),
-    platform_id: words(car.platform_id),
-    make: String(car.make ?? "").trim(),
-    model: String(car.model ?? "").trim(),
-    chassis_code: words(car.chassis_code),
-    engine_code: words(car.engine_code),
-    engine_type: words(car.engine_type),
-    engine_displacement_l: num(car.engine_displacement_l),
-    drivetrain: words(car.drivetrain),
-    trim: words(car.catalog_trim),
-    market: toMarket(car.market),
-    year_from: num(car.production_start_year),
-    month_from: month(car.production_start_month),
-    year_to: num(car.production_end_year),
-    month_to: month(car.production_end_month),
-    ...judge(car, { basis, anchor, last }, printed),
-  }));
+  const cars = wanted.map((car): CarChoice => ({ ...choiceOf(car), ...judge(car, { basis, anchor, last }, printed) }));
   const place = (car: CarChoice) => order.findIndex((name) => sameModelName(name, car.model));
-  cars.sort((a, b) =>
-    place(a) - place(b) ||
-    (a.year_from ?? 0) * 12 + (a.month_from ?? 0) - ((b.year_from ?? 0) * 12 + (b.month_from ?? 0)) ||
-    String(a.chassis_code ?? "").localeCompare(String(b.chassis_code ?? "")) ||
-    String(a.engine_code ?? "").localeCompare(String(b.engine_code ?? "")) ||
-    a.id.localeCompare(b.id));
+  cars.sort((a, b) => place(a) - place(b) || byBuild(a, b));
   return {
     basis,
     date: edition ? String(args.dates.first_edition_date) : print ? String(args.dates.printed_date) : null,
@@ -295,6 +324,79 @@ export function carChoicesOf(args: {
   };
 }
 
+/** Words that say what a booklet is or what runs on, never which car it is for. */
+const NOT_A_CAR_NAME =
+  /maintenance|service|schedule|guide|booklet|note|gasoline|petrol|hybrid|e:?hev|passenger|private|vehicles?|cars?|models?|all|general|various|multiple|メンテナンス|ガイド|ノート|ガソリン|ハイブリッド|自家用|乗用|車/gi;
+
+/** True for a schedule that prints its maker and no car at all: no name, no model code and no engine. */
+export function namesNoCar(answer: {
+  doc_type?: string | null;
+  make?: string | null;
+  model?: string | null;
+  model_codes?: string[] | null;
+  engine_codes?: string[] | null;
+}): boolean {
+  if (answer.doc_type !== "schedule" || !words(answer.make)) return false;
+  if ((answer.model_codes ?? []).length || (answer.engine_codes ?? []).length) return false;
+  const make = String(answer.make).normalize("NFKC").trim().toLowerCase();
+  const left = String(answer.model ?? "").normalize("NFKC").toLowerCase().replaceAll(make, " ").replace(NOT_A_CAR_NAME, " ");
+  return !/[\p{L}\p{N}]/u.test(left);
+}
+
+/** The kind of car a booklet's own cover names: Honda prints "Maintenance Guide" and, under it, "Gasoline" or "Hybrid". */
+export function coverPowertrain(cover: string | null | undefined): "ice" | "hev" | null {
+  const flat = String(cover ?? "").normalize("NFKC").replace(/\s+/g, " ");
+  if (!/maintenance guide/i.test(flat)) return null;
+  const petrol = /\bgasoline\b/i.test(flat);
+  const hybrid = /\bhybrid\b/i.test(flat);
+  return petrol === hybrid ? null : petrol ? "ice" : "hev";
+}
+
+/**
+ * The cars a booklet that names none may be for: the maker's cars of the kind its cover prints whose owner's manual is
+ * on file. None is ticked, because nothing in the booklet says which. A car that has a schedule from the same day or
+ * later keeps it: the older printing cannot be put on it too.
+ */
+export function manualChoicesOf(args: {
+  /** Every catalogue car of the booklet's maker. */
+  cars: ChoiceCar[];
+  /** Every book on file for the maker's cars. */
+  books: CarBook[];
+  printedDate?: string | null;
+  powertrain?: string | null;
+}): CarChoices {
+  const print = dateMonth(args.printedDate);
+  const day = { basis: "print_date" as const, anchor: print, last: print };
+  const kind = words(args.powertrain);
+  const booksOf = (car: ChoiceCar, type: string) => args.books.filter((book) => book.car_id === String(car.id) && book.doc_type === type);
+  const judged = (car: ChoiceCar): Judged => {
+    const no = (state: ChoiceState, reason: string): Judged => ({ state, can_tick: false, ticked: false, reason });
+    if (!car.platform_id) return no("not_ready", "This version has no model family yet, so a book can't be added to it.");
+    if (kind && !car.powertrain) return no("not_ready", "The catalogue doesn't say if this version is petrol or hybrid. Fill it in under Vehicles first.");
+    const dated = judgeFacts(car, day, { codes: [], engines: [] });
+    // Its owner's manual names the booklet even when the car came out after it was printed.
+    const open: Judged = { ...dated, can_tick: true, ticked: false };
+    const others = booksOf(car, "schedule");
+    if (!others.length) return open;
+    const dates = others.map((book) => dateMonth(String(book.printed_date ?? "").slice(0, 10)));
+    const newest = dates.reduce((best, one) => (one && (!best || one.at > best.at) ? one : best), null);
+    if (print && newest && newest.at >= print.at) return no("has_newer", `It already has the schedule printed ${newest.words}.`);
+    const which = newest ? `an older schedule (${newest.words})` : "a schedule";
+    return { ...open, reason: [dated.reason, `It already has ${which}: where both give a figure, you choose.`].filter(Boolean).join(" ") };
+  };
+  const cars = args.cars
+    .filter((car) => booksOf(car, "owners_manual").length && (!kind || !car.powertrain || car.powertrain === kind))
+    .map((car): CarChoice => ({ ...choiceOf(car), ...judged(car), owners_manuals: booksOf(car, "owners_manual").map((book) => book.manual_id) }));
+  cars.sort((a, b) => a.model.localeCompare(b.model) || byBuild(a, b));
+  return {
+    basis: "owners_manuals",
+    date: print ? String(args.printedDate) : null,
+    names: [],
+    cars,
+    asked: { first_edition_date: null, printed_date: args.printedDate ?? null, model_codes: [], engine_codes: [], names_no_car: true, powertrain: kind },
+  };
+}
+
 /** The versions of the book's own country. A version with no country is listed too, but nothing can be put on it yet. */
 function ofMarket(choices: CarChoices, market: string | null): CarChoice[] {
   const wanted = toMarket(market);
@@ -306,6 +408,8 @@ function ofMarket(choices: CarChoices, market: string | null): CarChoice[] {
  * that started after them. Without that stop an end with no month (or no end at all) would reach the next version.
  */
 export function runOfChoice(choices: CarChoices, market: string | null, ids: string[]): BuiltRun | null {
+  // Many models share no one build period, and a wide one would reach other versions: the ticked list is the only answer.
+  if (choices.basis === "owners_manuals") return null;
   const cars = ofMarket(choices, market);
   const ticked = cars.filter((car) => ids.includes(car.id));
   if (!ticked.length) return null;
@@ -339,6 +443,8 @@ export type ResolvedChoice = {
   make: string;
   model: string;
   models: string[];
+  /** The kind of car the cover of a booklet that names no car prints. Null for every other book. */
+  powertrain: string | null;
   scope: CarScope;
 };
 
@@ -366,12 +472,15 @@ export function resolveCarChoice(args: {
   const ticked: CarChoice[] = [];
   for (const id of ids) {
     const car = cars.find((one) => one.id === id);
-    if (!car) return { ok: false, error: `One of the ticked versions is not a car this booklet names. ${again}` };
+    if (!car) return { ok: false, error: `One of the ticked versions is not a car this booklet ${choices.basis === "owners_manuals" ? "can be for" : "names"}. ${again}` };
     if (!car.can_tick) return { ok: false, error: `The ${car.model} can't be used for this booklet. ${car.reason}` };
     if (!car.market) return { ok: false, error: `The ${car.model} has no country recorded. Fill it in under Vehicles first.` };
     ticked.push(car);
   }
-  const order = choices.names.map((name) => name.model).filter((name): name is string => Boolean(name));
+  const noName = choices.basis === "owners_manuals";
+  const order = noName
+    ? [...new Set(ticked.map((car) => car.model))]
+    : choices.names.map((name) => name.model).filter((name): name is string => Boolean(name));
   const tickedNames = order.filter((name) => ticked.some((car) => sameModelName(name, car.model)));
   const missing = choices.names.filter((name) => !name.model).map((name) => name.printed);
   const families = [...new Set(ticked.map((car) => args.familyOf?.get(String(car.platform_id)) ?? String(car.platform_id)))];
@@ -388,6 +497,7 @@ export function resolveCarChoice(args: {
       model: tickedNames[0],
       // Every name the booklet prints stays with the book: the ones in the catalogue, and the ones that are not yet.
       models: [...tickedNames, ...order.filter((name) => !tickedNames.includes(name)), ...missing],
+      powertrain: noName ? choices.asked.powertrain ?? null : null,
       scope: {
         v: 1,
         basis: choices.basis,
@@ -396,6 +506,7 @@ export function resolveCarChoice(args: {
         confirmed,
         // A version waiting for a fact was never the owner's to leave out: the book covers it once the fact is filled in.
         left_out: choices.cars.filter((car) => !confirmed.includes(car.id) && !waitsForFacts(car)).map((car) => car.id),
+        ...(noName ? { owners_manuals: [...new Set(ticked.flatMap((car) => car.owners_manuals ?? []))] } : {}),
         missing_names: missing,
         confirmed_by: args.actor ?? null,
         confirmed_at: args.now ?? new Date().toISOString(),
@@ -414,11 +525,25 @@ export const BASIS_WORDS: Record<ChoiceBasis, string> = {
   print_date: "Matched by print date, confirmed by you",
   first_edition: "Matched by first edition date, confirmed by you",
   owner: "Chosen by you: the booklet prints no date",
+  owners_manuals: "Chosen by you: the booklet names no car",
 };
 
-/** The versions the owner left out of a book. Empty for every book saved without this answer. */
-export function leftOutOf(row: Record<string, unknown> | null | undefined): string[] {
-  const scope = row?.car_scope;
-  const list = scope && typeof scope === "object" ? (scope as { left_out?: unknown }).left_out : null;
-  return Array.isArray(list) ? list.map(String) : [];
+/** What the owner's answer allows a book to fill, as `mm_manual_covers_car` reads it in the database. */
+export type ScopeLimit = {
+  /** Versions the owner left out. Empty for every book saved without this answer. */
+  leftOut: string[];
+  /** Only for a booklet that names no car: the ticked versions, and nothing else. */
+  onlyCars?: string[];
+};
+
+export function scopeLimitOf(row: Record<string, unknown> | null | undefined): ScopeLimit {
+  const scope = (row?.car_scope && typeof row.car_scope === "object" ? row.car_scope : {}) as { basis?: unknown; confirmed?: unknown; left_out?: unknown };
+  const list = (value: unknown) => (Array.isArray(value) ? value.map(String) : []);
+  return { leftOut: list(scope.left_out), ...(scope.basis === "owners_manuals" ? { onlyCars: list(scope.confirmed) } : {}) };
+}
+
+/** True when a book with this limit may fill the car. `joined`: ids of copies since joined into it. */
+export function withinLimit(limit: Partial<ScopeLimit> | null | undefined, id: string, joined: string[] = []): boolean {
+  if (limit?.leftOut?.includes(id)) return false;
+  return !limit?.onlyCars || [id, ...joined].some((one) => limit.onlyCars!.includes(one));
 }

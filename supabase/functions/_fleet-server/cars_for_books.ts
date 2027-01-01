@@ -16,6 +16,19 @@ export function carsForBooks(supabase: SupabaseClient, columns: string) {
     .or(`status.is.null,status.neq.retired,status_reason.like."${HIDDEN_FOR_NO_MANUAL}*"`);
 }
 
+/** For each car kept when two copies were joined: the ids among `ids` that were joined into it. */
+export async function joinedCopiesOf(supabase: SupabaseClient, ids: string[]): Promise<Map<string, string[]>> {
+  const out = new Map<string, string[]>();
+  for (let from = 0; from < ids.length; from += 100) {
+    const { data, error } = await supabase.from("vehicle_catalog").select("id, merged_into_id").in("id", ids.slice(from, from + 100)).not("merged_into_id", "is", null);
+    if (error) throw error;
+    for (const row of (data ?? []) as Array<{ id: string; merged_into_id: string | null }>) {
+      if (row.merged_into_id) out.set(String(row.merged_into_id), [...(out.get(String(row.merged_into_id)) ?? []), String(row.id)]);
+    }
+  }
+  return out;
+}
+
 /** Hidden only because it had no manual yet: still a car a book may be for. */
 export function hiddenForNoManual(car: Record<string, unknown>): boolean {
   return String(car.status_reason ?? "").startsWith(HIDDEN_FOR_NO_MANUAL);

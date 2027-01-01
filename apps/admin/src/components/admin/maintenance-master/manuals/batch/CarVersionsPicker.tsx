@@ -53,7 +53,7 @@ export function CarVersionsPicker({ choices, ticks, market, built, error, onTogg
   const shown = showOthers ? others : others.filter((car) => ticks.includes(car.id));
   return (
     <div className="space-y-2" data-testid="mm-batch-versions">
-      <p className="text-[14px] text-[#484556]">{basisLine(choices)}{choices.basis === "owner" ? "" : " Check them, then confirm."}</p>
+      <p className="text-[14px] text-[#484556]">{basisLine(choices)}{choices.basis === "owner" || choices.basis === "owners_manuals" ? "" : " Check them, then confirm."}</p>
       {missing ? (
         <p className="flex items-start gap-2 rounded-2xl bg-[#fff8ec] px-4 py-3 text-[14px] text-[#92400e]" data-testid="mm-batch-version-missing">
           <LIcon name="info" className="mt-0.5 text-[18px]" />
