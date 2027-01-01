@@ -277,6 +277,7 @@ import { registerFleetAdminMaintenanceLedgerRoutes } from "./fleet_admin_mainten
 import { registerReconWorkerSwitchRoutes } from "./recon_worker_switch_routes.ts";
 import { registerTollPlatformAdminRoutes } from "./toll_platform_admin_routes.ts";
 import { registerTtagPullAdminRoutes } from "./ttag_pull_admin_routes.ts";
+import { registerPlanRoutes } from "./plan_routes.ts";
 import { registerTrackerAdminRoutes } from "./tracker_admin_routes.ts";
 import { registerFleetAdminCompanyRoutes } from "./fleet_admin_company_routes.ts";
 import { registerFleetAdminStaffAuditRoutes } from "./fleet_admin_staff_audit_routes.ts";
@@ -658,6 +659,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
   registerReconWorkerSwitchRoutes(app, supabase);
   registerTollPlatformAdminRoutes(app, supabase);
   registerTtagPullAdminRoutes(app, supabase);
+  registerPlanRoutes(app as never);
   registerTrackerAdminRoutes(app, supabase);
   registerFleetAdminCompanyRoutes(app, supabase);
   registerFleetAdminStaffAuditRoutes(app, supabase);

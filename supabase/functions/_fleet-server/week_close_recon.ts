@@ -31,6 +31,7 @@ import {
 import { sourceVolumeMetrics } from "./recon_volume.ts";
 import { fuelCardProgramsForOrg } from "./fuel_card_programs.ts";
 import { expandWeekCoverage } from "./recon_desk_shape.ts";
+import { waitingDriverWork } from "./plan_waiting_work.ts";
 
 export type WeekCloseServiceLine = "rideshare" | "rush_delivery";
 
@@ -387,7 +388,7 @@ export async function loadWeekCloseReconContext(
       unattributed,
       runState: runRow?.state ? String(runRow.state) : null,
     },
-    sourceBlockers,
+    sourceBlockers: [...sourceBlockers, ...(await waitingDriverWork(orgId, weekKey))],
   };
 }
 

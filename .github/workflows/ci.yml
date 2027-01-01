@@ -273,6 +273,8 @@ jobs:
 
       - name: Check fleet edge duplicates
         run: node scripts/check-fleet-edge-duplicates.mjs
+      - name: Every Fleet address has its package feature
+        run: node scripts/check-plan-addresses.mjs
 
       - name: Check customer portal auth guard
         run: node scripts/guard-customer-portal-auth.mjs
@@ -301,6 +303,9 @@ jobs:
           deno test --no-check --allow-read --allow-env
           supabase/functions/_fleet-server/fuel_fill_delete.test.ts
           supabase/functions/_fleet-server/fuel_week_closable_same_fills.test.ts
+
+      - name: Deno test packages
+        run: deno test --no-check --allow-read --allow-env supabase/functions/_fleet-server/plan_gate.test.ts
 
       - name: Deno test places review chips
         run: deno test --allow-read --allow-env supabase/functions/explorer/place_admin.test.ts

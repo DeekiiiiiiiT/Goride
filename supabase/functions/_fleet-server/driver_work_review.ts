@@ -11,7 +11,9 @@ import type { ReviewReason } from "./driver_offline_receipts.ts";
 
 type Rec = Record<string, unknown>;
 
-export const WORK_TYPES = ["cash_toll", "manual_trip", "handover", "kit_check", "report_update"] as const;
+export const WORK_TYPES = ["cash_toll", "manual_trip", "handover", "kit_check", "report_update",
+  // Kept because the feature was off or paused (plan_held.ts)
+  "fuel_fill", "split_fill", "toll_receipt", "service_paper", "maintenance_request", "inspection", "car_kit", "question"] as const;
 export type WorkType = typeof WORK_TYPES[number];
 
 export const REVIEW_DESTINATIONS = ["toll_reconciliation", "driver_work_review", "report_detail"] as const;
@@ -114,6 +116,7 @@ export function actionsAllowedFor(row: Pick<WorkReviewRow, "reason_code" | "work
     case "VEHICLE_NOT_YOURS_AT_CAPTURE":
       return ["add_to_captured_car", "dont_add"];
     case "MODULE_DISABLED":
+    case "PAUSED":
       return ["add_anyway", "dont_add"];
     case "AMOUNT_NOT_READ":
       // "Add" with the amount Fleet reads off the receipt photo.

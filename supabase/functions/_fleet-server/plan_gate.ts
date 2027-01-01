@@ -10,6 +10,7 @@ import type { Context } from "npm:hono@4.3.11";
 import { routePathOf } from "./company_gate.ts";
 import { reportServerError } from "../_shared/reportServerError.ts";
 import { type FeatureKey, featureOfRecord, planRuleFor } from "./plan_addresses.ts";
+import { alreadyKept, heldKind, keepDriverWork, sentRecord } from "./plan_held.ts";
 
 export type FeatureState = { state: "on" | "view" | "off"; why: string; paused: boolean };
 export type CompanyPlanState = {
@@ -20,7 +21,7 @@ export type CompanyPlanState = {
   from: "live" | "copy" | "none";
 };
 
-const TTL_MS = 60_000;
+const TTL_MS = Number(Deno.env.get("PLAN_CACHE_MS")) || 60_000; // the test copy uses a few seconds
 const SHORT_MS = 10_000;
 const cache = new Map<string, { until: number; plan: CompanyPlanState }>();
 
@@ -104,8 +105,25 @@ const NAMES: Partial<Record<FeatureKey, string>> = {
 };
 export const featureName = (k: FeatureKey): string => NAMES[k] ?? "This";
 
-/** null = go on. Otherwise the kind refusal to send back. */
-export async function planGate(c: Context, orgId: string | null | undefined): Promise<Response | null> {
+/** After Driver pay is gone, a week the company still owes a driver for stays payable. */
+async function isOldWeek(c: Context, orgId: string): Promise<boolean> {
+  const body = await sentRecord(c);
+  const week = [body?.weekKey, body?.week, body?.periodAnchor, body?.periodStart, body?.weekStart, c.req.query("week"), c.req.query("weekKey")].map((v) => String(v ?? "").slice(0, 10)).find((v) => /^\d{4}-\d{2}-\d{2}$/.test(v));
+  const { getServiceClient } = await import("./service_client.ts");
+  const { data, error } = await getServiceClient().rpc("svc_plan_old_weeks", { p_org: orgId });
+  if (error) throw new Error(error.message);
+  const open = ((data as string[] | null) ?? []).map((d) => String(d).slice(0, 10));
+  // No week named (approving one payment by its number): allowed while any such week is left.
+  return week ? open.includes(week) : open.length > 0;
+}
+
+/** Pressing these only reads a photo, which is what a pause stops. */
+const PHOTO_READS = new Set(["/scan-receipt", "/ai/process-fuel-receipt", "/parse-invoice"]);
+
+export type PlanCaller = { userId: string; /** A driver's own sign-in, with no staff seat. */ driver: boolean; /** Kept work being put in: a pause doesn't hold it again. */ adding?: boolean };
+
+/** null = go on. Otherwise the reply to send back: a kind refusal, or "Saved" for a driver's work that is kept. */
+export async function planGate(c: Context, orgId: string | null | undefined, caller: PlanCaller): Promise<Response | null> {
   if (!orgId) return null;
   const path = routePathOf(c.req.path || "");
   const method = c.req.method;
@@ -113,11 +131,28 @@ export async function planGate(c: Context, orgId: string | null | undefined): Pr
   if (!rule) { console.warn(`[plan] ${method} ${path} is not on the packages list`); return null; }
   let record: FeatureKey | null = null;
   if (path === "/transactions" && method === "POST") {
-    record = featureOfRecord(path, await c.req.raw.clone().json().catch(() => null));
+    record = featureOfRecord(path, await sentRecord(c));
   }
   if (rule.needs === "always" && !record) return null;
   const plan = await companyPlan(orgId);
   const answer = planAnswer(plan, method, path, record);
+  const keep = caller.driver && !caller.adding ? heldKind(method, path, record) : null;
+  if (keep) {
+    const sent = await sentRecord(c);
+    if (sent) {
+      const before = await alreadyKept(c, caller.userId, path, sent);
+      if (before) return before;
+      const paused = plan.states?.[keep.feature]?.paused === true;
+      if (!answer.ok && answer.code !== "PLAN_UNKNOWN") return await keepDriverWork(c, caller, orgId, path, sent, keep, "MODULE_DISABLED");
+      if (answer.ok && paused) return await keepDriverWork(c, caller, orgId, path, sent, keep, "PAUSED");
+    }
+  }
+  if (answer.ok && PHOTO_READS.has(path) && !caller.adding) {
+    const stopped = (rule.needs === "always" ? [] : rule.needs).find((k) => plan.states?.[k]?.paused);
+    if (stopped && (!rule.any || stopped === "fuel")) {
+      return c.json({ error: "Photo reading is taking a short break. Your photo is saved.", code: "PAUSED", feature: stopped }, 409) as unknown as Response;
+    }
+  }
   if (answer.ok) {
     if (answer.watched) {
       console.warn(`[plan] would refuse ${method} ${path} (${answer.watched})`);
@@ -132,5 +167,6 @@ export async function planGate(c: Context, orgId: string | null | undefined): Pr
     return c.json({ error: "Try again in a minute.", code: answer.code, feature: answer.feature }, 503) as unknown as Response;
   }
   const error = answer.code === "NOT_IN_PLAN" ? `${name} isn't in your plan.` : `${name} is view only on your plan.`;
+  if (answer.code === "OLD_WEEKS" && await isOldWeek(c, orgId)) return null;
   return c.json({ error, code: answer.code === "OLD_WEEKS" ? "VIEW_ONLY" : answer.code, feature: answer.feature, featureName: name }, 403) as unknown as Response;
 }

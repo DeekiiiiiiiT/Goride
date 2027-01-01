@@ -8,6 +8,7 @@
  */
 import type { Context, Hono } from "npm:hono@4.3.11";
 import { getServiceClient } from "./service_client.ts";
+import { planSkips } from "./plan_skips.ts";
 import { getOrgId } from "./org_scope.ts";
 import { requireAnyPermission, requireAuth, type RbacUser } from "./rbac_middleware.ts";
 import { OPS_HTTP_PREFIX } from "./ops_http_prefix.ts";
@@ -873,12 +874,15 @@ export function registerReportsRoutes(app: Hono) {
     if (!cronAuthorized(c)) return c.json({ error: "Unauthorized" }, 401);
     const nowIso = new Date().toISOString();
     const sb = getServiceClient();
-    const { data, error } = await sb
+    const notTheirs = [...await planSkips("emailed_reports", true)];
+    let due = sb
       .from("fleet_report_schedules")
       .select("*")
       .eq("paused", false)
       .not("next_run_at", "is", null)
-      .lte("next_run_at", nowIso)
+      .lte("next_run_at", nowIso);
+    if (notTheirs.length) due = due.not("organization_id", "in", `(${notTheirs.join(",")})`);
+    const { data, error } = await due
       .order("next_run_at", { ascending: true })
       // Few per run: a run cut off by the time limit must not lose emails (cron runs every 15 min).
       .limit(2);

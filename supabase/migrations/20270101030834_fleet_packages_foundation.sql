@@ -528,3 +528,8 @@ begin
 end $$;
 
 notify pgrst, 'reload schema';
+
+-- The same lock as the loop above, written out so the repository check can read it.
+revoke all on function public.svc_plan_state(uuid) from public, anon, authenticated;
+revoke all on function public.svc_plan_copy(uuid) from public, anon, authenticated;
+revoke all on function public.svc_plan_watched(uuid, text, text) from public, anon, authenticated;

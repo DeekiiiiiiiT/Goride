@@ -65,7 +65,8 @@ $$;
 create function fleet.plan_waits_for(p_org uuid, p_before date) returns jsonb
 language sql stable set search_path to '' as $$
   select jsonb_build_object('openWeeks', count(distinct w.week) filter (where w.kind = 'open'), 'driversOwing', count(distinct w.driver_id) filter (where w.kind = 'driver_owes'),
-    'driversOwed', count(distinct w.driver_id) filter (where w.kind = 'company_owes'), 'weeks', coalesce(jsonb_agg(distinct w.week) filter (where w.kind in ('open', 'driver_owes')), '[]'))
+    'driversOwed', count(distinct w.driver_id) filter (where w.kind = 'company_owes'), 'weeks', coalesce(jsonb_agg(distinct w.week) filter (where w.kind in ('open', 'driver_owes')), '[]'),
+    'open', coalesce(jsonb_agg(distinct w.week) filter (where w.kind = 'open'), '[]'), 'owing', coalesce(sum(abs(w.amount)) filter (where w.kind = 'driver_owes'), 0))
   from fleet.plan_old_weeks(p_org, p_before) w
 $$;
 create function fleet.plan_held_up(p_waits jsonb) returns boolean language sql immutable set search_path to '' as $$
@@ -565,7 +566,7 @@ begin
       v := jsonb_build_object('requestId', r.id, 'organizationId', r.organization_id);
     elsif p_action = 'mode' then
       if coalesce(p_data ->> 'mode', '') not in ('watch', 'on') then perform fleet.plan_stop('wrong', 'Pick watch or on.'); end if;
-      update fleet.plan_settings set mode = p_data ->> 'mode', updated_at = now(), updated_by = p_by;
+      update fleet.plan_settings set mode = p_data ->> 'mode', updated_at = now(), updated_by = p_by where mode is not null;
       v := jsonb_build_object('mode', p_data ->> 'mode');
     else perform fleet.plan_stop('wrong', 'That isn''t known.'); end if;
     if v_preview then raise exception 'PLAN:undo'; end if;
@@ -623,7 +624,10 @@ create function fleet.plan_read_company(p_org uuid, p_data jsonb) returns jsonb 
       from fleet.plan_features(o.id) s join fleet.product_features f on f.key = s.key left join fleet.company_plan_features r on r.organization_id = o.id and r.feature_key = s.key and r.ended_at is null),
     'changes', fleet.plan_changes_of(o.id), 'losing', (select coalesce(jsonb_agg(to_jsonb(l)), '[]') from fleet.plan_losing(o.id) l),
     'waitsFor', fleet.plan_waits_for(o.id, fleet.plan_next_monday(fleet.plan_today())),
-    'oldWeeks', case when 'driver_pay' = any (fleet.plan_have(o.id)) then '[]' else (select coalesce(jsonb_agg(distinct w.week), '[]') from fleet.plan_old_weeks(o.id, fleet.plan_today()) w where w.kind = 'company_owes') end,
+    'oldWeeks', case when 'driver_pay' = any (fleet.plan_have(o.id)) then '[]' else (select coalesce(jsonb_agg(jsonb_build_object('week', w.week, 'driver', coalesce(d.name, 'A driver'), 'amount', w.amount) order by w.week, d.name), '[]')
+      from fleet.plan_old_weeks(o.id, fleet.plan_today()) w left join lateral (select x.name from fleet.drivers x where x.organization_id = o.id::text and w.driver_id in (x.id::text, x.user_id::text) limit 1) d on true where w.kind = 'company_owes') end,
+    'readsUsed', (select coalesce(max(u.reads), 0) from private.ai_allowance_use u where u.kind = 'company' and u.subject_id = o.id::text and u.period = to_char(fleet.plan_today(), 'YYYY-MM')),
+    'readsLimit', private.ai_month_limit('company', o.id::text, to_char(fleet.plan_today(), 'YYYY-MM')),
     'requests', (select coalesce(jsonb_agg(fleet.plan_request_of(q) order by q.asked_at desc), '[]') from fleet.plan_requests q where q.organization_id = o.id and q.state = 'asked'),
     'history', (select coalesce(jsonb_agg(jsonb_build_object('at', h.created_at, 'action', h.action, 'by', h.made_by, 'why', h.why, 'data', h.data - 'preview') order by h.created_at desc), '[]')
       from (select * from fleet.plan_commands x where x.organization_id = o.id and x.action not in ('ask', 'team_ask', 'team_forward', 'team_dismiss') order by x.created_at desc limit 50) h))
@@ -632,18 +636,22 @@ $$;
 
 create function fleet.plan_read_companies(p_org uuid, p_data jsonb) returns jsonb language sql stable set search_path to '' as $$
   with hit as (
-    select o.id, o.name, c.price_minor, p.id as package_id, p.name as package, p.staff_only,
+    select o.id, o.name, c.price_minor, c.extra_reads, p.id as package_id, p.name as package, p.staff_only,
       count(*) over () as n
     from public.organizations o join fleet.company_plans c on c.organization_id = o.id and c.state = 'current' join fleet.package_versions v on v.id = c.version_id join fleet.packages p on p.id = v.package_id
     where (nullif(btrim(p_data ->> 'q'), '') is null or position(lower(btrim(p_data ->> 'q')) in lower(o.name)) > 0)
       and (nullif(p_data ->> 'packageId', '') is null or p.id::text = p_data ->> 'packageId')
       and (nullif(p_data ->> 'feature', '') is null or exists (select 1 from fleet.company_feature_copy k where k.organization_id = o.id and k.states -> (p_data ->> 'feature') ->> 'state' = 'on'))
       and (coalesce((p_data ->> 'hasExtra')::boolean, false) = false or c.extra_reads > 0 or exists (select 1 from fleet.company_plan_features r where r.organization_id = o.id and r.ended_at is null and r.kind in ('extra', 'free')))
+      and (coalesce((p_data ->> 'noPrice')::boolean, false) = false or c.price_minor is null)
       and (coalesce((p_data ->> 'changeWaiting')::boolean, false) = false or exists (select 1 from fleet.company_feature_changes w where w.organization_id = o.id and w.state = 'waiting'))
     order by lower(o.name), o.id limit least(coalesce((p_data ->> 'limit')::integer, 50), 5000) offset greatest(coalesce((p_data ->> 'from')::integer, 0), 0)
+  ), every as (
+    select count(*) as n, sum((fleet.plan_total(c.organization_id) ->> 'totalMinor')::bigint) as minor, count(*) filter (where exists (select 1 from fleet.company_feature_changes w where w.organization_id = c.organization_id and w.state = 'waiting')) as waiting
+    from fleet.company_plans c where c.state = 'current'
   )
-  select jsonb_build_object('count', coalesce(max(h.n), 0), 'companies', coalesce(jsonb_agg(jsonb_build_object('id', h.id, 'name', h.name, 'packageId', h.package_id, 'package', h.package, 'priceMinor', h.price_minor, 'total', fleet.plan_total(h.id),
-    'extras', (select coalesce(jsonb_agg(jsonb_build_object('name', f.name, 'kind', r.kind) order by f.sort), '[]') from fleet.company_plan_features r join fleet.product_features f on f.key = r.feature_key where r.organization_id = h.id and r.ended_at is null and r.kind in ('extra', 'free')),
+  select jsonb_build_object('all', (select jsonb_build_object('count', e.n, 'monthMinor', e.minor, 'waiting', e.waiting) from every e), 'count', coalesce(max(h.n), 0), 'companies', coalesce(jsonb_agg(jsonb_build_object('id', h.id, 'name', h.name, 'packageId', h.package_id, 'package', h.package, 'staffOnly', h.staff_only, 'priceMinor', h.price_minor, 'extraReads', h.extra_reads, 'total', fleet.plan_total(h.id),
+    'extras', (select coalesce(jsonb_agg(jsonb_build_object('key', f.key, 'name', f.name, 'kind', r.kind) order by f.sort), '[]') from fleet.company_plan_features r join fleet.product_features f on f.key = r.feature_key where r.organization_id = h.id and r.ended_at is null and r.kind in ('extra', 'free')),
     'changes', (select coalesce(jsonb_agg(jsonb_build_object('kind', w.kind, 'name', coalesce(f.name, k.name), 'dueOn', w.due_on) order by w.due_on), '[]') from fleet.company_feature_changes w left join fleet.product_features f on f.key = w.feature_key
       left join fleet.company_plans q on q.id = w.plan_id left join fleet.package_versions y on y.id = q.version_id left join fleet.packages k on k.id = y.package_id where w.organization_id = h.id and w.state = 'waiting')) order by lower(h.name), h.id), '[]'))
   from hit h
@@ -699,3 +707,8 @@ begin
 end $$;
 
 notify pgrst, 'reload schema';
+
+-- The same lock as the loop above, written out so the repository check can read it.
+revoke all on function public.svc_plan_command(uuid, uuid, text, text, uuid, jsonb) from public, anon, authenticated;
+revoke all on function public.svc_plan_read(text, uuid, jsonb) from public, anon, authenticated;
+revoke all on function public.svc_plan_old_weeks(uuid) from public, anon, authenticated;

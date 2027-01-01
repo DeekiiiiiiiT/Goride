@@ -279,6 +279,7 @@ async function main() {
       // The document reader is a stand-in on the same store (scripts/testcopy-reader.mjs): the paid one is never called.
       `MANUAL_LOCAL_READER=http://host.docker.internal:${SLOT.filesPort}`,
       'DEEPSEEK_API_KEY=testcopy-stand-in',
+      'PLAN_CACHE_MS=1500',
       ...ownerKeys,
     ].join('\n') + '\n',
     'utf8',

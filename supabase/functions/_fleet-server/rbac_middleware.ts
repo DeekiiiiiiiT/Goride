@@ -19,8 +19,9 @@ import { hasPermission as catalogHasPermission } from "../../../packages/auth-cl
 import { runAsMasterActor } from "./master_actor.ts";
 import { requireServiceKey } from "../_shared/serviceKey.ts";
 import { refreshStrictOrgIsolationFlag } from "./org_scope_policy.ts";
-import { companyGate, opensWithoutLogin } from "./company_gate.ts";
+import { isFieldWorker, companyGate, opensWithoutLogin } from "./company_gate.ts";
 import { planGate } from "./plan_gate.ts";
+import { keptWorkBeingAdded } from "./plan_held.ts";
 
 // ---------------------------------------------------------------------------
 // 1. Types
@@ -520,6 +521,18 @@ export function requireAuth(options?: RequireAuthOptions) {
       return;
     }
 
+    // A driver's kept work going in once the feature is on: the item names the driver, never the request.
+    const added = await keptWorkBeingAdded(c);
+    if (added) {
+      const { data } = await getSupabase().auth.admin.getUserById(added.userId);
+      const caller: RbacUser = { userId: added.userId, email: data?.user?.email || "", rawRole: "driver", resolvedRole: "driver", organizationId: added.orgId };
+      c.set("rbacUser", caller);
+      const no = await planGate(c, added.orgId, { userId: added.userId, driver: true, adding: true });
+      if (no) return no;
+      await runAsMasterActor(caller.email || caller.userId, () => next());
+      return;
+    }
+
     const authHeader = c.req.header('Authorization');
     const token = authHeader?.replace('Bearer ', '');
 
@@ -635,7 +648,7 @@ export function requireAuth(options?: RequireAuthOptions) {
       }
 
       // Is this in the company's package? (plan_gate.ts)
-      const outsidePlan = await planGate(c, rbacUser.organizationId);
+      const outsidePlan = await planGate(c, rbacUser.organizationId, { userId: rbacUser.userId, driver: isFieldWorker(rbacUser) });
       if (outsidePlan) return outsidePlan;
 
       await runAsMasterActor(rbacUser.email || rbacUser.userId, () => next());

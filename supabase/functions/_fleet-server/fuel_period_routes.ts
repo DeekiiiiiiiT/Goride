@@ -9,6 +9,7 @@ import { requireAnyPermission, requirePermission } from "./rbac_middleware.ts";
 import { getOrgId } from "./org_scope.ts";
 import * as kv from "./kv_store.tsx";
 import { getServiceClient } from "./service_client.ts";
+import { planSkips } from "./plan_skips.ts";
 import { postFuelFinalizedEventsFromReport, reverseFuelFinancialEventsForWeek } from "./fuel_financial_reset.ts";
 import { finalizeJobTakesFreshNumbers, snapshotsNoLongerInWeek } from "./fuel_finalize_retry.ts";
 import {
@@ -3007,7 +3008,8 @@ export function registerFuelPeriodRoutes(app: Hono) {
       .lt("updated_at", staleBefore)
       .order("created_at", { ascending: true })
       .limit(20);
-    const jobs = [...(queued || []), ...(stale || [])];
+    const notTheirs = await planSkips("fuel");
+    const jobs = [...(queued || []), ...(stale || [])].filter((j) => !notTheirs.has(String((j as { org_id?: unknown }).org_id ?? "")));
     const results = [];
     for (const job of jobs) {
       results.push(await processJobRow(job as any));
@@ -3425,6 +3427,8 @@ export function registerFuelPeriodRoutes(app: Hono) {
     } else {
       return c.json({ error: "orgId required (or orgId=all)" }, 400);
     }
+    const notTheirs = await planSkips("fuel");
+    orgIds = orgIds.filter((id) => !notTheirs.has(id));
 
     const EPS = 0.009; // match FUEL_SPEND_EPS client badge
     let enqueued = 0;

@@ -47,6 +47,8 @@ export const REVIEW_REASONS = [
   "MODULE_DISABLED",
   /** Phone checklist (18 Dec): the driver never types a toll amount; Fleet reads it off the photo. */
   "AMOUNT_NOT_READ",
+  /** The feature is paused; it goes in by itself when the pause ends. */
+  "PAUSED",
 ] as const;
 export type ReviewReason = typeof REVIEW_REASONS[number];
 
