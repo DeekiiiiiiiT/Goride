@@ -9,7 +9,7 @@ import type { Context } from "npm:hono@4.3.11";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { joinedCopiesOf } from "./cars_for_books.ts";
 import { carChoicesOf, defaultTicks, coverPowertrain, makesOfBooklet, manualChoicesOf, namedCarsOf, namesNoCar, resolveCarChoice, runOfChoice, scopeLimitOf, withinLimit, type CarBook } from "./maintenance_manual_car_choice.ts";
-import { carsByBookName, matchCatalogueFamily, type CatalogueFamily } from "./maintenance_manual_identify.ts";
+import { carsByBookName, listedCarsOf, matchCatalogueFamily, type CatalogueFamily } from "./maintenance_manual_identify.ts";
 import { registerMaintenanceManualRoutes } from "./maintenance_manual_routes.ts";
 import { setManualStorageEnabledForTests } from "./maintenance_manual_storage.ts";
 
@@ -404,4 +404,20 @@ Deno.test("a ticked copy is found in the car kept after one join, and after a se
   };
   const out = await joinedCopiesOf(supabase as unknown as Parameters<typeof joinedCopiesOf>[0], ["a", "x", "z"]);
   assertEquals(Object.fromEntries(out), { b: ["a"], c: ["a"], y: ["x"] });
+});
+
+Deno.test("a two-name note on Toyota's own list is ticked by the list, not by the day it was printed", () => {
+  const listed = listedCarsOf({ fileName: "maintenancelist_2006_tank_roomy_passenger.pdf", make: "Toyota", docType: "schedule", printedDate: "2020-06-01" });
+  const early = car(21, "Roomy", "M900A", "1KR-FE", [2016, 11], [2018, 10]);
+  const wrong = car(22, "Roomy", "M999A", "1KR-FE", [2016, 11], [2020, 8]);
+  const choices = carChoicesOf({ cars: [...CARS, early, wrong], model: "Tank/Roomy", dates: JUNE, listed })!;
+  assertEquals(defaultTicks(choices, "JP").sort(), [1, 2, 3, 7, 8, 21].map(id));
+  const of = (n: number) => choices.cars.find((one) => one.id === id(n))!;
+  assertEquals([of(22).can_tick, of(22).reason], [false, "The maker's list of cars for this note does not have the M999A."]);
+  assertEquals(of(4).state, "started_after");
+  assertEquals(runOfChoice(choices, "JP", defaultTicks(choices, "JP")), { from_year: 2016, from_month: 11, to_year: 2020, to_month: 8 });
+  const saved = resolveCarChoice({ choices, market: "JP", confirmed: [id(1)] });
+  assert(saved.ok);
+  assertEquals(saved.value.scope.note, "Matched by the maker's own list, confirmed by you");
+  assertEquals(choices.asked.listed, listed);
 });

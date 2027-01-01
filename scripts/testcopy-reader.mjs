@@ -39,8 +39,8 @@ const C_HR_ROWS = [
   row('Air cleaner element', null, 50000, null, 25000),
   row('Engine oil', null, 15000, 12, 7500),
   row('Oil filter', null, 15000, null, 7500),
-  row('Coolant (LLC)', null, 80000, 48, null, 160000, 84),
-  row('Inverter coolant (LLC)', 'Inverter', 80000, 48, null, 200000, 180),
+  row('Coolant (LLC-filled vehicles)', null, 80000, 48, null, 160000, 84),
+  row('Coolant (LLC-filled vehicles)', 'Inverter', 80000, 48, null, 200000, 180),
 ];
 
 // Honda's Maintenance Guide (Gasoline / Hybrid) names no car. Three rows of its replacement table, typed from the booklet.

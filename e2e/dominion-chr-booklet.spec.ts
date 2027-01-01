@@ -45,6 +45,9 @@ test("02 uploaded: the petrol turbo and the hybrid each get their own numbers", 
   expect(saved).toHaveLength(1);
   expect(saved[0].powertrain).toBeNull();
   expect(saved[0].engine_codes).toEqual([]);
+  // Toyota's own list of cars for this note: the hybrid that ended before it was printed is in, the two hidden namesakes are not.
+  expect(saved[0].model_codes).toEqual(["NGX10", "NGX50", "ZYX10", "ZYX11"]);
+  expect(sql(`select string_agg(code, ', ' order by code) from vehicle_platform where id in ('${[saved[0].platform_id, ...(saved[0].extra_platform_ids ?? [])].join("','")}')`)).toBe("NGX10, NGX50, ZYX10, ZYX11");
   sql("select private.invoke_maintenance_manual_worker()");
   await expect.poll(() => sql(`select count(*) from maintenance_task_templates where manual_id='${saved[0].id}'`), { timeout: 90_000 }).toBe("9");
   // A line whose wording nobody has explained reaches no car. On live two paid readers explain it; here the same answer is saved.
@@ -62,9 +65,16 @@ test("02 uploaded: the petrol turbo and the hybrid each get their own numbers", 
   console.log(cars.join("\n"));
   const of = (start: string) => cars.find((line) => line.startsWith(`CAR ${start}`)) ?? "";
   for (const turbo of ["NGX10 JP 2016", "NGX10 JP 2019", "NGX50 JP 2016", "NGX50 JP 2019"]) expect(of(turbo)).toMatch(/Spark Plugs 100000/);
-  expect(of("ZYX11 JP 2019")).toMatch(/Spark Plugs 200000/);
+  for (const hybrid of ["ZYX10 JP 2016", "ZYX11 JP 2019"]) {
+    expect(of(hybrid)).toMatch(/Spark Plugs 200000/);
+    // The engine's coolant and the inverter's, each on its own line.
+    expect(of(hybrid)).toMatch(/(^|, |: )Coolant 80000/);
+    expect(of(hybrid)).toMatch(/Inverter Coolant Service 80000/);
+  }
+  for (const other of ["MAXH10 JP 2019", "ZGX10 JP 2016"]) expect(of(other)).toContain("none");
+  expect(sql("select count(*) from vehicle_catalog where chassis_code in ('MAXH10','ZGX10') and make='Toyota' and model='C-HR' and status='retired'")).toBe("2");
   // Only the hybrids have an inverter to cool.
   expect(sql(`select string_agg(distinct c.chassis_code||' '||v.verdict, ', ' order by c.chassis_code||' '||v.verdict) from maintenance_task_templates t, vehicle_catalog c, private.mm_rule_verdict(t.task_name, t.manual_id, c.id) v
-    where t.manual_id='${saved[0].id}' and t.applies_to='Inverter' and c.make='Toyota' and c.model='C-HR' and c.market='JP' and c.chassis_code<>'ZYX10'`)).toBe("NGX10 no, NGX50 no, ZYX11 fits");
+    where t.manual_id='${saved[0].id}' and t.applies_to='Inverter' and c.make='Toyota' and c.model='C-HR' and c.market='JP' and c.status is distinct from 'retired'`)).toBe("NGX10 no, NGX50 no, ZYX10 fits, ZYX11 fits");
   expect(of("NGX10 EU 2016")).toContain("none");
 });
