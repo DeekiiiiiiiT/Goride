@@ -6,15 +6,15 @@ describe('buildPlatformBreakdownData', () => {
   it('uses period platformStats when present (ledger SSOT)', () => {
     const rows = buildPlatformBreakdownData([], {
       Uber: { earnings: 50000 },
-      InDrive: { earnings: 26909.3 },
+      InDrive: { earnings: 24820.15 },
     });
     expect(rows).toEqual(
       expect.arrayContaining([
         expect.objectContaining({ name: 'Uber', value: 50000 }),
-        expect.objectContaining({ name: 'InDrive', value: 26909.3 }),
+        expect.objectContaining({ name: 'InDrive', value: 24820.15 }),
       ]),
     );
-    expect(rows.reduce((s, r) => s + r.value, 0)).toBeCloseTo(76909.3);
+    expect(rows.reduce((s, r) => s + r.value, 0)).toBeCloseTo(74820.15);
   });
 
   it('falls back to completed trip earnings when period stats empty', () => {

@@ -8,7 +8,7 @@ describe('getTripPhysicalCashCollected', () => {
       getTripPhysicalCashCollected({
         platform: 'Uber',
         paymentMethod: 'Cash',
-        amount: 1754.78,
+        amount: 1532.68,
         cashCollected: 0,
       }),
     ).toBe(0);
@@ -30,13 +30,13 @@ describe('computeWeekCashBase — Keron-shaped CSV vs ledger', () => {
     const r = computeWeekCashBase({
       periodAnchor: '2026-01-19',
       periodEnd: '2026-01-25',
-      uberPayoutCash: 36811.38,
+      uberPayoutCash: 32152.48,
       trips: [
         {
           date: '2026-01-20',
           platform: 'Uber',
           paymentMethod: 'Cash',
-          cashCollected: 36811.38,
+          cashCollected: 32152.48,
           amount: 37000,
         },
         {
@@ -44,14 +44,14 @@ describe('computeWeekCashBase — Keron-shaped CSV vs ledger', () => {
           platform: 'Uber',
           paymentMethod: 'Cash',
           cashCollected: 0,
-          amount: 1754.78,
+          amount: 1532.68,
         },
         {
           date: '2026-01-22',
           platform: 'Uber',
           paymentMethod: 'Cash',
           cashCollected: 0,
-          amount: 1016.39,
+          amount: 887.78,
         },
         {
           date: '2026-01-25',
@@ -70,8 +70,8 @@ describe('computeWeekCashBase — Keron-shaped CSV vs ledger', () => {
       ],
       transactions: [],
     });
-    expect(r.uberTripCash).toBeCloseTo(36811.38, 2);
-    expect(r.uberCash).toBeCloseTo(36811.38, 2);
+    expect(r.uberTripCash).toBeCloseTo(32152.48, 2);
+    expect(r.uberCash).toBeCloseTo(32152.48, 2);
     expect(r.cashSourceMismatch).toBe(0);
   });
 });

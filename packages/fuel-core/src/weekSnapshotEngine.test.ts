@@ -206,7 +206,7 @@ describe('weekSnapshotEngine', () => {
       entries: [
         {
           id: 'stmt-1',
-          amount: 5343.7,
+          amount: 4906.46,
           date: '2026-09-15',
           driverId: 'd1',
           vehicleId: 'v1',
@@ -223,7 +223,7 @@ describe('weekSnapshotEngine', () => {
         },
         {
           id: 'log-1',
-          amount: 5343.7,
+          amount: 4906.46,
           date: '2026-09-15',
           driverId: 'd1',
           vehicleId: 'v1',
@@ -239,8 +239,8 @@ describe('weekSnapshotEngine', () => {
       ],
       fuelRuleByDriver: new Map([['d1', { coverageType: 'Full' }]]),
     });
-    expect(snaps[0].gasCardSpend).toBe(5343.7);
-    expect(snaps[0].totalGasCardCost).toBe(5343.7);
+    expect(snaps[0].gasCardSpend).toBe(4906.46);
+    expect(snaps[0].totalGasCardCost).toBe(4906.46);
   });
 
   it('F2: unmatched approved_fuel statement contributes zero to week snapshot', () => {
@@ -289,7 +289,7 @@ describe('weekSnapshotEngine', () => {
         },
         {
           id: 'decl-1',
-          amount: 7001.7,
+          amount: 6428.78,
           date: '2026-09-16',
           driverId: 'd1',
           vehicleId: 'v1',

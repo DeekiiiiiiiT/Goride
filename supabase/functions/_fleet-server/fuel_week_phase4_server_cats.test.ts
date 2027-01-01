@@ -37,20 +37,20 @@ Deno.test("Phase4: a rideshare stamp that does not match the saved engine still 
   const { diffFuelSpendAgainstFills } = await import("./fuel_week_category_loader.ts");
   const deltas = diffFuelSpendAgainstFills({
     clientSpend: 19000,
-    clientRideShare: 19081.21,
+    clientRideShare: 22107.14,
     serverSpend: 19000,
     serverGasCard: 15000,
     serverCash: 4000,
-    serverRideShare: 18081.21,
+    serverRideShare: 21107.14,
   });
   assertEquals(deltas.some((d) => d.field === "rideShareCost" && d.delta === 1000), true);
   const clean = diffFuelSpendAgainstFills({
     clientSpend: 19000,
-    clientRideShare: 18081.21,
+    clientRideShare: 21107.14,
     serverSpend: 19000,
     serverGasCard: 15000,
     serverCash: 4000,
-    serverRideShare: 18081.21,
+    serverRideShare: 21107.14,
   });
   assertEquals(clean, []);
 });

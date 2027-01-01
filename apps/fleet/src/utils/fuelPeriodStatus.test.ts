@@ -166,7 +166,7 @@ describe('fuelPeriodStatus', () => {
           id: 'e1',
           vehicleId: 'v1',
           date: '2026-07-07',
-          amount: 34996.6,
+          amount: 37425.64,
           reconciliationStatus: 'Verified',
         } as FuelEntry,
       ],
@@ -177,10 +177,10 @@ describe('fuelPeriodStatus', () => {
           weekStart: '2026-07-06',
           weekEnd: '2026-07-12',
           status: 'Finalized',
-          totalGasCardCost: 34996.6,
-          companyShare: 29211.62,
-          driverShare: 5784.98,
-          miscellaneousCost: 3063.23,
+          totalGasCardCost: 37425.64,
+          companyShare: 31239.13,
+          driverShare: 6186.51,
+          miscellaneousCost: 3275.84,
         } as FinalizedFuelReport,
       ],
       scenarios: [],
@@ -188,10 +188,10 @@ describe('fuelPeriodStatus', () => {
     expect(periods).toHaveLength(1);
     expect(periods[0].locked).toBe(false);
     expect(periods[0].status).not.toBe('completed');
-    expect(periods[0].netLeakage).toBeCloseTo(3063.23, 1);
-    expect(periods[0].totalSpend).toBeCloseTo(34996.6, 1);
-    expect(periods[0].companyShare).toBeCloseTo(29211.62, 2);
-    expect(periods[0].driverShare).toBeCloseTo(5784.98, 2);
+    expect(periods[0].netLeakage).toBeCloseTo(3275.84, 1);
+    expect(periods[0].totalSpend).toBeCloseTo(37425.64, 1);
+    expect(periods[0].companyShare).toBeCloseTo(31239.13, 2);
+    expect(periods[0].driverShare).toBeCloseTo(6186.51, 2);
   });
 
   it('drops empty unlocked weeks so they do not inflate Outstanding / Finalize weeks', () => {

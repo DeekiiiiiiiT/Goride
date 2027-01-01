@@ -91,7 +91,7 @@ test.afterAll(() => page?.close());
 const trips = [tripRow(own, "2026-12-22")];
 const pays = [
   payRow(ownTx, own, "trip completed order", "2000.00", "2026-12-22"),
-  payRow(minusTx, older, "trip fare adjust order", "-1190.15", "2026-12-23"),
+  payRow(minusTx, older, "trip fare adjust order", "-1303.86", "2026-12-23"),
   payRow(tipTx, tipped, "trip fare adjust order", "80.00", "2026-12-16", "tip"),
   payRow(cashTx, older, "trip fare adjust order", "-300.00", "2026-12-23", "cash"),
 ];
@@ -107,7 +107,7 @@ test("1. the corrections are booked once each, never as trips", async () => {
 });
 
 test("2. driver pay: the open week takes them, the closed week does not move", async () => {
-  await expect.poll(() => period(OPEN).gross - before.open.gross).toBeCloseTo(2000 - 1190.15 + (period(OPEN).tips > before.open.tips ? 80 : 0), 2);
+  await expect.poll(() => period(OPEN).gross - before.open.gross).toBeCloseTo(2000 - 1303.86 + (period(OPEN).tips > before.open.tips ? 80 : 0), 2);
   const now = period(OPEN);
   expect(now.share + now.fleet + now.tips).toBeCloseTo(now.gross, 1);
   expect(period(CLOSED)).toEqual(before.closed);
@@ -115,10 +115,10 @@ test("2. driver pay: the open week takes them, the closed week does not move", a
 
 test("3. the statement, the earnings page and the company totals agree", async () => {
   const c = await card();
-  expect(Number(c.periodAdjustments) - before.card).toBeCloseTo(-1190.15 + 80, 2);
+  expect(Number(c.periodAdjustments) - before.card).toBeCloseTo(-1303.86 + 80, 2);
   expect(c.carriedFromWeeks).toContain(CLOSED);
-  expect(await history() - before.history).toBeCloseTo(2000 - 1190.15, 2);
-  expect(company() - before.company).toBeCloseTo(2000 - 1190.15 + 80, 2);
+  expect(await history() - before.history).toBeCloseTo(2000 - 1303.86, 2);
+  expect(company() - before.company).toBeCloseTo(2000 - 1303.86 + 80, 2);
 });
 
 test("4. the same files again change nothing", async () => {

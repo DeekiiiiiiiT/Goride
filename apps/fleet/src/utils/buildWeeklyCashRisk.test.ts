@@ -17,8 +17,8 @@ describe('buildWeeklyCashRisk', () => {
       driverId: 'keron',
       periodStart: '2026-06-29',
       periodEnd: '2026-07-05',
-      cashCollected: 34051.85,
-      bankTransferred: 58668.5,
+      cashCollected: 39552.90,
+      bankTransferred: 68146.4,
       dataSources: ['payment'],
     } as DriverMetrics,
   ];
@@ -57,11 +57,11 @@ describe('buildWeeklyCashRisk', () => {
     });
 
     expect(r.breakdown.uberFromStatement).toBe(true);
-    expect(r.breakdown.uberCash).toBeCloseTo(34051.85, 2);
+    expect(r.breakdown.uberCash).toBeCloseTo(39552.90, 2);
     expect(r.breakdown.nonUberTripCash).toBeCloseTo(15350, 2);
-    expect(r.cashCollected).toBeCloseTo(34051.85 + 15350, 2);
-    expect(r.cashRisk).toBeCloseTo(49401.85, 2);
-    expect(r.bankSettled).toBeCloseTo(58668.5, 2);
+    expect(r.cashCollected).toBeCloseTo(39552.90 + 15350, 2);
+    expect(r.cashRisk).toBeCloseTo(54902.90, 2);
+    expect(r.bankSettled).toBeCloseTo(68146.4, 2);
     // Uber trip cash must not stack on top of statement cash
     expect(r.breakdown.uberTripCashFallback).toBe(0);
   });
@@ -70,8 +70,8 @@ describe('buildWeeklyCashRisk', () => {
     const inflated: DriverMetrics[] = [
       {
         ...metrics[0],
-        cashCollected: 49246.85,
-        uberPaymentsTransactionCashColumnSum: 49246.85,
+        cashCollected: 57202.68,
+        uberPaymentsTransactionCashColumnSum: 57202.68,
       } as DriverMetrics,
     ];
     const r = buildWeeklyCashRisk({
@@ -81,10 +81,10 @@ describe('buildWeeklyCashRisk', () => {
       csvMetrics: inflated,
       floatIssued: 0,
       tollCharges: 0,
-      ledgerUberCash: 34051.85,
+      ledgerUberCash: 39552.90,
     });
-    expect(r.breakdown.uberCash).toBeCloseTo(34051.85, 2);
-    expect(r.cashRisk).toBeCloseTo(49401.85, 2);
+    expect(r.breakdown.uberCash).toBeCloseTo(39552.90, 2);
+    expect(r.cashRisk).toBeCloseTo(54902.90, 2);
     expect(r.cashRisk).toBeLessThan(64596);
   });
 
@@ -95,7 +95,7 @@ describe('buildWeeklyCashRisk', () => {
         driverId: 'keron',
         periodStart: '2026-06-29',
         periodEnd: '2026-07-05',
-        cashCollected: 34051.85,
+        cashCollected: 39552.90,
         dataSources: ['payment'],
       } as DriverMetrics,
     ];
@@ -106,10 +106,10 @@ describe('buildWeeklyCashRisk', () => {
       csvMetrics: metricsNoBank,
       floatIssued: 0,
       tollCharges: 0,
-      ledgerBankSettled: 58668.5,
+      ledgerBankSettled: 68146.4,
     });
-    expect(r.bankSettled).toBeCloseTo(58668.5, 2);
-    expect(r.cashRisk).toBeCloseTo(49401.85, 2);
+    expect(r.bankSettled).toBeCloseTo(68146.4, 2);
+    expect(r.cashRisk).toBeCloseTo(54902.90, 2);
   });
 
   it('computeWeeklyCashSettlement amountOwed matches passenger cash collected (not inflated trip sum)', () => {
@@ -123,8 +123,8 @@ describe('buildWeeklyCashRisk', () => {
       (w) => w.start.getTime() <= weekStart.getTime() && w.end.getTime() >= weekStart.getTime(),
     );
     expect(week).toBeDefined();
-    expect(week!.amountOwed).toBeCloseTo(49401.85, 2);
-    expect(week!.bankSettled).toBeCloseTo(58668.5, 2);
+    expect(week!.amountOwed).toBeCloseTo(54902.90, 2);
+    expect(week!.bankSettled).toBeCloseTo(68146.4, 2);
     expect(week!.amountOwed).toBeLessThan(64596);
   });
 });

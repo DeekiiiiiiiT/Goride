@@ -49,9 +49,9 @@ describe('close integrity Phase 0 characterizations', () => {
       baseCashPaid: 0,
       tollCashWash: 0,
       tollPersonal: 0,
-      openingCashCustody: 61154.3,
+      openingCashCustody: 57310.4,
     });
-    expect(carried.adjCashBalance).toBeGreaterThan(61150);
+    expect(carried.adjCashBalance).toBeGreaterThan(57300);
   });
 
   it('C-3: CLOSE_IN_PROGRESS is the reserved conflict code for concurrent close', () => {

@@ -13,8 +13,8 @@ const split = {
 describe('rolling variance', () => {
   it('carries unused negative weeks and does not bill a noisy up-week', () => {
     const bill = rollingVarianceBill({
-      thisWeek: 982.66,
-      priorSigned: [-3848.77, 0, -4342.91],
+      thisWeek: 811.99,
+      priorSigned: [-3180.43, 0, -3588.77],
       weekSpend: 28000,
     });
     expect(bill.billable).toBe(0);

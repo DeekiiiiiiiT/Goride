@@ -102,11 +102,11 @@ describe('review fixes from the live check', () => {
 
   it('statement money-out lines always add up to the total', () => {
     const slice = {
-      moneyOut: { fuel: 875787.83, tolls: 38790, maintenance: 179499.97, fixed: 17801.67, other: 394.84, total: 1112274.31 },
-      categories: [{ kind: 'fixed', category: 'Insurance', amount: 113994.65 }],
+      moneyOut: { fuel: 731772.11, tolls: 38790, maintenance: 149982.74, fixed: 14874.35, other: 329.92, total: 935749.12 },
+      categories: [{ kind: 'fixed', category: 'Insurance', amount: 95249.19 }],
     } as unknown as ReportBusinessSlice;
     const lines = moneyOutLines(slice);
-    expect(Math.round(lines.reduce((s, l) => s + l.amount, 0) * 100) / 100).toBe(1112274.31);
+    expect(Math.round(lines.reduce((s, l) => s + l.amount, 0) * 100) / 100).toBe(935749.12);
     expect(lines.some((l) => l.name === 'Insurance')).toBe(false);
   });
 

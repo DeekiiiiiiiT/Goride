@@ -12,45 +12,45 @@ import { computeWeeklyCashSettlement } from './cashSettlementCalc';
 describe('Engine A characterization — Keron live snapshots via shared formula', () => {
   it('Aug 3–9 2026 matches persisted projection (double-counted cash as stored)', () => {
     const r = computePeriodSettlement({
-      driverShare: 23704.69,
-      fuelDeduction: 1412.11,
-      baseCashOwed: 84172.52,
+      driverShare: 25357.83,
+      fuelDeduction: 1510.56,
+      baseCashOwed: 88848.39,
       baseCashPaid: 16000,
       tollCashWash: 1720,
       tollPersonal: 595,
-      fuelCredits: 25887.89,
+      fuelCredits: 27693.29,
     });
-    expect(r.netPayout).toBeCloseTo(22292.58, 2);
-    expect(r.adjCashBalance).toBeCloseTo(41159.63, 2);
-    expect(r.settlement).toBeCloseTo(-18867.05, 2);
+    expect(r.netPayout).toBeCloseTo(23847.27, 2);
+    expect(r.adjCashBalance).toBeCloseTo(44030.10, 2);
+    expect(r.settlement).toBeCloseTo(-20182.83, 2);
   });
 
   it('Jun 29–Jul 5 2026 Engine A snapshot (settled)', () => {
     const r = computePeriodSettlement({
-      driverShare: 34758.12,
-      fuelDeduction: 5864.07,
-      baseCashOwed: 62497.45,
-      baseCashPaid: 11655.91,
+      driverShare: 37182.17,
+      fuelDeduction: 6273.03,
+      baseCashOwed: 66647.47,
+      baseCashPaid: 12468.77,
       tollCashWash: 5005,
       tollPersonal: 2015,
-      fuelCredits: 20635.93,
+      fuelCredits: 22075.06,
     });
-    expect(r.adjCashBalance).toBeCloseTo(27215.61, 2);
+    expect(r.adjCashBalance).toBeCloseTo(29113.64, 2);
   });
 
   it('Apr 6–12 2026 quiet week Engine A snapshot', () => {
     const r = computePeriodSettlement({
-      driverShare: 8518.02,
-      fuelDeduction: 4549.59,
-      baseCashOwed: 34392.19,
-      baseCashPaid: 5888.46,
+      driverShare: 9112.08,
+      fuelDeduction: 4866.86,
+      baseCashOwed: 36857.01,
+      baseCashPaid: 6299.15,
       tollCashWash: 0,
       tollPersonal: 950,
-      fuelCredits: 8081.85,
+      fuelCredits: 8645.45,
     });
-    expect(r.netPayout).toBeCloseTo(3968.43, 2);
-    expect(r.adjCashBalance).toBeCloseTo(21371.88, 2);
-    expect(r.settlement).toBeCloseTo(-17403.45, 2);
+    expect(r.netPayout).toBeCloseTo(4245.22, 2);
+    expect(r.adjCashBalance).toBeCloseTo(22862.41, 2);
+    expect(r.settlement).toBeCloseTo(-18617.19, 2);
   });
 });
 
@@ -62,7 +62,7 @@ describe('Engine C characterization — statement cash vs trip fallback', () => 
         {
           eventType: 'payout_cash',
           driverId: driver,
-          netAmount: 29976.26,
+          netAmount: 28480.35,
           date: '2026-08-04',
           platform: 'Uber',
           direction: 'inflow',
@@ -70,17 +70,17 @@ describe('Engine C characterization — statement cash vs trip fallback', () => 
         {
           eventType: 'fare_earning',
           driverId: driver,
-          netAmount: 13720,
+          netAmount: 14210,
           date: '2026-08-04',
           platform: 'InDrive',
           paymentMethod: 'Cash',
-          metadata: { cashCollected: 13720 },
+          metadata: { cashCollected: 14210 },
         },
       ],
       [],
       [],
     ) as { period: { cashCollected: number } };
-    expect(data.period.cashCollected).toBeCloseTo(43700, -2);
+    expect(data.period.cashCollected).toBeCloseTo(42700, -2);
   });
 });
 

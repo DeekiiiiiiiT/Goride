@@ -8,21 +8,21 @@ import {
 
 const basePeriod = {
   periodAnchor: '2026-08-10',
-  driverShare: 31239.15,
+  driverShare: 25166.52,
   fuelDeduction: 1000,
   fuelFleetShare: 10000,
-  cashCollected: 49264.39,
+  cashCollected: 39687.76,
   cashReturned: 0,
   cashWrittenOff: 0,
   tollCashSpend: 0,
   tollChargedToDriver: 0,
-  settlementPaid: 4811.9,
+  settlementPaid: 3876.51,
   settlementAmount: 0,
 };
 
 describe('fuelFinalizeSettlementImpact', () => {
   it('labels residual direction for ops', () => {
-    expect(residualBalanceLabel(3525.24)).toContain('Fleet owes');
+    expect(residualBalanceLabel(2839.97)).toContain('Fleet owes');
     expect(residualBalanceLabel(-200)).toContain('Driver owes');
     expect(residualBalanceLabel(0)).toContain('Settled');
   });
@@ -35,31 +35,31 @@ describe('fuelFinalizeSettlementImpact', () => {
     });
     const gasCardOnly = estimateResidualAfterProposedFuel(basePeriod, {
       fuelDeduction: 1000,
-      fuelFleetShare: 30600.59,
+      fuelFleetShare: 24652.07,
       driverPaidFuel: 0,
     });
     expect(gasCardOnly).toBeCloseTo(before, 2);
     const after = estimateResidualAfterProposedFuel(basePeriod, {
       fuelDeduction: 1000,
-      fuelFleetShare: 30600.59,
+      fuelFleetShare: 24652.07,
       driverPaidFuel: 8000,
     });
     expect(after).toBeGreaterThan(before + 0.01);
 
     const impact = impactFromPeriodAndProposedFuel(
       { ...basePeriod, settlementAmount: before },
-      { fuelDeduction: 1000, fuelFleetShare: 30600.59, driverPaidFuel: 8000 },
+      { fuelDeduction: 1000, fuelFleetShare: 24652.07, driverPaidFuel: 8000 },
       'driver-1',
     );
     expect(impact).not.toBeNull();
-    expect(impact!.settlementPaid).toBe(4811.9);
+    expect(impact!.settlementPaid).toBe(3876.51);
     expect(impact!.afterResidual).toBeGreaterThan(impact!.beforeResidual);
   });
 
   it('does not flag unpaid weeks', () => {
     const impact = impactFromPeriodAndProposedFuel(
       { ...basePeriod, settlementPaid: 0, settlementAmount: 100 },
-      { fuelDeduction: 4398.21, fuelFleetShare: 30600.59, driverPaidFuel: 0 },
+      { fuelDeduction: 3543.24, fuelFleetShare: 24652.07, driverPaidFuel: 0 },
       'driver-1',
     );
     expect(impact).toBeNull();

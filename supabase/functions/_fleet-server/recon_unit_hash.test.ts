@@ -48,15 +48,15 @@ Deno.test("WRA-67: same fleet facts, reseal changes driver_week hash", async () 
 
 Deno.test("WRA-67: different driver share changes statement-backed settlement", () => {
   const base = {
-    driverShare: 33889.94,
+    driverShare: 38778.54,
     fuelDeduction: 0,
     baseCashOwed: 0,
     baseCashPaid: 0,
     tollCashWash: 0,
     tollPersonal: 0,
   };
-  const hi = statementBackedSettlement({ ...base, driverShare: 33889.94 }, { postedAdjustments: 0 });
-  const lo = statementBackedSettlement({ ...base, driverShare: 31953.37 }, { postedAdjustments: 0 });
+  const hi = statementBackedSettlement({ ...base, driverShare: 38778.54 }, { postedAdjustments: 0 });
+  const lo = statementBackedSettlement({ ...base, driverShare: 36562.67 }, { postedAdjustments: 0 });
   assertNotEquals(hi.settlement, lo.settlement);
 });
 

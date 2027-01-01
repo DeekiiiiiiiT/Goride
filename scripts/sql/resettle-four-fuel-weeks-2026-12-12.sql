@@ -6,4 +6,4 @@
 --   All 4: moneyCommitted=false, then POST fleet-fuel /fuel/periods/backfill {weekStarts:[...]} as the owner,
 --   which reverses any live charges and posts fresh ones (v2 keys) with the fixed server code.
 -- Check after: report driver_share = ledger offsets = wallet Fuel Deduction for every week 24 Aug – 23 Nov.
--- 24 Aug: driver paid back J$20,500 cash and charged J$5,304.82. 12 Oct: +J$1,427.46. 16 Nov: J$3,573.99 re-charged.
+-- 24 Aug: driver paid back the cash and charged his share. 12 Oct: the added gas-card logs charged. 16 Nov: his share re-charged.

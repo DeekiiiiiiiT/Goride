@@ -12,9 +12,9 @@ function cycle(partial: Partial<FuelCycle> & { id: string }): FuelCycle {
     vehicleId: '5138KT',
     startDate: '2026-08-19',
     endDate: '2026-09-01',
-    totalLiters: 242.7,
+    totalLiters: 269.7,
     totalCost: 55496,
-    avgPricePerLiter: 228.66,
+    avgPricePerLiter: 254.13,
     transactions: [],
     status: 'Anomaly',
     distance: 2774,
@@ -196,7 +196,7 @@ describe('UAT 5138KT — closed week Aug 17–23 unclosed Active', () => {
       startDate: '2026-08-02',
       endDate: '2026-08-18',
       distance: 4415,
-      totalLiters: 327.8,
+      totalLiters: 364.32,
     });
 
     const { trusted, exceptions } = partitionCyclesForPeriod(

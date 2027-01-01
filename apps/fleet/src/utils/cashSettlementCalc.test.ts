@@ -116,7 +116,7 @@ describe('computeWeeklyCashSettlement — Cash Returned is sticky', () => {
       id: 'tagged',
       metadata: { workPeriodStart: '2026-03-09', workPeriodEnd: '2026-03-15' } as any,
     });
-    const dated = cashPayment(3326.25, { id: 'dated' });
+    const dated = cashPayment(3042.47, { id: 'dated' });
     const pendingBank = cashPayment(2000, {
       id: 'pending-bank',
       paymentMethod: 'Bank Transfer',
@@ -145,7 +145,7 @@ describe('computeWeeklyCashSettlement — Cash Returned is sticky', () => {
 
     expect(w.amountPaid).toBeCloseTo(7500, 2);
     expect(w.breakdown.allocatedPayments).toBeCloseTo(7500, 2);
-    expect(w.breakdown.surplusPayments).toBeCloseTo(3326.25, 2); // tracked, not Cash Returned
+    expect(w.breakdown.surplusPayments).toBeCloseTo(3042.47, 2); // tracked, not Cash Returned
     expect(w.breakdown.fuelCredits).toBe(0);
     expect(w.breakdown.fifoPayments).toBe(0);
   });
@@ -157,9 +157,9 @@ describe('computeWeeklyCashSettlement — Cash Returned is sticky', () => {
       date: WEEK_DAY,
       category: 'Fuel Settlement Credit',
       type: 'Adjustment',
-      amount: 21415.26,
+      amount: 19588.13,
       status: 'Completed',
-      metadata: { reportId: 'veh_2026-03-09', companyShare: 21415.26 },
+      metadata: { reportId: 'veh_2026-03-09', companyShare: 19588.13 },
     } as unknown as FinancialTransaction;
 
     const w = weekOf(
@@ -172,7 +172,7 @@ describe('computeWeeklyCashSettlement — Cash Returned is sticky', () => {
     );
 
     expect(w.amountPaid).toBe(0);
-    expect(w.weeklyFuelCredits).toBeCloseTo(21415.26, 2);
+    expect(w.weeklyFuelCredits).toBeCloseTo(19588.13, 2);
   });
 
   it('Cash_Write_Off does not inflate Cash Returned (amountPaid)', () => {

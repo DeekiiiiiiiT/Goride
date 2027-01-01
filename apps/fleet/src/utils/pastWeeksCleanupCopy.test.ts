@@ -4,6 +4,7 @@ import {
   bannerLabel,
   cleanupProgress,
   openCloseWeeksFromStatus,
+  CORRECTION_HISTORY_TOTAL,
   correctionHistoryNote,
   correctionLineReason,
   fuelSummaryRows,
@@ -19,10 +20,10 @@ import {
 
 describe('past weeks cleanup wording', () => {
   it('says who owes whom without a bare minus', () => {
-    expect(owesPhrase(-13623.48, 'Keron')).toBe(`Keron owes ${formatMoney(13623.48)}`);
-    expect(owesPhrase(5586.73, 'Keron')).toBe(`You owe Keron ${formatMoney(5586.73)}`);
-    expect(owesPhrase(-13623.48, 'Keron')).not.toMatch(/-/);
-    expect(owesPhrase(5586.73, 'Keron')).toBe(`You owe Keron ${formatMoney(5586.73)}`);
+    expect(owesPhrase(-11465.32, 'Keron')).toBe(`Keron owes ${formatMoney(11465.32)}`);
+    expect(owesPhrase(4701.72, 'Keron')).toBe(`You owe Keron ${formatMoney(4701.72)}`);
+    expect(owesPhrase(-11465.32, 'Keron')).not.toMatch(/-/);
+    expect(owesPhrase(4701.72, 'Keron')).toBe(`You owe Keron ${formatMoney(4701.72)}`);
   });
 
   it('summarises the audited correction buckets and the open-week outlook', () => {
@@ -31,26 +32,26 @@ describe('past weeks cleanup wording', () => {
         const day = new Date(Date.UTC(2026, 0, 19) + index * 7 * 86400000);
         return { sourceWeek: day.toISOString().slice(0, 10), amount: 5000 };
       }),
-      { sourceWeek: '2026-07-27', amount: 24113.96 },
-      { sourceWeek: '2026-08-03', amount: -7040.65 },
-      { sourceWeek: '2026-08-10', amount: -19810.51 },
-      { sourceWeek: '2026-08-17', amount: -12116.67 },
-      { sourceWeek: '2026-08-24', amount: -28731.46 },
-      { sourceWeek: '2026-08-31', amount: -9399.52 },
+      { sourceWeek: '2026-07-27', amount: 20293.97 },
+      { sourceWeek: '2026-08-03', amount: -5925.34 },
+      { sourceWeek: '2026-08-10', amount: -16672.26 },
+      { sourceWeek: '2026-08-17', amount: -10197.22 },
+      { sourceWeek: '2026-08-24', amount: -24180.02 },
+      { sourceWeek: '2026-08-31', amount: -7910.54 },
     ];
-    const summary = fuelSummaryRows(lines, -13191.88, 'Keron');
-    expect(summary.buckets.early).toBe(144113.96);
-    expect(summary.buckets.august).toBe(-77098.81);
-    expect(summary.buckets.net).toBe(53823.27);
-    expect(summary.rows[0].phrase).toBe(`You owe Keron ${formatMoney(144113.96)}`);
-    expect(summary.rows[1].phrase).toBe(`Keron owes ${formatMoney(77098.81)}`);
-    expect(summary.rows[2].phrase).toBe(`Keron owes ${formatMoney(13191.88)}`);
-    expect(summary.rows[3].phrase).toBe(`You owe Keron ${formatMoney(53823.27)}`);
+    const summary = fuelSummaryRows(lines, -12950.60, 'Keron');
+    expect(summary.buckets.early).toBe(140293.97);
+    expect(summary.buckets.august).toBe(-64885.38);
+    expect(summary.buckets.net).toBe(62457.99);
+    expect(summary.rows[0].phrase).toBe(`You owe Keron ${formatMoney(140293.97)}`);
+    expect(summary.rows[1].phrase).toBe(`Keron owes ${formatMoney(64885.38)}`);
+    expect(summary.rows[2].phrase).toBe(`Keron owes ${formatMoney(12950.60)}`);
+    expect(summary.rows[3].phrase).toBe(`You owe Keron ${formatMoney(62457.99)}`);
     expect(summary.rows.map((row) => row.phrase).join(' ')).not.toMatch(/-/);
 
     expect(outlookSentence({
       weeks: [
-        { week: '2025-12-08', amount: -66646.59 },
+        { week: '2025-12-08', amount: -75098.43 },
         { week: '2025-12-15', amount: 0 },
         { week: '2025-12-22', amount: 0 },
         { week: '2025-12-29', amount: 0 },
@@ -58,16 +59,16 @@ describe('past weeks cleanup wording', () => {
         { week: '2026-01-12', amount: 0 },
       ],
       actions: ['carry', 'carry', 'carry', 'carry', 'carry', 'carry'],
-      correctionHistoryNet: 67015.15,
+      correctionHistoryNet: 75408.59,
       driverName: 'Keron',
     })).toBe(
-      `If you keep all six older weeks, they roughly cancel the fuel corrections. The open week moves by about ${formatMoney(368.56)} that you owe Keron.`,
+      `If you keep all six older weeks, they roughly cancel the fuel corrections. The open week moves by about ${formatMoney(310.16)} that you owe Keron.`,
     );
     expect(legacyFooter({
-      weeks: [{ amount: -66646.59 }],
+      weeks: [{ amount: -75098.43 }],
       actions: ['carry'],
       driverName: 'Keron',
-    })).toBe(`Keeping: Keron owes ${formatMoney(66646.59)} → added to this week. Writing off: ${formatMoney(0)}.`);
+    })).toBe(`Keeping: Keron owes ${formatMoney(75098.43)} → added to this week. Writing off: ${formatMoney(0)}.`);
   });
 
   it('uses the driver name instead of he or his', () => {
@@ -77,20 +78,20 @@ describe('past weeks cleanup wording', () => {
     )).toBe('The Oct 12 amount Keron owes is not on the open week yet, so corrections cannot be posted.');
     expect(correctionLineReason(-10, 'Keron')).toBe("Credited gas-card fuel Keron didn't pay");
     expect(correctionLineReason(10, 'Keron')).toBe('Fuel charged twice');
-    expect(correctionHistoryNote()).toContain(formatMoney(67015.15));
+    expect(correctionHistoryNote()).toContain(formatMoney(CORRECTION_HISTORY_TOTAL));
     expect(correctionHistoryNote()).not.toMatch(/\bhe\b|\bhis\b/i);
     expect(landingWeekBlock('2026-10-26')).toMatch(/Oct 19/);
     expect(landingWeekBlock('2026-10-26')).toMatch(/Oct 26/);
     expect(landingWeekBlock('2026-10-19')).toBeNull();
     expect(bannerLabel('Keron', 1)).toBe('Past-week clean-up for Keron · Step 1 of 4: Older weeks');
-    expect(payoutSummary(8, 15715.16, 'Keron')).toContain(formatMoney(15715.16));
+    expect(payoutSummary(8, 13225.66, 'Keron')).toContain(formatMoney(13225.66));
     expect(writeOffReasonOk('no')).toBe(false);
     expect(writeOffReasonOk('done')).toBe(true);
     expect(writeOffReasonOk('before the books')).toBe(true);
     expect(keptRepairCopy('Keron', [
-      { week: '2025-12-29', keep: -11714.75 },
-      { week: '2026-01-12', keep: 2601.61 },
-    ], -9113.14)).toContain(`Together, Keron owes ${formatMoney(9113.14)} on the open week.`);
+      { week: '2025-12-29', keep: -11430.19 },
+      { week: '2026-01-12', keep: 2538.73 },
+    ], -8891.46)).toContain(`Together, Keron owes ${formatMoney(8891.46)} on the open week.`);
   });
 
   it('follows the server step and the server list of weeks still open', () => {

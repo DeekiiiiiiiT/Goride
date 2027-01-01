@@ -1204,7 +1204,7 @@ export function mergeAndProcessData(
     // Pre-populate `trip_activity` Trip UUIDs BEFORE any `payments_transaction` merge.
     // If `uber_payment` runs first in `files` order, `uberTripActivityTripIds` was still empty,
     // so every `trip fare adjust order` row was misclassified as prior-period adjustment
-    // (e.g. all 8 rows ≈ $3,688.70; Tips stayed $0). Upload order must not affect classification.
+    // (every row went to the wrong place; Tips stayed $0). Upload order must not affect classification.
     for (const file of files) {
         if (file.type !== 'uber_trip') continue;
         for (const row of file.rows) {
@@ -1806,7 +1806,7 @@ export function mergeAndProcessData(
                     // FIX for Zero-Earnings Rows (Adjustments/Tips)
                     // If "Your earnings" is 0, but "Paid to you" has value:
                     // 1. If it's a TIP -> It IS new Gross Revenue. Add it.
-                    // 2. If it's a FARE ADJUSTMENT (like the $418.44 case) -> It is likely a Net Payout correction, NOT new Gross Revenue.
+                    // 2. If it's a FARE ADJUSTMENT (a small correction line) -> It is likely a Net Payout correction, NOT new Gross Revenue.
                     //    We should NOT add it to 'amount' (Gross), but we SHOULD add it to 'netTransaction' (Payout).
                     
                     // Check the dedicated Tip column (not just Description) for tip detection

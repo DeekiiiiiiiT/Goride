@@ -18,7 +18,7 @@ describe('tripPhysicalCash', () => {
       getTripPhysicalCashCollected({
         platform: 'Uber',
         paymentMethod: 'Cash',
-        amount: 1754.78,
+        amount: 1575.60,
         cashCollected: 0,
       }),
     ).toBe(0);

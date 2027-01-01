@@ -9,9 +9,9 @@ import { computePeriodSettlement } from './driverPeriodSettlement.ts';
 
 const ANCHOR = '2026-09-07';
 const END = '2026-09-13';
-/** Live-shaped passenger cash (cash_still_held before any return ≈ 52575.61). */
-const PASSENGER = 52575.61;
-/** Pre-recon driver share residual magnitude from settlement_amount ≈ -23835.91. */
+/** Live-shaped passenger cash (cash_still_held before any return ≈ 59531.29). */
+const PASSENGER = 59531.29;
+/** Pre-recon driver share residual magnitude from settlement_amount ≈ -27320.75. */
 const DRIVER_SHARE = 28740.0;
 const FUEL_DED = 0;
 
@@ -62,7 +62,7 @@ describe('Log Cash receipt — Keron Sep 7 golden', () => {
     const heldBefore = PASSENGER - before.cashReturned;
     const heldAfter = PASSENGER - afterLog.cashReturned;
     expect(heldAfter).toBeCloseTo(heldBefore - 5000, 2);
-    expect(heldAfter).toBeCloseTo(47575.61, 2);
+    expect(heldAfter).toBeCloseTo(54531.29, 2);
 
     // Residual before recon (no fuel deduction yet) — Log Cash does not wait on unlock.
     const settleBefore = computePeriodSettlement({

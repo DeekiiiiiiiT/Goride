@@ -3,9 +3,9 @@ import { payOutstandingAmount, resolvePayQueueOwed } from './driverSettlementsPa
 
 describe('payOutstandingAmount', () => {
   it('uses stored residual and does not subtract settlementPaid again', () => {
-    // Aug 10 pattern: residual 3525.24 already after 4811.90 paid
-    expect(payOutstandingAmount({ settlementAmount: 3525.24 })).toBe(3525.24);
-    expect(payOutstandingAmount({ settlementAmount: 5301.11 })).toBe(5301.11);
+    // Aug 10 pattern: residual 4069.80 already after 5555.20 paid
+    expect(payOutstandingAmount({ settlementAmount: 4069.80 })).toBe(4069.80);
+    expect(payOutstandingAmount({ settlementAmount: 6119.96 })).toBe(6119.96);
   });
 
   it('floors non-positive residuals at 0', () => {
@@ -18,12 +18,12 @@ describe('payOutstandingAmount', () => {
 describe('resolvePayQueueOwed', () => {
   it('Keron-shaped: ignores amountOwed that double-subtracted settlementPaid', () => {
     const row = {
-      settlementAmount: 8261.56,
-      settlementPaid: 2425.36,
-      amountOwed: 5836.2, // wrong: 8261.56 - 2425.36
-      amountOwedMinor: 583620,
+      settlementAmount: 9537.70,
+      settlementPaid: 2799.98,
+      amountOwed: 6737.72, // wrong: 9537.70 - 2799.98
+      amountOwedMinor: 673772,
     };
-    expect(resolvePayQueueOwed(row)).toBe(8261.56);
+    expect(resolvePayQueueOwed(row)).toBe(9537.70);
     expect(resolvePayQueueOwed(row)).not.toBe(row.amountOwed);
   });
 });

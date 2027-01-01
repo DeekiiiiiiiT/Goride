@@ -385,7 +385,7 @@ app.post(`${BASE}/carried-balance-corrections`, requireSettlementPerm("settlemen
   }
 });
 
-/** §1.5 — post +3201.27 only when owner confirms Uber cash = trip sum. */
+/** §1.5 — post the Oct 12 correction only when owner confirms Uber cash = trip sum. */
 app.post(`${BASE}/oct12-cash-mismatch-correction`, requireSettlementPerm("settlements.approve"), async (c) => {
   try {
     const orgOrResp = await requireOrgId(c);

@@ -11,12 +11,12 @@ describe('buildPaymentLedgerCanonicalEvents', () => {
       driverId: 'driver-1',
       description: 'trip completed order',
       reportingAt: '2026-03-16T12:15:57.000Z',
-      paidToYou: 843.37,
-      earningsGross: 843.37,
+      paidToYou: 754.77,
+      earningsGross: 754.77,
       cashCollected: 0,
       bankTransferred: 0,
       fareBreakdown: {
-        base: 785.53,
+        base: 696.93,
         surge: 0,
         waitPickup: 0,
         timeAtStop: 57.84,
@@ -34,7 +34,7 @@ describe('buildPaymentLedgerCanonicalEvents', () => {
     const events = buildPaymentLedgerCanonicalEvents([line], 'batch-1');
     expect(events).toHaveLength(1);
     expect(events[0].eventType).toBe('payment_line');
-    expect(events[0].netAmount).toBe(843.37);
+    expect(events[0].netAmount).toBe(754.77);
     expect(events[0].externalTransactionId).toBe('tx-1');
     expect(events[0].idempotencyKey).toBe('payment_line:uber_tx:tx-1');
   });
@@ -112,12 +112,12 @@ describe('buildPaymentLedgerCanonicalEvents', () => {
       driverId: 'driver-1',
       description: 'trip completed order',
       reportingAt: '2026-08-10T12:00:00.000Z',
-      paidToYou: 2010.76,
-      earningsGross: 2010.76,
+      paidToYou: 1825.63,
+      earningsGross: 1825.63,
       cashCollected: 0,
       bankTransferred: 0,
       fareBreakdown: {
-        base: 1640.76,
+        base: 1455.63,
         surge: 0,
         waitPickup: 0,
         timeAtStop: 0,
@@ -134,7 +134,7 @@ describe('buildPaymentLedgerCanonicalEvents', () => {
     const events = buildPaymentLedgerCanonicalEvents([line], 'batch-1');
     expect(events).toHaveLength(1);
     expect(events[0].eventType).toBe('payment_line');
-    expect(events[0].netAmount).toBe(2010.76);
+    expect(events[0].netAmount).toBe(1825.63);
   });
 
   it('posts genuine support adjustment as the toll-refund component', () => {

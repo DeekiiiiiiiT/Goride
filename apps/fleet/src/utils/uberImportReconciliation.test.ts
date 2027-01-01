@@ -6,21 +6,21 @@ import type { UberSsotTotals } from './uberSsot';
 describe('computeUberImportReconciliation', () => {
   it('splits tolls vs toll support when org Refunds:Toll repeats total refunds (1,395 = 1,385 + 10)', () => {
     const org = {
-      totalEarnings: 83478.73,
-      netFare: 81361.5,
+      totalEarnings: 73756.53,
+      netFare: 71662.8,
       refundsToll: 1395,
-      totalCashExposure: 33013.2,
-      bankTransfer: -51860.53,
+      totalCashExposure: 29077.85,
+      bankTransfer: -45678.53,
       periodStart: '2026-03-23',
       periodEnd: '2026-03-30',
     } as OrganizationMetrics;
 
     const ssot: Record<string, UberSsotTotals> = {
       d1: {
-        periodEarningsGross: 83478.73,
+        periodEarningsGross: 73756.53,
         fareComponents: 0,
-        statementNetFare: 81361.5,
-        promotions: 197.23,
+        statementNetFare: 71662.8,
+        promotions: 173.73,
         tips: 1920,
         refundsAndExpenses: 1395,
       },
