@@ -98,7 +98,7 @@ begin
   perform pg_temp.is((pg_temp.o(o)).agreed_jmd, 9500.55, 'agreed');
   j := partners.shop_order(pg_temp.id(3), pg_temp.b('A'), o) -> 'order';
   perform pg_temp.is(j ->> 'customer', 'Kerry', 'the first name only');
-  if j ->> 'phone' is not null or j ->> 'plate' is not null or j::text like '%Blackstock%' or j::text like '%0177%' or j::text like '%1234%' then raise exception 'too much before a yes: %', j; end if;
+  if j ->> 'phone' is not null or j ->> 'plate' is not null or j::text like '%Blackstock%' or j::text ~ '(555.?0177|1234.?AB)' then raise exception 'too much before a yes: %', j; end if;
   perform pg_temp.is(jsonb_array_length(partners.shop_orders(pg_temp.id(3), pg_temp.b('A'), null, 'open', '1234 ab', null, null) -> 'orders'), 0, 'a plate finds nothing before a yes');
   perform pg_temp.is(jsonb_array_length(partners.shop_orders(pg_temp.id(3), pg_temp.b('A'), null, 'open', (pg_temp.o(o)).code, null, null) -> 'orders'), 1, 'its number does');
   perform pg_temp.shop(3, o, 'yes');
@@ -141,11 +141,11 @@ begin
   o := pg_temp.order(12, 'A', '{"services":[{"service":"oil_filter","price":8000},{"service":"brakes","price":null}],"fee":2500,"problem":{"area":"brakes","words":"Grinding secret noise","canDrive":true}}', 'heard');
   perform pg_temp.is((select string_agg(channel || right(user_id::text, 1), ',' order by channel, user_id) from partners.job_notice where order_id = o), 'email1,email2,phone3', 'owner and manager by email, the new app on the phone');
   select string_agg(title || ' ' || words || ' ' || link, ' ') into v from partners.job_notice where order_id = o;
-  if v ~ '(Kerry|Blackstock|0177|QX|secret|Grinding)' then raise exception 'an alert says too much: %', v; end if;
+  if v ~ '(Kerry|Blackstock|555.?0177|QX|secret|Grinding)' then raise exception 'an alert says too much: %', v; end if;
   if v !~ 'Something''s wrong and 2 more, ' then raise exception 'an alert says what: %', v; end if;
   update partners.job_notice set next_try_at = now() + interval '1 day' where order_id is distinct from o and done_at is null;
   j := partners.take_job_notices(25);
-  perform pg_temp.is(jsonb_array_length(j), 3, 'three to send'); if j::text ~ '(Kerry|Blackstock|0177|QX)' then raise exception 'sent too much: %', j; end if;
+  perform pg_temp.is(jsonb_array_length(j), 3, 'three to send'); if j::text ~ '(Kerry|Blackstock|555.?0177|QX)' then raise exception 'sent too much: %', j; end if;
   perform pg_temp.is(partners.take_job_notices(25), '[]'::jsonb, 'not taken twice');
   -- Tried 5 times, then left as failed.
   for n in 1..4 loop update partners.job_notice set next_try_at = now() where order_id = o; perform pg_temp.is(jsonb_array_length(partners.take_job_notices(25)), 3, 'try ' || n + 1); end loop;
@@ -153,7 +153,7 @@ begin
   -- Moved on: what's no longer true isn't sent.
   update partners.job_notice set tries = 0, next_try_at = now() where order_id = o; perform pg_temp.mine(12, o, 'cancel'); perform pg_temp.is((select string_agg(distinct x ->> 'kind', ',') from jsonb_array_elements(partners.take_job_notices(25)) x), 'cancelled', 'only the cancel');
   -- A cancelled order is empty at once, with the timer off (46).
-  j := partners.shop_order(pg_temp.id(1), pg_temp.b('A'), o) -> 'order'; if j::text ~ '(Kerry|Blackstock|0177|QX|secret)' then raise exception 'left behind: %', j; end if;
+  j := partners.shop_order(pg_temp.id(1), pg_temp.b('A'), o) -> 'order'; if j::text ~ '(Kerry|Blackstock|555.?0177|QX|secret)' then raise exception 'left behind: %', j; end if;
   perform pg_temp.is((pg_temp.o(o)).problem_area, 'brakes', 'where it was stays');
   -- Someone taken off the team hears nothing.
   update partners.member set status = 'removed', removed_at = now() where user_id = pg_temp.id(3) and business_id = pg_temp.b('A');

@@ -3,6 +3,7 @@
  */
 
 import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import { businessTypeForLines, knownServiceLines } from "../_shared/serviceLines.ts";
 import {
   FEATURE_FLAGS,
   type FeatureFlagValue,
@@ -114,15 +115,12 @@ export function canEditOrgServiceLines(user: RbacUser): boolean {
 }
 
 export function parseServiceLinesInput(raw: unknown): string[] | null {
-  if (!Array.isArray(raw)) return null;
-  const lines = raw.filter((s) => s === "rideshare" || s === "rush_delivery");
+  const lines = knownServiceLines(raw);
   return lines.length ? lines : null;
 }
 
 export function primaryBusinessTypeFromServiceLines(lines: string[]): string {
-  return lines.includes("rush_delivery") && !lines.includes("rideshare")
-    ? "delivery"
-    : "rideshare";
+  return businessTypeForLines(lines);
 }
 
 export async function applyOrgServiceLines(

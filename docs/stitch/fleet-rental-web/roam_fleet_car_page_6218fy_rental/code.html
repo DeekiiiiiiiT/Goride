@@ -1,0 +1,355 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — 6218FY · Toyota Voxy 2017 · Rental</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-primary": "#ffffff",
+            "outline": "#777587",
+            "primary-fixed": "#e2dfff",
+            "primary": "#3525cd",
+            "secondary-container": "#39b8fd",
+            "background": "#f8f9fd",
+            "on-tertiary": "#ffffff",
+            "tertiary": "#571ac0",
+            "on-secondary-fixed-variant": "#004c6e",
+            "outline-variant": "#c7c4d8",
+            "error-container": "#ffdad6",
+            "on-primary-fixed": "#0f0069",
+            "secondary-fixed-dim": "#89ceff",
+            "on-surface-variant": "#464555",
+            "surface-container-lowest": "#ffffff",
+            "inverse-surface": "#2e3134",
+            "tertiary-fixed-dim": "#d0bcff",
+            "surface-container-low": "#f2f3f7",
+            "secondary": "#006591",
+            "tertiary-fixed": "#e9ddff",
+            "inverse-on-surface": "#eff1f5",
+            "on-tertiary-container": "#e3d5ff",
+            "on-surface": "#191c1f",
+            "inverse-primary": "#c3c0ff",
+            "primary-container": "#4f46e5",
+            "surface-dim": "#d9dade",
+            "on-primary-container": "#dad7ff",
+            "on-background": "#191c1f",
+            "tertiary-container": "#6f3dd9",
+            "on-secondary-container": "#004666",
+            "on-primary-fixed-variant": "#3323cc",
+            "on-tertiary-fixed": "#23005c",
+            "surface-tint": "#4d44e3",
+            "on-secondary-fixed": "#001e2f",
+            "surface-container-highest": "#e1e2e6",
+            "surface-variant": "#e1e2e6",
+            "surface": "#f8f9fd",
+            "on-tertiary-fixed-variant": "#5516be",
+            "on-error-container": "#93000a",
+            "secondary-fixed": "#c9e6ff",
+            "error": "#ba1a1a",
+            "surface-bright": "#f8f9fd",
+            "surface-container-high": "#e7e8ec",
+            "surface-container": "#edeef2",
+            "primary-fixed-dim": "#c3c0ff",
+            "on-error": "#ffffff",
+            "on-secondary": "#ffffff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xl": "1.75rem",
+            "margin": "2rem",
+            "space-lg": "1.5rem",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "gutter": "1.5rem",
+            "space-md": "1rem"
+          },
+          "fontFamily": {
+            "page-title-mobile": [
+              "Plus Jakarta Sans"
+            ],
+            "small-print": [
+              "Inter"
+            ],
+            "body-md-semibold": [
+              "Inter"
+            ],
+            "section-title": [
+              "Plus Jakarta Sans"
+            ],
+            "numeric-md": [
+              "Plus Jakarta Sans"
+            ],
+            "label-pill": [
+              "Plus Jakarta Sans"
+            ],
+            "page-title": [
+              "Plus Jakarta Sans"
+            ],
+            "numeric-lg": [
+              "Plus Jakarta Sans"
+            ],
+            "card-title": [
+              "Plus Jakarta Sans"
+            ],
+            "numeric-sm": [
+              "Plus Jakarta Sans"
+            ],
+            "body-md": [
+              "Inter"
+            ]
+          },
+          "fontSize": {
+            "page-title-mobile": [
+              "28px",
+              {
+                "lineHeight": "36px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "800"
+              }
+            ],
+            "small-print": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "fontWeight": "400"
+              }
+            ],
+            "body-md-semibold": [
+              "15px",
+              {
+                "lineHeight": "22px",
+                "fontWeight": "600"
+              }
+            ],
+            "section-title": [
+              "22px",
+              {
+                "lineHeight": "30px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "700"
+              }
+            ],
+            "numeric-md": [
+              "15px",
+              {
+                "lineHeight": "22px",
+                "fontWeight": "600"
+              }
+            ],
+            "label-pill": [
+              "13px",
+              {
+                "lineHeight": "16px",
+                "fontWeight": "600"
+              }
+            ],
+            "page-title": [
+              "36px",
+              {
+                "lineHeight": "44px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "800"
+              }
+            ],
+            "numeric-lg": [
+              "22px",
+              {
+                "lineHeight": "28px",
+                "fontWeight": "700"
+              }
+            ],
+            "card-title": [
+              "17px",
+              {
+                "lineHeight": "24px",
+                "fontWeight": "700"
+              }
+            ],
+            "numeric-sm": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "fontWeight": "600"
+              }
+            ],
+            "body-md": [
+              "15px",
+              {
+                "lineHeight": "22px",
+                "fontWeight": "400"
+              }
+            ]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .roam-canvas-wash {
+      background-image: linear-gradient(180deg, rgba(226, 223, 255, 0.45) 0%, rgba(201, 230, 255, 0.25) 55%, rgba(248, 249, 253, 0) 100%);
+    }
+    .roam-card-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .roam-primary-glow {
+      box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface min-h-screen antialiased selection:bg-primary-fixed selection:text-on-primary-fixed">
+<!-- Top Navigation Bar -->
+<header class="sticky top-0 z-30 w-full h-14 bg-surface-container-lowest dark:bg-inverse-surface border-b border-outline-variant dark:border-outline">
+<div class="flex justify-between items-center w-full max-w-7xl mx-auto px-8 h-14">
+<!-- Brand Logo -->
+<div class="flex items-center gap-8">
+<a class="font-section-title text-section-title text-on-surface dark:text-inverse-on-surface tracking-tight" href="#">Roam Fleet</a>
+<!-- Navigation Links -->
+<nav aria-label="Main navigation" class="hidden md:flex items-center gap-6 h-14">
+<a class="h-full inline-flex items-center text-on-surface-variant dark:text-surface-variant font-body-md text-body-md hover:text-on-surface dark:hover:text-inverse-on-surface px-1 transition-all duration-150" href="#">Dashboard</a>
+<a class="h-full inline-flex items-center text-on-surface-variant dark:text-surface-variant font-body-md text-body-md hover:text-on-surface dark:hover:text-inverse-on-surface px-1 transition-all duration-150" href="#">Fleet Operations</a>
+<a class="h-full inline-flex items-center text-on-surface-variant dark:text-surface-variant font-body-md text-body-md hover:text-on-surface dark:hover:text-inverse-on-surface px-1 transition-all duration-150" href="#">Driver Operations</a>
+<a class="h-full inline-flex items-center text-on-surface-variant dark:text-surface-variant font-body-md text-body-md hover:text-on-surface dark:hover:text-inverse-on-surface px-1 transition-all duration-150" href="#">Money</a>
+<a aria-current="page" class="h-full inline-flex items-center text-primary dark:text-inverse-primary font-body-md-semibold text-body-md-semibold border-b-2 border-primary dark:border-inverse-primary pb-1 px-1 transition-all duration-150" href="#">Vehicle Operations</a>
+<a class="h-full inline-flex items-center text-on-surface-variant dark:text-surface-variant font-body-md text-body-md hover:text-on-surface dark:hover:text-inverse-on-surface px-1 transition-all duration-150" href="#">Analytics</a>
+</nav>
+</div>
+<!-- Trailing Actions -->
+<div class="flex items-center gap-4">
+<button aria-label="Notifications" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+</button>
+<div aria-label="MB" class="w-9 h-9 rounded-full bg-gradient-to-br from-primary-fixed to-secondary-fixed flex items-center justify-center text-on-primary-fixed font-label-pill text-label-pill select-none">
+          MB
+        </div>
+</div>
+</div>
+</header>
+<!-- Atmospheric Canvas Wash -->
+<div class="roam-canvas-wash">
+<main class="w-full max-w-7xl mx-auto px-8 pt-8 pb-16">
+<!-- Page Header -->
+<div class="flex items-center gap-4 mb-6">
+<a aria-label="Back to Vehicle Operations" class="w-10 h-10 rounded-full bg-surface-container-lowest border border-outline-variant/60 flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-150" href="#">
+<span class="material-symbols-outlined text-[20px]">arrow_back</span>
+</a>
+<h1 class="font-page-title text-page-title text-on-surface tabular-nums">6218FY · Toyota Voxy 2017</h1>
+</div>
+<!-- Horizontal Tab Row -->
+<div aria-label="Vehicle sections" class="flex items-center gap-8 border-b border-outline-variant/60 mb-8" role="tablist">
+<a aria-selected="false" class="pb-3 font-body-md text-body-md text-on-surface-variant hover:text-on-surface transition-colors" href="#" role="tab">Overview</a>
+<a aria-selected="false" class="pb-3 font-body-md text-body-md text-on-surface-variant hover:text-on-surface transition-colors" href="#" role="tab">Papers</a>
+<a aria-selected="false" class="pb-3 font-body-md text-body-md text-on-surface-variant hover:text-on-surface transition-colors" href="#" role="tab">Service</a>
+<a aria-selected="true" class="pb-3 font-body-md-semibold text-body-md-semibold text-primary border-b-2 border-primary -mb-px" href="#" role="tab">Rental</a>
+</div>
+<!-- Main Content Grid -->
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+<!-- Left Card: Now -->
+<section class="bg-surface-container-lowest rounded-3xl border border-surface-container-high p-7 roam-card-shadow flex flex-col justify-between gap-6">
+<div>
+<h2 class="font-card-title text-card-title text-on-surface mb-5">Now</h2>
+<!-- Boarding Pass / Rental Summary Block -->
+<div class="bg-surface-container-low rounded-2xl p-5 flex flex-col gap-3">
+<div class="flex items-center justify-between gap-3">
+<span class="font-section-title text-section-title text-on-surface">Devon Pryce</span>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant font-label-pill text-label-pill">
+<span class="material-symbols-outlined text-[16px]">directions_car</span>
+                  Out
+                </span>
+</div>
+<div class="flex items-center gap-2 text-on-surface-variant font-body-md text-body-md">
+<span class="material-symbols-outlined text-[18px] text-secondary">schedule</span>
+<span class="tabular-nums">Back Sat 16 Jan, 8:00 AM</span>
+</div>
+</div>
+</div>
+<div>
+<button class="h-12 px-6 rounded-xl bg-gradient-to-r from-primary-container to-secondary-container text-on-primary font-body-md-semibold text-body-md-semibold roam-primary-glow hover:opacity-95 active:scale-95 transition-all duration-150 inline-flex items-center justify-center" type="button">
+              Open rental
+            </button>
+</div>
+</section>
+<!-- Right Card: For rent -->
+<section class="bg-surface-container-lowest rounded-3xl border border-surface-container-high p-7 roam-card-shadow flex flex-col justify-between gap-6">
+<div>
+<div class="flex items-center justify-between gap-4 mb-5">
+<h2 class="font-card-title text-card-title text-on-surface">For rent</h2>
+<!-- Toggle Switch (On) -->
+<button aria-checked="true" aria-label="Toggle for rent status" class="relative inline-flex h-7 w-12 shrink-0 cursor-pointer rounded-full border-2 border-transparent bg-secondary transition-colors duration-200 ease-in-out focus:outline-none" id="forRentToggle" role="switch" type="button">
+<span class="pointer-events-none inline-block h-6 w-6 translate-x-5 transform rounded-full bg-on-primary shadow transition duration-200 ease-in-out"></span>
+</button>
+</div>
+<div class="bg-surface-container-low rounded-2xl p-5">
+<p class="font-numeric-md text-numeric-md text-on-surface tabular-nums">
+                Day J$9,500 · Week J$56,000 · 30 days J$205,000
+              </p>
+</div>
+</div>
+<div>
+<button class="h-12 px-6 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-body-md-semibold text-body-md-semibold hover:bg-surface-container-low active:scale-95 transition-all duration-150 inline-flex items-center justify-center" type="button">
+              Change price
+            </button>
+</div>
+</section>
+<!-- Full-Width Card Below: Past rentals -->
+<section class="md:col-span-2 bg-surface-container-lowest rounded-3xl border border-surface-container-high p-7 roam-card-shadow">
+<h2 class="font-card-title text-card-title text-on-surface mb-4">Past rentals</h2>
+<div class="divide-y divide-surface-container-high">
+<div class="py-4 flex items-center justify-between gap-4">
+<span class="font-body-md text-body-md text-on-surface">Rohan Bailey · 20 – 27 Dec</span>
+<span class="font-numeric-md text-numeric-md text-on-surface tabular-nums">J$56,000</span>
+</div>
+<div class="py-4 flex items-center justify-between gap-4">
+<span class="font-body-md text-body-md text-on-surface">Paul Hinds · 5 – 8 Dec</span>
+<span class="font-numeric-md text-numeric-md text-on-surface tabular-nums">J$28,500</span>
+</div>
+<div class="py-4 flex items-center justify-between gap-4">
+<span class="font-body-md text-body-md text-on-surface">Simone Clarke · 14 – 16 Nov</span>
+<span class="font-numeric-md text-numeric-md text-on-surface tabular-nums">J$19,000</span>
+</div>
+</div>
+</section>
+</div>
+</main>
+</div>
+<script>
+    const toggleBtn = document.getElementById('forRentToggle');
+    if (toggleBtn) {
+      toggleBtn.addEventListener('click', () => {
+        const isChecked = toggleBtn.getAttribute('aria-checked') === 'true';
+        const nextState = !isChecked;
+        toggleBtn.setAttribute('aria-checked', String(nextState));
+        const knob = toggleBtn.querySelector('span');
+        if (nextState) {
+          toggleBtn.classList.remove('bg-outline-variant');
+          toggleBtn.classList.add('bg-secondary');
+          knob.classList.remove('translate-x-0');
+          knob.classList.add('translate-x-5');
+        } else {
+          toggleBtn.classList.remove('bg-secondary');
+          toggleBtn.classList.add('bg-outline-variant');
+          knob.classList.remove('translate-x-5');
+          knob.classList.add('translate-x-0');
+        }
+      });
+    }
+  </script>
+</body></html>

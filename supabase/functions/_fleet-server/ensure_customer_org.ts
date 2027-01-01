@@ -20,6 +20,8 @@ export async function ensureCustomerOrganization(
     ? opts.serviceLines
     : businessType === "delivery"
     ? ["rush_delivery"]
+    : businessType === "rental"
+    ? ["rental"]
     : ["rideshare"];
   const { data: existing, error: selErr } = await supabase
     .from("organizations")

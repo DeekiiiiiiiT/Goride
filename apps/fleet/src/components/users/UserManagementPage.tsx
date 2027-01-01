@@ -15,6 +15,7 @@ import { ListSkeleton, TableSkeletonRows } from '../ui/LoadingSkeletons';
 import { toast } from 'sonner';
 import { api } from '../../services/api';
 import { usePermissions } from '../../hooks/usePermissions';
+import { useServiceLineScope } from '../../contexts/ServiceLineScopeContext';
 import { ENTERPRISE_INVITABLE_ROLES, enterpriseSeatHasPermission, resolveEnterpriseSeatRole } from '@roam/auth-client';
 import { FleetTagSection } from './FleetTagSection';
 import { StaffInviteBanner } from './StaffInviteBanner';
@@ -31,6 +32,7 @@ import { format } from 'date-fns';
 const FLEET_INVITABLE = [
   { value: 'fleet_manager', label: 'Manager', description: 'Runs day-to-day work. Cannot invite staff, change the Fleet Tag, or remove drivers.' },
   { value: 'fleet_accountant', label: 'Accountant', description: 'Sees money, reports, and exports.' },
+  { value: 'fleet_rental_desk', label: 'Rental desk', description: 'Books rentals, hands cars over and takes payments.' },
   { value: 'fleet_viewer', label: 'Viewer', description: 'Can look at the dashboard only.' },
 ];
 
@@ -60,6 +62,7 @@ const ROLE_LABEL: Record<string, string> = {
   fleet_owner: 'Owner',
   fleet_manager: 'Manager',
   fleet_accountant: 'Accountant',
+  fleet_rental_desk: 'Rental desk',
   fleet_viewer: 'Viewer',
   enterprise_owner: 'Owner',
   enterprise_dispatcher: 'Dispatcher',
@@ -101,7 +104,8 @@ function activitySentence(event: Record<string, unknown>, seats: Seat[]) {
 
 export function UserManagementPage({ productLine = 'fleet' }: { productLine?: 'fleet' | 'enterprise' }) {
   const { can, jwtRole } = usePermissions();
-  const invitable = productLine === 'enterprise' ? [...ENTERPRISE_INVITABLE_ROLES] : FLEET_INVITABLE;
+  const { rentalVisible } = useServiceLineScope();
+  const invitable = productLine === 'enterprise' ? [...ENTERPRISE_INVITABLE_ROLES] : FLEET_INVITABLE.filter((r) => r.value !== 'fleet_rental_desk' || rentalVisible);
   const canInvite = productLine === 'enterprise'
     ? enterpriseSeatHasPermission(resolveEnterpriseSeatRole(jwtRole), 'ops.team.manage')
     : can('users.invite');

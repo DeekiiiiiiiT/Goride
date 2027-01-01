@@ -58,6 +58,9 @@ export const UPLOAD_PURPOSES = {
   "customer-avatars": { bucket: "public", folder: "avatars", scope: "user", mimes: IMG, maxBytes: 2 * MB, scan: false, replaces: "customer-avatars" },
   "customer-issues": { bucket: "private", folder: "customer-issues", scope: "user", mimes: IMG, maxBytes: 2 * MB, scan: false, replaces: "customer-issue-photos" },
   "explorer": { bucket: "private", folder: "explorer", scope: "user", mimes: IMG_HEIC, maxBytes: 10 * MB, scan: false, replaces: "explorer-photos" },
+  /** Fleet rental (docs/plans/fleet-rental.md 8.5): licence and passport photos, and car photos, signatures and receipts. Each has its own keeping time. Licences are photos only and never go to the outside virus scanner: it shares what it is sent. */
+  "rental-licences": { bucket: "private", folder: "rental-licences", scope: "org", mimes: IMG, maxBytes: 8 * MB, scan: false, replaces: null },
+  "rental-files": { bucket: "private", folder: "rental-files", scope: "org", mimes: IMG_PDF, maxBytes: 8 * MB, scan: false, replaces: null },
   "catalogue-logos": { bucket: "public", folder: "catalogue/logos", scope: "platform", mimes: [...IMG, "image/svg+xml"], maxBytes: 2 * MB, scan: false, replaces: "catalog-maker-logos" },
   "catalogue-images": { bucket: "public", folder: "catalogue/images", scope: "platform", mimes: IMG, maxBytes: 5 * MB, scan: false, replaces: null },
 } as const satisfies Record<string, UploadPurpose>;

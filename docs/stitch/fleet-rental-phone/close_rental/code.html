@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Close rental - Roam Fleet</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface": "#fbf8ff",
+            "surface-container-high": "#e5e7ff",
+            "on-tertiary-container": "#e3d5ff",
+            "primary-container": "#4f46e5",
+            "inverse-primary": "#c3c0ff",
+            "secondary-container": "#39b8fd",
+            "on-primary-fixed-variant": "#3323cc",
+            "tertiary-fixed": "#e9ddff",
+            "on-tertiary": "#ffffff",
+            "on-primary-container": "#dad7ff",
+            "on-tertiary-fixed-variant": "#5516be",
+            "on-secondary": "#ffffff",
+            "surface-container": "#ececff",
+            "surface-container-highest": "#dde1ff",
+            "surface-dim": "#d4d8f7",
+            "on-secondary-container": "#004666",
+            "tertiary-container": "#6f3dd9",
+            "surface-variant": "#dde1ff",
+            "secondary-fixed": "#c9e6ff",
+            "inverse-on-surface": "#f0efff",
+            "primary-fixed": "#e2dfff",
+            "surface-container-low": "#f3f2ff",
+            "error": "#ba1a1a",
+            "surface-bright": "#fbf8ff",
+            "inverse-surface": "#2a2f47",
+            "on-background": "#151a31",
+            "on-error-container": "#93000a",
+            "on-error": "#ffffff",
+            "on-primary": "#ffffff",
+            "background": "#fbf8ff",
+            "secondary": "#006591",
+            "on-primary-fixed": "#0f0069",
+            "on-secondary-fixed": "#001e2f",
+            "tertiary-fixed-dim": "#d0bcff",
+            "outline-variant": "#c7c4d8",
+            "on-tertiary-fixed": "#23005c",
+            "surface-container-lowest": "#ffffff",
+            "outline": "#777587",
+            "secondary-fixed-dim": "#89ceff",
+            "surface-tint": "#4d44e3",
+            "on-surface-variant": "#464555",
+            "primary": "#3525cd",
+            "on-surface": "#151a31",
+            "on-secondary-fixed-variant": "#004c6e",
+            "primary-fixed-dim": "#c3c0ff",
+            "error-container": "#ffdad6",
+            "tertiary": "#571ac0"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-sm": "0.5rem",
+            "space-xl": "1.5rem",
+            "gutter": "1rem",
+            "space-lg": "1.25rem",
+            "space-md": "1rem",
+            "space-xs": "0.25rem",
+            "margin": "1.25rem"
+          },
+          "fontFamily": {
+            "headline-lg": [
+              "Plus Jakarta Sans"
+            ],
+            "card-title": [
+              "Plus Jakarta Sans"
+            ],
+            "body-sm": [
+              "Inter"
+            ],
+            "body-md": [
+              "Inter"
+            ],
+            "title-sm": [
+              "Plus Jakarta Sans"
+            ],
+            "top-bar-title": [
+              "Plus Jakarta Sans"
+            ],
+            "small-print": [
+              "Inter"
+            ],
+            "label-chip": [
+              "Plus Jakarta Sans"
+            ],
+            "display-lg": [
+              "Plus Jakarta Sans"
+            ],
+            "label-lg": [
+              "Plus Jakarta Sans"
+            ]
+          },
+          "fontSize": {
+            "headline-lg": [
+              "24px",
+              {
+                "lineHeight": "30px",
+                "letterSpacing": "-0.015em",
+                "fontWeight": "700"
+              }
+            ],
+            "card-title": [
+              "17px",
+              {
+                "lineHeight": "22px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "700"
+              }
+            ],
+            "body-sm": [
+              "14px",
+              {
+                "lineHeight": "20px",
+                "fontWeight": "400"
+              }
+            ],
+            "body-md": [
+              "15px",
+              {
+                "lineHeight": "22px",
+                "fontWeight": "400"
+              }
+            ],
+            "title-sm": [
+              "15px",
+              {
+                "lineHeight": "20px",
+                "fontWeight": "600"
+              }
+            ],
+            "top-bar-title": [
+              "20px",
+              {
+                "lineHeight": "26px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "700"
+              }
+            ],
+            "small-print": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "fontWeight": "400"
+              }
+            ],
+            "label-chip": [
+              "13px",
+              {
+                "lineHeight": "16px",
+                "fontWeight": "600"
+              }
+            ],
+            "display-lg": [
+              "28px",
+              {
+                "lineHeight": "34px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "700"
+              }
+            ],
+            "label-lg": [
+              "15px",
+              {
+                "lineHeight": "20px",
+                "fontWeight": "600"
+              }
+            ]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .ambient-card-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .primary-btn-glow {
+      box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased min-h-screen flex justify-center">
+<div class="w-full max-w-[390px] bg-surface min-h-screen flex flex-col justify-between relative">
+<!-- Top Detail Header -->
+<header class="sticky top-0 z-30 bg-surface/90 backdrop-blur-md px-margin h-16 flex items-center justify-between">
+<button aria-label="Back" class="w-10 h-10 -ml-2 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined">arrow_back</span>
+</button>
+<h1 class="font-top-bar-title text-top-bar-title text-on-surface tracking-tight">Close rental</h1>
+<div class="relative">
+<button aria-label="More options" class="w-10 h-10 -mr-2 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-200" id="menu-btn" type="button">
+<span class="material-symbols-outlined">more_horiz</span>
+</button>
+<!-- Dropdown Menu -->
+<div class="hidden absolute right-0 mt-2 w-48 bg-surface-container-lowest rounded-xl ambient-card-shadow border border-surface-container-high py-1.5 z-50" id="menu-dropdown">
+<button class="w-full px-4 py-2.5 text-left font-body-sm text-body-sm text-on-surface hover:bg-surface-container-low flex items-center gap-2.5" type="button">
+<span class="material-symbols-outlined text-[18px] text-primary">payments</span>
+            Take payment
+          </button>
+<button class="w-full px-4 py-2.5 text-left font-body-sm text-body-sm text-on-surface hover:bg-surface-container-low flex items-center gap-2.5" type="button">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">receipt_long</span>
+            Write off
+          </button>
+<button class="w-full px-4 py-2.5 text-left font-body-sm text-body-sm text-on-surface hover:bg-surface-container-low flex items-center gap-2.5" type="button">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">print</span>
+            Print bill
+          </button>
+</div>
+</div>
+</header>
+<!-- Main Content -->
+<main class="px-margin pt-2 pb-28 flex flex-col gap-gutter">
+<!-- 1. Boarding Pass Card -->
+<section class="bg-surface-container-lowest rounded-3xl p-space-lg border border-surface-container-high ambient-card-shadow relative overflow-hidden">
+<!-- Top Row -->
+<div class="flex items-start justify-between gap-2 mb-4">
+<p class="font-title-sm text-title-sm text-on-surface leading-snug">
+            R-1038 · 1482PA · Toyota Probox 2020
+          </p>
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant font-label-chip text-label-chip shrink-0">
+<span class="material-symbols-outlined text-[16px]">assignment_turned_in</span>
+            Returned
+          </span>
+</div>
+<!-- Middle Row: Out & Back -->
+<div class="grid grid-cols-2 gap-3 pb-4">
+<div>
+<p class="font-small-print text-small-print text-on-surface-variant mb-0.5">Out</p>
+<p class="font-body-sm text-body-sm font-medium text-on-surface">Fri 8 Jan 10:00 AM</p>
+</div>
+<div>
+<p class="font-small-print text-small-print text-on-surface-variant mb-0.5">Back</p>
+<p class="font-body-sm text-body-sm font-medium text-on-surface">Mon 11 Jan 10:05 AM</p>
+</div>
+</div>
+<!-- Perforated / Dashed Divider with subtle notches -->
+<div class="relative flex items-center my-1">
+<div class="w-4 h-4 rounded-full bg-surface -ml-7 border-r border-surface-container-high"></div>
+<div class="flex-1 border-t border-dashed border-outline-variant"></div>
+<div class="w-4 h-4 rounded-full bg-surface -mr-7 border-l border-surface-container-high"></div>
+</div>
+<!-- Bottom Row: Renter -->
+<div class="pt-3 flex items-center justify-between">
+<span class="font-small-print text-small-print text-on-surface-variant">Renter</span>
+<span class="font-title-sm text-title-sm text-on-surface">Omar Fletcher</span>
+</div>
+</section>
+<!-- 2. Final Bill Card -->
+<section class="bg-surface-container-lowest rounded-3xl p-space-lg border border-surface-container-high ambient-card-shadow">
+<h2 class="font-card-title text-card-title text-on-surface mb-4">Final bill</h2>
+<div class="flex flex-col gap-2.5 font-body-md text-body-md">
+<div class="flex items-center justify-between">
+<span class="text-on-surface-variant">3 days at J$5,500</span>
+<span class="font-title-sm text-title-sm text-on-surface">J$16,500</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="text-on-surface-variant">Extra km</span>
+<span class="font-title-sm text-title-sm text-on-surface">J$3,800</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="text-on-surface-variant">Fuel</span>
+<span class="font-title-sm text-title-sm text-on-surface">J$2,500</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="text-on-surface-variant">Damage</span>
+<span class="font-title-sm text-title-sm text-on-surface">J$12,000</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="text-on-surface-variant">Toll</span>
+<span class="font-title-sm text-title-sm text-on-surface">J$390</span>
+</div>
+</div>
+<hr class="my-4 border-surface-container-high"/>
+<div class="flex flex-col gap-2">
+<div class="flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface-variant">Total</span>
+<span class="font-title-sm text-title-sm text-on-surface">J$35,190</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface-variant">Paid</span>
+<span class="font-title-sm text-title-sm text-secondary">J$16,500</span>
+</div>
+<div class="flex items-baseline justify-between pt-1">
+<span class="font-title-sm text-title-sm text-on-surface">Owes</span>
+<span class="font-display-lg text-display-lg font-extrabold text-error">J$18,690</span>
+</div>
+</div>
+</section>
+<!-- 3. Violet Deposit Card -->
+<section class="bg-surface-container-low rounded-3xl p-space-lg border border-primary-fixed">
+<div class="flex items-center gap-2 text-primary mb-1.5">
+<span class="material-symbols-outlined text-[20px]">shield</span>
+<span class="font-title-sm text-title-sm">Deposit held</span>
+</div>
+<p class="font-display-lg text-display-lg font-extrabold text-on-surface mb-1">J$25,000</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">After the bill J$6,310 goes back</p>
+</section>
+<!-- 4. Quiet Info Row -->
+<div class="flex items-center justify-between px-2 py-1 text-on-surface-variant">
+<div class="flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px]">add_road</span>
+<span class="font-small-print text-small-print">Tolls can still arrive until Mon 18 Jan</span>
+</div>
+<span class="material-symbols-outlined text-[16px] text-outline">info</span>
+</div>
+<!-- 5. Three Small Steps in a Row -->
+<div class="grid grid-cols-3 gap-2 pt-1">
+<div class="bg-primary-fixed/70 border border-primary-fixed-dim rounded-xl px-2.5 py-2 flex items-center justify-center gap-1.5">
+<span class="w-4 h-4 rounded-full bg-primary-container text-on-primary text-[11px] font-bold flex items-center justify-center shrink-0">1</span>
+<span class="font-label-chip text-label-chip text-primary truncate">Use deposit</span>
+</div>
+<div class="bg-surface-container-lowest border border-surface-container-high rounded-xl px-2.5 py-2 flex items-center justify-center gap-1.5">
+<span class="w-4 h-4 rounded-full bg-surface-container-high text-on-surface-variant text-[11px] font-bold flex items-center justify-center shrink-0">2</span>
+<span class="font-label-chip text-label-chip text-on-surface-variant truncate">Return the rest</span>
+</div>
+<div class="bg-surface-container-lowest border border-surface-container-high rounded-xl px-2.5 py-2 flex items-center justify-center gap-1.5">
+<span class="w-4 h-4 rounded-full bg-surface-container-high text-on-surface-variant text-[11px] font-bold flex items-center justify-center shrink-0">3</span>
+<span class="font-label-chip text-label-chip text-on-surface-variant truncate">Close</span>
+</div>
+</div>
+</main>
+<!-- Fixed Bottom Action -->
+<div class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] bg-surface/90 backdrop-blur-md px-margin py-4 z-40">
+<button class="w-full h-[52px] rounded-[14px] bg-gradient-to-r from-primary-container to-secondary-container text-on-primary font-label-lg text-label-lg primary-btn-glow active:scale-[0.98] transition-all duration-200 flex items-center justify-center" type="button">
+        Use deposit, J$18,690
+      </button>
+</div>
+</div>
+<script>
+    const menuBtn = document.getElementById('menu-btn');
+    const menuDropdown = document.getElementById('menu-dropdown');
+
+    menuBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      menuDropdown.classList.toggle('hidden');
+    });
+
+    document.addEventListener('click', () => {
+      if (!menuDropdown.classList.contains('hidden')) {
+        menuDropdown.classList.add('hidden');
+      }
+    });
+  </script>
+</body></html>

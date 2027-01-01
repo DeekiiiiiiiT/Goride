@@ -5,6 +5,7 @@
  * Replaces the old AddVehicleModal. The reading, catalogue matching and save logic are carried over
  * from that modal unchanged; only the screens are new.
  */
+import type { VehicleServiceLine } from "../../../utils/vehicleServiceLines";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { toast } from "sonner";
 import { ArrowLeft, ArrowRight, Check, FileText, Focus, RefreshCcw, ScanLine, Sun, Keyboard } from "lucide-react";
@@ -100,7 +101,7 @@ export function inferVehicleUse(
   return { usageCategory: "", plateClass: "" };
 }
 
-type ServiceLine = "rideshare" | "rush_delivery";
+type ServiceLine = VehicleServiceLine;
 type DocKind = "fitness" | "registration";
 type Screen =
   | "fitness"
@@ -200,7 +201,7 @@ export function AddVehicleFlow({
 }: AddVehicleFlowProps) {
   const isUpdate = Boolean(update);
   const orgLines: ServiceLine[] = orgServiceLines?.length ? orgServiceLines : ["rideshare"];
-  const showPlatformPicker = orgLines.includes("rideshare") && orgLines.includes("rush_delivery");
+  const showPlatformPicker = orgLines.length > 1;
   const [serviceLines, setServiceLines] = useState<ServiceLine[]>(() => {
     const d = defaultServiceLines?.filter((l) => orgLines.includes(l)) ?? [];
     return d.length ? d : [...orgLines];
@@ -975,12 +976,13 @@ export function AddVehicleFlow({
         <FlowTitle title="How you use this vehicle" subtitle="We filled these in from your documents. Change anything that's wrong." />
         {showPlatformPicker ? (
           <div className="flex flex-col gap-2 rounded-2xl bg-[#eff4ff] p-4 dark:bg-[#1c1c1e]">
-            <span className="text-[13px] font-medium text-[#47464c] dark:text-[#a1a1aa]">Used for (pick one or both)</span>
+            <span className="text-[13px] font-medium text-[#47464c] dark:text-[#a1a1aa]">Used for</span>
             <div className="flex flex-wrap gap-2">
               {([
                 { id: "rideshare" as const, label: "Rideshare" },
                 { id: "rush_delivery" as const, label: "Delivery (Roam Rush)" },
-              ]).map((opt) => {
+                { id: "rental" as const, label: "Rental" },
+              ]).filter((opt) => orgLines.includes(opt.id)).map((opt) => {
                 const on = serviceLines.includes(opt.id);
                 return (
                   <button

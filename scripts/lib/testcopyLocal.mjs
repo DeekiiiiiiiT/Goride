@@ -53,6 +53,11 @@ const DOMINION_ANALYST_FACTOR_ID = 'a7e50003-0000-4000-8000-000000000025';
 export const TESTCOPY_ACCOUNTS = [
   { key: 'fleetOwner', app: 'Roam Fleet', check: 'fleet', role: 'fleet_owner', email: 'testfleet-owner@local.test', what: 'Owner of the fake company "Harbour Test Fleet"' },
   { key: 'fleetManager', app: 'Roam Fleet', check: 'fleet', role: 'fleet_manager', email: 'testfleet-manager@local.test', what: 'Manager in the same company' },
+  // The rental-only company (supabase/seeds/testcopy_rental.sql). check 'none': the rental checks sign these in.
+  { key: 'rentalOwner', app: 'Roam Fleet', check: 'none', role: null, email: 'testrental-owner@local.test', what: 'Marcia Brown, owner of the rental-only company "Palm Coast Rentals"' },
+  { key: 'rentalManager', app: 'Roam Fleet', check: 'none', role: null, email: 'testrental-manager@local.test', what: 'Leroy Stone, manager there' },
+  { key: 'rentalDesk', app: 'Roam Fleet', check: 'none', role: null, email: 'testrental-desk@local.test', what: 'Tia Rowe, rental desk there' },
+  { key: 'rentalViewer', app: 'Roam Fleet', check: 'none', role: null, email: 'testrental-viewer@local.test', what: 'Glen Moss, can only look' },
   { key: 'fleetDriver', app: 'Roam Driver', check: 'driver', role: 'driver', email: 'testfleet-driver@local.test', what: 'Andre Campbell, driver in Harbour Test Fleet' },
   ...MORE_FLEET_DRIVERS.map(([first, what]) => ({
     key: `fleetDriver${first}`, app: 'Roam Driver', check: 'driver', role: 'driver',

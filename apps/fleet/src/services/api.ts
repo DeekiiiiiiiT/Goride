@@ -1314,7 +1314,11 @@ export const api = {
         method: 'DELETE',
         headers: await getHeaders(null),
     });
-    if (!response.ok) throw new Error("Failed to delete vehicle");
+    if (!response.ok) {
+      // A car with rentals stays: the server says why and what to do instead.
+      const said = await response.text();
+      throw new Error(said.includes("CAR_HAS_RENTALS") ? JSON.parse(said).error : "Failed to delete vehicle");
+    }
     return response.json();
   },
 
@@ -1368,7 +1372,7 @@ export const api = {
       avatarUrl?: string;
       organizationId?: string;
       tier?: string;
-      serviceLines?: Array<'rideshare' | 'rush_delivery'>;
+      serviceLines?: Array<'rideshare' | 'rush_delivery' | 'rental'>;
       dispatchBlocked?: boolean;
       dispatchBlockReason?: string;
       overdueFollowUpCount?: number;
@@ -2133,7 +2137,7 @@ export const api = {
     return result;
   },
 
-  async updateOrgServiceLines(serviceLines: Array<'rideshare' | 'rush_delivery'>) {
+  async updateOrgServiceLines(serviceLines: Array<'rideshare' | 'rush_delivery' | 'rental'>) {
     const response = await fetchWithRetry(`${API_ENDPOINTS.fleetCore}/org/service-lines`, {
       method: 'PATCH',
       headers: await requireAuthHeaders(),

@@ -268,6 +268,8 @@ async function main() {
       // Fuel records are sealed with this key; without it no fill can be approved. Fake, and fixed so
       // seals made on an earlier start still check out. Never the live key.
       'AUDIT_HMAC_SECRET=testcopy-only-audit-key-not-a-real-secret',
+      // Renters' licence numbers are coded with this. Fake and fixed, so numbers saved on an earlier start still open.
+      'RENTAL_LICENCE_KEY=testcopy-only-licence-key-not-a-real-secret',
       ...localCronSecretLine(),
       localFileLinkLine(),
       // Roam Plug Partners' photos go to this slot's own file store, never the live one.

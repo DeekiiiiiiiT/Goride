@@ -1,0 +1,265 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Take back · Step 4: Compare</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "secondary": "#006591",
+            "error-container": "#ffdad6",
+            "error": "#ba1a1a",
+            "on-secondary-fixed": "#001e2f",
+            "on-tertiary-fixed-variant": "#5516be",
+            "inverse-primary": "#c3c0ff",
+            "on-error": "#ffffff",
+            "surface-container-high": "#e5e7ff",
+            "on-secondary": "#ffffff",
+            "surface-container-low": "#f3f2ff",
+            "outline": "#777587",
+            "tertiary-fixed": "#e9ddff",
+            "tertiary-fixed-dim": "#d0bcff",
+            "primary": "#3525cd",
+            "secondary-fixed-dim": "#89ceff",
+            "inverse-on-surface": "#f0efff",
+            "secondary-fixed": "#c9e6ff",
+            "on-surface-variant": "#464555",
+            "surface-bright": "#fbf8ff",
+            "surface-container": "#ececff",
+            "on-secondary-container": "#004666",
+            "primary-fixed": "#e2dfff",
+            "tertiary": "#571ac0",
+            "on-error-container": "#93000a",
+            "on-tertiary-fixed": "#23005c",
+            "on-tertiary": "#ffffff",
+            "on-primary-fixed-variant": "#3323cc",
+            "on-primary": "#ffffff",
+            "surface-variant": "#dde1ff",
+            "tertiary-container": "#6f3dd9",
+            "surface-container-lowest": "#ffffff",
+            "surface-tint": "#4d44e3",
+            "on-primary-container": "#dad7ff",
+            "primary-container": "#4f46e5",
+            "inverse-surface": "#2a2f47",
+            "outline-variant": "#c7c4d8",
+            "surface-container-highest": "#dde1ff",
+            "surface": "#fbf8ff",
+            "surface-dim": "#d4d8f7",
+            "on-secondary-fixed-variant": "#004c6e",
+            "on-tertiary-container": "#e3d5ff",
+            "on-surface": "#151a31",
+            "on-primary-fixed": "#0f0069",
+            "on-background": "#151a31",
+            "primary-fixed-dim": "#c3c0ff",
+            "secondary-container": "#39b8fd",
+            "background": "#fbf8ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "gutter": "1rem",
+            "margin": "1.25rem",
+            "space-xl": "1.5rem",
+            "space-xs": "0.25rem",
+            "space-lg": "1.25rem",
+            "space-md": "1rem",
+            "space-sm": "0.5rem"
+          },
+          "fontFamily": {
+            "label-chip": ["Plus Jakarta Sans"],
+            "card-title": ["Plus Jakarta Sans"],
+            "title-sm": ["Plus Jakarta Sans"],
+            "body-sm": ["Inter"],
+            "display-lg": ["Plus Jakarta Sans"],
+            "small-print": ["Inter"],
+            "label-lg": ["Plus Jakarta Sans"],
+            "top-bar-title": ["Plus Jakarta Sans"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "body-md": ["Inter"]
+          },
+          "fontSize": {
+            "label-chip": ["13px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "card-title": ["17px", { "lineHeight": "22px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "title-sm": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "display-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "small-print": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "top-bar-title": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "headline-lg": ["24px", { "lineHeight": "30px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    .roam-dusk-gradient {
+      background: linear-gradient(90deg, #4f46e5 0%, #0ea5e9 100%);
+    }
+    .roam-card-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .roam-primary-glow {
+      box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+    }
+    .roam-canvas-wash {
+      background-image: radial-gradient(circle at 85% 5%, rgba(14, 165, 233, 0.08) 0%, transparent 45%),
+                        radial-gradient(circle at 10% 20%, rgba(79, 70, 229, 0.07) 0%, transparent 40%);
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background antialiased selection:bg-primary-fixed selection:text-on-primary-fixed">
+<div class="max-w-[390px] mx-auto min-h-screen roam-canvas-wash px-margin pt-4 pb-8 flex flex-col gap-gutter">
+<!-- 1. Step Frame Header -->
+<header class="flex flex-col gap-3">
+<div class="relative flex items-center justify-center h-11">
+<button aria-label="Go back" class="absolute left-0 w-10 h-10 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined">arrow_back</span>
+</button>
+<div class="text-center">
+<h1 class="font-top-bar-title text-top-bar-title text-on-surface">Take back</h1>
+<p class="font-small-print text-small-print text-on-surface-variant">Step 4 of 6</p>
+</div>
+</div>
+<!-- 6-segment progress bar -->
+<div aria-valuemax="6" aria-valuemin="1" aria-valuenow="4" class="grid grid-cols-6 gap-1.5" role="progressbar">
+<div class="h-1.5 rounded-full roam-dusk-gradient"></div>
+<div class="h-1.5 rounded-full roam-dusk-gradient"></div>
+<div class="h-1.5 rounded-full roam-dusk-gradient"></div>
+<div class="h-1.5 rounded-full roam-dusk-gradient"></div>
+<div class="h-1.5 rounded-full bg-surface-container-high"></div>
+<div class="h-1.5 rounded-full bg-surface-container-high"></div>
+</div>
+</header>
+<!-- 2. Compact Rental Summary Card -->
+<section class="bg-surface-container-lowest rounded-3xl border border-outline-variant/40 p-space-lg roam-card-shadow flex flex-col gap-2.5">
+<div class="flex items-center justify-between">
+<h2 class="font-card-title text-card-title text-on-surface">R-1038 · Omar Fletcher</h2>
+</div>
+<div class="flex flex-col gap-1.5">
+<div class="flex items-center gap-2 text-on-surface-variant">
+<span class="material-symbols-outlined text-[18px] text-primary">directions_car</span>
+<span class="font-body-sm text-body-sm">1482PA · Toyota Probox 2020</span>
+</div>
+<div class="flex items-center gap-2 text-on-surface-variant">
+<span class="material-symbols-outlined text-[18px] text-primary">calendar_today</span>
+<span class="font-small-print text-small-print">Out Fri 8 Jan 10:00 AM – Due Mon 11 Jan 10:00 AM</span>
+</div>
+</div>
+</section>
+<!-- 3. Six Small Tabs -->
+<nav aria-label="Vehicle angles" class="flex items-center justify-between gap-1 bg-surface-container-low p-1 rounded-2xl">
+<button class="tab-btn flex-1 py-2 px-1.5 rounded-xl font-label-chip text-label-chip text-on-surface-variant hover:text-on-surface transition-colors text-center" type="button">Front</button>
+<button class="tab-btn flex-1 py-2 px-1.5 rounded-xl font-label-chip text-label-chip text-on-surface-variant hover:text-on-surface transition-colors text-center" type="button">Back</button>
+<button class="tab-btn flex-1 py-2 px-1.5 rounded-xl font-label-chip text-label-chip bg-surface-container-lowest text-primary shadow-sm flex items-center justify-center gap-1 transition-all" type="button">
+<span>Left</span>
+<span class="w-1.5 h-1.5 rounded-full bg-error shrink-0"></span>
+</button>
+<button class="tab-btn flex-1 py-2 px-1.5 rounded-xl font-label-chip text-label-chip text-on-surface-variant hover:text-on-surface transition-colors text-center" type="button">Right</button>
+<button class="tab-btn flex-1 py-2 px-1.5 rounded-xl font-label-chip text-label-chip text-on-surface-variant hover:text-on-surface transition-colors text-center" type="button">Inside</button>
+<button class="tab-btn flex-1 py-2 px-1.5 rounded-xl font-label-chip text-label-chip text-on-surface-variant hover:text-on-surface transition-colors text-center" type="button">Dashboard</button>
+</nav>
+<!-- 4. Two Stacked Grey Photo Boxes -->
+<section class="flex flex-col gap-3">
+<!-- Top Box: Pickup -->
+<div class="flex flex-col gap-1.5">
+<span class="font-label-chip text-label-chip text-on-surface-variant px-1">Pickup, Fri 8 Jan</span>
+<div class="w-full h-36 rounded-2xl bg-surface-container-low border border-outline-variant/50 flex flex-col items-center justify-center gap-1.5 text-outline">
+<span class="material-symbols-outlined text-[36px]">directions_car</span>
+<span class="font-small-print text-small-print">Left side · Pickup</span>
+</div>
+</div>
+<!-- Bottom Box: Return, today with rose ring -->
+<div class="flex flex-col gap-1.5">
+<span class="font-label-chip text-label-chip text-on-surface-variant px-1">Return, today</span>
+<div class="relative w-full h-36 rounded-2xl bg-surface-container-low border border-outline-variant/50 flex flex-col items-center justify-center gap-1.5 text-outline overflow-hidden">
+<span class="material-symbols-outlined text-[36px]">photo_camera</span>
+<span class="font-small-print text-small-print">Left side · Return</span>
+<!-- Rose ring marking spot on back door area -->
+<div class="absolute right-[26%] bottom-[28%] w-9 h-9 rounded-full border-2 border-error bg-error-container/30 flex items-center justify-center" title="Marked damage area">
+<span class="w-2 h-2 rounded-full bg-error"></span>
+</div>
+</div>
+</div>
+</section>
+<!-- 5. New Damage Section -->
+<section class="flex flex-col gap-2.5 mt-1">
+<h2 class="font-card-title text-card-title text-on-surface px-1">New damage</h2>
+<div class="bg-surface-container-lowest rounded-3xl border border-outline-variant/40 p-space-lg roam-card-shadow flex flex-col gap-space-md">
+<!-- Top row: small light-grey photo box + damage title -->
+<div class="flex items-center gap-3.5">
+<div class="w-14 h-14 rounded-2xl bg-surface-container-low border border-outline-variant/50 flex items-center justify-center text-outline shrink-0">
+<span class="material-symbols-outlined text-[24px]">photo_camera</span>
+</div>
+<div class="flex flex-col">
+<span class="font-title-sm text-title-sm text-on-surface">Dent, left back door</span>
+<span class="font-small-print text-small-print text-on-surface-variant">Marked on left side</span>
+</div>
+</div>
+<!-- Two side-by-side choice tiles -->
+<div aria-label="Cost timing" class="grid grid-cols-2 gap-3" role="radiogroup">
+<button class="choice-tile h-12 rounded-xl border-2 border-primary-container bg-primary-fixed/40 text-primary font-label-lg text-label-lg flex items-center justify-center gap-1.5 transition-all" data-choice="now" type="button">
+<span class="material-symbols-outlined text-[18px]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span>Cost now</span>
+</button>
+<button class="choice-tile h-12 rounded-xl border border-outline-variant bg-surface-container-lowest text-on-surface-variant font-label-lg text-label-lg flex items-center justify-center transition-all hover:bg-surface-container-low" data-choice="later" type="button">
+<span>Cost to come</span>
+</button>
+</div>
+<!-- Input field labelled Cost -->
+<div class="flex flex-col gap-1.5">
+<label class="font-label-chip text-label-chip text-on-surface-variant" for="damage-cost">Cost</label>
+<input class="w-full h-[52px] px-4 rounded-[14px] bg-surface-container-lowest border border-outline-variant font-body-md text-body-md text-on-surface focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-fixed transition-all" id="damage-cost" type="text" value="J$12,000"/>
+</div>
+</div>
+</section>
+<!-- 6. Secondary Outlined Button -->
+<button class="w-full h-[52px] rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant text-on-surface font-label-lg text-label-lg flex items-center justify-center gap-2 hover:bg-surface-container-low active:scale-[0.98] transition-all" type="button">
+<span class="material-symbols-outlined text-[20px]">add</span>
+<span>Add new damage</span>
+</button>
+<!-- 7. Full-Width Primary Button -->
+<button class="w-full h-[52px] rounded-[14px] roam-dusk-gradient text-on-primary font-label-lg text-label-lg roam-primary-glow flex items-center justify-center active:scale-[0.98] transition-all mt-1" type="button">
+      Next
+    </button>
+</div>
+<script>
+    // Interactive choice tiles for "Cost now" vs "Cost to come"
+    const choiceTiles = document.querySelectorAll('.choice-tile');
+    choiceTiles.forEach(tile => {
+      tile.addEventListener('click', () => {
+        choiceTiles.forEach(t => {
+          t.classList.remove('border-2', 'border-primary-container', 'bg-primary-fixed/40', 'text-primary');
+          t.classList.add('border', 'border-outline-variant', 'bg-surface-container-lowest', 'text-on-surface-variant');
+          const icon = t.querySelector('.material-symbols-outlined');
+          if (icon) icon.remove();
+        });
+        tile.classList.remove('border', 'border-outline-variant', 'bg-surface-container-lowest', 'text-on-surface-variant');
+        tile.classList.add('border-2', 'border-primary-container', 'bg-primary-fixed/40', 'text-primary');
+        const check = document.createElement('span');
+        check.className = 'material-symbols-outlined text-[18px]';
+        check.style.fontVariationSettings = "'FILL' 1";
+        check.textContent = 'check_circle';
+        tile.prepend(check);
+      });
+    });
+  </script>
+</body></html>

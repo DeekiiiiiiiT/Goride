@@ -1,0 +1,382 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Add Charge (R-1040)</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-primary": "#ffffff",
+            "outline": "#777587",
+            "tertiary-fixed": "#e9ddff",
+            "tertiary-container": "#6f3dd9",
+            "surface": "#f8f9fd",
+            "error-container": "#ffdad6",
+            "surface-tint": "#4d44e3",
+            "on-tertiary-fixed": "#23005c",
+            "primary-fixed-dim": "#c3c0ff",
+            "on-primary-fixed": "#0f0069",
+            "on-tertiary-fixed-variant": "#5516be",
+            "surface-variant": "#e1e2e6",
+            "primary-container": "#4f46e5",
+            "on-primary-container": "#dad7ff",
+            "on-primary-fixed-variant": "#3323cc",
+            "surface-container-low": "#f2f3f7",
+            "surface-container": "#edeef2",
+            "surface-bright": "#f8f9fd",
+            "surface-dim": "#d9dade",
+            "surface-container-highest": "#e1e2e6",
+            "tertiary-fixed-dim": "#d0bcff",
+            "secondary-container": "#39b8fd",
+            "primary": "#3525cd",
+            "inverse-primary": "#c3c0ff",
+            "on-surface-variant": "#464555",
+            "tertiary": "#571ac0",
+            "inverse-on-surface": "#eff1f5",
+            "primary-fixed": "#e2dfff",
+            "on-tertiary-container": "#e3d5ff",
+            "background": "#f8f9fd",
+            "surface-container-lowest": "#ffffff",
+            "on-tertiary": "#ffffff",
+            "on-secondary-fixed-variant": "#004c6e",
+            "inverse-surface": "#2e3134",
+            "secondary-fixed": "#c9e6ff",
+            "on-secondary-container": "#004666",
+            "on-secondary": "#ffffff",
+            "error": "#ba1a1a",
+            "on-error-container": "#93000a",
+            "secondary-fixed-dim": "#89ceff",
+            "on-secondary-fixed": "#001e2f",
+            "on-error": "#ffffff",
+            "on-surface": "#191c1f",
+            "surface-container-high": "#e7e8ec",
+            "on-background": "#191c1f",
+            "outline-variant": "#c7c4d8",
+            "secondary": "#006591"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xl": "1.75rem",
+            "margin": "2rem",
+            "gutter": "1.5rem",
+            "space-lg": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-md": "1rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "body-md": ["Inter"],
+            "numeric-lg": ["Plus Jakarta Sans"],
+            "card-title": ["Plus Jakarta Sans"],
+            "page-title-mobile": ["Plus Jakarta Sans"],
+            "section-title": ["Plus Jakarta Sans"],
+            "numeric-sm": ["Plus Jakarta Sans"],
+            "numeric-md": ["Plus Jakarta Sans"],
+            "page-title": ["Plus Jakarta Sans"],
+            "body-md-semibold": ["Inter"],
+            "label-pill": ["Plus Jakarta Sans"],
+            "small-print": ["Inter"]
+          },
+          "fontSize": {
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "numeric-lg": ["22px", { "lineHeight": "28px", "fontWeight": "700" }],
+            "card-title": ["17px", { "lineHeight": "24px", "fontWeight": "700" }],
+            "page-title-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "section-title": ["22px", { "lineHeight": "30px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "numeric-sm": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "numeric-md": ["15px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "page-title": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "body-md-semibold": ["15px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "label-pill": ["13px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "small-print": ["13px", { "lineHeight": "18px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    .roam-dusk-gradient {
+      background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
+    }
+    .roam-dusk-glow {
+      box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+    }
+    .card-ambient-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .pastel-wash {
+      background: radial-gradient(circle at 15% 0%, rgba(226, 223, 255, 0.65) 0%, rgba(201, 230, 255, 0.45) 45%, rgba(248, 249, 253, 0) 80%);
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body-md text-body-md min-h-screen antialiased selection:bg-primary-fixed selection:text-on-primary-fixed">
+<!-- TopNavBar -->
+<header class="bg-surface-container-lowest dark:bg-inverse-surface docked full-width top-0 h-14 border-b border-outline-variant dark:border-outline relative z-30">
+<div class="flex justify-between items-center w-full max-w-7xl mx-auto px-8 h-14">
+<div class="flex items-center gap-10">
+<a class="font-section-title text-section-title text-on-surface dark:text-inverse-on-surface tracking-tight" href="#">Roam Fleet</a>
+<nav class="hidden md:flex items-center gap-7">
+<a class="text-on-surface-variant dark:text-surface-variant font-body-md text-body-md hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high px-2 py-1 rounded-lg active:scale-95 transition-all duration-150" href="#">Dashboard</a>
+<a class="text-primary dark:text-inverse-primary font-body-md-semibold text-body-md-semibold border-b-2 border-primary dark:border-inverse-primary pb-1 active:scale-95 transition-all duration-150" href="#">Fleet Operations</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-body-md text-body-md hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high px-2 py-1 rounded-lg active:scale-95 transition-all duration-150" href="#">Driver Operations</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-body-md text-body-md hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high px-2 py-1 rounded-lg active:scale-95 transition-all duration-150" href="#">Money</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-body-md text-body-md hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high px-2 py-1 rounded-lg active:scale-95 transition-all duration-150" href="#">Vehicle Operations</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-body-md text-body-md hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high px-2 py-1 rounded-lg active:scale-95 transition-all duration-150" href="#">Analytics</a>
+</nav>
+</div>
+<div class="flex items-center gap-4">
+<button aria-label="Notifications" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+</button>
+<div class="w-9 h-9 rounded-full bg-gradient-to-br from-primary-fixed to-secondary-fixed flex items-center justify-center text-on-primary-fixed font-label-pill text-label-pill">
+          MB
+        </div>
+</div>
+</div>
+</header>
+<!-- Main Canvas with Background Rental Page R-1040 + Scrim + Centered Modal -->
+<main class="relative min-h-[calc(100vh-3.5rem)] w-full pastel-wash flex items-center justify-center py-12 px-8">
+<!-- Background Rental Page (R-1040 for Devon Pryce & Toyota Voxy) -->
+<div aria-hidden="true" class="w-full max-w-7xl mx-auto select-none pointer-events-none">
+<!-- Breadcrumb & Header -->
+<div class="flex items-center justify-between mb-6">
+<div>
+<div class="flex items-center gap-2 text-on-surface-variant font-small-print text-small-print mb-2">
+<span>Fleet Operations</span>
+<span class="material-symbols-outlined text-[16px]">chevron_right</span>
+<span>Rentals</span>
+<span class="material-symbols-outlined text-[16px]">chevron_right</span>
+<span class="text-on-surface font-body-md-semibold">R-1040</span>
+</div>
+<div class="flex items-center gap-4">
+<h1 class="font-page-title text-page-title text-on-surface tabular-nums">Rental R-1040</h1>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-pill text-label-pill">
+<span class="material-symbols-outlined text-[16px]">directions_car</span>
+              Active
+            </span>
+</div>
+</div>
+<div class="flex items-center gap-3">
+<div class="h-12 px-5 rounded-[14px] bg-surface-container-lowest border border-outline-variant flex items-center gap-2 font-body-md-semibold text-body-md-semibold text-on-surface">
+<span class="material-symbols-outlined text-[18px]">edit</span>
+            Edit rental
+          </div>
+<div class="h-12 px-5 rounded-[14px] roam-dusk-gradient text-on-primary flex items-center gap-2 font-body-md-semibold text-body-md-semibold">
+<span class="material-symbols-outlined text-[18px]">check_circle</span>
+            Complete return
+          </div>
+</div>
+</div>
+<!-- 12-Column Rental Layout -->
+<div class="grid grid-cols-12 gap-6">
+<!-- Left 8 Columns -->
+<div class="col-span-8 flex flex-col gap-6">
+<!-- Vehicle & Driver Card -->
+<div class="bg-surface-container-lowest rounded-[24px] border border-surface-container-high p-7 card-ambient-shadow">
+<div class="flex items-start justify-between gap-6">
+<div class="flex items-center gap-5">
+<div class="w-24 h-20 rounded-2xl bg-surface-container-low flex items-center justify-center text-on-surface-variant border border-surface-container-high">
+<span class="material-symbols-outlined text-[32px]">directions_car</span>
+</div>
+<div>
+<div class="flex items-center gap-3 mb-1">
+<h2 class="font-section-title text-section-title text-on-surface">Toyota Voxy</h2>
+<span class="px-2.5 py-0.5 rounded-lg bg-surface-container-lowest border border-outline-variant font-numeric-sm text-numeric-sm text-on-surface tabular-nums">PG 4821</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant">2021 • Pearl White • 7-Seater MPV</p>
+</div>
+</div>
+<div class="flex items-center gap-3 bg-surface-container-low px-4 py-3 rounded-2xl">
+<div class="w-10 h-10 rounded-full bg-gradient-to-br from-primary-fixed to-tertiary-fixed flex items-center justify-center text-on-primary-fixed font-label-pill text-label-pill">
+                  DP
+                </div>
+<div>
+<p class="font-body-md-semibold text-body-md-semibold text-on-surface">Devon Pryce</p>
+<p class="font-small-print text-small-print text-on-surface-variant">Verified Driver</p>
+</div>
+</div>
+</div>
+<div class="grid grid-cols-3 gap-4 mt-6 pt-6 border-t border-surface-container-high">
+<div class="bg-surface-container-low rounded-2xl p-4">
+<p class="font-small-print text-small-print text-on-surface-variant mb-1">Pickup</p>
+<p class="font-numeric-md text-numeric-md text-on-surface tabular-nums">12 Oct, 09:00 AM</p>
+</div>
+<div class="bg-surface-container-low rounded-2xl p-4">
+<p class="font-small-print text-small-print text-on-surface-variant mb-1">Scheduled Return</p>
+<p class="font-numeric-md text-numeric-md text-on-surface tabular-nums">16 Oct, 09:00 AM</p>
+</div>
+<div class="bg-surface-container-low rounded-2xl p-4">
+<p class="font-small-print text-small-print text-on-surface-variant mb-1">Odometer Out</p>
+<p class="font-numeric-md text-numeric-md text-on-surface tabular-nums">42,180 km</p>
+</div>
+</div>
+</div>
+<!-- Charges & Breakdown Card -->
+<div class="bg-surface-container-lowest rounded-[24px] border border-surface-container-high p-7 card-ambient-shadow">
+<div class="flex items-center justify-between mb-5">
+<h3 class="font-card-title text-card-title text-on-surface">Charges &amp; Adjustments</h3>
+<span class="font-body-md-semibold text-body-md-semibold text-primary">+ Add charge</span>
+</div>
+<div class="divide-y divide-surface-container-high">
+<div class="py-3.5 flex items-center justify-between">
+<div>
+<p class="font-body-md-semibold text-body-md-semibold text-on-surface">Base Rental (4 days)</p>
+<p class="font-small-print text-small-print text-on-surface-variant">J$12,500 / day</p>
+</div>
+<p class="font-numeric-md text-numeric-md text-on-surface tabular-nums">J$50,000</p>
+</div>
+<div class="py-3.5 flex items-center justify-between">
+<div>
+<p class="font-body-md-semibold text-body-md-semibold text-on-surface">Comprehensive Insurance</p>
+<p class="font-small-print text-small-print text-on-surface-variant">Standard coverage</p>
+</div>
+<p class="font-numeric-md text-numeric-md text-on-surface tabular-nums">J$6,000</p>
+</div>
+</div>
+</div>
+</div>
+<!-- Right 4 Columns -->
+<div class="col-span-4 flex flex-col gap-6">
+<div class="bg-surface-container-lowest rounded-[24px] border border-surface-container-high p-7 card-ambient-shadow">
+<h3 class="font-card-title text-card-title text-on-surface mb-4">Financial Summary</h3>
+<div class="space-y-3 mb-6">
+<div class="flex justify-between">
+<span class="text-on-surface-variant">Subtotal</span>
+<span class="font-numeric-md text-numeric-md tabular-nums">J$56,000</span>
+</div>
+<div class="flex justify-between">
+<span class="text-on-surface-variant">Security Deposit</span>
+<span class="font-numeric-md text-numeric-md tabular-nums">J$20,000</span>
+</div>
+</div>
+<div class="pt-4 border-t border-surface-container-high flex justify-between items-baseline">
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Total Due</span>
+<span class="font-numeric-lg text-numeric-lg text-primary tabular-nums">J$56,000</span>
+</div>
+</div>
+</div>
+</div>
+</div>
+<!-- Soft Blurred Scrim -->
+<div class="fixed inset-0 top-14 bg-on-surface/25 backdrop-blur-sm z-40"></div>
+<!-- Centered White Modal Card -->
+<section aria-labelledby="modal-title" aria-modal="true" class="relative z-50 w-full max-w-[560px] bg-surface-container-lowest rounded-[24px] border border-surface-container-high p-7 card-ambient-shadow" role="dialog">
+<!-- Modal Header -->
+<div class="flex items-center justify-between mb-6">
+<div class="flex items-center gap-3.5">
+<div class="w-10 h-10 rounded-full bg-primary-fixed text-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-[22px]">add</span>
+</div>
+<h2 class="font-section-title text-section-title text-on-surface" id="modal-title">Add charge</h2>
+</div>
+<button aria-label="Close modal" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</div>
+<!-- Choice Tiles (Two-Column Grid) -->
+<div class="grid grid-cols-2 gap-3 mb-6" id="charge-type-grid">
+<!-- Late -->
+<button class="choice-tile flex items-center justify-between px-4 py-3.5 rounded-2xl border border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container-low transition-all duration-150 text-left" data-choice="Late" type="button">
+<span class="font-body-md-semibold text-body-md-semibold">Late</span>
+<span class="choice-indicator w-5 h-5 rounded-full border border-outline-variant flex items-center justify-center"></span>
+</button>
+<!-- Extra km -->
+<button class="choice-tile flex items-center justify-between px-4 py-3.5 rounded-2xl border border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container-low transition-all duration-150 text-left" data-choice="Extra km" type="button">
+<span class="font-body-md-semibold text-body-md-semibold">Extra km</span>
+<span class="choice-indicator w-5 h-5 rounded-full border border-outline-variant flex items-center justify-center"></span>
+</button>
+<!-- Fuel -->
+<button class="choice-tile flex items-center justify-between px-4 py-3.5 rounded-2xl border border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container-low transition-all duration-150 text-left" data-choice="Fuel" type="button">
+<span class="font-body-md-semibold text-body-md-semibold">Fuel</span>
+<span class="choice-indicator w-5 h-5 rounded-full border border-outline-variant flex items-center justify-center"></span>
+</button>
+<!-- Damage -->
+<button class="choice-tile flex items-center justify-between px-4 py-3.5 rounded-2xl border border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container-low transition-all duration-150 text-left" data-choice="Damage" type="button">
+<span class="font-body-md-semibold text-body-md-semibold">Damage</span>
+<span class="choice-indicator w-5 h-5 rounded-full border border-outline-variant flex items-center justify-center"></span>
+</button>
+<!-- Cleaning (Selected State) -->
+<button aria-pressed="true" class="choice-tile flex items-center justify-between px-4 py-3.5 rounded-2xl border-2 border-primary-container bg-primary-fixed/40 text-on-primary-fixed transition-all duration-150 text-left" data-choice="Cleaning" type="button">
+<span class="font-body-md-semibold text-body-md-semibold">Cleaning</span>
+<span class="choice-indicator w-5 h-5 rounded-full bg-primary-container text-on-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-[14px]" style="font-variation-settings: 'FILL' 1, 'wght' 600;">check</span>
+</span>
+</button>
+<!-- Other -->
+<button class="choice-tile flex items-center justify-between px-4 py-3.5 rounded-2xl border border-outline-variant bg-surface-container-lowest text-on-surface hover:bg-surface-container-low transition-all duration-150 text-left" data-choice="Other" type="button">
+<span class="font-body-md-semibold text-body-md-semibold">Other</span>
+<span class="choice-indicator w-5 h-5 rounded-full border border-outline-variant flex items-center justify-center"></span>
+</button>
+</div>
+<!-- Form Fields -->
+<div class="space-y-4 mb-6">
+<div>
+<label class="block font-body-md-semibold text-body-md-semibold text-on-surface mb-1.5" for="charge-amount">Amount</label>
+<input class="w-full h-12 px-4 rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant font-numeric-md text-numeric-md text-on-surface tabular-nums focus:border-primary-container focus:ring-0 focus:outline-none transition-colors" id="charge-amount" type="text" value="J$3,500"/>
+</div>
+<div>
+<label class="block font-body-md-semibold text-body-md-semibold text-on-surface mb-1.5" for="charge-why">Why</label>
+<input class="w-full h-12 px-4 rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant font-body-md text-body-md text-on-surface focus:border-primary-container focus:ring-0 focus:outline-none transition-colors" id="charge-why" type="text" value="Sand all through the back seats"/>
+</div>
+</div>
+<!-- Dashed Upload Box -->
+<div class="mb-7">
+<button class="w-full py-5 px-4 rounded-2xl border-2 border-dashed border-outline-variant bg-surface-container-low hover:bg-surface-container transition-colors flex flex-col items-center justify-center gap-1.5 text-on-surface-variant" type="button">
+<span class="material-symbols-outlined text-[24px]">photo_camera</span>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Add photo</span>
+</button>
+</div>
+<!-- Footer Actions (Right-Aligned) -->
+<div class="flex items-center justify-end gap-3">
+<button class="h-12 px-6 rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant font-body-md-semibold text-body-md-semibold text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-150" type="button">
+          Cancel
+        </button>
+<button class="h-12 px-6 rounded-[14px] roam-dusk-gradient roam-dusk-glow font-body-md-semibold text-body-md-semibold text-on-primary hover:opacity-95 active:scale-95 transition-all duration-150" type="button">
+          Add charge
+        </button>
+</div>
+</section>
+</main>
+<script>
+    document.querySelectorAll('.choice-tile').forEach(tile => {
+      tile.addEventListener('click', () => {
+        document.querySelectorAll('.choice-tile').forEach(t => {
+          t.classList.remove('border-2', 'border-primary-container', 'bg-primary-fixed/40', 'text-on-primary-fixed');
+          t.classList.add('border', 'border-outline-variant', 'bg-surface-container-lowest', 'text-on-surface');
+          t.setAttribute('aria-pressed', 'false');
+          const ind = t.querySelector('.choice-indicator');
+          ind.className = 'choice-indicator w-5 h-5 rounded-full border border-outline-variant flex items-center justify-center';
+          ind.innerHTML = '';
+        });
+
+        tile.classList.remove('border', 'border-outline-variant', 'bg-surface-container-lowest', 'text-on-surface');
+        tile.classList.add('border-2', 'border-primary-container', 'bg-primary-fixed/40', 'text-on-primary-fixed');
+        tile.setAttribute('aria-pressed', 'true');
+        const activeInd = tile.querySelector('.choice-indicator');
+        activeInd.className = 'choice-indicator w-5 h-5 rounded-full bg-primary-container text-on-primary flex items-center justify-center';
+        activeInd.innerHTML = '<span class="material-symbols-outlined text-[14px]" style="font-variation-settings: \'FILL\' 1, \'wght\' 600;">check</span>';
+      });
+    });
+  </script>
+</body></html>

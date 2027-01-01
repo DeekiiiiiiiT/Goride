@@ -160,7 +160,7 @@ export interface Vehicle {
    * Platforms this vehicle is used on. Empty/missing → treat as rideshare-only (legacy).
    * Dual-tagged vehicles appear on both Fleet Vehicles tabs.
    */
-  serviceLines?: Array<'rideshare' | 'rush_delivery'>;
+  serviceLines?: Array<'rideshare' | 'rush_delivery' | 'rental'>;
 
   /** Uber Vehicles API id — set by Settings → Uber Fleet sync. */
   uberVehicleId?: string;

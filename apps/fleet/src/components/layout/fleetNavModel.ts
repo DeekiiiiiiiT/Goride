@@ -25,8 +25,18 @@ export const TOLL_PAGE_IDS = [
   'tag-inventory',
 ] as const;
 
+/** Screens about drivers' trips, pay and weeks. A company that only rents cars out has none of these. */
+export const DRIVER_WEEK_PAGE_IDS: readonly string[] = [
+  'drivers', 'driver-analytics', 'driver-settlements', 'driver-payouts', 'owed-to-drivers',
+  'trips', 'trip-analytics', 'vehicle-analytics', 'fuel-analytics',
+  'earnings', 'earnings-policy', 'wallet', 'indrive-wallet', 'performance', 'tier-config',
+  'week-reconciliation', 'close-week', 'restatement-queue', 'fuel-reconciliation', 'toll-tags', 'toll-health',
+  'fuel-reimbursements', 'fuel-integrity', 'fuel-flags', 'fuel-configuration',
+  'couriers', 'courier-analytics', 'courier-settlements', 'deliveries', 'delivery-analytics', 'supply-health',
+];
+
 export function fleetOpsActive(page: string) {
-  return ([...FUEL_PAGE_IDS, ...TOLL_PAGE_IDS] as string[]).includes(page);
+  return page === 'rentals' || ([...FUEL_PAGE_IDS, ...TOLL_PAGE_IDS] as string[]).includes(page);
 }
 
 export function isNavLeafActive(
@@ -50,6 +60,7 @@ export type BuildFleetNavModelInput = {
   serviceLines: string[];
   rushVisible: boolean;
   rideshareVisible: boolean;
+  rentalVisible?: boolean;
   labels: FleetNavLabels;
   /** Live Review Queue work count (log review + pending ready). */
   reviewQueueCount?: number;
@@ -71,6 +82,7 @@ export type FleetNavModel = {
   dashboard: NavLeaf | null;
   fleetOps: {
     visible: boolean;
+    rentals: NavLeaf | null;
     fuel: FleetNavDesk | null;
     toll: FleetNavDesk | null;
   };
@@ -84,21 +96,20 @@ export type FleetNavModel = {
   system: { visible: boolean; items: NavLeaf[] };
 };
 
-function leaf(
-  condition: boolean,
-  item: NavLeaf | false | null | undefined,
-): NavLeaf | null {
-  return condition && item ? item : null;
-}
-
 function compactLeaves(items: Array<NavLeaf | false | null | undefined>): NavLeaf[] {
   return items.filter(Boolean) as NavLeaf[];
 }
 
 /** Pure builder — shared by sidebar + desktop top nav. */
 export function buildFleetNavModel(input: BuildFleetNavModelInput): FleetNavModel {
+  const rentalVisible = input.rentalVisible === true;
+  const rentalOnly = rentalVisible && !input.rideshareVisible && !input.rushVisible;
+  const canView = (page: string) =>
+    !(rentalOnly && DRIVER_WEEK_PAGE_IDS.includes(page)) && input.canView(page);
+  // Some pages are shown by another page's right, so what goes in the menu is checked by its own name as well.
+  const leaf = (condition: boolean, item: NavLeaf | false | null | undefined): NavLeaf | null =>
+    condition && item && !(rentalOnly && DRIVER_WEEK_PAGE_IDS.includes(item.id)) ? item : null;
   const {
-    canView,
     isModuleEnabled,
     businessType,
     serviceLines,
@@ -111,7 +122,7 @@ export function buildFleetNavModel(input: BuildFleetNavModelInput): FleetNavMode
   } = input;
 
   const hasRushDeliveryLine = serviceLines.includes('rush_delivery');
-  const hasSharedOps = computeHasSharedOps({ rushVisible, rideshareVisible });
+  const hasSharedOps = computeHasSharedOps({ rushVisible, rideshareVisible, rentalVisible });
 
   const canSeeFuelDesk =
     isModuleEnabled('fuelManagement') &&
@@ -140,7 +151,8 @@ export function buildFleetNavModel(input: BuildFleetNavModelInput): FleetNavMode
   const canSeeTollHealthNav =
     input.reconV2Enabled === true &&
     (canView('toll-tags') || canView('fuel-reconciliation'));
-  const canSeeFleetOps = hasSharedOps && (canSeeFuelDesk || canSeeTollDesk || canSeeTollHealthNav);
+  const rentals = leaf(rentalVisible && canView('rentals'), { id: 'rentals', label: 'Rentals' });
+  const canSeeFleetOps = hasSharedOps && (rentals !== null || canSeeFuelDesk || canSeeTollDesk || canSeeTollHealthNav);
   const canSeeCouriersInDriverOps =
     hasRushDeliveryLine &&
     isModuleEnabled('rush_couriers') &&
@@ -374,6 +386,7 @@ export function buildFleetNavModel(input: BuildFleetNavModelInput): FleetNavMode
     }),
     fleetOps: {
       visible: canSeeFleetOps,
+      rentals,
       fuel:
         canSeeFuelDesk && fuelItems.length > 0
           ? { id: 'fuel', label: 'Fuel Management', items: fuelItems }
@@ -436,6 +449,7 @@ export function resolveNavPageTitle(
   const leaves: NavLeaf[] = [];
   if (model.dashboard) leaves.push(model.dashboard);
   if (model.reports) leaves.push(model.reports);
+  if (model.fleetOps.rentals) leaves.push(model.fleetOps.rentals);
   for (const desk of [model.fleetOps.fuel, model.fleetOps.toll]) {
     if (desk) leaves.push(...desk.items);
   }

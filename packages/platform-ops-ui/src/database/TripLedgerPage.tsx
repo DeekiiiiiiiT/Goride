@@ -155,7 +155,8 @@ export function TripLedgerPage({ organizationId, columnConfig, headerActions, ro
     ? columnConfig.filter(c => c.visible).map(c => c.key)
     : localVisibleColumns;
 
-  const apiFilterBase = filtersToApiParams(filters, scope);
+  // Rentals have no trips, so their view shows every trip there is (none, for a rental-only company).
+  const apiFilterBase = filtersToApiParams(filters, scope === 'rental' ? 'all' : scope);
 
   const rowFilters = useMemo(() => {
     const offset = page * pageSize;

@@ -1,0 +1,326 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Renter: Devon Pryce</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-tertiary-fixed-variant": "#5516be",
+            "on-tertiary-container": "#e3d5ff",
+            "tertiary-fixed": "#e9ddff",
+            "surface-container-lowest": "#ffffff",
+            "on-secondary-fixed": "#001e2f",
+            "on-primary": "#ffffff",
+            "on-tertiary": "#ffffff",
+            "tertiary-fixed-dim": "#d0bcff",
+            "on-secondary": "#ffffff",
+            "on-secondary-fixed-variant": "#004c6e",
+            "surface-dim": "#d9dade",
+            "surface-container-low": "#f2f3f7",
+            "on-error-container": "#93000a",
+            "surface-container-highest": "#e1e2e6",
+            "inverse-on-surface": "#eff1f5",
+            "surface-container-high": "#e7e8ec",
+            "on-secondary-container": "#004666",
+            "surface-tint": "#4d44e3",
+            "on-background": "#191c1f",
+            "surface": "#f8f9fd",
+            "primary": "#3525cd",
+            "on-error": "#ffffff",
+            "inverse-surface": "#2e3134",
+            "secondary-fixed-dim": "#89ceff",
+            "primary-fixed-dim": "#c3c0ff",
+            "inverse-primary": "#c3c0ff",
+            "error-container": "#ffdad6",
+            "on-primary-container": "#dad7ff",
+            "on-primary-fixed": "#0f0069",
+            "surface-bright": "#f8f9fd",
+            "on-tertiary-fixed": "#23005c",
+            "primary-fixed": "#e2dfff",
+            "on-surface-variant": "#464555",
+            "outline-variant": "#c7c4d8",
+            "secondary-fixed": "#c9e6ff",
+            "background": "#f8f9fd",
+            "secondary": "#006591",
+            "primary-container": "#4f46e5",
+            "on-surface": "#191c1f",
+            "tertiary-container": "#6f3dd9",
+            "surface-variant": "#e1e2e6",
+            "tertiary": "#571ac0",
+            "outline": "#777587",
+            "on-primary-fixed-variant": "#3323cc",
+            "surface-container": "#edeef2",
+            "error": "#ba1a1a",
+            "secondary-container": "#39b8fd"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-sm": "0.5rem",
+            "space-md": "1rem",
+            "gutter": "1.5rem",
+            "space-xs": "0.25rem",
+            "space-xl": "1.75rem",
+            "space-lg": "1.5rem",
+            "margin": "2rem"
+          },
+          "fontFamily": {
+            "numeric-sm": ["Plus Jakarta Sans"],
+            "page-title": ["Plus Jakarta Sans"],
+            "numeric-lg": ["Plus Jakarta Sans"],
+            "page-title-mobile": ["Plus Jakarta Sans"],
+            "label-pill": ["Plus Jakarta Sans"],
+            "body-md-semibold": ["Inter"],
+            "small-print": ["Inter"],
+            "card-title": ["Plus Jakarta Sans"],
+            "body-md": ["Inter"],
+            "numeric-md": ["Plus Jakarta Sans"],
+            "section-title": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "numeric-sm": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "page-title": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "numeric-lg": ["22px", { "lineHeight": "28px", "fontWeight": "700" }],
+            "page-title-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "label-pill": ["13px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "body-md-semibold": ["15px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "small-print": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "card-title": ["17px", { "lineHeight": "24px", "fontWeight": "700" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "numeric-md": ["15px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "section-title": ["22px", { "lineHeight": "30px", "letterSpacing": "-0.01em", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body-md text-body-md antialiased min-h-screen relative">
+<!-- Atmospheric pastel wash across top 360px -->
+<div class="pointer-events-none absolute inset-x-0 top-0 h-80 bg-gradient-to-b from-primary-fixed/40 via-secondary-fixed/20 to-transparent -z-10"></div>
+<!-- TopNavBar -->
+<header class="bg-surface-container-lowest dark:bg-inverse-surface docked full-width top-0 h-14 border-b border-outline-variant dark:border-outline sticky z-30">
+<div class="flex justify-between items-center w-full max-w-7xl mx-auto px-8 h-14">
+<div class="flex items-center gap-8">
+<a class="font-section-title text-section-title text-on-surface dark:text-inverse-on-surface tracking-tight" href="#">Roam Fleet</a>
+<nav class="hidden md:flex items-center gap-6 h-14">
+<a class="text-on-surface-variant dark:text-surface-variant font-body-md text-body-md hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high px-2 py-1 rounded-lg transition-all duration-150" href="#">Dashboard</a>
+<a class="text-primary dark:text-inverse-primary font-body-md-semibold text-body-md-semibold border-b-2 border-primary dark:border-inverse-primary pb-1 pt-1" href="#">Fleet Operations</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-body-md text-body-md hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high px-2 py-1 rounded-lg transition-all duration-150" href="#">Driver Operations</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-body-md text-body-md hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high px-2 py-1 rounded-lg transition-all duration-150" href="#">Money</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-body-md text-body-md hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high px-2 py-1 rounded-lg transition-all duration-150" href="#">Vehicle Operations</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-body-md text-body-md hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high px-2 py-1 rounded-lg transition-all duration-150" href="#">Analytics</a>
+</nav>
+</div>
+<div class="flex items-center gap-4">
+<button aria-label="Notifications" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-all duration-150 active:scale-95" type="button">
+<span class="material-symbols-outlined text-xl">notifications</span>
+</button>
+<div class="w-9 h-9 rounded-full bg-gradient-to-br from-primary-fixed to-secondary-fixed flex items-center justify-center text-on-primary-fixed font-label-pill text-label-pill">
+          MB
+        </div>
+</div>
+</div>
+</header>
+<!-- Main Content Container -->
+<main class="w-full max-w-7xl mx-auto px-8 py-6">
+<!-- Sub-header -->
+<div class="flex items-center gap-3 mb-6">
+<button aria-label="Back" class="w-10 h-10 rounded-full bg-surface-container-lowest border border-outline-variant/60 flex items-center justify-center text-on-surface hover:bg-surface-container-low transition-all duration-150 active:scale-95" type="button">
+<span class="material-symbols-outlined text-xl">arrow_back</span>
+</button>
+<h1 class="font-section-title text-section-title text-on-surface">Renter</h1>
+</div>
+<!-- 1. Full-width soft gradient header card -->
+<section class="rounded-3xl bg-gradient-to-r from-primary-fixed/50 via-surface-container-lowest to-secondary-fixed/40 border border-outline-variant/40 p-space-xl shadow-lg shadow-primary/10 mb-6">
+<div class="flex flex-col md:flex-row md:items-center justify-between gap-6">
+<!-- Left side -->
+<div class="flex items-center gap-5">
+<div class="w-16 h-16 rounded-full bg-gradient-to-br from-primary-container to-secondary-container flex items-center justify-center text-on-primary font-section-title text-section-title shrink-0 shadow-md shadow-primary/20">
+            DP
+          </div>
+<div>
+<h2 class="font-page-title-mobile text-page-title-mobile text-on-surface">Devon Pryce</h2>
+<div class="flex items-center gap-3 mt-1">
+<span class="font-numeric-md text-numeric-md text-on-surface-variant tabular-nums">876 555 0179</span>
+<div class="flex items-center gap-2">
+<button aria-label="Call Devon Pryce" class="w-9 h-9 rounded-full bg-surface-container-lowest border border-outline-variant/70 flex items-center justify-center text-primary hover:bg-primary-fixed/40 transition-all duration-150 active:scale-95" type="button">
+<span class="material-symbols-outlined text-lg">call</span>
+</button>
+<button aria-label="Message Devon Pryce" class="w-9 h-9 rounded-full bg-surface-container-lowest border border-outline-variant/70 flex items-center justify-center text-primary hover:bg-primary-fixed/40 transition-all duration-150 active:scale-95" type="button">
+<span class="material-symbols-outlined text-lg">chat_bubble</span>
+</button>
+</div>
+</div>
+</div>
+</div>
+<!-- Right side -->
+<div class="flex items-center gap-3">
+<button class="h-12 px-5 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-body-md-semibold text-body-md-semibold hover:bg-surface-container-low transition-all duration-150 active:scale-95" type="button">
+            More
+          </button>
+<button class="h-12 px-6 rounded-xl bg-gradient-to-r from-primary-container to-secondary-container text-on-primary font-body-md-semibold text-body-md-semibold shadow-lg shadow-primary/30 hover:opacity-95 transition-all duration-150 active:scale-95" type="button">
+            Book a car
+          </button>
+</div>
+</div>
+</section>
+<!-- 2. Three small summary tiles in a row -->
+<section class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+<div class="rounded-3xl bg-surface-container-lowest border border-outline-variant/40 px-space-xl py-5 shadow-md shadow-primary/5 flex items-center justify-between">
+<span class="font-numeric-lg text-numeric-lg text-on-surface tabular-nums">4 Rentals</span>
+<span class="material-symbols-outlined text-on-surface-variant">directions_car</span>
+</div>
+<div class="rounded-3xl bg-surface-container-lowest border border-outline-variant/40 px-space-xl py-5 shadow-md shadow-primary/5 flex items-center justify-between">
+<span class="font-numeric-lg text-numeric-lg text-error tabular-nums">J$26,390 Owes</span>
+<span class="material-symbols-outlined text-error">account_balance_wallet</span>
+</div>
+<div class="rounded-3xl bg-surface-container-lowest border border-outline-variant/40 px-space-xl py-5 shadow-md shadow-primary/5 flex items-center justify-between">
+<span class="font-numeric-lg text-numeric-lg text-on-surface">Has a car now</span>
+<span class="material-symbols-outlined text-primary">key</span>
+</div>
+</section>
+<!-- 3. Two-column main grid (left two-thirds, right one-third) -->
+<div class="grid grid-cols-1 lg:grid-cols-3 gap-6 items-start">
+<!-- Left two-thirds: Rentals white card -->
+<section class="lg:col-span-2 rounded-3xl bg-surface-container-lowest border border-outline-variant/40 p-space-xl shadow-lg shadow-primary/5">
+<div class="flex items-center justify-between mb-5">
+<h3 class="font-card-title text-card-title text-on-surface">Rentals</h3>
+<span class="font-small-print text-small-print text-on-surface-variant">4 total</span>
+</div>
+<div class="divide-y divide-outline-variant/40">
+<!-- Row 1 -->
+<div class="py-4 flex items-center justify-between gap-4 first:pt-1">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-surface-container-low flex items-center justify-center text-on-surface-variant shrink-0">
+<span class="material-symbols-outlined text-xl">directions_car</span>
+</div>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">R-1040 · Toyota Voxy · Sat 9 – Sat 16 Jan</span>
+</div>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-pill text-label-pill shrink-0">
+<span class="material-symbols-outlined text-base">key</span>
+              Out
+            </span>
+</div>
+<!-- Row 2 -->
+<div class="py-4 flex items-center justify-between gap-4">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-surface-container-low flex items-center justify-center text-on-surface-variant shrink-0">
+<span class="material-symbols-outlined text-xl">directions_car</span>
+</div>
+<span class="font-body-md text-body-md text-on-surface">R-0988 · Toyota Axio · 4 – 8 Nov</span>
+</div>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container-low text-on-surface-variant font-label-pill text-label-pill shrink-0">
+<span class="material-symbols-outlined text-base">check_circle</span>
+              Closed
+            </span>
+</div>
+<!-- Row 3 -->
+<div class="py-4 flex items-center justify-between gap-4">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-surface-container-low flex items-center justify-center text-on-surface-variant shrink-0">
+<span class="material-symbols-outlined text-xl">directions_car</span>
+</div>
+<span class="font-body-md text-body-md text-on-surface">R-0951 · Honda Fit · 12 – 15 Sep</span>
+</div>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container-low text-on-surface-variant font-label-pill text-label-pill shrink-0">
+<span class="material-symbols-outlined text-base">check_circle</span>
+              Closed
+            </span>
+</div>
+<!-- Row 4 -->
+<div class="py-4 flex items-center justify-between gap-4 last:pb-1">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-surface-container-low flex items-center justify-center text-on-surface-variant shrink-0">
+<span class="material-symbols-outlined text-xl">directions_car</span>
+</div>
+<span class="font-body-md text-body-md text-on-surface">R-0907 · Toyota Axio · 1 – 6 Aug</span>
+</div>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container-low text-on-surface-variant font-label-pill text-label-pill shrink-0">
+<span class="material-symbols-outlined text-base">check_circle</span>
+              Closed
+            </span>
+</div>
+</div>
+</section>
+<!-- Right one-third: Stacked white cards -->
+<div class="flex flex-col gap-6">
+<!-- Licence Card -->
+<section class="rounded-3xl bg-surface-container-lowest border border-outline-variant/40 p-space-xl shadow-lg shadow-primary/5">
+<div class="flex items-center justify-between mb-4">
+<h3 class="font-card-title text-card-title text-on-surface">Licence</h3>
+<span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant font-label-pill text-label-pill">
+<span class="material-symbols-outlined text-base">verified</span>
+              Good
+            </span>
+</div>
+<!-- Plain light-grey photo box with outline licence card icon and small lock icon -->
+<div class="relative h-32 rounded-xl bg-surface-container-low border border-outline-variant/40 flex items-center justify-center mb-4">
+<span class="material-symbols-outlined text-4xl text-on-surface-variant">badge</span>
+<div class="absolute bottom-2.5 right-2.5 w-7 h-7 rounded-full bg-surface-container-lowest border border-outline-variant/60 flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-sm">lock</span>
+</div>
+</div>
+<div class="space-y-1.5 mb-5">
+<div class="flex items-center justify-between">
+<span class="font-small-print text-small-print text-on-surface-variant">Licence number</span>
+<span class="font-numeric-md text-numeric-md text-on-surface tabular-nums">Ends in 715</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="font-small-print text-small-print text-on-surface-variant">Class</span>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">General</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="font-small-print text-small-print text-on-surface-variant">Validity</span>
+<span class="font-body-md text-body-md text-on-surface">Good to 30 Nov 2028</span>
+</div>
+</div>
+<button class="w-full h-12 px-5 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-body-md-semibold text-body-md-semibold hover:bg-surface-container-low transition-all duration-150 active:scale-95 flex items-center justify-center gap-2" type="button">
+<span class="material-symbols-outlined text-xl">visibility</span>
+            Show licence
+          </button>
+</section>
+<!-- Contact Card -->
+<section class="rounded-3xl bg-surface-container-lowest border border-outline-variant/40 p-space-xl shadow-lg shadow-primary/5">
+<h3 class="font-card-title text-card-title text-on-surface mb-4">Contact</h3>
+<div class="space-y-4">
+<div class="flex items-start gap-3">
+<span class="material-symbols-outlined text-on-surface-variant mt-0.5">location_on</span>
+<div>
+<p class="font-small-print text-small-print text-on-surface-variant">Address</p>
+<p class="font-body-md-semibold text-body-md-semibold text-on-surface">18 Barbican Road, Kingston 8</p>
+</div>
+</div>
+<div class="border-t border-outline-variant/40 pt-4 flex items-start gap-3">
+<span class="material-symbols-outlined text-on-surface-variant mt-0.5">emergency</span>
+<div>
+<p class="font-small-print text-small-print text-on-surface-variant">Emergency</p>
+<p class="font-body-md-semibold text-body-md-semibold text-on-surface">Marva Pryce, 876 555 0180</p>
+</div>
+</div>
+</div>
+</section>
+</div>
+</div>
+</main>
+</body></html>

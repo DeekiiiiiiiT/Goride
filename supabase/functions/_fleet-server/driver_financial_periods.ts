@@ -257,7 +257,8 @@ export type RebuildContext = {
 };
 
 function inferTripServiceLine(trip: Record<string, unknown>): "rideshare" | "rush_delivery" {
-  return inferTripServiceLineFromRecord(trip);
+  // A rental has no trips and no driver week, so a trip is never rental work.
+  return inferTripServiceLineFromRecord(trip) === "rush_delivery" ? "rush_delivery" : "rideshare";
 }
 
 function filterTripsForServiceLine(

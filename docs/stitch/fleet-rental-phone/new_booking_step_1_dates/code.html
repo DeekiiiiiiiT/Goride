@@ -1,0 +1,324 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — New booking</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-error": "#ffffff",
+            "on-surface-variant": "#464555",
+            "on-secondary-fixed-variant": "#004c6e",
+            "on-primary": "#ffffff",
+            "on-secondary": "#ffffff",
+            "on-tertiary-fixed-variant": "#5516be",
+            "surface-variant": "#dde1ff",
+            "surface-container-high": "#e5e7ff",
+            "on-tertiary-fixed": "#23005c",
+            "inverse-primary": "#c3c0ff",
+            "primary-fixed": "#e2dfff",
+            "tertiary-fixed": "#e9ddff",
+            "outline": "#777587",
+            "secondary-fixed": "#c9e6ff",
+            "on-secondary-fixed": "#001e2f",
+            "surface-bright": "#fbf8ff",
+            "tertiary-container": "#6f3dd9",
+            "surface-container-lowest": "#ffffff",
+            "on-primary-container": "#dad7ff",
+            "surface-dim": "#d4d8f7",
+            "error-container": "#ffdad6",
+            "on-primary-fixed": "#0f0069",
+            "inverse-surface": "#2a2f47",
+            "secondary": "#006591",
+            "on-surface": "#151a31",
+            "surface-tint": "#4d44e3",
+            "on-primary-fixed-variant": "#3323cc",
+            "on-tertiary-container": "#e3d5ff",
+            "on-tertiary": "#ffffff",
+            "on-background": "#151a31",
+            "secondary-fixed-dim": "#89ceff",
+            "error": "#ba1a1a",
+            "surface-container": "#ececff",
+            "surface-container-low": "#f3f2ff",
+            "surface": "#fbf8ff",
+            "surface-container-highest": "#dde1ff",
+            "primary": "#3525cd",
+            "tertiary": "#571ac0",
+            "tertiary-fixed-dim": "#d0bcff",
+            "primary-container": "#4f46e5",
+            "primary-fixed-dim": "#c3c0ff",
+            "outline-variant": "#c7c4d8",
+            "secondary-container": "#39b8fd",
+            "background": "#fbf8ff",
+            "on-secondary-container": "#004666",
+            "on-error-container": "#93000a",
+            "inverse-on-surface": "#f0efff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-md": "1rem",
+            "space-xs": "0.25rem",
+            "margin": "1.25rem",
+            "gutter": "1rem",
+            "space-sm": "0.5rem",
+            "space-xl": "1.5rem",
+            "space-lg": "1.25rem"
+          },
+          "fontFamily": {
+            "display-lg": ["Plus Jakarta Sans"],
+            "title-sm": ["Plus Jakarta Sans"],
+            "small-print": ["Inter"],
+            "body-md": ["Inter"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "card-title": ["Plus Jakarta Sans"],
+            "label-chip": ["Plus Jakarta Sans"],
+            "body-sm": ["Inter"],
+            "top-bar-title": ["Plus Jakarta Sans"],
+            "label-lg": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "display-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "title-sm": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "small-print": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "headline-lg": ["24px", { "lineHeight": "30px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "card-title": ["17px", { "lineHeight": "22px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "label-chip": ["13px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "top-bar-title": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      background-color: #f7f8fc;
+      font-family: 'Inter', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .roam-canvas-wash {
+      background-color: #f7f8fc;
+      background-image:
+        radial-gradient(circle at 92% 6%, rgba(139, 92, 246, 0.10) 0%, rgba(139, 92, 246, 0) 45%),
+        linear-gradient(180deg, rgba(224, 231, 255, 0.85) 0%, rgba(224, 242, 254, 0.65) 140px, rgba(252, 231, 243, 0.45) 230px, rgba(247, 248, 252, 0) 280px);
+    }
+
+    .roam-dusk-gradient {
+      background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
+    }
+
+    .roam-card-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+
+    .roam-btn-glow {
+      box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+    }
+
+    .roam-btn-radius {
+      border-radius: 14px;
+    }
+
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center bg-surface-container-low">
+<!-- 390px Mobile Frame -->
+<div class="w-full max-w-[390px] min-h-screen roam-canvas-wash flex flex-col justify-between relative">
+<!-- Top Section: Header + Progress -->
+<div>
+<!-- 64px Solid White Top Bar -->
+<header class="h-16 bg-surface-container-lowest px-margin flex items-center justify-between">
+<button aria-label="Close" class="w-10 h-10 rounded-full bg-surface-container-low hover:bg-surface-container flex items-center justify-center text-on-surface transition-all duration-200 active:scale-95" type="button">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+<h1 class="font-top-bar-title text-top-bar-title text-on-surface">New booking</h1>
+<div class="w-10 h-10"></div>
+</header>
+<!-- Slim 4-Segment Progress Bar -->
+<div class="bg-surface-container-lowest px-margin pb-3 pt-1 flex items-center gap-3">
+<div class="flex-1 grid grid-cols-4 gap-1.5">
+<div class="h-1.5 rounded-full roam-dusk-gradient"></div>
+<div class="h-1.5 rounded-full bg-surface-container-high"></div>
+<div class="h-1.5 rounded-full bg-surface-container-high"></div>
+<div class="h-1.5 rounded-full bg-surface-container-high"></div>
+</div>
+<span class="font-label-chip text-label-chip text-on-surface-variant shrink-0">Step 1 of 4</span>
+</div>
+<!-- Main Content -->
+<main class="px-margin pt-5 pb-6 space-y-gutter">
+<!-- Heading -->
+<h2 class="font-headline-lg text-headline-lg text-on-surface">When?</h2>
+<!-- Two Side-by-Side Date Panels -->
+<div class="grid grid-cols-2 gap-3">
+<!-- Left Panel: Out -->
+<div class="bg-surface-container-lowest rounded-3xl border border-surface-container-high p-4 roam-card-shadow">
+<div class="flex items-center gap-1.5 text-on-surface-variant mb-1.5">
+<span class="material-symbols-outlined text-[16px]">calendar_today</span>
+<span class="font-label-chip text-label-chip">Out</span>
+</div>
+<div class="font-headline-lg text-headline-lg font-extrabold text-on-surface tracking-tight">Fri 15 Jan</div>
+<div class="font-body-md text-body-md text-on-surface-variant mt-0.5">10:00 AM</div>
+</div>
+<!-- Right Panel: Back (Active) -->
+<div class="bg-surface-container-lowest rounded-3xl border-2 border-primary-container p-4 roam-card-shadow">
+<div class="flex items-center gap-1.5 text-primary mb-1.5">
+<span class="material-symbols-outlined text-[16px]">calendar_today</span>
+<span class="font-label-chip text-label-chip">Back</span>
+</div>
+<div class="font-headline-lg text-headline-lg font-extrabold text-on-surface tracking-tight">Mon 25 Jan</div>
+<div class="font-body-md text-body-md text-on-surface-variant mt-0.5" id="back-card-time">10:00 AM</div>
+</div>
+</div>
+<!-- Month Calendar Card: January 2027 -->
+<section class="bg-surface-container-lowest rounded-3xl border border-surface-container-high p-5 roam-card-shadow">
+<!-- Month Header -->
+<div class="flex items-center justify-between mb-4">
+<button aria-label="Previous month" class="w-9 h-9 rounded-full hover:bg-surface-container-low flex items-center justify-center text-on-surface-variant transition-colors" type="button">
+<span class="material-symbols-outlined text-[20px]">chevron_left</span>
+</button>
+<h3 class="font-card-title text-card-title text-on-surface">January 2027</h3>
+<button aria-label="Next month" class="w-9 h-9 rounded-full hover:bg-surface-container-low flex items-center justify-center text-on-surface-variant transition-colors" type="button">
+<span class="material-symbols-outlined text-[20px]">chevron_right</span>
+</button>
+</div>
+<!-- Weekday Headers -->
+<div class="grid grid-cols-7 text-center mb-2">
+<span class="font-label-chip text-label-chip text-outline py-1">M</span>
+<span class="font-label-chip text-label-chip text-outline py-1">T</span>
+<span class="font-label-chip text-label-chip text-outline py-1">W</span>
+<span class="font-label-chip text-label-chip text-outline py-1">T</span>
+<span class="font-label-chip text-label-chip text-outline py-1">F</span>
+<span class="font-label-chip text-label-chip text-outline py-1">S</span>
+<span class="font-label-chip text-label-chip text-outline py-1">S</span>
+</div>
+<!-- Calendar Grid (Jan 1, 2027 is Friday) -->
+<div class="grid grid-cols-7 gap-y-1 text-center font-title-sm text-title-sm">
+<!-- Week 1: Mon-Thu empty, Fri 1, Sat 2, Sun 3 -->
+<div class="h-10"></div>
+<div class="h-10"></div>
+<div class="h-10"></div>
+<div class="h-10"></div>
+<div class="h-10 flex items-center justify-center text-outline-variant">1</div>
+<div class="h-10 flex items-center justify-center text-outline-variant">2</div>
+<div class="h-10 flex items-center justify-center text-outline-variant">3</div>
+<!-- Week 2: 4-10 disabled -->
+<div class="h-10 flex items-center justify-center text-outline-variant">4</div>
+<div class="h-10 flex items-center justify-center text-outline-variant">5</div>
+<div class="h-10 flex items-center justify-center text-outline-variant">6</div>
+<div class="h-10 flex items-center justify-center text-outline-variant">7</div>
+<div class="h-10 flex items-center justify-center text-outline-variant">8</div>
+<div class="h-10 flex items-center justify-center text-outline-variant">9</div>
+<div class="h-10 flex items-center justify-center text-outline-variant">10</div>
+<!-- Week 3: 11-14 active, 15 start (gradient circle), 16-17 range -->
+<div class="h-10 flex items-center justify-center text-on-surface">11</div>
+<div class="h-10 flex items-center justify-center text-on-surface">12</div>
+<div class="h-10 flex items-center justify-center text-on-surface">13</div>
+<div class="h-10 flex items-center justify-center text-on-surface">14</div>
+<div class="h-10 flex items-center justify-center relative">
+<div class="absolute inset-y-0.5 right-0 left-1/2 bg-primary-fixed"></div>
+<span class="relative z-10 w-9 h-9 rounded-full roam-dusk-gradient text-on-primary font-bold flex items-center justify-center">15</span>
+</div>
+<div class="h-10 flex items-center justify-center bg-primary-fixed text-primary font-semibold my-0.5">16</div>
+<div class="h-10 flex items-center justify-center bg-primary-fixed text-primary font-semibold my-0.5 rounded-r-full">17</div>
+<!-- Week 4: 18-24 range -->
+<div class="h-10 flex items-center justify-center bg-primary-fixed text-primary font-semibold my-0.5 rounded-l-full">18</div>
+<div class="h-10 flex items-center justify-center bg-primary-fixed text-primary font-semibold my-0.5">19</div>
+<div class="h-10 flex items-center justify-center bg-primary-fixed text-primary font-semibold my-0.5">20</div>
+<div class="h-10 flex items-center justify-center bg-primary-fixed text-primary font-semibold my-0.5">21</div>
+<div class="h-10 flex items-center justify-center bg-primary-fixed text-primary font-semibold my-0.5">22</div>
+<div class="h-10 flex items-center justify-center bg-primary-fixed text-primary font-semibold my-0.5">23</div>
+<div class="h-10 flex items-center justify-center bg-primary-fixed text-primary font-semibold my-0.5 rounded-r-full">24</div>
+<!-- Week 5: 25 end (gradient circle), 26-31 active -->
+<div class="h-10 flex items-center justify-center relative">
+<div class="absolute inset-y-0.5 left-0 right-1/2 bg-primary-fixed"></div>
+<span class="relative z-10 w-9 h-9 rounded-full roam-dusk-gradient text-on-primary font-bold flex items-center justify-center">25</span>
+</div>
+<div class="h-10 flex items-center justify-center text-on-surface">26</div>
+<div class="h-10 flex items-center justify-center text-on-surface">27</div>
+<div class="h-10 flex items-center justify-center text-on-surface">28</div>
+<div class="h-10 flex items-center justify-center text-on-surface">29</div>
+<div class="h-10 flex items-center justify-center text-on-surface">30</div>
+<div class="h-10 flex items-center justify-center text-on-surface">31</div>
+</div>
+</section>
+<!-- Time Stepper Card -->
+<div class="bg-surface-container-lowest rounded-3xl border border-surface-container-high p-4 roam-card-shadow flex items-center justify-between">
+<span class="font-title-sm text-title-sm text-on-surface pl-1">Back at</span>
+<div class="flex items-center gap-3">
+<button aria-label="Decrease time" class="w-10 h-10 rounded-full bg-surface-container-low hover:bg-surface-container flex items-center justify-center text-on-surface transition-all duration-200 active:scale-95" id="time-minus" type="button">
+<span class="material-symbols-outlined text-[20px]">remove</span>
+</button>
+<span class="font-card-title text-card-title text-on-surface tabular-nums min-w-[82px] text-center" id="time-display">10:00 AM</span>
+<button aria-label="Increase time" class="w-10 h-10 rounded-full bg-surface-container-low hover:bg-surface-container flex items-center justify-center text-on-surface transition-all duration-200 active:scale-95" id="time-plus" type="button">
+<span class="material-symbols-outlined text-[20px]">add</span>
+</button>
+</div>
+</div>
+<!-- Duration Strip -->
+<div class="bg-surface-container-low rounded-2xl p-3.5 flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[20px] text-primary">schedule</span>
+<span class="font-title-sm text-title-sm text-primary">10 days</span>
+</div>
+</main>
+</div>
+<!-- Fixed Bottom Action Bar -->
+<footer class="bg-surface-container-lowest border-t border-surface-container-high px-margin py-3 flex items-center gap-3">
+<button class="h-[52px] px-6 roam-btn-radius bg-surface-container-lowest border border-outline-variant font-label-lg text-label-lg text-on-surface hover:bg-surface-container-low transition-all duration-200 active:scale-[0.98]" type="button">
+        Back
+      </button>
+<button class="flex-1 h-[52px] roam-btn-radius roam-dusk-gradient roam-btn-glow font-label-lg text-label-lg text-on-primary transition-all duration-200 active:scale-[0.98]" type="button">
+        Next
+      </button>
+</footer>
+</div>
+<script>
+    (function () {
+      const timeDisplay = document.getElementById('time-display');
+      const backCardTime = document.getElementById('back-card-time');
+      const minusBtn = document.getElementById('time-minus');
+      const plusBtn = document.getElementById('time-plus');
+
+      let minutesFromMidnight = 10 * 60; // 10:00 AM
+
+      function formatTime(totalMins) {
+        const mins = ((totalMins % 1440) + 1440) % 1440;
+        const h24 = Math.floor(mins / 60);
+        const m = mins % 60;
+        const period = h24 >= 12 ? 'PM' : 'AM';
+        const h12 = h24 % 12 === 0 ? 12 : h24 % 12;
+        return `${h12}:${m.toString().padStart(2, '0')} ${period}`;
+      }
+
+      function updateTime(delta) {
+        minutesFromMidnight += delta;
+        const formatted = formatTime(minutesFromMidnight);
+        timeDisplay.textContent = formatted;
+        backCardTime.textContent = formatted;
+      }
+
+      minusBtn.addEventListener('click', () => updateTime(-30));
+      plusBtn.addEventListener('click', () => updateTime(30));
+    })();
+  </script>
+</body></html>

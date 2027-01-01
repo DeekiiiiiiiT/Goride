@@ -9,6 +9,7 @@ import { enableFlagForOrg, FEATURE_FLAGS } from "./feature_flags.ts";
 import { primaryBusinessTypeFromServiceLines } from "./rush_rollout_admin.ts";
 import { inferProductLineFromUser, signupProductLine, type ProductLine } from "./product_line.ts";
 import { checkSignupKinds } from "../_shared/transportKinds.ts";
+import { hasDriverWeeks, knownServiceLines } from "../_shared/serviceLines.ts";
 import { invalidateAccessCache } from "./access_cache.ts";
 import { drivesForAnotherFleet } from "./workforce_membership.ts";
 
@@ -71,6 +72,7 @@ const ASSIGNABLE_ROLES = new Set([
   "driver",
   "fleet_manager",
   "fleet_accountant",
+  "fleet_rental_desk",
   "fleet_viewer",
 ]);
 
@@ -128,6 +130,71 @@ export type ProvisionFleetOwnerDeps = {
   invalidateCustomerCache: () => Promise<void>;
 };
 
+/** Saves the company and what it runs. Throws when either write fails. */
+async function saveCompany(
+  supabase: SupabaseClient,
+  input: {
+    orgId: string;
+    email: string;
+    name: string;
+    serviceLines: string[];
+    enabledModules: Record<string, boolean> | null;
+  },
+): Promise<void> {
+  const businessType = primaryBusinessTypeFromServiceLines(input.serviceLines);
+  await ensureCustomerOrganization(supabase, {
+    userId: input.orgId,
+    email: input.email,
+    name: input.name,
+    businessType,
+    productLine: "fleet",
+    serviceLines: input.serviceLines,
+  });
+  const { data, error } = await supabase
+    .from("organizations")
+    .update({
+      service_lines: input.serviceLines,
+      business_type: businessType,
+      enabled_modules: rushModuleOverridesForServiceLines(input.serviceLines, input.enabledModules),
+    })
+    .eq("id", input.orgId)
+    .select("id");
+  if (error) throw new Error(error.message);
+  if (!data?.length) throw new Error("the company was not saved");
+}
+
+/**
+ * A login from before the company was saved first can be marked as an owner with no company behind it.
+ * Only an owner of their own company is repaired; a company that exists is never changed here.
+ */
+async function repairMissingCompany(
+  supabase: SupabaseClient,
+  user: { id: string; email?: string | null; user_metadata?: Record<string, unknown> },
+  orgId: string,
+  opts: ProvisionFleetOwnerOpts,
+): Promise<{ ok: true } | { ok: false; error: string; status?: number; code?: string }> {
+  if (orgId !== user.id) return { ok: true };
+  const { data, error } = await supabase.from("organizations").select("id").eq("id", orgId).maybeSingle();
+  if (error) return { ok: false, error: "Could not check your fleet. Try again.", status: 500 };
+  if (data) return { ok: true };
+  const meta = user.user_metadata ?? {};
+  const picked = checkSignupKinds(opts.serviceLines ?? meta.serviceLines);
+  if (!picked.ok) return picked;
+  try {
+    await saveCompany(supabase, {
+      orgId,
+      email: user.email ?? "",
+      name: opts.companyName?.trim() || (typeof meta.name === "string" && meta.name.trim()) || "Fleet",
+      serviceLines: picked.lines,
+      enabledModules: opts.enabledModules ?? null,
+    });
+  } catch (e) {
+    console.error("[provisionFleetOwner] company repair failed:", e);
+    return { ok: false, error: "Could not create your fleet. Try again.", status: 500 };
+  }
+  return { ok: true };
+}
+
 export async function provisionFleetOwner(
   deps: ProvisionFleetOwnerDeps,
   userId: string,
@@ -137,7 +204,6 @@ export async function provisionFleetOwner(
   | { ok: false; error: string; status?: number; code?: string }
 > {
   const productLine = opts.productLine ?? "fleet";
-  const alsoDrive = opts.alsoDrive !== false;
 
   const { data: authData, error: authErr } = await deps.supabase.auth.admin.getUserById(userId);
   if (authErr || !authData?.user) {
@@ -150,6 +216,8 @@ export async function provisionFleetOwner(
     const orgId =
       (typeof appMeta.organizationId === "string" && appMeta.organizationId) ||
       user.id;
+    const repaired = await repairMissingCompany(deps.supabase, user, orgId, opts);
+    if (!repaired.ok) return repaired;
     return { ok: true, alreadyProvisioned: true, organizationId: orgId };
   }
 
@@ -166,6 +234,9 @@ export async function provisionFleetOwner(
   if (legacyRole === "passenger") {
     return { ok: false, error: "Passenger accounts cannot create a fleet on Roam Fleet.", status: 403 };
   }
+
+  // A company that only rents cars out has no drivers, so its owner is never made one.
+  const alsoDrive = hasDriverWeeks(serviceLines) && (opts.alsoDrive !== false || legacyRole === "driver");
 
   const existingLine = signupProductLine(user);
   if (existingLine === "enterprise" && productLine === "fleet") {
@@ -215,10 +286,24 @@ export async function provisionFleetOwner(
     };
   }
 
+  // The company is saved before the login is marked as an owner's. If this fails nothing says "done",
+  // so trying again runs the whole thing instead of leaving a company that is missing or the wrong kind.
+  try {
+    await saveCompany(deps.supabase, {
+      orgId,
+      email: user.email ?? "",
+      name: opts.companyName?.trim() || displayName,
+      serviceLines,
+      enabledModules: opts.enabledModules ?? null,
+    });
+  } catch (orgErr) {
+    console.error("[provisionFleetOwner] company save failed:", orgErr);
+    return { ok: false, error: "Could not create your fleet. Try again.", status: 500 };
+  }
+
   const roles = new Set(getJwtRoles(user));
   roles.add("admin");
   if (alsoDrive) roles.add("driver");
-  if (legacyRole === "driver") roles.add("driver");
 
   const roleAssign = await assignUserRoles(deps.supabase, userId, [...roles], "admin");
   if (!roleAssign.ok) return { ok: false, error: roleAssign.error, status: 500 };
@@ -246,33 +331,11 @@ export async function provisionFleetOwner(
   });
   if (metaErr) return { ok: false, error: metaErr.message, status: 500 };
 
-  try {
-    await ensureCustomerOrganization(deps.supabase, {
-      userId,
-      email: user.email ?? "",
-      name: opts.companyName?.trim() || displayName,
-      businessType: primaryBusinessType,
-      productLine: "fleet",
-      serviceLines,
-    });
-    await deps.supabase
-      .from("organizations")
-      .update({
-        service_lines: serviceLines,
-        business_type: primaryBusinessType,
-        enabled_modules: rushModuleOverridesForServiceLines(
-          serviceLines,
-          opts.enabledModules ?? null,
-        ),
-      })
-      .eq("id", orgId);
-    await deps.supabase.rpc("svc_module_purchase_attach_org", {
-      p_user: userId,
-      p_org: orgId,
-    });
-  } catch (orgErr) {
-    console.warn("[provisionFleetOwner] org service_lines update failed:", orgErr);
-  }
+  const { error: attachErr } = await deps.supabase.rpc("svc_module_purchase_attach_org", {
+    p_user: userId,
+    p_org: orgId,
+  });
+  if (attachErr) console.warn("[provisionFleetOwner] module purchase attach failed:", attachErr.message);
 
   if (serviceLines.includes("rush_delivery")) {
     const rushFlags = [
@@ -301,7 +364,7 @@ export async function provisionFleetOwner(
     console.warn("[provisionFleetOwner] preferences save failed:", prefErr);
   }
 
-  if (alsoDrive || legacyRole === "driver") {
+  if (alsoDrive) {
     const driverKvKey = `driver:${userId}`;
     try {
       const driverKv = await kv.get(driverKvKey);
@@ -373,6 +436,17 @@ export async function enableDriverForFleetOwner(
   const user = authData.user;
   if (!isFleetOwnerProvisioned(user)) {
     return { ok: false, error: "Create your fleet account before enabling driver access.", status: 403 };
+  }
+
+  const { data: own, error: ownErr } = await deps.supabase
+    .from("organizations")
+    .select("service_lines")
+    .eq("id", (user.app_metadata?.organizationId as string | undefined) || userId)
+    .maybeSingle();
+  if (ownErr) return { ok: false, error: "Could not check your fleet. Try again.", status: 500 };
+  const lines = knownServiceLines(own?.service_lines);
+  if (lines.length && !hasDriverWeeks(lines)) {
+    return { ok: false, error: "A rental company has no drivers.", status: 409 };
   }
 
   const roles = new Set(getJwtRoles(user));

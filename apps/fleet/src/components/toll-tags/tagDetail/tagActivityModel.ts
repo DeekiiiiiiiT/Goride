@@ -15,6 +15,8 @@ export type TagActivityToll = {
   source?: string | null;
   whoPays: 'driver' | 'fleet' | 'platform' | 'split' | 'open' | string;
   platform?: string | null;
+  /** The rental this toll was charged to. */
+  rental?: { id: string; number: number } | null;
 };
 
 export type TagActivityTopup = {
@@ -160,6 +162,7 @@ export function platformName(platform?: string | null): string {
 }
 
 export function whoPaysChip(toll: TagActivityToll): { label: string; tone: 'emerald' | 'neutral' | 'sky' | 'amber' | 'indigo' } {
+  if (toll.rental) return { label: `Rental R-${toll.rental.number}`, tone: 'emerald' };
   switch (toll.whoPays) {
     case 'driver': return { label: 'Driver pays', tone: 'emerald' };
     case 'fleet': return { label: 'Fleet pays', tone: 'neutral' };

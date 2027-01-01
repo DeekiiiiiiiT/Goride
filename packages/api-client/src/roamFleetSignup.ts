@@ -1,4 +1,4 @@
-export type RoamFleetSignupLine = 'rideshare' | 'rush_delivery';
+export type RoamFleetSignupLine = 'rideshare' | 'rush_delivery' | 'rental';
 
 /**
  * Env-aware RoamFleet signup URL for funnel CTAs from Driver / Courier apps.

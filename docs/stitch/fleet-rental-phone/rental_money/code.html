@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Rental money</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "error": "#ba1a1a",
+            "on-background": "#151a31",
+            "surface-container-lowest": "#ffffff",
+            "on-primary-container": "#dad7ff",
+            "surface-tint": "#4d44e3",
+            "on-secondary-fixed": "#001e2f",
+            "on-secondary": "#ffffff",
+            "surface-container-highest": "#dde1ff",
+            "secondary-container": "#39b8fd",
+            "on-tertiary": "#ffffff",
+            "outline-variant": "#c7c4d8",
+            "on-secondary-container": "#004666",
+            "inverse-surface": "#2a2f47",
+            "inverse-on-surface": "#f0efff",
+            "outline": "#777587",
+            "primary-container": "#4f46e5",
+            "surface-variant": "#dde1ff",
+            "primary-fixed-dim": "#c3c0ff",
+            "surface-container-low": "#f3f2ff",
+            "tertiary-fixed": "#e9ddff",
+            "tertiary-container": "#6f3dd9",
+            "on-tertiary-fixed": "#23005c",
+            "inverse-primary": "#c3c0ff",
+            "secondary-fixed-dim": "#89ceff",
+            "secondary-fixed": "#c9e6ff",
+            "on-error": "#ffffff",
+            "error-container": "#ffdad6",
+            "on-primary-fixed-variant": "#3323cc",
+            "secondary": "#006591",
+            "surface-container-high": "#e5e7ff",
+            "on-tertiary-container": "#e3d5ff",
+            "surface-dim": "#d4d8f7",
+            "on-primary": "#ffffff",
+            "on-error-container": "#93000a",
+            "primary-fixed": "#e2dfff",
+            "on-secondary-fixed-variant": "#004c6e",
+            "background": "#fbf8ff",
+            "on-primary-fixed": "#0f0069",
+            "tertiary-fixed-dim": "#d0bcff",
+            "on-tertiary-fixed-variant": "#5516be",
+            "surface": "#fbf8ff",
+            "on-surface-variant": "#464555",
+            "surface-container": "#ececff",
+            "primary": "#3525cd",
+            "on-surface": "#151a31",
+            "surface-bright": "#fbf8ff",
+            "tertiary": "#571ac0"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xl": "1.5rem",
+            "margin": "1.25rem",
+            "space-xs": "0.25rem",
+            "gutter": "1rem",
+            "space-sm": "0.5rem",
+            "space-lg": "1.25rem",
+            "space-md": "1rem"
+          },
+          "fontFamily": {
+            "label-chip": ["Plus Jakarta Sans"],
+            "label-lg": ["Plus Jakarta Sans"],
+            "small-print": ["Inter"],
+            "card-title": ["Plus Jakarta Sans"],
+            "title-sm": ["Plus Jakarta Sans"],
+            "body-md": ["Inter"],
+            "top-bar-title": ["Plus Jakarta Sans"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "body-sm": ["Inter"],
+            "display-lg": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "label-chip": ["13px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "small-print": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "card-title": ["17px", { "lineHeight": "22px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "title-sm": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "top-bar-title": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "headline-lg": ["24px", { "lineHeight": "30px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "display-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .roam-dusk-gradient {
+      background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
+    }
+    .emerald-surface {
+      background-color: #d1fae5;
+      color: #065f46;
+    }
+    .emerald-text {
+      color: #059669;
+    }
+    .card-ambient-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .primary-btn-glow {
+      box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="bg-surface-container-low min-h-screen flex justify-center items-start font-body-md text-on-surface antialiased">
+<div class="w-[390px] bg-background relative overflow-hidden shadow-2xl">
+<!-- Background "Bank & Cards" Page (Softly Blurred) -->
+<div aria-hidden="true" class="px-margin pt-6 pb-8 space-y-gutter blur-[3px] opacity-60 pointer-events-none select-none">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-space-sm">
+<span class="material-symbols-outlined text-primary">account_balance</span>
+<span class="font-top-bar-title text-top-bar-title text-on-surface">Bank &amp; Cards</span>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant">notifications</span>
+</div>
+<div class="bg-surface-container-lowest rounded-[24px] p-space-lg border border-surface-container">
+<p class="font-body-sm text-body-sm text-on-surface-variant">NCB Business · 4821</p>
+<p class="font-display-lg text-display-lg text-on-surface mt-1">J$412,800</p>
+</div>
+<div class="bg-surface-container-lowest rounded-[24px] p-space-lg border border-surface-container space-y-space-md">
+<div class="flex justify-between items-center">
+<div>
+<p class="font-title-sm text-title-sm text-on-surface">Deposit · Mon 11 Jan</p>
+<p class="font-small-print text-small-print text-on-surface-variant">Unmatched</p>
+</div>
+<span class="font-card-title text-card-title emerald-text">J$46,500</span>
+</div>
+<div class="h-px bg-surface-container"></div>
+<div class="flex justify-between items-center">
+<div>
+<p class="font-title-sm text-title-sm text-on-surface">Shell Gas Station</p>
+<p class="font-small-print text-small-print text-on-surface-variant">Sun 10 Jan · Fuel</p>
+</div>
+<span class="font-card-title text-card-title text-on-surface">-J$14,200</span>
+</div>
+</div>
+</div>
+<!-- Blurred Scrim -->
+<div class="absolute inset-0 bg-on-surface/25 backdrop-blur-sm"></div>
+<!-- Bottom Sheet -->
+<div class="relative z-10 -mt-32 bg-surface-container-lowest rounded-t-[24px] px-margin pt-3 pb-7 card-ambient-shadow">
+<!-- Drag Handle -->
+<div class="w-10 h-1 rounded-full bg-outline-variant mx-auto mb-space-lg"></div>
+<!-- Sheet Header -->
+<div class="flex items-center gap-space-md mb-space-lg">
+<div class="w-11 h-11 rounded-full emerald-surface flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[22px]">account_balance</span>
+</div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Rental money</h1>
+</div>
+<!-- Lavender Panel for Bank Line -->
+<div class="bg-surface-container-low rounded-[16px] p-space-md mb-space-lg">
+<p class="font-body-sm text-body-sm text-on-surface-variant">Deposit · Mon 11 Jan</p>
+<p class="font-display-lg text-display-lg font-extrabold emerald-text mt-1">J$46,500</p>
+</div>
+<!-- Section Header -->
+<h2 class="font-title-sm text-title-sm text-on-surface mb-space-sm">Rental payments not banked yet</h2>
+<!-- Selectable Rows -->
+<div class="space-y-space-sm mb-space-lg" id="payment-list">
+<!-- Row 1 (Ticked) -->
+<button class="payment-row w-full flex items-center justify-between p-space-md rounded-[16px] bg-surface-container-low border border-primary-container/30 text-left transition-all active:scale-[0.98]" data-amount="30000" data-selected="true" type="button">
+<div class="flex items-center gap-3">
+<span class="checkbox-box w-[22px] h-[22px] rounded-[6px] bg-primary-container text-on-primary flex items-center justify-center shrink-0 transition-colors">
+<span class="material-symbols-outlined text-[16px]">check</span>
+</span>
+<div>
+<p class="font-body-md text-body-md text-on-surface font-medium">Devon Pryce · R-1040 · Cash</p>
+</div>
+</div>
+<span class="font-card-title text-card-title text-on-surface shrink-0 ml-2">J$30,000</span>
+</button>
+<!-- Row 2 (Ticked) -->
+<button class="payment-row w-full flex items-center justify-between p-space-md rounded-[16px] bg-surface-container-low border border-primary-container/30 text-left transition-all active:scale-[0.98]" data-amount="16500" data-selected="true" type="button">
+<div class="flex items-center gap-3">
+<span class="checkbox-box w-[22px] h-[22px] rounded-[6px] bg-primary-container text-on-primary flex items-center justify-center shrink-0 transition-colors">
+<span class="material-symbols-outlined text-[16px]">check</span>
+</span>
+<div>
+<p class="font-body-md text-body-md text-on-surface font-medium">Omar Fletcher · R-1038 · Cash</p>
+</div>
+</div>
+<span class="font-card-title text-card-title text-on-surface shrink-0 ml-2">J$16,500</span>
+</button>
+<!-- Row 3 (Not Ticked) -->
+<button class="payment-row w-full flex items-center justify-between p-space-md rounded-[16px] bg-surface-container-lowest border border-outline-variant/60 text-left transition-all active:scale-[0.98]" data-amount="28000" data-selected="false" type="button">
+<div class="flex items-center gap-3">
+<span class="checkbox-box w-[22px] h-[22px] rounded-[6px] border-[1.5px] border-outline-variant bg-surface-container-lowest text-transparent flex items-center justify-center shrink-0 transition-colors">
+<span class="material-symbols-outlined text-[16px]">check</span>
+</span>
+<div>
+<p class="font-body-md text-body-md text-on-surface font-medium">Kerry-Ann Douglas · R-1035 · Cash</p>
+</div>
+</div>
+<span class="font-card-title text-card-title text-on-surface shrink-0 ml-2">J$28,000</span>
+</button>
+</div>
+<!-- Bold Summary Row -->
+<div class="flex items-center justify-between py-space-md border-t border-surface-container mb-space-lg">
+<span class="font-card-title text-card-title text-on-surface">Picked</span>
+<div class="flex items-center gap-space-sm">
+<span class="font-card-title text-card-title text-on-surface" id="picked-total">J$46,500</span>
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full emerald-surface font-label-chip text-label-chip" id="match-chip">
+<span class="material-symbols-outlined text-[16px]">check</span>
+<span>Matches</span>
+</span>
+</div>
+</div>
+<!-- Bottom Action Buttons -->
+<div class="flex items-center gap-3">
+<button class="flex-1 h-[52px] rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant font-label-lg text-label-lg text-on-surface transition-all active:scale-[0.98]" type="button">
+          Cancel
+        </button>
+<button class="flex-[1.35] h-[52px] rounded-[14px] roam-dusk-gradient font-label-lg text-label-lg text-on-primary primary-btn-glow transition-all active:scale-[0.98]" id="primary-action-btn" type="button">
+          Match 2 payments
+        </button>
+</div>
+</div>
+</div>
+<script>
+    (function () {
+      const targetAmount = 46500;
+      const rows = document.querySelectorAll('.payment-row');
+      const pickedTotalEl = document.getElementById('picked-total');
+      const matchChipEl = document.getElementById('match-chip');
+      const primaryBtnEl = document.getElementById('primary-action-btn');
+
+      function formatJMD(amount) {
+        return 'J$' + amount.toLocaleString('en-US');
+      }
+
+      function updateSummary() {
+        let total = 0;
+        let count = 0;
+
+        rows.forEach((row) => {
+          const isSelected = row.dataset.selected === 'true';
+          const box = row.querySelector('.checkbox-box');
+
+          if (isSelected) {
+            total += Number(row.dataset.amount);
+            count += 1;
+            row.classList.remove('bg-surface-container-lowest', 'border-outline-variant/60');
+            row.classList.add('bg-surface-container-low', 'border-primary-container/30');
+            box.classList.remove('border-[1.5px]', 'border-outline-variant', 'bg-surface-container-lowest', 'text-transparent');
+            box.classList.add('bg-primary-container', 'text-on-primary');
+          } else {
+            row.classList.remove('bg-surface-container-low', 'border-primary-container/30');
+            row.classList.add('bg-surface-container-lowest', 'border-outline-variant/60');
+            box.classList.remove('bg-primary-container', 'text-on-primary');
+            box.classList.add('border-[1.5px]', 'border-outline-variant', 'bg-surface-container-lowest', 'text-transparent');
+          }
+        });
+
+        pickedTotalEl.textContent = formatJMD(total);
+        primaryBtnEl.textContent = count === 1 ? 'Match 1 payment' : `Match ${count} payments`;
+
+        if (total === targetAmount) {
+          matchChipEl.classList.remove('hidden');
+          matchChipEl.classList.add('inline-flex');
+        } else {
+          matchChipEl.classList.add('hidden');
+          matchChipEl.classList.remove('inline-flex');
+        }
+      }
+
+      rows.forEach((row) => {
+        row.addEventListener('click', () => {
+          row.dataset.selected = row.dataset.selected === 'true' ? 'false' : 'true';
+          updateSummary();
+        });
+      });
+    })();
+  </script>
+</body></html>

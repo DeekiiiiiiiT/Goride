@@ -1,0 +1,371 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Give money back</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-tertiary-container": "#e3d5ff",
+            "error": "#ba1a1a",
+            "on-secondary-fixed-variant": "#004c6e",
+            "secondary": "#006591",
+            "surface-container-highest": "#dde1ff",
+            "tertiary-fixed-dim": "#d0bcff",
+            "surface-container-high": "#e5e7ff",
+            "primary-fixed-dim": "#c3c0ff",
+            "tertiary-container": "#6f3dd9",
+            "primary": "#3525cd",
+            "primary-container": "#4f46e5",
+            "inverse-on-surface": "#f0efff",
+            "on-primary-fixed": "#0f0069",
+            "primary-fixed": "#e2dfff",
+            "on-error": "#ffffff",
+            "on-tertiary-fixed": "#23005c",
+            "on-primary-fixed-variant": "#3323cc",
+            "secondary-fixed-dim": "#89ceff",
+            "on-surface-variant": "#464555",
+            "surface-container": "#ececff",
+            "tertiary-fixed": "#e9ddff",
+            "on-secondary-fixed": "#001e2f",
+            "on-secondary": "#ffffff",
+            "outline-variant": "#c7c4d8",
+            "on-surface": "#151a31",
+            "surface-container-lowest": "#ffffff",
+            "surface-bright": "#fbf8ff",
+            "tertiary": "#571ac0",
+            "surface-dim": "#d4d8f7",
+            "on-background": "#151a31",
+            "surface-variant": "#dde1ff",
+            "on-error-container": "#93000a",
+            "on-tertiary-fixed-variant": "#5516be",
+            "surface": "#fbf8ff",
+            "outline": "#777587",
+            "on-tertiary": "#ffffff",
+            "on-primary": "#ffffff",
+            "inverse-surface": "#2a2f47",
+            "on-secondary-container": "#004666",
+            "secondary-fixed": "#c9e6ff",
+            "error-container": "#ffdad6",
+            "inverse-primary": "#c3c0ff",
+            "secondary-container": "#39b8fd",
+            "background": "#fbf8ff",
+            "on-primary-container": "#dad7ff",
+            "surface-container-low": "#f3f2ff",
+            "surface-tint": "#4d44e3"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xs": "0.25rem",
+            "gutter": "1rem",
+            "space-sm": "0.5rem",
+            "space-lg": "1.25rem",
+            "space-md": "1rem",
+            "margin": "1.25rem",
+            "space-xl": "1.5rem"
+          },
+          "fontFamily": {
+            "display-lg": [
+              "Plus Jakarta Sans"
+            ],
+            "body-md": [
+              "Inter"
+            ],
+            "body-sm": [
+              "Inter"
+            ],
+            "small-print": [
+              "Inter"
+            ],
+            "label-lg": [
+              "Plus Jakarta Sans"
+            ],
+            "headline-lg": [
+              "Plus Jakarta Sans"
+            ],
+            "title-sm": [
+              "Plus Jakarta Sans"
+            ],
+            "label-chip": [
+              "Plus Jakarta Sans"
+            ],
+            "card-title": [
+              "Plus Jakarta Sans"
+            ],
+            "top-bar-title": [
+              "Plus Jakarta Sans"
+            ]
+          },
+          "fontSize": {
+            "display-lg": [
+              "28px",
+              {
+                "lineHeight": "34px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "700"
+              }
+            ],
+            "body-md": [
+              "15px",
+              {
+                "lineHeight": "22px",
+                "fontWeight": "400"
+              }
+            ],
+            "body-sm": [
+              "14px",
+              {
+                "lineHeight": "20px",
+                "fontWeight": "400"
+              }
+            ],
+            "small-print": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "fontWeight": "400"
+              }
+            ],
+            "label-lg": [
+              "15px",
+              {
+                "lineHeight": "20px",
+                "fontWeight": "600"
+              }
+            ],
+            "headline-lg": [
+              "24px",
+              {
+                "lineHeight": "30px",
+                "letterSpacing": "-0.015em",
+                "fontWeight": "700"
+              }
+            ],
+            "title-sm": [
+              "15px",
+              {
+                "lineHeight": "20px",
+                "fontWeight": "600"
+              }
+            ],
+            "label-chip": [
+              "13px",
+              {
+                "lineHeight": "16px",
+                "fontWeight": "600"
+              }
+            ],
+            "card-title": [
+              "17px",
+              {
+                "lineHeight": "22px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "700"
+              }
+            ],
+            "top-bar-title": [
+              "20px",
+              {
+                "lineHeight": "26px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "700"
+              }
+            ]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .roam-dusk-gradient {
+      background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
+    }
+    .roam-card-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .roam-primary-glow {
+      box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+    }
+    .roam-sheet-shadow {
+      box-shadow: 0 -16px 40px -12px rgba(21, 26, 49, 0.16);
+    }
+    .roam-amount-input {
+      font-family: 'Plus Jakarta Sans', sans-serif;
+      font-size: 32px;
+      line-height: 38px;
+      font-weight: 800;
+      letter-spacing: -0.02em;
+    }
+  </style>
+</head>
+<body class="bg-surface-container-low min-h-screen flex justify-center items-start py-0 md:py-6 antialiased text-on-surface">
+<div class="relative w-[390px] bg-surface min-h-[844px] flex flex-col justify-between overflow-hidden md:rounded-[32px] md:shadow-2xl">
+<!-- Background Rental Page (R-1026 for Althea Grant) -->
+<div class="flex flex-col w-full pointer-events-none select-none">
+<header class="bg-surface-container-lowest flex justify-between items-center w-full h-16 px-margin max-w-md mx-auto">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-xl bg-surface-container-low flex items-center justify-center text-primary">
+<span class="material-symbols-outlined">directions_car</span>
+</div>
+<h1 class="text-top-bar-title font-top-bar-title text-on-surface font-bold tracking-tight">Rentals</h1>
+</div>
+<button class="w-9 h-9 rounded-xl bg-surface-container-low flex items-center justify-center text-on-surface-variant" type="button">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+</header>
+<main class="px-margin pt-4 pb-8 flex flex-col gap-gutter">
+<!-- Rental Header Card -->
+<section class="bg-surface-container-lowest rounded-[24px] p-space-lg border border-outline-variant/40 roam-card-shadow">
+<div class="flex items-center justify-between mb-3">
+<div>
+<p class="font-small-print text-small-print text-on-surface-variant">Rental ID</p>
+<h2 class="font-headline-lg text-headline-lg text-on-surface">R-1026</h2>
+</div>
+<span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-surface-container text-on-surface font-label-chip text-label-chip">
+<span class="material-symbols-outlined text-[16px]">task_alt</span>
+              Returned
+            </span>
+</div>
+<div class="bg-surface-container-low rounded-[16px] p-3.5 flex items-center gap-3">
+<div class="w-11 h-11 rounded-[14px] bg-surface-container flex items-center justify-center text-on-surface-variant shrink-0">
+<span class="material-symbols-outlined">person</span>
+</div>
+<div class="min-w-0">
+<p class="font-card-title text-card-title text-on-surface truncate">Althea Grant</p>
+<p class="font-small-print text-small-print text-on-surface-variant">2023 Suzuki Swift · KGN-4821</p>
+</div>
+</div>
+</section>
+<!-- Summary Card -->
+<section class="bg-surface-container-lowest rounded-[24px] p-space-lg border border-outline-variant/40 roam-card-shadow">
+<div class="flex items-center justify-between mb-3">
+<span class="font-title-sm text-title-sm text-on-surface">Payment summary</span>
+<span class="font-label-chip text-label-chip text-primary">Overpaid</span>
+</div>
+<div class="bg-surface-container-low rounded-[16px] p-3.5 flex flex-col gap-2">
+<div class="flex justify-between items-center">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Total rental</span>
+<span class="font-title-sm text-title-sm text-on-surface">J$24,000</span>
+</div>
+<div class="flex justify-between items-center">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Paid ahead</span>
+<span class="font-title-sm text-title-sm text-primary">J$6,000</span>
+</div>
+</div>
+</section>
+</main>
+</div>
+<!-- Blurred Scrim -->
+<div class="absolute inset-0 bg-on-surface/30 backdrop-blur-[5px] z-10"></div>
+<!-- Foreground Bottom Sheet -->
+<section class="relative z-20 w-full bg-surface-container-lowest rounded-t-[28px] px-margin pt-3 pb-6 roam-sheet-shadow flex flex-col gap-4">
+<!-- Top Drag Handle -->
+<div class="w-10 h-1.5 rounded-full bg-outline-variant/70 mx-auto"></div>
+<!-- Sheet Header -->
+<div class="flex items-center gap-3.5 pt-1">
+<div class="w-11 h-11 rounded-full bg-secondary-fixed/60 text-secondary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[22px]">keyboard_return</span>
+</div>
+<div>
+<h2 class="font-headline-lg text-headline-lg text-on-surface">Give money back</h2>
+<p class="font-small-print text-small-print text-on-surface-variant">R-1026 · Althea Grant</p>
+</div>
+</div>
+<!-- Light Lavender Panel -->
+<div class="bg-surface-container-low rounded-[16px] px-4 py-3 flex items-center justify-between">
+<span class="font-body-sm text-body-sm text-on-surface-variant font-medium">Paid ahead</span>
+<span class="font-card-title text-card-title text-on-surface">J$6,000</span>
+</div>
+<!-- Giving Back Field -->
+<div class="flex flex-col gap-1.5">
+<label class="font-label-chip text-label-chip text-on-surface-variant" for="giving-back-input">Giving back</label>
+<div class="relative flex items-center bg-surface-container-lowest border border-outline-variant rounded-[14px] px-4 py-2.5 focus-within:border-primary-container transition-colors">
+<input class="roam-amount-input text-on-surface bg-transparent border-0 p-0 w-full focus:ring-0" id="giving-back-input" type="text" value="J$6,000"/>
+<button class="shrink-0 ml-2 px-3 py-1.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-chip text-label-chip hover:bg-primary-fixed-dim transition-colors" id="all-of-it-btn" type="button">
+            All of it
+          </button>
+</div>
+</div>
+<!-- Payment Method Tiles -->
+<div aria-label="Payment method" class="grid grid-cols-3 gap-2.5" role="radiogroup">
+<button class="method-tile relative flex flex-col items-center justify-center gap-1.5 py-3 px-2 rounded-[14px] border border-outline-variant bg-surface-container-lowest text-on-surface-variant transition-all" data-method="Cash" type="button">
+<span class="material-symbols-outlined text-[20px]">payments</span>
+<span class="font-label-chip text-label-chip">Cash</span>
+</button>
+<button class="method-tile relative flex flex-col items-center justify-center gap-1.5 py-3 px-2 rounded-[14px] border border-outline-variant bg-surface-container-lowest text-on-surface-variant transition-all" data-method="Card machine" type="button">
+<span class="material-symbols-outlined text-[20px]">credit_card</span>
+<span class="font-label-chip text-label-chip text-center leading-tight">Card machine</span>
+</button>
+<button class="method-tile relative flex flex-col items-center justify-center gap-1.5 py-3 px-2 rounded-[14px] border-2 border-primary-container bg-surface-container-low text-primary transition-all" data-method="Bank transfer" type="button">
+<span class="absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-primary-container text-on-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-[12px]">check</span>
+</span>
+<span class="material-symbols-outlined text-[20px]">account_balance</span>
+<span class="font-label-chip text-label-chip text-center leading-tight">Bank transfer</span>
+</button>
+</div>
+<!-- Reference Field -->
+<div class="flex flex-col gap-1.5">
+<label class="font-label-chip text-label-chip text-on-surface-variant" for="reference-input">Reference</label>
+<input class="h-[52px] rounded-[14px] bg-surface-container-lowest border border-outline-variant px-4 font-body-md text-body-md text-on-surface focus:border-primary-container focus:ring-0 transition-colors" id="reference-input" type="text" value="TRF 4490"/>
+</div>
+<!-- Why Field -->
+<div class="flex flex-col gap-1.5">
+<label class="font-label-chip text-label-chip text-on-surface-variant" for="why-input">Why</label>
+<input class="h-[52px] rounded-[14px] bg-surface-container-lowest border border-outline-variant px-4 font-body-md text-body-md text-on-surface focus:border-primary-container focus:ring-0 transition-colors" id="why-input" type="text" value="Paid twice by mistake"/>
+</div>
+<!-- Bottom Action Buttons -->
+<div class="grid grid-cols-2 gap-3 pt-1">
+<button class="h-[52px] rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant font-label-lg text-label-lg text-on-surface hover:bg-surface-container-low active:scale-[0.98] transition-all" type="button">
+          Cancel
+        </button>
+<button class="h-[52px] rounded-[14px] roam-dusk-gradient roam-primary-glow font-label-lg text-label-lg text-on-primary active:scale-[0.98] transition-all" type="button">
+          Give back J$6,000
+        </button>
+</div>
+</section>
+</div>
+<script>
+    const methodTiles = document.querySelectorAll('.method-tile');
+    methodTiles.forEach((tile) => {
+      tile.addEventListener('click', () => {
+        methodTiles.forEach((t) => {
+          t.classList.remove('border-2', 'border-primary-container', 'bg-surface-container-low', 'text-primary');
+          t.classList.add('border', 'border-outline-variant', 'bg-surface-container-lowest', 'text-on-surface-variant');
+          const badge = t.querySelector('.bg-primary-container');
+          if (badge) badge.remove();
+        });
+
+        tile.classList.remove('border', 'border-outline-variant', 'bg-surface-container-lowest', 'text-on-surface-variant');
+        tile.classList.add('border-2', 'border-primary-container', 'bg-surface-container-low', 'text-primary');
+
+        const checkBadge = document.createElement('span');
+        checkBadge.className = 'absolute top-1.5 right-1.5 w-4 h-4 rounded-full bg-primary-container text-on-primary flex items-center justify-center';
+        checkBadge.innerHTML = '<span class="material-symbols-outlined text-[12px]">check</span>';
+        tile.prepend(checkBadge);
+      });
+    });
+
+    const allOfItBtn = document.getElementById('all-of-it-btn');
+    const givingBackInput = document.getElementById('giving-back-input');
+    allOfItBtn.addEventListener('click', () => {
+      givingBackInput.value = 'J$6,000';
+      givingBackInput.focus();
+    });
+  </script>
+</body></html>

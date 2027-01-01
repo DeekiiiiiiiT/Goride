@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Take Back: Step 6 (Where next)</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "error-container": "#ffdad6",
+            "on-primary-fixed": "#0f0069",
+            "on-surface": "#191c1f",
+            "on-tertiary-fixed-variant": "#5516be",
+            "tertiary-fixed": "#e9ddff",
+            "surface-container-low": "#f2f3f7",
+            "inverse-surface": "#2e3134",
+            "secondary-fixed-dim": "#89ceff",
+            "surface-dim": "#d9dade",
+            "secondary-fixed": "#c9e6ff",
+            "primary-container": "#4f46e5",
+            "on-secondary-fixed": "#001e2f",
+            "background": "#f8f9fd",
+            "secondary-container": "#39b8fd",
+            "primary": "#3525cd",
+            "tertiary": "#571ac0",
+            "primary-fixed-dim": "#c3c0ff",
+            "on-error": "#ffffff",
+            "surface-container-high": "#e7e8ec",
+            "on-primary": "#ffffff",
+            "inverse-primary": "#c3c0ff",
+            "tertiary-container": "#6f3dd9",
+            "inverse-on-surface": "#eff1f5",
+            "on-secondary-container": "#004666",
+            "outline-variant": "#c7c4d8",
+            "outline": "#777587",
+            "primary-fixed": "#e2dfff",
+            "error": "#ba1a1a",
+            "on-secondary-fixed-variant": "#004c6e",
+            "on-primary-container": "#dad7ff",
+            "on-error-container": "#93000a",
+            "tertiary-fixed-dim": "#d0bcff",
+            "on-tertiary": "#ffffff",
+            "on-tertiary-fixed": "#23005c",
+            "surface": "#f8f9fd",
+            "surface-bright": "#f8f9fd",
+            "on-secondary": "#ffffff",
+            "on-background": "#191c1f",
+            "on-surface-variant": "#464555",
+            "surface-container": "#edeef2",
+            "surface-container-highest": "#e1e2e6",
+            "on-primary-fixed-variant": "#3323cc",
+            "surface-variant": "#e1e2e6",
+            "secondary": "#006591",
+            "on-tertiary-container": "#e3d5ff",
+            "surface-tint": "#4d44e3",
+            "surface-container-lowest": "#ffffff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin": "2rem",
+            "space-xs": "0.25rem",
+            "gutter": "1.5rem",
+            "space-md": "1rem",
+            "space-xl": "1.75rem",
+            "space-sm": "0.5rem",
+            "space-lg": "1.5rem"
+          },
+          "fontFamily": {
+            "numeric-lg": ["Plus Jakarta Sans"],
+            "numeric-sm": ["Plus Jakarta Sans"],
+            "card-title": ["Plus Jakarta Sans"],
+            "body-md": ["Inter"],
+            "numeric-md": ["Plus Jakarta Sans"],
+            "label-pill": ["Plus Jakarta Sans"],
+            "section-title": ["Plus Jakarta Sans"],
+            "small-print": ["Inter"],
+            "page-title": ["Plus Jakarta Sans"],
+            "body-md-semibold": ["Inter"],
+            "page-title-mobile": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "numeric-lg": ["22px", { "lineHeight": "28px", "fontWeight": "700" }],
+            "numeric-sm": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "card-title": ["17px", { "lineHeight": "24px", "fontWeight": "700" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "numeric-md": ["15px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "label-pill": ["13px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "section-title": ["22px", { "lineHeight": "30px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "small-print": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "page-title": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "body-md-semibold": ["15px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "page-title-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "800" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    .card-ambient-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .btn-roam-glow {
+      box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background min-h-screen relative antialiased">
+<!-- Airy colour-washed canvas across top 360px -->
+<div class="pointer-events-none fixed inset-x-0 top-0 h-96 bg-gradient-to-b from-primary-fixed/50 via-secondary-fixed/30 to-transparent -z-10"></div>
+<!-- Main 1440px Desktop Container -->
+<div class="max-w-[1440px] mx-auto px-8 py-8">
+<!-- Top Header -->
+<header class="flex items-center gap-4 mb-8">
+<button aria-label="Close" class="w-11 h-11 rounded-full bg-surface-container-lowest border border-outline-variant/60 flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-150 card-ambient-shadow" type="button">
+<span class="material-symbols-outlined text-[22px]">close</span>
+</button>
+<h1 class="font-page-title text-page-title text-on-surface">Take back</h1>
+</header>
+<!-- 3-Column Layout -->
+<main class="grid grid-cols-1 lg:grid-cols-[280px_1fr_320px] gap-6 items-start">
+<!-- 1. Left Stepper Card (280px) -->
+<aside class="bg-surface-container-lowest rounded-3xl border border-outline-variant/40 p-6 card-ambient-shadow">
+<nav aria-label="Take back steps" class="flex flex-col gap-2">
+<!-- Step 1: Time (Completed) -->
+<div class="flex items-center gap-3 px-3.5 py-3 rounded-2xl bg-surface-container-low/60">
+<div class="w-7 h-7 rounded-full bg-primary-fixed text-primary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1, 'wght' 600;">check</span>
+</div>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">1 Time</span>
+</div>
+<!-- Step 2: Photos (Completed) -->
+<div class="flex items-center gap-3 px-3.5 py-3 rounded-2xl bg-surface-container-low/60">
+<div class="w-7 h-7 rounded-full bg-primary-fixed text-primary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1, 'wght' 600;">check</span>
+</div>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">2 Photos</span>
+</div>
+<!-- Step 3: Km and fuel (Completed) -->
+<div class="flex items-center gap-3 px-3.5 py-3 rounded-2xl bg-surface-container-low/60">
+<div class="w-7 h-7 rounded-full bg-primary-fixed text-primary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1, 'wght' 600;">check</span>
+</div>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">3 Km and fuel</span>
+</div>
+<!-- Step 4: Compare (Completed) -->
+<div class="flex items-center gap-3 px-3.5 py-3 rounded-2xl bg-surface-container-low/60">
+<div class="w-7 h-7 rounded-full bg-primary-fixed text-primary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1, 'wght' 600;">check</span>
+</div>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">4 Compare</span>
+</div>
+<!-- Step 5: Charges (Completed) -->
+<div class="flex items-center gap-3 px-3.5 py-3 rounded-2xl bg-surface-container-low/60">
+<div class="w-7 h-7 rounded-full bg-primary-fixed text-primary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1, 'wght' 600;">check</span>
+</div>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">5 Charges</span>
+</div>
+<!-- Step 6: Where next (Active) -->
+<div class="flex items-center gap-3 px-3.5 py-3 rounded-2xl bg-gradient-to-r from-primary-container to-secondary-container text-on-primary btn-roam-glow">
+<div class="w-7 h-7 rounded-full bg-on-primary/20 text-on-primary flex items-center justify-center shrink-0 font-numeric-sm text-numeric-sm">
+              6
+            </div>
+<span class="font-body-md-semibold text-body-md-semibold text-on-primary">6 Where next</span>
+</div>
+</nav>
+</aside>
+<!-- 2. Middle Main Card -->
+<section class="bg-surface-container-lowest rounded-3xl border border-outline-variant/40 p-7 card-ambient-shadow flex flex-col justify-between min-h-[460px]">
+<div>
+<h2 class="font-section-title text-section-title text-on-surface mb-6">Where does the car go next?</h2>
+<!-- 3-Column Choice Cards -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-5" id="choice-grid">
+<!-- Choice 1: Ready to rent (Unselected) -->
+<button class="choice-card relative flex flex-col items-center justify-center text-center p-8 rounded-2xl border border-outline-variant/50 bg-surface-container-lowest hover:bg-surface-container-low/60 transition-all duration-150 min-h-[240px]" data-choice="ready" type="button">
+<div class="check-badge hidden absolute top-4 right-4 w-7 h-7 rounded-full bg-primary-container text-on-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1, 'wght' 600;">check</span>
+</div>
+<div class="w-14 h-14 rounded-full bg-primary-fixed text-primary flex items-center justify-center mb-5">
+<span class="material-symbols-outlined text-[26px]">key</span>
+</div>
+<span class="font-card-title text-card-title text-on-surface">Ready to rent</span>
+</button>
+<!-- Choice 2: Needs cleaning (SELECTED) -->
+<button aria-pressed="true" class="choice-card relative flex flex-col items-center justify-center text-center p-8 rounded-2xl border-2 border-primary-container bg-primary-fixed/20 transition-all duration-150 min-h-[240px]" data-choice="cleaning" type="button">
+<div class="check-badge absolute top-4 right-4 w-7 h-7 rounded-full bg-primary-container text-on-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1, 'wght' 600;">check</span>
+</div>
+<div class="w-14 h-14 rounded-full bg-secondary-fixed text-secondary flex items-center justify-center mb-5">
+<span class="material-symbols-outlined text-[26px]">water_drop</span>
+</div>
+<span class="font-card-title text-card-title text-on-surface">Needs cleaning</span>
+</button>
+<!-- Choice 3: To the shop (Unselected) -->
+<button class="choice-card relative flex flex-col items-center justify-center text-center p-8 rounded-2xl border border-outline-variant/50 bg-surface-container-lowest hover:bg-surface-container-low/60 transition-all duration-150 min-h-[240px]" data-choice="shop" type="button">
+<div class="check-badge hidden absolute top-4 right-4 w-7 h-7 rounded-full bg-primary-container text-on-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1, 'wght' 600;">check</span>
+</div>
+<div class="w-14 h-14 rounded-full bg-tertiary-fixed text-tertiary flex items-center justify-center mb-5">
+<span class="material-symbols-outlined text-[26px]">build</span>
+</div>
+<span class="font-card-title text-card-title text-on-surface">To the shop</span>
+</button>
+</div>
+</div>
+<!-- Bottom Right Primary Action -->
+<div class="flex justify-end mt-8 pt-2">
+<button class="h-12 px-6 rounded-xl bg-gradient-to-r from-primary-container to-secondary-container text-on-primary font-body-md-semibold text-body-md-semibold btn-roam-glow hover:opacity-95 active:scale-95 transition-all duration-150" type="button">
+            Take back car
+          </button>
+</div>
+</section>
+<!-- 3. Right Boarding Pass Card (320px) -->
+<aside class="bg-surface-container-lowest rounded-3xl border border-outline-variant/40 card-ambient-shadow overflow-hidden">
+<!-- Top Section -->
+<div class="p-6 pb-5">
+<div class="flex items-center justify-between mb-5">
+<span class="font-numeric-lg text-numeric-lg text-on-surface">R-1038</span>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-pill text-label-pill">
+<span class="material-symbols-outlined text-[16px]">directions_car</span>
+              Active
+            </span>
+</div>
+<!-- Vehicle Info -->
+<div class="bg-surface-container-low rounded-2xl p-4 mb-5">
+<div class="flex items-center gap-2.5 flex-wrap">
+<span class="inline-block px-2.5 py-1 rounded-lg bg-surface-container-lowest border border-outline-variant font-numeric-sm text-numeric-sm text-on-surface">1482PA</span>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Toyota Probox 2020</span>
+</div>
+</div>
+<!-- Dates -->
+<div class="space-y-3">
+<div class="flex items-center justify-between">
+<span class="font-small-print text-small-print text-on-surface-variant">Out</span>
+<span class="font-numeric-md text-numeric-md text-on-surface">Fri 8 Jan 10:00 AM</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="font-small-print text-small-print text-on-surface-variant">Due</span>
+<span class="font-numeric-md text-numeric-md text-on-surface">Mon 11 Jan 10:00 AM</span>
+</div>
+</div>
+</div>
+<!-- Perforated Dashed Divider with Side Notches -->
+<div class="relative flex items-center my-1">
+<div class="w-4 h-8 rounded-r-full bg-background border-y border-r border-outline-variant/40 -ml-px"></div>
+<div class="flex-1 border-t-2 border-dashed border-outline-variant/60 mx-2"></div>
+<div class="w-4 h-8 rounded-l-full bg-background border-y border-l border-outline-variant/40 -mr-px"></div>
+</div>
+<!-- Bottom Renter Section -->
+<div class="p-6 pt-5 flex items-center gap-3.5">
+<div class="w-11 h-11 rounded-full bg-gradient-to-br from-primary-fixed to-secondary-fixed text-on-primary-fixed flex items-center justify-center font-numeric-md text-numeric-md shrink-0">
+            OF
+          </div>
+<div class="flex flex-col">
+<span class="font-small-print text-small-print text-on-surface-variant">Renter</span>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Omar Fletcher</span>
+</div>
+</div>
+</aside>
+</main>
+</div>
+<script>
+    const choiceCards = document.querySelectorAll('.choice-card');
+    choiceCards.forEach(card => {
+      card.addEventListener('click', () => {
+        choiceCards.forEach(c => {
+          c.classList.remove('border-2', 'border-primary-container', 'bg-primary-fixed/20');
+          c.classList.add('border', 'border-outline-variant/50', 'bg-surface-container-lowest', 'hover:bg-surface-container-low/60');
+          c.setAttribute('aria-pressed', 'false');
+          const badge = c.querySelector('.check-badge');
+          if (badge) badge.classList.add('hidden');
+        });
+        card.classList.remove('border', 'border-outline-variant/50', 'bg-surface-container-lowest', 'hover:bg-surface-container-low/60');
+        card.classList.add('border-2', 'border-primary-container', 'bg-primary-fixed/20');
+        card.setAttribute('aria-pressed', 'true');
+        const activeBadge = card.querySelector('.check-badge');
+        if (activeBadge) activeBadge.classList.remove('hidden');
+      });
+    });
+  </script>
+</body></html>

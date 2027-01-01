@@ -125,10 +125,12 @@ export function businessTypeLabel(t: string | null | undefined): string {
   }
 }
 
-export function roleLabel(role: string): 'Owner' | 'Manager' | 'Accountant' | 'Viewer' | 'Dispatcher' | 'Driver' {
+export function roleLabel(role: string): 'Owner' | 'Manager' | 'Accountant' | 'Rental desk' | 'Viewer' | 'Dispatcher' | 'Driver' {
   switch (role) {
     case 'fleet_accountant':
       return 'Accountant';
+    case 'fleet_rental_desk':
+      return 'Rental desk';
     case 'fleet_viewer':
     case 'viewer':
       return 'Viewer';

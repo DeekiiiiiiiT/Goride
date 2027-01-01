@@ -13,6 +13,7 @@ import { isOurRedirect } from "./dominion_gates.ts";
 const TEAM_ROLES = new Set([
   "fleet_manager",
   "fleet_accountant",
+  "fleet_rental_desk",
   "fleet_viewer",
   "manager",
   "viewer",
