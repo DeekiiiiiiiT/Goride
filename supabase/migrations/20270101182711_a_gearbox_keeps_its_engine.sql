@@ -12,10 +12,16 @@ SECURITY DEFINER
 SET search_path TO ''
 AS $function$
   WITH printed AS (
-    SELECT DISTINCT (regexp_match(normalize(s.applies_to, NFKC), '(?:^|[^0-9.])([0-9]\.[0-9]) *(?:L|l|ℓ|リッター)'))[1]::numeric AS litres
+    -- Every size in the words ("1.5L/2.0L CVT"), in litres or in cc.
+    SELECT DISTINCT CASE WHEN z.size[1] IS NOT NULL THEN z.size[1]::numeric
+                         ELSE round(replace(z.size[2], ',', '')::numeric / 1000, 1) END AS litres
     FROM public.maintenance_manual_spec_row s
+    CROSS JOIN LATERAL regexp_matches(normalize(s.applies_to, NFKC),
+      '(?<![0-9.,])(?:([0-9]\.[0-9]) *(?:L|l|リッター|リットル)|([0-9],?[0-9]{3}|[0-9]{3}) *(?:cc|CC|cm3))', 'g') AS z(size)
     WHERE s.manual_id = p_manual_id
       AND s.applies_to ~ '[0-9０-９]'
+      -- "CVT, except 1.5 L engine model" names the engine it is NOT for.
+      AND s.applies_to !~* 'except|excluding|other than|without|除く|以外'
       AND p_token = ANY (string_to_array(private.mm_spec_condition_for(s.kind, s.key, s.applies_to, s.value), '+'))
   ), ours AS (
     SELECT round(COALESCE(NULLIF(vc.engine_displacement_cc, 0) / 1000.0, vc.engine_displacement_l)::numeric, 1) AS litres

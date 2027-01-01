@@ -370,6 +370,8 @@ Deno.test("a Honda booklet may be for an Acura: both makes are listed, and it is
   const saved = resolveCarChoice({ choices: manualChoicesOf({ cars: [...HONDAS, integra], books, printedDate: "2026-10-01", powertrain: "ice" }), market: "JP", confirmed: [id(61)] });
   assert(saved.ok);
   assertEquals([saved.value.make, saved.value.model, saved.value.scope.owners_manuals], ["Acura", "Integra", ["m61"]]);
+  const spelled = [honda(51, "Fit", "GS4", "ice", [2022, 10]), honda(52, "Vezel", "RV3", "ice", [2021, 4], null, { make: "HONDA " })];
+  assertEquals(resolveCarChoice({ choices: manualChoicesOf({ cars: spelled, books, printedDate: "2026-10-01", powertrain: "ice" }), market: "JP", confirmed: [id(51), id(52)] }).ok, true, "one make spelled two ways is one make");
   assertEquals([makesOfBooklet("HONDA"), makesOfBooklet("Toyota")], [["HONDA", "Acura"], ["Toyota"]]);
 });
 

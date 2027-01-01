@@ -490,7 +490,7 @@ export function resolveCarChoice(args: {
     ticked.push(car);
   }
   const noName = choices.basis === "owners_manuals";
-  const makes = [...new Set(ticked.map((car) => car.make))];
+  const makes = [...new Map(ticked.map((car) => [car.make.trim().toLowerCase(), car.make.trim()])).values()];
   // A book is saved under one make, and covers only that make's cars.
   if (makes.length > 1) return { ok: false, error: `Tick ${makes.join(" or ")} cars, not both: one booklet is saved for one make.` };
   const order = noName

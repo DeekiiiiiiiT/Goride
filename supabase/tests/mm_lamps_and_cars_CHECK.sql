@@ -356,6 +356,15 @@ begin
   v_pair := pg_temp.lc_row(v_book, 'fluid', 'coolant_capacity_l', '{"value":"5.72","unit":"L"}', '{}', '1.5 L engine model, CVT');
   select * into v_out from public.mm_add_missing_cars_from_book(v_book, null, 8);
   perform pg_temp.mm_check('L-7', v_out.cars_added = 0, 'a CVT printed for the 1.5 L engine makes no 2.0 L CVT car (added ' || v_out.cars_added || ')');
+  update public.maintenance_manual_spec_row set applies_to = 'CVT, except 1.5 L engine model' where id = v_pair;
+  perform pg_temp.mm_check('L-7', not private.mm_word_is_other_engines(v_book, 'gearbox_automatic', array[v_car]), '"except 1.5 L" is not the 1.5 L''s');
+  update public.maintenance_manual_spec_row set applies_to = '1.5L/2.0L CVT' where id = v_pair;
+  perform pg_temp.mm_check('L-7', not private.mm_word_is_other_engines(v_book, 'gearbox_automatic', array[v_car]), 'every size in a line is read');
+  update public.maintenance_manual_spec_row set applies_to = '1.5リットル車 CVT' where id = v_pair;
+  perform pg_temp.mm_check('L-7', private.mm_word_is_other_engines(v_book, 'gearbox_automatic', array[v_car]), 'リットル is a size');
+  update public.maintenance_manual_spec_row set applies_to = 'CVT 1,496 cc' where id = v_pair;
+  perform pg_temp.mm_check('L-7', private.mm_word_is_other_engines(v_book, 'gearbox_automatic', array[v_car])
+    = (private.mm_spec_condition_for('fluid', 'coolant_capacity_l', 'CVT 1,496 cc', '{}'::jsonb) like '%gearbox_automatic%'), 'and so is cc');
   update public.maintenance_manual_spec_row set applies_to = '２.０Ｌ車 CVT' where id = v_pair;
   select * into v_out from public.mm_add_missing_cars_from_book(v_book, null, 8);
   perform pg_temp.mm_check('L-7', v_out.cars_added = 1 and exists (select 1 from public.vehicle_catalog where added_from_manual_id = v_book and transmission = 'CVT'),
