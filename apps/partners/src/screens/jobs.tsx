@@ -1,19 +1,21 @@
 import { useEffect, useState, type ReactNode } from 'react';
 import { Link, useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { useActions } from '../lib/actions';
+import { NO_PERMISSION, readyPhone, useAllowed } from '../lib/alerts';
 import { useNow, useOnline, usePhone } from '../lib/device';
 import { niceNumber } from '../lib/holdAsks';
 import { addDays, day, dayTime, isoDay, money, time, weekOf } from '../lib/format';
 import { agreedJobs, areaOf, atTime, carName, chipOf, eventWords, inLane, jobIcon, LANES, midTime, minutesLeft, NO, CANCEL, NOT_DONE, orderNo, PAID, shareLeft, shortTime, sizeName, stillOpen, STOPS, stopsDone, wantsOf, type Job, type Lane } from '../lib/jobs';
 import { pages, useDoneJobs, useJob, useJobs, useJobTotals } from '../lib/queries';
+import { canAlert, openPhoneSettings } from '../lib/phone';
 import { orderLink, phoneNumber } from '../lib/reorder';
 import { fee, PARTS, serviceIcon } from '../lib/services';
-import { useBusiness } from '../lib/session';
+import { useBusiness, useSave } from '../lib/session';
 import { Thumb } from '../sheets/jobPrices';
 import { useQuickStep } from '../sheets/jobs';
 import { Page } from '../shell/frame';
 import { Badge, Button, Chips, cx, Icon, IconTile, Notice, Ring, RoundButton, Segments } from '../ui/kit';
-import { Menu } from '../ui/overlay';
+import { Menu, useToast } from '../ui/overlay';
 import { LoadFailed, Loading, LoadMore, NoMatch, StateCard } from '../ui/states';
 
 const Plate = ({ children, big }: { children: ReactNode; big?: boolean }) => <span className={cx('num shrink-0 whitespace-nowrap rounded-lg border border-control bg-canvas font-semibold', big ? 'px-3 py-1.5 text-[18px]' : 'px-2 py-0.5 text-[13px]')}>{children}</span>;
@@ -37,6 +39,15 @@ export function JobSearch({ value, onSearch, className, autoFocus }: { value: st
 }
 const plain = (v: string | null) => (v ?? '').toUpperCase().replace(/[^A-Z0-9]/g, '');
 
+/** How new orders are noticed. In the phone app, asked here: a garage never opens Reorder, the other place that asks. */
+function OrderAlerts({ phones }: { phones?: boolean }) {
+  const [allowed, look] = useAllowed('jobs'); const online = useOnline(); const toast = useToast(); const ask = useSave<void>(() => readyPhone('jobs'), () => toast('Order alerts are on'));
+  const off = allowed === 'no' || ask.error?.code === NO_PERMISSION;
+  if (canAlert && allowed && allowed !== 'yes') return off ? <Notice icon="notifications_off" action={<Button onClick={() => void openPhoneSettings('alerts')}>Open settings</Button>}>Order alerts are off in this phone's settings. New orders won't ring here.</Notice>
+    : <Notice icon="notifications" action={<Button look="primary" busy={ask.busy} disabled={!online} onClick={() => void ask.run().finally(() => void look())}>Turn on</Button>}>{ask.error?.message ?? 'Get an alert for each new order'}</Notice>;
+  return phones === false ? <Notice icon="notifications_off">New orders come by email and on this page. Keep it open while you work.</Notice> : null;
+}
+
 /** P5 */
 export function Jobs() {
   const phone = usePhone(); const { openShops, shop, shopName, fixes } = useBusiness(); const [p, setP] = useSearchParams(); const loc = useLocation(); const nav = useNavigate(); const find = (loc.state as { find?: string } | null)?.find ?? ''; const [looking, setLooking] = useState(false);
@@ -56,7 +67,7 @@ export function Jobs() {
           : !q.data ? <Loading rows={4} />
             : find && !shown.length ? <NoMatch text="It may be in Done." onClear={() => search('')} />
               : <>
-                {q.data.taking && q.data.phones === false ? <Notice icon="notifications_off">New orders come by email and on this page. Keep it open while you work.</Notice> : null}
+                {q.data.taking ? <OrderAlerts phones={q.data.phones} /> : null}
                 {!open.length ? <StateCard icon="build" title="No jobs yet" text={q.data.taking ? 'New orders show here.' : undefined}>{q.data.taking ? null : <Button look="primary" onClick={() => nav('/services')}>Open Services</Button>}</StateCard>
                   : phone ? <>
                     <div role="tablist" aria-label="Jobs" className="grid grid-cols-4 gap-1 rounded-card border border-line p-1">{lanes.map((l) => <button key={l.key} type="button" role="tab" aria-selected={l.key === lane.key} onClick={() => set('lane', l.key)} className={cx('flex min-h-14 min-w-0 flex-col items-center justify-center rounded-xl border', l.key === lane.key ? 'border-primary bg-primary/15 text-ink' : 'border-transparent text-muted')}><span className={cx('num text-[18px] font-bold leading-tight', l.key === 'new' && l.jobs.length > 0 && 'text-warning')}>{l.jobs.length}</span><span className="text-[12px] leading-tight">{l.name}</span></button>)}</div>
@@ -172,6 +183,7 @@ export function GarageToday() {
   const tile = (label: string, n: number, icon: string, to: string, look = 'text-primary') => <Link to={to} data-tile={label} className="card flex min-h-[116px] flex-col justify-between gap-2 p-4 hover:border-primary"><Icon name={icon} className={look} size={24} /><span><span className="num block text-[28px] font-bold leading-none">{n}</span><span className="mt-1.5 block text-[13px] text-muted">{label}</span></span></Link>;
   return (
     <>
+      {q.data.taking ? <OrderAlerts phones={q.data.phones} /> : null}
       <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)] lg:gap-6">
         <section aria-label="New" className={cx('card flex flex-col gap-2 p-4 md:p-6', fresh.length > 0 && 'card-hero !border-warning/70')}>
           <h2 className="flex items-center gap-2 !text-[18px]"><Icon name="hourglass_top" className={fresh.length ? 'text-warning' : 'text-muted'} />New{fresh.length ? <Badge look="low">{fresh.length}</Badge> : null}</h2>

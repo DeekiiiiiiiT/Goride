@@ -31,13 +31,13 @@ public class PhoneBarsPlugin extends Plugin {
         });
     }
 
-    /** Off for the whole app, or only for "Reorder alerts", in the phone's settings. */
+    /** Off for the whole app, or only for the kind asked about ("reorder", "jobs"), in the phone's settings. An empty kind: only the whole app. */
     @PluginMethod
     public void alertsOn(PluginCall call) {
         boolean on = NotificationManagerCompat.from(getContext()).areNotificationsEnabled();
         if (on && Build.VERSION.SDK_INT >= 26) {
-            NotificationChannel reorder = getContext().getSystemService(NotificationManager.class).getNotificationChannel("reorder");
-            on = reorder == null || reorder.getImportance() != NotificationManager.IMPORTANCE_NONE;
+            NotificationChannel kind = getContext().getSystemService(NotificationManager.class).getNotificationChannel(call.getString("channel", "reorder"));
+            on = kind == null || kind.getImportance() != NotificationManager.IMPORTANCE_NONE;
         }
         JSObject answer = new JSObject();
         answer.put("on", on);
