@@ -315,6 +315,9 @@ export function registerFleetAdminStorageRoutes(
 
       const body = await c.req.json().catch(() => ({}));
       const dryRun = body?.dryRun !== false;
+      if (!dryRun && !canPurge(auth)) {
+        return c.json({ error: "Your role can check the clean-up but not run it." }, 403);
+      }
       const orgId =
         typeof body?.orgId === "string" && body.orgId.trim() ? body.orgId.trim() : null;
       const result = await runEvidenceCleanup(supabase, kv, { dryRun, orgId });

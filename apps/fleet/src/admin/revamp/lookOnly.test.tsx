@@ -5,7 +5,10 @@ import { cleanup, render, screen } from '@testing-library/react';
 import { UnmatchedList } from '../gascards/GasCardsParts';
 import { isViewOnlyLogin } from './adminApi';
 import { SettingsPage } from './SettingsPage';
+import { StoragePage } from './StoragePage';
 import { ViewOnlyProvider } from './ui';
+
+vi.mock('./adminData', () => ({ useAdminData: () => ({ customers: { data: [] } }) }));
 
 const login = (...roles: string[]) => ({ app_metadata: { role: roles[0], roles } });
 afterEach(cleanup);
@@ -32,5 +35,14 @@ describe('look-only staff', () => {
     const rows = [line, { ...line, id: '2', reason: 'not_fuel' }] as unknown as React.ComponentProps<typeof UnmatchedList>['rows'];
     render(<ViewOnlyProvider value={viewOnly}><UnmatchedList rows={rows} phone={false} busyId={null} onAddCard={vi.fn()} onRetry={vi.fn()} onHeld={vi.fn()} /></ViewOnlyProvider>);
     expect(screen.queryAllByRole('button')).toHaveLength(viewOnly ? 0 : 4);
+  });
+
+  it.each([[true], [false]])('Storage shows Run cleanup only when the server allows it (%s)', async (canPurge) => {
+    const evidence = { activeCount: 0, pendingHoldCount: 0, scheduledCount: 0, expiringWithin7Days: 0, totalBytes: 0 };
+    vi.stubGlobal('fetch', vi.fn(async () => new Response(JSON.stringify({ evidence, buckets: [], orgs: [], unattributed: { ephemeralUnknown: { count: 0, bytes: 0 } }, ttlEnabled: true, totalBytes: 0, canPurge }), { status: 200 })));
+    render(<StoragePage token="t" go={vi.fn()} />);
+    await screen.findByRole('button', { name: /Check what cleanup would remove/ });
+    expect(screen.queryByRole('button', { name: /Run cleanup/ }) !== null).toBe(canPurge);
+    vi.unstubAllGlobals();
   });
 });

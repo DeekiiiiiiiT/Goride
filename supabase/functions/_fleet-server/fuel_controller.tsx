@@ -2,11 +2,11 @@ import { Hono } from "npm:hono@4.3.11";
 import { driverFuelRows } from "./driver_fuel_list.ts";
 import type { Context } from "npm:hono@4.3.11";
 import { releaseBankLinks } from "./bank_line_release.ts";
-import { jaaChangeStaff } from "./jaa_staff.ts";
 import {
   requireAuth,
   requirePermission,
   requirePlatformStaff,
+  requirePlatformStaffToChange,
   hasPermission,
   type RbacUser,
   PLATFORM_RESOLVED_ROLES,
@@ -690,7 +690,7 @@ app.get(`${BASE_PATH}/jaa-programs`, async (c) => {
   }
 });
 
-app.post(`${BASE_PATH}/jaa-programs`, jaaChangeStaff(), async (c) => {
+app.post(`${BASE_PATH}/jaa-programs`, requirePlatformStaffToChange(), async (c) => {
   try {
     const body = await c.req.json();
     const companyCode = String(body.companyCode || "").replace(/\D/g, "");
@@ -747,7 +747,7 @@ app.post(`${BASE_PATH}/jaa-programs`, jaaChangeStaff(), async (c) => {
   }
 });
 
-app.delete(`${BASE_PATH}/jaa-programs/:id`, jaaChangeStaff(), async (c) => {
+app.delete(`${BASE_PATH}/jaa-programs/:id`, requirePlatformStaffToChange(), async (c) => {
   const id = c.req.param("id");
   try {
     await deleteJaaProgram(id);
@@ -770,7 +770,7 @@ app.get(`${BASE_PATH}/jaa-unmatched`, requirePlatformStaff(), async (c) => {
   }
 });
 
-app.post(`${BASE_PATH}/jaa-unmatched`, jaaChangeStaff(), async (c) => {
+app.post(`${BASE_PATH}/jaa-unmatched`, requirePlatformStaffToChange(), async (c) => {
   try {
     const body = await c.req.json();
     const rows = Array.isArray(body.rows) ? body.rows : [body];
@@ -816,7 +816,7 @@ app.post(`${BASE_PATH}/jaa-unmatched`, jaaChangeStaff(), async (c) => {
   }
 });
 
-app.patch(`${BASE_PATH}/jaa-unmatched/:id`, jaaChangeStaff(), async (c) => {
+app.patch(`${BASE_PATH}/jaa-unmatched/:id`, requirePlatformStaffToChange(), async (c) => {
   try {
     const id = c.req.param("id");
     const existing = await kv.get(`jaa_unmatched:${id}`);
@@ -939,7 +939,7 @@ app.get(`${BASE_PATH}/jaa-csv-imports`, requirePlatformStaff(), async (c) => {
   }
 });
 
-app.post(`${BASE_PATH}/jaa-csv-imports`, jaaChangeStaff(), async (c) => {
+app.post(`${BASE_PATH}/jaa-csv-imports`, requirePlatformStaffToChange(), async (c) => {
   try {
     const body = await c.req.json();
     const id = String(body.id || crypto.randomUUID());
@@ -982,7 +982,7 @@ app.post(`${BASE_PATH}/jaa-csv-imports`, jaaChangeStaff(), async (c) => {
 });
 
 /** RF-08: statements saved before weeks were recorded — work out their weeks and register them. */
-app.post(`${BASE_PATH}/jaa-csv-imports/register-past`, jaaChangeStaff(), async (c) => {
+app.post(`${BASE_PATH}/jaa-csv-imports/register-past`, requirePlatformStaffToChange(), async (c) => {
   try {
     const imports = ((await kv.getByPrefix("jaa_csv_import:")) || []) as Array<Record<string, unknown>>;
     const weeks = new Set<string>();
@@ -1006,7 +1006,7 @@ app.post(`${BASE_PATH}/jaa-csv-imports/register-past`, jaaChangeStaff(), async (
 });
 
 /** Wipe JAA statement rows that pre-date import tracking (cards kept). */
-app.delete(`${BASE_PATH}/jaa-csv-imports/untracked`, jaaChangeStaff(), async (c) => {
+app.delete(`${BASE_PATH}/jaa-csv-imports/untracked`, requirePlatformStaffToChange(), async (c) => {
   try {
     const entries = await loadFuelEntriesPreferSql();
     const targets = entries.filter(
@@ -1030,7 +1030,7 @@ app.delete(`${BASE_PATH}/jaa-csv-imports/untracked`, jaaChangeStaff(), async (c)
   }
 });
 
-app.delete(`${BASE_PATH}/jaa-csv-imports/:id`, jaaChangeStaff(), async (c) => {
+app.delete(`${BASE_PATH}/jaa-csv-imports/:id`, requirePlatformStaffToChange(), async (c) => {
   try {
     const id = c.req.param("id");
     if (id === "untracked") {
@@ -1081,7 +1081,7 @@ app.delete(`${BASE_PATH}/jaa-csv-imports/:id`, jaaChangeStaff(), async (c) => {
  * Recover JAA statement rows that were incorrectly gate-held as `transaction:*`
  * (no GPS) into proper `fuel_entry:*` records, deduped by receipt number.
  */
-app.post(`${BASE_PATH}/admin/jaa-promote-gateheld`, jaaChangeStaff(), async (c) => {
+app.post(`${BASE_PATH}/admin/jaa-promote-gateheld`, requirePlatformStaffToChange(), async (c) => {
   try {
     const transactions = (await kv.getByPrefix("transaction:")) || [];
     const held = transactions.filter(
@@ -1207,7 +1207,7 @@ app.post(`${BASE_PATH}/admin/jaa-promote-gateheld`, jaaChangeStaff(), async (c) 
 });
 
 /** One-time helper: stamp cards/entries missing organizationId onto a default org. */
-app.post(`${BASE_PATH}/admin/backfill-fuel-org`, requirePlatformStaff(), async (c) => {
+app.post(`${BASE_PATH}/admin/backfill-fuel-org`, requirePlatformStaffToChange(), async (c) => {
   try {
     const { defaultOrganizationId, dryRun = true } = await c.req.json();
     if (!defaultOrganizationId) return c.json({ error: "defaultOrganizationId required" }, 400);
@@ -1474,7 +1474,7 @@ function parseFuelReportId(reportId: string): { identityId: string; weekKey: str
 }
 
 /** One-time: copy vehicle-keyed snapshots ? driver-keyed when driverId is present. */
-app.post(`${BASE_PATH}/finalized-reports/migrate-driver-keys`, requirePlatformStaff(), async (c) => {
+app.post(`${BASE_PATH}/finalized-reports/migrate-driver-keys`, requirePlatformStaffToChange(), async (c) => {
   try {
     const body = await c.req.json().catch(() => ({}));
     const dryRun = !!body.dryRun;
@@ -2094,7 +2094,7 @@ app.get(`${BASE_PATH}/fuel-pnl-offset-backfill/status`, requirePlatformStaff(), 
   }
 });
 
-app.post(`${BASE_PATH}/fuel-pnl-offset-backfill/backfill`, requirePlatformStaff(), async (c) => {
+app.post(`${BASE_PATH}/fuel-pnl-offset-backfill/backfill`, requirePlatformStaffToChange(), async (c) => {
   try {
     const body = await c.req.json().catch(() => ({}));
     const dryRun = body?.dryRun !== false; // default true
@@ -2863,7 +2863,7 @@ app.get(`${BASE_PATH}/fuel-entries`, async (c) => {
 
 
 // Phase 8 Cleanup: Purge Synthetic Data
-app.post(`${BASE_PATH}/admin/purge-synthetic`, requirePlatformStaff(), async (c) => {
+app.post(`${BASE_PATH}/admin/purge-synthetic`, requirePlatformStaffToChange(), async (c) => {
     try {
         console.log("[Purge] Removing all synthetic test data...");
         
@@ -4495,7 +4495,7 @@ app.post(`${BASE_PATH}/fuel-entries`, fuelGasCardReceipt, async (c: Context) => 
     });
 
     // --- PAYMENT SOURCE BACKFILL (Phase 6) ---
-    app.post(`${BASE_PATH}/admin/backfill-payment-sources`, requirePlatformStaff(), async (c) => {
+    app.post(`${BASE_PATH}/admin/backfill-payment-sources`, requirePlatformStaffToChange(), async (c) => {
         try {
             console.log(`[PaymentBackfill] Starting payment source backfill...`);
             const allEntries = await kv.getByPrefix("fuel_entry:");
@@ -4548,7 +4548,7 @@ app.post(`${BASE_PATH}/fuel-entries`, fuelGasCardReceipt, async (c: Context) => 
     });
 
 // --- PHASE 2: HISTORICAL INTEGRITY BACKFILL ---
-app.post(`${BASE_PATH}/admin/reconcile-ledger-orphans`, requirePlatformStaff(), async (c) => {
+app.post(`${BASE_PATH}/admin/reconcile-ledger-orphans`, requirePlatformStaffToChange(), async (c) => {
     try {
         console.log("[Reconcile] Starting Orphan Reconciliation (Evidence Bridge Backfill)...");
         
@@ -4810,7 +4810,7 @@ app.get(`${BASE_PATH}/admin/provisional-fills`, requirePlatformStaff(), async (c
 });
 
 /** Confirm a provisional fill → verified GOD match (admin / statement agree). */
-app.post(`${BASE_PATH}/admin/confirm-provisional`, requirePlatformStaff(), async (c) => {
+app.post(`${BASE_PATH}/admin/confirm-provisional`, requirePlatformStaffToChange(), async (c) => {
     try {
         const { entryId, stationId } = await c.req.json();
         const id = String(entryId || "").trim();
@@ -4868,7 +4868,7 @@ app.post(`${BASE_PATH}/admin/confirm-provisional`, requirePlatformStaff(), async
 });
 
 /** Dismiss a hand-review stamp: admin reviewed the pair and keeps the row as it is. */
-app.post(`${BASE_PATH}/admin/dismiss-hand-review`, requirePlatformStaff(), async (c) => {
+app.post(`${BASE_PATH}/admin/dismiss-hand-review`, requirePlatformStaffToChange(), async (c) => {
     try {
         const { entryId, note } = await c.req.json();
         const id = String(entryId || "").trim();
@@ -5897,7 +5897,7 @@ app.post(`${BASE_PATH}/admin/verify-record-forensics`, requirePlatformStaff(), a
  * Also seals unsigned entries already at a verified station (AUTO_AI gap heal).
  * dryRun:true (default) counts mismatches; dryRun:false writes new signatures.
  */
-app.post(`${BASE_PATH}/admin/backfill-hmac-signatures`, requirePlatformStaff(), async (c) => {
+app.post(`${BASE_PATH}/admin/backfill-hmac-signatures`, requirePlatformStaffToChange(), async (c) => {
     try {
         const body = await c.req.json().catch(() => ({}));
         const dryRun = body.dryRun !== false; // default true ? safe
@@ -6025,7 +6025,7 @@ app.post(`${BASE_PATH}/admin/backfill-hmac-signatures`, requirePlatformStaff(), 
     }
 });
 
-app.post(`${BASE_PATH}/stations/migrate-status`, requirePlatformStaff(), async (c) => {
+app.post(`${BASE_PATH}/stations/migrate-status`, requirePlatformStaffToChange(), async (c) => {
     try {
         const stations = await listStationRecords();
         let patchedCount = 0;
@@ -6066,7 +6066,7 @@ app.get(`${BASE_PATH}/migrations/:key`, async (c) => {
   }
 });
 
-app.post(`${BASE_PATH}/migrations/:key`, requirePlatformStaff(), async (c) => {
+app.post(`${BASE_PATH}/migrations/:key`, requirePlatformStaffToChange(), async (c) => {
   try {
     const key = c.req.param("key");
     await kv.set(`migration:${key}`, { done: true, at: new Date().toISOString() });
@@ -6104,7 +6104,7 @@ app.get(`${BASE_PATH}/parent-companies`, async (c) => {
   }
 });
 
-app.post(`${BASE_PATH}/parent-companies`, requirePlatformStaff(), async (c) => {
+app.post(`${BASE_PATH}/parent-companies`, requirePlatformStaffToChange(), async (c) => {
   try {
     const companies = await c.req.json();
     await cache.withRetry(() => kv.set("parent_companies", companies));

@@ -83,6 +83,39 @@ for (const role of ["platform_owner", "platform_support", "fleet_admin", "fleet_
   });
 }
 
+const UPKEEP = [
+  "/fleet-fuel/admin/backfill-fuel-org", "/fleet-fuel/finalized-reports/migrate-driver-keys", "/fleet-fuel/fuel-pnl-offset-backfill/backfill",
+  "/fleet-fuel/admin/purge-synthetic", "/fleet-fuel/admin/backfill-payment-sources", "/fleet-fuel/admin/reconcile-ledger-orphans",
+  "/fleet-fuel/admin/confirm-provisional", "/fleet-fuel/admin/dismiss-hand-review", "/fleet-fuel/admin/backfill-hmac-signatures",
+  "/fleet-fuel/stations/migrate-status", "/fleet-fuel/migrations/look-only-check", "/fleet-fuel/parent-companies",
+  "/fleet-core/admin/fuel-audit/resolve", "/fleet-core/audit-config",
+];
+const flag = () => sql("select count(*) from public.kv_store_37f42386 where key='migration:look-only-check'");
+
+test("server: the analyst is refused on every fuel upkeep tool and support is not", async () => {
+  const analyst = caller(await staffToken("platform_analyst"));
+  for (const path of UPKEEP) expect((await analyst("POST", path, {})).status, path).toBe(403);
+  expect(flag()).toBe("0");
+  const support = caller(await staffToken("platform_support"));
+  try {
+    expect((await support("POST", "/fleet-fuel/migrations/look-only-check", {})).status).toBe(200);
+    expect(flag()).toBe("1");
+  } finally {
+    sql("delete from public.kv_store_37f42386 where key='migration:look-only-check'");
+  }
+  // No record named: these get past the role check and stop there, so nothing in the test copy changes.
+  for (const path of ["/fleet-fuel/admin/confirm-provisional", "/fleet-fuel/admin/dismiss-hand-review", "/fleet-fuel/admin/backfill-fuel-org"]) {
+    expect((await support("POST", path, {})).status, path).toBe(400);
+  }
+});
+
+test("server: fleet ops may check a storage clean-up but not run it", async () => {
+  const ops = caller(await staffToken("fleet_ops"));
+  expect((await ops("GET", "/fleet-core/fleet-admin/storage/overview")).j.canPurge).toBe(false);
+  expect((await ops("POST", "/fleet-core/fleet-admin/storage/cleanup", { dryRun: false })).status).toBe(403);
+  expect((await ops("POST", "/fleet-core/fleet-admin/storage/cleanup", { dryRun: true })).status).not.toBe(403);
+});
+
 const PAGES = [
   "", "/companies", `/companies/${ORG}`, `/companies/${ORG}/people`, `/companies/${ORG}/cars`, "/sign-ups", "/sign-ups/rejected", "/people", "/toll-platforms", "/trackers",
   "/gas-cards", "/gas-cards/by-hand", "/gas-cards/setup", "/gas-cards/upload", "/health", "/health/storage", "/audit-log", "/staff",

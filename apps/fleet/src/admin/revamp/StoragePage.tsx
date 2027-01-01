@@ -220,9 +220,11 @@ export function StoragePage({ token, go }: { token: string; go: (r: AdminRoute) 
       <Button change icon="search" disabled={!!busy} onClick={() => void dryRun(scope)}>
         {busy === 'dry' ? 'Checking…' : 'Check what cleanup would remove'}
       </Button>
-      <Button change kind="primary" icon="cleaning_services" disabled={!!busy || !ttlOn} onClick={() => void openCleanup(scope)}>
-        Run cleanup
-      </Button>
+      {overview.canPurge ? (
+        <Button change kind="primary" icon="cleaning_services" disabled={!!busy || !ttlOn} onClick={() => void openCleanup(scope)}>
+          Run cleanup
+        </Button>
+      ) : null}
     </>
   );
 

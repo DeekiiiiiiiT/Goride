@@ -1,5 +1,5 @@
 /**
- * Who may change what in Roam Fleet Admin: every changing address, called as each role, on the real server routes.
+ * Who may change what in Roam Fleet Admin, and in the fuel tools Dominion staff use: every changing address, called as each role, on the real server routes.
  * Nothing leaves this test: every outside call is answered here.
  * Run: deno test --no-check --allow-read --allow-env --allow-net fleet_admin_look_only.test.ts
  */
@@ -64,12 +64,12 @@ const gasCards = unique(
   fuelApp.routes.filter((r: { method: string; path: string }) => isChange(r) && /\/(jaa-|fuel-cards|fleet-fuel-topups)/.test(r.path)).map((r: { method: string; path: string }) => [r.method, r.path]),
 );
 
-async function call(app: { request: (path: string, init: RequestInit) => Response | Promise<Response> }, [method, path]: Address, roles: string[]) {
+async function call(app: { request: (path: string, init: RequestInit) => Response | Promise<Response> }, [method, path]: Address, roles: string[], extra: Record<string, unknown> = {}) {
   changes = [];
   const res = await app.request(real(path), {
     method,
     headers: { Authorization: bearer(roles), "Content-Type": "application/json", "X-Roam-Settings-Segment": "fleet", "X-Product-Line": "fleet" },
-    body: JSON.stringify({ reason: "test", email: TARGET.email, userId: TARGET.id, suspend: true, password: "a-long-password", serviceLines: ["rideshare"], trackerId: "ABC1234", vehicleId: "car-1" }),
+    body: JSON.stringify({ reason: "test", email: TARGET.email, userId: TARGET.id, suspend: true, password: "a-long-password", serviceLines: ["rideshare"], trackerId: "ABC1234", vehicleId: "car-1", ...extra }),
   });
   return { status: res.status, text: await res.text(), changes };
 }
@@ -154,4 +154,65 @@ Deno.test({ name: "look-only roles still open the pages, and a changing role on 
   const approve: Address = ["POST", `${P}/fleet-admin/customers/:userId/approve`];
   assertEquals((await call(core, approve, ["platform_analyst", "fleet_ops"])).status, 200);
   assertEquals((await call(core, approve, ["platform_analyst", "fleet_admin_viewer"])).status, 403);
+} });
+
+/** Fuel addresses an analyst may call although they are not a GET: nothing is written. */
+const FUEL_ONLY_LOOKS = ["/admin/verify-record-forensics", "/admin/stress-test-evidence-bridge"];
+/** Retired: answers "gone" to everyone. */
+const FUEL_RETIRED = ["/admin/backfill-fuel-integrity"];
+/** Look up the record first, then check the person: fuel.approve, and the fill's own driver. */
+const FUEL_RECORD_FIRST = ["/fuel/split-fill/:fillGroupId/resolve", "/fuel/driver-fill/:transactionId/numbers"];
+
+Deno.test({ name: "look-only roles are refused on every fuel address that changes something", ...quiet, fn: async () => {
+  const skip = [...FUEL_ONLY_LOOKS, ...FUEL_RETIRED, ...FUEL_RECORD_FIRST];
+  const all = unique(fuelApp.routes.filter(isChange).map((r: { method: string; path: string }) => [r.method, r.path]));
+  for (const path of skip) assert(all.some(([, p]) => p.endsWith(path)), `${path} is not a fuel address`);
+  const fuel = all.filter(([, path]) => !skip.some((x) => path.endsWith(x)));
+  assert(fuel.length >= 90, `found only ${fuel.length} fuel addresses`);
+  const wrong: string[] = [];
+  for (const address of fuel) {
+    for (const role of LOOK_ONLY) {
+      const r = await call(fuelApp, address, [role]);
+      // 401: addresses for timers and the browser helper, which never take a person's sign-in.
+      if (![401, 403].includes(r.status) || r.changes.length) wrong.push(`${role} ${address.join(" ")} → ${r.status} ${r.changes.join(", ")}`);
+    }
+  }
+  for (const path of [...FUEL_ONLY_LOOKS, ...FUEL_RETIRED, ...FUEL_RECORD_FIRST]) {
+    const r = await call(fuelApp, all.find(([, p]) => p.endsWith(path))!, ["platform_analyst"]);
+    if (r.changes.length) wrong.push(`${path} changed ${r.changes.join(", ")}`);
+  }
+  assertEquals(wrong, []);
+} });
+
+/** Fuel upkeep tools: the platform owner and support. Nobody who only works in Fleet Admin. */
+const FUEL_UPKEEP = [
+  "/admin/backfill-fuel-org", "/finalized-reports/migrate-driver-keys", "/fuel-pnl-offset-backfill/backfill", "/admin/purge-synthetic",
+  "/admin/backfill-payment-sources", "/admin/reconcile-ledger-orphans", "/admin/confirm-provisional", "/admin/dismiss-hand-review",
+  "/admin/backfill-hmac-signatures", "/stations/migrate-status", "/migrations/:key", "/parent-companies",
+];
+
+Deno.test({ name: "fuel upkeep: the platform owner and support still can, and only those", ...quiet, fn: async () => {
+  const list = [...FUEL_UPKEEP.map((p) => [fuelApp, p] as const), [core, "/admin/fuel-audit/resolve"] as const, [core, "/audit-config"] as const];
+  const wrong: string[] = [];
+  for (const [app, path] of list) {
+    const full = app.routes.find((r: { method: string; path: string }) => r.method === "POST" && (r.path === path || r.path === P + path))?.path;
+    assert(full, `${path} is not a server address`);
+    for (const role of EVERYONE) {
+      const r = await call(app, ["POST", full], [role]);
+      const allowed = [...PLATFORM_OWNERS, "platform_support"].includes(role);
+      if ((r.status !== 403) !== allowed || (!allowed && r.changes.length)) wrong.push(`${role} ${path} → ${r.status} ${r.text.slice(0, 120)}`);
+    }
+  }
+  assertEquals(wrong, []);
+} });
+
+Deno.test({ name: "storage clean-up: fleet ops may check what would go, and only the page's canPurge roles may run it", ...quiet, fn: async () => {
+  const cleanup: Address = ["POST", `${P}/fleet-admin/storage/cleanup`];
+  for (const role of EVERYONE) {
+    const looks = LOOK_ONLY.includes(role);
+    assertEquals((await call(core, cleanup, [role], { dryRun: true })).status === 403, looks, `${role} check`);
+    assertEquals((await call(core, cleanup, [role], { dryRun: false })).status === 403, looks || role === "fleet_ops", `${role} run`);
+    const page = await core.request(`${P}/fleet-admin/storage/overview`, { headers: { Authorization: bearer([role]) } });
+    assertEquals((await page.json()).canPurge, !looks && role !== "fleet_ops", `${role} canPurge`);
+  }
 } });
