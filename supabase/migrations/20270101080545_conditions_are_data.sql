@@ -1384,18 +1384,48 @@ CREATE TRIGGER car_facts_follow_join AFTER UPDATE OF merged_into_id ON public.ve
   FOR EACH ROW WHEN (NEW.merged_into_id IS NOT NULL AND OLD.merged_into_id IS DISTINCT FROM NEW.merged_into_id)
   EXECUTE FUNCTION private.car_facts_follow_join();
 
-DO $$
-DECLARE f text;
-BEGIN
-  FOREACH f IN ARRAY ARRAY['private.mm_phrase_key(text)', 'private.mm_phrase_known(text)', 'private.mm_phrase_checks(text)', 'private.mm_line_checks(text,text)', 'private.car_fact_values(uuid,text)',
-    'private.mm_check_car(jsonb,uuid)', 'private.mm_narrower(jsonb,jsonb)', 'private.mm_rule_verdict(text,uuid,uuid)', 'private.mm_line_figures(public.maintenance_task_templates)',
-    'private.mm_rule_may_reach_family(text,uuid,uuid)', 'private.mm_recompute_cars(uuid[])', 'private.car_facts_follow_join()', 'public.mm_waiting_lines()',
-    'public.car_fact_set(uuid[],text,text,uuid,uuid,integer)', 'public.condition_phrase_set(text,text,jsonb,text,uuid,jsonb)', 'public.condition_phrases_unknown(integer,integer)', 'public.condition_phrase_tried(text,jsonb,boolean)',
-    'public.condition_phrase_clear(text,uuid)', 'private.mm_lines_may_meet(text,uuid,text,uuid)', 'private.mm_rules_changed(uuid[])', 'private.mm_rules_with_wording(text)'] LOOP
-    EXECUTE format('REVOKE ALL ON FUNCTION %s FROM PUBLIC, anon, authenticated', f);
-    EXECUTE format('GRANT EXECUTE ON FUNCTION %s TO service_role', f);
-  END LOOP;
-END $$;
+REVOKE ALL ON FUNCTION private.mm_phrase_key(text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION private.mm_phrase_key(text) TO service_role;
+REVOKE ALL ON FUNCTION private.mm_phrase_known(text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION private.mm_phrase_known(text) TO service_role;
+REVOKE ALL ON FUNCTION private.mm_phrase_checks(text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION private.mm_phrase_checks(text) TO service_role;
+REVOKE ALL ON FUNCTION private.mm_line_checks(text,text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION private.mm_line_checks(text,text) TO service_role;
+REVOKE ALL ON FUNCTION private.car_fact_values(uuid,text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION private.car_fact_values(uuid,text) TO service_role;
+REVOKE ALL ON FUNCTION private.mm_check_car(jsonb,uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION private.mm_check_car(jsonb,uuid) TO service_role;
+REVOKE ALL ON FUNCTION private.mm_narrower(jsonb,jsonb) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION private.mm_narrower(jsonb,jsonb) TO service_role;
+REVOKE ALL ON FUNCTION private.mm_rule_verdict(text,uuid,uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION private.mm_rule_verdict(text,uuid,uuid) TO service_role;
+REVOKE ALL ON FUNCTION private.mm_line_figures(public.maintenance_task_templates) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION private.mm_line_figures(public.maintenance_task_templates) TO service_role;
+REVOKE ALL ON FUNCTION private.mm_rule_may_reach_family(text,uuid,uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION private.mm_rule_may_reach_family(text,uuid,uuid) TO service_role;
+REVOKE ALL ON FUNCTION private.mm_recompute_cars(uuid[]) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION private.mm_recompute_cars(uuid[]) TO service_role;
+REVOKE ALL ON FUNCTION private.car_facts_follow_join() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION private.car_facts_follow_join() TO service_role;
+REVOKE ALL ON FUNCTION public.mm_waiting_lines() FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.mm_waiting_lines() TO service_role;
+REVOKE ALL ON FUNCTION public.car_fact_set(uuid[],text,text,uuid,uuid,integer) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.car_fact_set(uuid[],text,text,uuid,uuid,integer) TO service_role;
+REVOKE ALL ON FUNCTION public.condition_phrase_set(text,text,jsonb,text,uuid,jsonb) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.condition_phrase_set(text,text,jsonb,text,uuid,jsonb) TO service_role;
+REVOKE ALL ON FUNCTION public.condition_phrases_unknown(integer,integer) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.condition_phrases_unknown(integer,integer) TO service_role;
+REVOKE ALL ON FUNCTION public.condition_phrase_tried(text,jsonb,boolean) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.condition_phrase_tried(text,jsonb,boolean) TO service_role;
+REVOKE ALL ON FUNCTION public.condition_phrase_clear(text,uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.condition_phrase_clear(text,uuid) TO service_role;
+REVOKE ALL ON FUNCTION private.mm_lines_may_meet(text,uuid,text,uuid) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION private.mm_lines_may_meet(text,uuid,text,uuid) TO service_role;
+REVOKE ALL ON FUNCTION private.mm_rules_changed(uuid[]) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION private.mm_rules_changed(uuid[]) TO service_role;
+REVOKE ALL ON FUNCTION private.mm_rules_with_wording(text) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION private.mm_rules_with_wording(text) TO service_role;
 
 INSERT INTO public.car_fact_kind (key, name, question, answers, part_code) VALUES
   ('gearbox', 'Gearbox', 'Which gearbox does it have?', '[{"value":"manual","label":"Manual"},{"value":"cvt","label":"CVT"},{"value":"geared","label":"Automatic with gears"},{"value":"dct","label":"Dual clutch"},{"value":"amt","label":"Automated manual"},{"value":"single","label":"Single speed"}]', NULL),
