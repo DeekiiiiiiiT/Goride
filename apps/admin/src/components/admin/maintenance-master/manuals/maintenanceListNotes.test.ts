@@ -10,6 +10,7 @@
  */
 import { describe, expect, it } from "vitest";
 import { bookPowertrainClue, bookPowertrainOf, coversEveryEngine, readBookFacts } from "./bookFacts";
+import { everyEngineAnswer } from "./identifyFile";
 import { pickBookEngine, type IdentifyResult } from "./manualsApi";
 import { applyIdentify, engineAsks, newRow } from "./batch/rowStatus";
 
@@ -83,6 +84,14 @@ describe("a maintenance list written for more than one engine", () => {
 
   it("a book that prints its own engine code still answers with that code", () => {
     expect(coversEveryEngine([MAKER_ITEMS, { pdf_page: 6, text: "型式 NGX50 エンジン 8NR-FTS" }])).toBe(false);
+  });
+
+  it("the list's own engine word never narrows it, and another book keeps the code on its picture page", () => {
+    const list = everyEngineAnswer(answer({ engine_codes: ["8NR"] }), LIST);
+    expect(list.engine_codes).toEqual([]);
+    expect(pickBookEngine(list)).toEqual([]);
+    const other = everyEngineAnswer(answer({ engine_codes: ["2ZR-FXE"] }), [{ text: "ガソリン車特有の語句" }]);
+    expect(pickBookEngine(other)).toEqual(["2ZR-FXE"]);
   });
 
   it("the window asks nothing about the engine", () => {

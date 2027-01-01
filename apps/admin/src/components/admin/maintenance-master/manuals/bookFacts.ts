@@ -426,6 +426,12 @@ const MAINTENANCE_LIST = /点\s*検\s*整\s*備\s*方\s*式/;
  */
 const LIST_SPLITS_ENGINES = /[0-9][A-Z0-9]{1,4}\s*原\s*動\s*機\s*搭\s*載\s*車|過\s*給\s*器\s*付.{0,12}上\s*記\s*以\s*外/;
 
+/** Whether this page is a maintenance list's and says itself that its figures differ by engine. */
+export function listSplitsEngines(text: string): boolean {
+  const plain = String(text ?? "").normalize("NFKC");
+  return MAINTENANCE_LIST.test(plain) && LIST_SPLITS_ENGINES.test(plain);
+}
+
 /**
  * The page's text (NFKC) without a maintenance list's notes on the cars a check is NOT for: 「電気自動車」「燃料電池自動車」
  * は点検不要, and 電気自動車、燃料電池自動車のトランスアクスルを含む. Toyota prints them beside most checks of a petrol or
@@ -462,8 +468,7 @@ export function coversEveryEngine(pages: Array<{ pdf_page: number; text: string 
     if (SPECIFICATIONS_PAGE.test(text)) return false;
     if (engineCodesIn(text).length) return false;
     if (BOTH_FUELS.test(text)) both = true;
-    const plain = text.normalize("NFKC");
-    if (MAINTENANCE_LIST.test(plain) && LIST_SPLITS_ENGINES.test(plain)) both = true;
+    if (listSplitsEngines(text)) both = true;
   }
   return both;
 }
