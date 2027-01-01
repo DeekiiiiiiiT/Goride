@@ -9,6 +9,7 @@ import { kickVehiclePictureWorker } from "../_fleet-server/vehicle_picture_kick.
 import { tellCarsReady } from "./car_ready.ts";
 import { cleanPhoto } from "./clean_photo.ts";
 import { NOT_YOURS, ownVehicle } from "./garage_vehicle.ts";
+import { Turn } from "./morning_turn.ts";
 import { cleanJpeg } from "./plug_things.ts";
 import { labelSent, registerVehicleLabel, setUp, tellLabels } from "./vehicle_label.ts";
 import { daysTo, type Done, type Due, planFor, type Rule, serviceWords, toTell } from "./service_plan.ts";
@@ -122,6 +123,8 @@ export function pictureOf(v: { picture_look_at: string | null }, p: { r2_key: st
   return { url, coming: !url && (p ? p.status === "queued" || p.status === "generating" : Boolean(v.picture_look_at && Date.parse(v.picture_look_at) <= now.getTime())) };
 }
 type Vehicle = Row & { id: string; user_id: string; catalog_variant_id: string | null; starting_odometer: number | null; created_at: string; service_told: Record<string, string>; label_state: string; picture_id: string | null; picture_look_at: string | null };
+const planAt = (rules: Rule[], done: Done[], v: Pick<Vehicle, "starting_odometer" | "created_at">, km: number | null, today: string): Due[] =>
+  km == null ? [] : planFor(rules, done, { km: Number(v.starting_odometer ?? km), on: v.created_at.slice(0, 10) }, km, today);
 async function planOf(sb: SupabaseClient, v: Vehicle, today: string, kept?: Map<string, Rule[]>) {
   const db = sb.schema("explorer");
   const [rules, services, readings] = await Promise.all([
@@ -133,22 +136,66 @@ async function planOf(sb: SupabaseClient, v: Vehicle, today: string, kept?: Map<
   const read = (readings.data || []) as { reading: number; recorded_at: string }[];
   const km = read.length ? Number(read[0].reading) : v.starting_odometer == null ? null : Number(v.starting_odometer);
   const done = ((services.data || []) as Row[]).map((s): Done => ({ jobs: (s.jobs as string[]) || [], on: String(s.done_on), km: s.odometer == null ? null : Number(s.odometer), about: Number(read.find((r) => r.recorded_at.slice(0, 10) <= String(s.done_on))?.reading ?? v.starting_odometer ?? NaN) || null }));
-  const plan: Due[] = km == null ? [] : planFor(rules, done, { km: Number(v.starting_odometer ?? km), on: v.created_at.slice(0, 10) }, km, today);
+  const plan = planAt(rules, done, v, km, today);
   return { plan, general: rules.length > 0 && rules.every((r) => r.general), services: (services.data || []) as Row[], km, kmADay: kmPerDay(read.map((r) => ({ at: r.recorded_at, km: Number(r.reading) }))) };
 }
-/** After a fill or a service, and each morning: says what is newly due, once. Never stops the thing that was being saved. */
-export async function tellService(sb: SupabaseClient, tell: Tell, vehicleId: string, today: string, kept?: Map<string, Rule[]>): Promise<Due | null> {
+/** The same words for the same due points, so one alert is never made twice, even when a run stops before it's marked. */
+async function onceFor(vehicleId: string, items: Due[], told: Record<string, string>): Promise<string> {
+  const print = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(items.map((i) => `${i.code}=${told[i.code]}`).sort().join("|")));
+  return `service:${vehicleId}:${[...new Uint8Array(print).slice(0, 12)].map((b) => b.toString(16).padStart(2, "0")).join("")}`;
+}
+const moved = (told: Record<string, string>, before: Record<string, string> | null) => { const was = before || {}, keys = Object.keys(told); return keys.length !== Object.keys(was).length || keys.some((k) => told[k] !== was[k]); };
+/** Says what is newly due on one car, once: sent first, then marked. `sorry` is why it couldn't be sent; it's tried again the next time. */
+async function lookAt(sb: SupabaseClient, tell: Tell, vehicleId: string, today: string, kept?: Map<string, Rule[]>): Promise<{ next: Due | null; sorry?: unknown }> {
   const { data, error } = await sb.schema("explorer").from("user_vehicle").select(V).eq("id", vehicleId).is("removed_at", null).maybeSingle();
   if (error) throw error;
   const v = data as Vehicle | null;
-  if (!v) return null;
-  const { plan } = await planOf(sb, v, today, kept), { items, told } = toTell(plan, v.service_told || {});
-  if (JSON.stringify(told) !== JSON.stringify(v.service_told || {})) {
-    const { error: keepError } = await sb.schema("explorer").from("user_vehicle").update({ service_told: told }).eq("id", v.id);
-    if (keepError) throw keepError;
-    if (items.length) { const { title, body } = serviceWords(items); await tell(sb, v.user_id, title, body, { kind: "service", link: "/garage/plan" }); }
+  if (!v) return { next: null };
+  const { plan } = await planOf(sb, v, today, kept), { items, told } = toTell(plan, v.service_told || {}), next = plan[0] || null;
+  if (!moved(told, v.service_told)) return { next };
+  if (items.length) {
+    const { title, body } = serviceWords(items);
+    try { await tell(sb, v.user_id, title, body, { kind: "service", link: "/garage/plan", once: await onceFor(v.id, items, told) }); } catch (sorry) { return { next, sorry }; }
   }
-  return plan[0] || null;
+  const { error: keepError } = await sb.schema("explorer").from("user_vehicle").update({ service_told: told }).eq("id", v.id);
+  if (keepError) throw keepError;
+  return { next };
+}
+/** After a fill or a service: says what is newly due. Never stops the thing that was being saved. */
+export async function tellService(sb: SupabaseClient, tell: Tell, vehicleId: string, today: string): Promise<Due | null> {
+  const { next, sorry } = await lookAt(sb, tell, vehicleId, today);
+  if (sorry) console.error("[my vehicle] service alert", (sorry as { message?: string })?.message || "failed");
+  return next;
+}
+type MorningCar = { what: string; id: string; catalog_variant_id: string; fuel: string | null; starting_odometer: number | null; created_at: string; service_told: Record<string, string>; km: number | null; done: Done[] };
+/** Cars read at once. Most have nothing new and cost nothing more. */
+const CARS = 200;
+/** Service lists read in one turn, one for each model. */
+const MODELS = 150;
+/** Each morning: every car once. Only one with something new is read again and told. */
+async function lookAtCars(sb: SupabaseClient, tell: Tell, turn: Turn): Promise<{ vehicles: number; failed: number }> {
+  const kept = new Map<string, Rule[]>(); let vehicles = 0, failed = 0;
+  for (;;) {
+    if (turn.full() || kept.size >= MODELS) { turn.more = true; break; }
+    const cars = await turn.cars<MorningCar>(CARS), seen: string[] = [];
+    for (const v of cars) {
+      if (turn.full() || (kept.size >= MODELS && !kept.has(v.catalog_variant_id))) { turn.more = true; break; }
+      try {
+        const km = v.km == null ? null : Number(v.km), plan = planAt(await rulesFor(sb, v.catalog_variant_id, v.fuel, kept), v.done, v, km, turn.day);
+        if (moved(toTell(plan, v.service_told || {}).told, v.service_told)) {
+          turn.sent();
+          const { sorry } = await lookAt(sb, tell, v.id, turn.day, kept);
+          if (sorry) throw sorry;
+        }
+        vehicles += 1;
+      } catch (err) { console.error("[my vehicle] service alert", (err as { message?: string })?.message || "failed"); failed += 1; }
+      seen.push(v.what);
+    }
+    if (seen.length) await turn.did(seen);
+    if (turn.more && seen.length < cars.length) break;
+    if (cars.length < CARS) break;
+  }
+  return { vehicles, failed };
 }
 
 export function registerMyVehicle(app: Hono, deps: VehicleDeps) {
@@ -456,46 +503,40 @@ export function registerMyVehicle(app: Hono, deps: VehicleDeps) {
   app.post("/jobs/daily-alerts", async (c) => {
     const may = await deps.cron(c.req.raw);
     if (!may.ok) return c.json({ error: may.error }, may.status);
-    const sb = deps.admin(), day = today(), db = sb.schema("explorer"); let papers = 0, failed = 0, vehicles = 0, fuel = 0;
-    const { data, error } = await db.rpc("papers_due", { p_today: day });
-    if (error) { console.error("[my vehicle] papers", error.message); return c.json({ error: "failed" }, 500); }
-    for (const p of (data || []) as { id: string; user_id: string; kind: string; label: string | null; due_on: string; day: number }[]) {
-      const { title, body: say } = paperWords(p, day);
-      try {
-        // Sent first, then marked. If it stops in between, tomorrow finds the alert already there and only marks it.
-        await deps.tell(sb, p.user_id, title, say, { kind: "papers", link: "/garage/papers", once: `papers:${p.id}:${p.due_on}:${p.day}` });
-        const { error: markError } = await db.rpc("mark_paper_told", { p_id: p.id, p_due_on: p.due_on, p_day: p.day });
-        if (markError) throw markError;
-        papers += 1;
-      } catch (err) { console.error("[my vehicle] paper reminder", (err as { message?: string })?.message || "failed"); failed += 1; }
-    }
-    const kept = new Map<string, Rule[]>();
-    for (let after = "00000000-0000-0000-0000-000000000000";;) {
-      const { data: page, error: pageError } = await db.from("user_vehicle").select("id").is("removed_at", null).not("catalog_variant_id", "is", null).gt("id", after).order("id").limit(200);
-      if (pageError) { console.error("[my vehicle] vehicles", pageError.message); failed += 1; break; }
-      for (const v of page || []) { try { await tellService(sb, deps.tell, v.id, day, kept); vehicles += 1; } catch { failed += 1; } }
-      if (!page || page.length < 200) break;
-      after = page[page.length - 1].id;
-    }
-    const { data: dry, error: dryError } = await db.rpc("fuel_to_tell", { p_now: now().toISOString() });
-    if (dryError) { console.error("[my vehicle] fuel", dryError.message); failed += 1; }
-    for (const f of (dry || []) as { user_id: string; vehicle_id: string; filled_on: string }[]) {
-      try {
-        if (!(await deps.allowed(f.user_id, "plug.fuel_log"))) continue;
-        // Marked first, and only once: a second run at the same moment finds it done.
-        const { data: mine, error: markError } = await db.rpc("mark_fuel_told", { p_vehicle: f.vehicle_id, p_day: f.filled_on });
-        if (markError) throw markError;
-        if (mine !== true) continue;
-        await deps.tell(sb, f.user_id, "Filled up lately?", "Log it to see your km per litre.", { kind: "fuel", link: "/fuel" }); fuel += 1;
-      } catch (err) { console.error("[my vehicle] fuel reminder", (err as { message?: string })?.message || "failed"); failed += 1; }
-    }
+    // A few at a time: what's left over is done in the next minute's turn (morning_turn.ts). Cars come last, so nothing waits behind them.
+    const sb = deps.admin(), turn = new Turn(sb, now()), day = turn.day, db = sb.schema("explorer"); let papers = 0, failed = 0, vehicles = 0, fuel = 0, ready = 0, labels = 0;
+    const sorry = (what: string, err: unknown) => { console.error(`[my vehicle] ${what}`, (err as { message?: string })?.message || "failed"); failed += 1; };
+    try { await turn.start(); } catch (err) { sorry("morning", err); return c.json({ error: "failed" }, 500); }
+    try {
+      for await (const p of turn.people<{ id: string; user_id: string; kind: string; label: string | null; due_on: string; day: number }>("papers")) {
+        const { title, body: say } = paperWords(p, day);
+        try {
+          // Sent first, then marked. If it stops in between, the next run finds the alert already there and only marks it.
+          await deps.tell(sb, p.user_id, title, say, { kind: "papers", link: "/garage/papers", once: `papers:${p.id}:${p.due_on}:${p.day}` });
+          const { error: markError } = await db.rpc("mark_paper_told", { p_id: p.id, p_due_on: p.due_on, p_day: p.day });
+          if (markError) throw markError;
+          papers += 1;
+        } catch (err) { sorry("paper reminder", err); }
+      }
+    } catch (err) { sorry("papers", err); }
+    try {
+      for await (const f of turn.people<{ user_id: string; vehicle_id: string; filled_on: string }>("fuel")) {
+        try {
+          if (!(await deps.allowed(f.user_id, "plug.fuel_log"))) continue;
+          await deps.tell(sb, f.user_id, "Filled up lately?", "Log it to see your km per litre.", { kind: "fuel", link: "/fuel", once: `fuel:${f.vehicle_id}:${f.filled_on}` });
+          const { error: markError } = await db.rpc("mark_fuel_told", { p_vehicle: f.vehicle_id, p_day: f.filled_on });
+          if (markError) throw markError;
+          fuel += 1;
+        } catch (err) { sorry("fuel reminder", err); }
+      }
+    } catch (err) { sorry("fuel", err); }
     // The catalogue may have been put right since yesterday, so everyone still waiting is checked again.
-    let ready = 0;
     const { error: settleError } = await db.rpc("settle_waiting");
-    if (settleError) { console.error("[my vehicle] waiting", settleError.message); failed += 1; }
-    try { const told = await tellCarsReady(sb, deps.tell); ready = told.told; failed += told.failed; } catch (err) { console.error("[my vehicle] cars ready", (err as { message?: string })?.message || "failed"); failed += 1; }
-    let labels = 0;
-    try { const told = await tellLabels(sb, deps, now()); labels = told.told; failed += told.failed; } catch (err) { console.error("[my vehicle] labels", (err as { message?: string })?.message || "failed"); failed += 1; }
+    if (settleError) sorry("waiting", settleError);
+    try { const told = await tellCarsReady(sb, deps.tell, turn); ready = told.told; failed += told.failed; } catch (err) { sorry("cars ready", err); }
+    try { const told = await tellLabels(sb, deps, now(), turn); labels = told.told; failed += told.failed; } catch (err) { sorry("labels", err); }
+    try { const seen = await lookAtCars(sb, deps.tell, turn); vehicles = seen.vehicles; failed += seen.failed; } catch (err) { turn.more = true; sorry("vehicles", err); }
+    try { await turn.end(); } catch (err) { sorry("morning", err); }
     if (deps.photo.on()) await deps.photo.tidy(sb);
     return c.json({ papers, vehicles, fuel, ready, labels, failed });
   });
