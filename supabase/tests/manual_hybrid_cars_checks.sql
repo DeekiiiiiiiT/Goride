@@ -95,9 +95,17 @@ begin
   update public.maintenance_manual set status = 'reading' where id = v_book;
   perform public.catalog_placeholder_pass('HybridCheck', true);
   perform pg_temp.check_that((select status from public.vehicle_catalog where id = v_car) = 'active', 'a car is not hidden while its book is read again');
-  update public.maintenance_manual set status = 'rejected', reject_reason = 'check' where id = v_book;
+  update public.maintenance_manual set status = 'rejected', reject_reason = 'not this car, check book' where id = v_book;
   perform public.catalog_placeholder_pass('HybridCheck', true);
   perform pg_temp.check_that((select status from public.vehicle_catalog where id = v_car) = 'retired', 'a car whose book was rejected is still hidden');
+
+  -- 9. A corrected fuel sends the car back to its manuals.
+  delete from public.maintenance_manual_car_match where vehicle_catalog_id = v_car;
+  v_book := pg_temp.book('Again', 'hev', array['2ZR-FXE'], '[]'::jsonb);
+  v_car := pg_temp.car('Again', 'ZAG10', '2ZR-FXE', 'Hybrid', 'Petrol', 'Gas', v_book);
+  delete from public.maintenance_manual_car_match where vehicle_catalog_id = v_car;
+  update public.vehicle_catalog set fuel_type = 'Hybrid(petrol)', fuel_category = 'Hybrid' where id = v_car;
+  perform pg_temp.check_that(exists (select 1 from public.maintenance_manual_car_match where vehicle_catalog_id = v_car), 'a corrected fuel sends the car back to its manuals');
 end $$;
 
 rollback;

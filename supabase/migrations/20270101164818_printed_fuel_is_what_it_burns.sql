@@ -1121,3 +1121,11 @@ BEGIN
   END LOOP;
 END;
 $function$;
+
+-- The fuel decides which manuals cover a car, so a corrected fuel must send the car back to its manuals.
+DROP TRIGGER IF EXISTS mm_queue_car_match_fuel ON public.vehicle_catalog;
+CREATE TRIGGER mm_queue_car_match_fuel
+  AFTER UPDATE OF fuel_type, fuel_category ON public.vehicle_catalog
+  FOR EACH ROW
+  WHEN (OLD.powertrain IS DISTINCT FROM NEW.powertrain)
+  EXECUTE FUNCTION private.mm_queue_car_match();
