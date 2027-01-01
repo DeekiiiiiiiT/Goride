@@ -2,7 +2,7 @@
  * RoamFleet × Rush — platform admin helpers for org service lines and rollout flags.
  */
 
-import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { businessTypeForLines, knownServiceLines } from "../_shared/serviceLines.ts";
 import {
   FEATURE_FLAGS,
