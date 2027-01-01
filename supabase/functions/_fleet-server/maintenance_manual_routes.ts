@@ -1158,7 +1158,7 @@ function withPrintedPage<T extends { evidence_page?: number | null }>(row: T, of
  * document does not walk the catalogue twice.
  */
 /** One catalogue car's production run, with months when the catalogue has them. */
-type CatalogueSpan = { from: number | null; to: number | null; fromMonth: number | null; toMonth: number | null };
+type CatalogueSpan = { from: number | null; to: number | null; fromMonth: number | null; toMonth: number | null; market?: string | null };
 
 async function loadCatalogueFamilies(
   supabase: SupabaseClient,
@@ -1217,7 +1217,7 @@ async function loadCatalogueFamilies(
     // chassis_code: the model code a book prints, so a book's codes can settle its family (BU-ENG-06).
     // R8-02: engine_displacement_cc + powertrain, so a book that prints no code and no date is matched by the
     // 排気量 figure and the petrol / hybrid kind its own pages give (a 1.5 petrol Fit and a 1.5 hybrid one differ).
-    const { data, error: carError } = await carsForBooks(supabase, "platform_id, make, model, chassis_code, engine_displacement_cc, powertrain, fuel, production_start_year, production_end_year, production_start_month, production_end_month")
+    const { data, error: carError } = await carsForBooks(supabase, "platform_id, make, model, chassis_code, engine_displacement_cc, powertrain, fuel, market, production_start_year, production_end_year, production_start_month, production_end_month")
       .not("platform_id", "is", null)
       .order("id", { ascending: true })
       .range(from, from + 999);
@@ -1294,7 +1294,7 @@ async function loadCatalogueFamilies(
         fuel: fuel || null,
         years: [],
       };
-      known.years.push(span);
+      known.years.push({ ...span, market: car.market == null ? null : String(car.market) });
       family.cars.set(key, known);
     }
   }
@@ -1440,7 +1440,7 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
       // cars keeps its own question, where the owner confirms every version.
       const onList = listedCarsOf({ fileName, make: answer.make, docType: answer.doc_type, printedDate: answer.printed_date });
       const listed = badgeNames(answer.model).length === 1 ? onList : null;
-      const match = listed ? matchListedCars(families, answer.make, answer.model, listed) : matchCatalogueFamily(
+      const match = listed ? matchListedCars(families, answer.make, answer.model, listed, answer.market) : matchCatalogueFamily(
         families,
         answer.make,
         answer.model,

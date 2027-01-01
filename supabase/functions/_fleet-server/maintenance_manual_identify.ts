@@ -657,7 +657,8 @@ export type CatalogueFamily = {
     powertrain?: string | null;
     /** The car's fuel, as the catalogue derives it: `ice` alone does not tell a petrol car from a diesel one. */
     fuel?: string | null;
-    years?: Array<{ from: number | null; to: number | null; fromMonth?: number | null; toMonth?: number | null }>;
+    /** `market`: the country of the version these months are for, when the catalogue has one. */
+    years?: Array<{ from: number | null; to: number | null; fromMonth?: number | null; toMonth?: number | null; market?: string | null }>;
   }>;
 };
 
@@ -1480,14 +1481,17 @@ export function builtInListedMonths(span: Span, listed: { from: number | null; u
 /**
  * The families of a note whose cars the maker lists: the cars of the note's own name that carry a listed code and were
  * built in its months. The day the note was printed never decides (a car that ended before it is still on the list), and
- * a car that only shares the name is never taken, hidden or not.
+ * a car that only shares the name is never taken, hidden or not. A version of another country is not the note's either: a
+ * European C-HR dated "2016–2023" stretched an October 2020 note back over the cars the June note is for.
  */
 export function matchListedCars(
   families: CatalogueFamily[],
   make: string | null,
   model: string | null,
   listed: ListedCar[],
+  market: string | null = null,
 ): CatalogueMatch {
+  const country = toMarket(market);
   const hitsBy = (same: typeof sameModelName) =>
     families.flatMap((family) => {
       const spans = (family.cars ?? [])
@@ -1496,6 +1500,7 @@ export function matchListedCars(
           const own = listed.filter((one) => codeWords(car.chassis_code).some((code) => sameCode(code, flat(one.code))));
           return own.flatMap(({ from, until }) =>
             (car.years ?? [])
+              .filter((span) => !country || !toMarket(span.market) || toMarket(span.market) === country)
               .filter((span) => builtInListedMonths(span, { from, until }))
               // The next note takes over in its own month, so this one's run ends the month before.
               .map((span): Span => until == null || lastMonth(span) < until
