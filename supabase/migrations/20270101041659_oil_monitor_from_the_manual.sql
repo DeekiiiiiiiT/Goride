@@ -50,8 +50,8 @@ WHERE doc_type = 'owners_manual' AND left(file_sha256, 16) IN (
   'eea7da06566cf546', 'f6183b7f3da37d49', 'fffa84ecf68138ca', 'fffd948064cd944d'
 );
 
--- Does this car have an oil monitor? Yes or no only when every owner's manual that covers it agrees. NULL: no manual, a
--- manual that says only some versions have one, or manuals that differ.
+-- Does this car have an oil monitor? Yes or no only when every checked owner's manual that covers it agrees. NULL: no checked
+-- manual, a manual that says only some versions have one, or manuals that differ.
 CREATE OR REPLACE FUNCTION private.mm_car_oil_monitor(p_car_id uuid)
  RETURNS boolean
  LANGUAGE sql
@@ -63,7 +63,7 @@ AS $function$
   JOIN public.maintenance_manual m ON lower(btrim(m.make)) = lower(btrim(vc.make))
   WHERE vc.id = p_car_id
     AND m.doc_type = 'owners_manual'
-    AND m.status <> 'rejected'
+    AND m.status = 'checked'
     AND m.oil_monitor IS NOT NULL
     AND private.mm_same_book_model(m.model, m.models, vc.model)
     AND public.mm_manual_covers_car(m.id, vc.id) IS NULL;

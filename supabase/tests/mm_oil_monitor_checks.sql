@@ -77,5 +77,15 @@ SELECT pg_temp.say('no manual names this car yet', pg_temp.has(3) || ', ' || pg_
 UPDATE public.maintenance_manual SET model = 'SomeDo' WHERE id = pg_temp.id(108);
 SELECT pg_temp.say('the manual now names it', pg_temp.has(3) || ', ' || pg_temp.due(3), 'true, no km 12 active');
 
+-- A manual nobody has checked yet proves nothing and takes nothing away; once it is checked, it counts.
+SELECT pg_temp.owners(9, 1, 'HasIt', 'none', NULL);
+SELECT pg_temp.say('two checked manuals that differ', pg_temp.due(1), 'nothing');
+UPDATE public.maintenance_manual SET status = 'waiting_check' WHERE id = pg_temp.id(109);
+SELECT pg_temp.say('the second one still waits for its check', pg_temp.has(1) || ', ' || pg_temp.due(1), 'true, no km 12 active');
+UPDATE public.maintenance_manual SET status = 'reading' WHERE id = pg_temp.id(108);
+SELECT pg_temp.say('only an unchecked manual', pg_temp.has(3) || ', ' || pg_temp.due(3), 'not known, nothing');
+UPDATE public.maintenance_manual SET status = 'checked' WHERE id = pg_temp.id(108);
+SELECT pg_temp.say('checked', pg_temp.has(3) || ', ' || pg_temp.due(3), 'true, no km 12 active');
+
 SELECT 'oil monitor: all checks passed' AS result;
 ROLLBACK;
