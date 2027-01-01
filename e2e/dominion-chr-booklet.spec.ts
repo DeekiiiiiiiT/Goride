@@ -46,6 +46,8 @@ test("02 uploaded: the petrol turbo and the hybrid each get their own numbers", 
   expect(saved[0].powertrain).toBeNull();
   expect(saved[0].engine_codes).toEqual([]);
   // Toyota's own list of cars for this note: the hybrid that ended before it was printed is in, the two hidden namesakes are not.
+  // The European C-HR has years and no months: the note's own months come from the Japanese cars.
+  expect([saved[0].year_from, saved[0].month_from, saved[0].year_to, saved[0].month_to]).toEqual([2016, 11, 2020, 9]);
   expect(saved[0].model_codes).toEqual(["NGX10", "NGX50", "ZYX10", "ZYX11"]);
   expect(sql(`select string_agg(code, ', ' order by code) from vehicle_platform where id in ('${[saved[0].platform_id, ...(saved[0].extra_platform_ids ?? [])].join("','")}')`)).toBe("NGX10, NGX50, ZYX10, ZYX11");
   sql("select private.invoke_maintenance_manual_worker()");
