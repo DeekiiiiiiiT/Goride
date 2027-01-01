@@ -92,8 +92,8 @@ export function carVersionsQuestion(choices: CarChoices, answer: CarVersionsAnsw
   if (answer.step === "checking") return "Checking these cars…";
   if (answer.error) return answer.error;
   const noName = choices.basis === "owners_manuals";
-  if (noName && !choices.cars.length) return "This booklet names no car, and no owner's manual on file fits it. Add the cars' owner's manuals first.";
   const { main, others } = versionLines(choices, market);
+  if (noName && !main.length) return "This booklet names no car, and no owner's manual on file fits it. Add the cars' owner's manuals first.";
   if (!main.some((car) => !car.locked)) {
     const blank = [...main, ...others].filter((car) => car.state === "not_ready" || (car.can_tick && !car.market));
     if (noName && blank.length) return blank[0].why;

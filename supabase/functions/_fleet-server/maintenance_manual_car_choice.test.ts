@@ -7,6 +7,7 @@
 import { assert, assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
 import type { Context } from "npm:hono@4.3.11";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
+import { joinedCopiesOf } from "./cars_for_books.ts";
 import { carChoicesOf, defaultTicks, coverPowertrain, manualChoicesOf, namedCarsOf, namesNoCar, resolveCarChoice, runOfChoice, scopeLimitOf, withinLimit, type CarBook } from "./maintenance_manual_car_choice.ts";
 import { carsByBookName, matchCatalogueFamily, type CatalogueFamily } from "./maintenance_manual_identify.ts";
 import { registerMaintenanceManualRoutes } from "./maintenance_manual_routes.ts";
@@ -378,4 +379,14 @@ Deno.test("the preview and the upload of a many-model booklet agree: the ticked 
   const row = inserted[0];
   assertEquals([row.year_from, row.year_to, row.model, row.models, row.powertrain], [null, null, "Fit", ["Fit", "Vezel", "Stepwgn"], "ice"]);
   assertEquals((row.car_scope as Record<string, unknown>).confirmed, confirmed_car_ids);
+});
+
+Deno.test("a ticked copy is found in the car kept after one join, and after a second", async () => {
+  const into: Record<string, string | null> = { a: "b", b: "c", c: null, x: "y", y: null, z: null };
+  const supabase = {
+    from: () => ({ select: () => ({ in: (_: string, ids: string[]) => ({ not: async () => ({ data: ids.filter((one) => into[one]).map((one) => ({ id: one, merged_into_id: into[one] })), error: null }) }) }) }),
+  };
+  // deno-lint-ignore no-explicit-any
+  const out = await joinedCopiesOf(supabase as any, ["a", "x", "z"]);
+  assertEquals(Object.fromEntries(out), { b: ["a"], c: ["a"], y: ["x"] });
 });

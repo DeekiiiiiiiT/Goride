@@ -68,10 +68,12 @@ SELECT pg_temp.say('the later Fit', pg_temp.due(15), 'nothing');
 -- Two copies of one car joined: the kept car keeps what was ticked on the other.
 UPDATE public.vehicle_catalog SET merged_into_id = pg_temp.car(12), status = 'retired' WHERE id = pg_temp.car(11);
 SELECT pg_temp.say('the kept car of a join', pg_temp.covered(1), 'MF2 MV1');
+UPDATE public.vehicle_catalog SET merged_into_id = pg_temp.car(15), status = 'retired' WHERE id = pg_temp.car(12);
+SELECT pg_temp.say('and of a second join after it', pg_temp.covered(1), 'MF9 MV1');
 
 -- The tick list's own question: every real book, and no upload without a file.
 SELECT pg_temp.say('books on cars', (SELECT string_agg(b.title || ' ' || c.chassis_code, ', ' ORDER BY b.title, c.chassis_code) FROM public.mm_books_on_cars('manymaker') b JOIN public.vehicle_catalog c ON c.id = b.car_id),
-  'Fit manual MF2, Fit manual MF3, Fit manual MF9, Guide MF2, Guide MV1');
+  'Fit manual MF3, Fit manual MF9, Guide MF9, Guide MV1');
 SELECT pg_temp.say('nobody signed in can ask it', concat(has_function_privilege('anon', 'public.mm_books_on_cars(text)', 'execute'), has_function_privilege('authenticated', 'public.mm_books_on_cars(text)', 'execute'), has_function_privilege('service_role', 'public.mm_books_on_cars(text)', 'execute')), 'fft');
 
 DO $$ BEGIN

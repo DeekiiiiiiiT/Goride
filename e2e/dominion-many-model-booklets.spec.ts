@@ -188,3 +188,13 @@ test("09 the same file twice is one book, and its page says how the cars were ch
   await expect(page.getByText("Chosen by you: the booklet names no car")).toBeVisible();
   await expect(page.getByText("2 car versions")).toBeVisible();
 });
+
+test("10 another country has none of these cars: it says so, and nothing can be sent", async ({ page }) => {
+  await openBooklet(page, "MLA-G001");
+  await fix(page);
+  await page.getByRole("button", { name: "Change country" }).click();
+  await page.getByRole("group", { name: "Country" }).getByRole("button", { name: /Australia/ }).click();
+  await expect(row(page)).toContainText("no owner's manual on file fits it");
+  await expect(versions(page)).toHaveCount(0);
+  await expect(keep(page)).toBeDisabled();
+});

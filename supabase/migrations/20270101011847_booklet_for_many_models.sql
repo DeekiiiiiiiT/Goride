@@ -37,12 +37,16 @@ BEGIN
       -- A two-name booklet: the owner looked at this version and left it out.
       WHEN COALESCE((m.car_scope -> 'left_out') ? (vc.id::text), false)
         THEN 'you left this version out when you added the book'
-      -- A booklet that names no car: only the versions the owner ticked (or a copy since joined into this car) are its cars.
+      -- A booklet that names no car: only the versions the owner ticked (or a copy since joined into this car, however many joins back) are its cars.
       WHEN m.car_scope ->> 'basis' = 'owners_manuals'
            AND NOT COALESCE((m.car_scope -> 'confirmed') ? (vc.id::text), false)
            AND NOT EXISTS (
-             SELECT 1 FROM public.vehicle_catalog joined
-             WHERE joined.merged_into_id = vc.id AND (m.car_scope -> 'confirmed') ? (joined.id::text))
+             WITH RECURSIVE joined AS (
+               SELECT c.id FROM public.vehicle_catalog c WHERE c.merged_into_id = vc.id
+               UNION
+               SELECT c.id FROM public.vehicle_catalog c JOIN joined j ON c.merged_into_id = j.id
+             )
+             SELECT 1 FROM joined WHERE (m.car_scope -> 'confirmed') ? (joined.id::text))
         THEN 'the booklet names no car, and you did not tick this version for it'
       WHEN m.make IS NOT NULL
            AND NOT (lower(btrim(vc.make)) = lower(btrim(m.make)) AND private.mm_same_book_model(m.model, m.models, vc.model))

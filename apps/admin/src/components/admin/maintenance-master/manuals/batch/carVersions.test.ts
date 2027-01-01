@@ -187,5 +187,9 @@ describe("a schedule that names no car (Honda's Maintenance Guide)", () => {
     expect(guide([]).reason).toBe("This booklet names no car, and no owner's manual on file fits it. Add the cars' owner's manuals first.");
     expect(guide([CARS[4]]).reason).toBe("Every car this booklet could be for already has a schedule from the same day or later.");
     expect(needsPlacement(guide([]))).toBe(false);
+    // Another country has none of these cars: never "they all have a schedule".
+    const abroad = guide(CARS);
+    setCountry(abroad, "AU");
+    expect(abroad.reason).toContain("no owner's manual on file fits it");
   });
 });
