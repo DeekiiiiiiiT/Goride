@@ -14,15 +14,20 @@ import {
   type WorkReviewStore,
   type WorkType,
 } from "./driver_work_review.ts";
+import { keptSummary } from "./plan_held.ts";
 
 type Rec = Record<string, unknown>;
 
-export const FLEET_REVIEW_WORK_TYPES: WorkType[] = ["handover", "kit_check", "manual_trip", "report_update"];
+export const FLEET_REVIEW_WORK_TYPES: WorkType[] = ["handover", "kit_check", "manual_trip", "report_update",
+  "fuel_fill", "split_fill", "toll_receipt", "service_paper", "maintenance_request", "inspection", "car_kit", "question"];
+
+/** Kept because the feature was off or paused: the phone's own request goes in again (plan_held.ts). */
+export const KEPT_WORK_TYPES: WorkType[] = FLEET_REVIEW_WORK_TYPES.slice(4);
 
 export type PostHeldWork = (
   row: WorkReviewRow,
   action: ReviewAction,
-) => Promise<{ ok: true; recordType: string; recordId: string | null } | { ok: false; status: number; code: string }>;
+) => Promise<{ ok: true; recordType: string; recordId: string | null } | { ok: false; status: number; code: string; error?: string }>;
 
 export interface DecideWorkDeps {
   store: WorkReviewStore;
@@ -99,13 +104,14 @@ export async function decideHeldWork(deps: DecideWorkDeps, input: DecideWorkInpu
   }
   if (!posted.ok) {
     await deps.store.release(claimInput);
-    return { status: posted.status as 400 | 404 | 409 | 500, body: { code: posted.code } };
+    return { status: posted.status as 400 | 404 | 409 | 500, body: { code: posted.code, ...(posted.error ? { error: posted.error } : {}) } };
   }
   return answer(await resolve(posted.recordType, posted.recordId));
 }
 
 /** What the Fleet list shows for one held item (no raw payload dump). */
 export function heldWorkSummary(row: WorkReviewRow): Rec {
+  if (KEPT_WORK_TYPES.includes(row.work_type)) return keptSummary(row);
   const p = row.payload_json || {};
   if (row.work_type === "handover") {
     const kit = (p.kit ?? null) as Rec | null;

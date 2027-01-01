@@ -53,6 +53,7 @@ const checks = [
   { name: 'New functions locked from anon', when: touched(MIGRATIONS), cmd: 'node scripts/assert-public-fn-revoke-anon.mjs' },
   { name: 'No unused fuel screen files', when: touched(/^(apps|packages|e2e)\/|^scripts\/check-unused-files/), cmd: 'node scripts/check-unused-files.mjs' },
   { name: 'Server route list up to date', when: touched(EDGE), cmd: 'node scripts/edge-route-manifest.mjs --all --check' },
+  { name: 'Every Fleet address has its package feature', when: touched(EDGE), cmd: 'node scripts/check-plan-addresses.mjs' },
   { name: 'No duplicate server files', when: touched(EDGE), cmd: 'node scripts/check-fleet-edge-duplicates.mjs' },
   { name: 'Inventory: no fake text / dead buttons', when: touched(INVENTORY), cmd: 'node scripts/assert-inventory-gap-audit.mjs' },
   { name: 'Inventory: Fleet TypeScript', when: touched(INVENTORY), cmd: 'node scripts/typecheck-fleet-inventory.mjs' },

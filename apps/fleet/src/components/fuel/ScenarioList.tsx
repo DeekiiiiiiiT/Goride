@@ -63,6 +63,7 @@ import {
   UnusedSplitNotice,
 } from './FuelPolicyVersions';
 import type { FuelScenarioVersion } from '../../types/fuel';
+import { Changes, useCanChange } from '../../plan/PlanContext';
 
 function vehiclePlate(v: any): string {
   return v.licensePlate || v.plate || v.name || v.id?.slice(0, 8) || 'Vehicle';
@@ -110,6 +111,7 @@ export function ScenarioList({
     const [loading, setLoading] = useState(true);
     const [isEditorOpen, setIsEditorOpen] = useState(false);
     const [editingScenario, setEditingScenario] = useState<FuelScenario | null>(null);
+    const canChange = useCanChange();
     const [deleteId, setDeleteId] = useState<string | null>(null);
     const [deleteGuard, setDeleteGuard] = useState<FuelPolicyDeleteGuardResult | null>(null);
     // Part J screens 15, 16: versions on the Rules tab.
@@ -393,7 +395,7 @@ export function ScenarioList({
                         }))}
                     />
                 )}
-                {policyLens === 'all' ? (
+                {policyLens === 'all' && canChange ? (
                     <PhoneFooter>
                         <button type="button" className={`${btn.primary} w-full`} onClick={() => { setEditingScenario(null); setIsEditorOpen(true); }}>
                             <Plus className="h-5 w-5" aria-hidden /> New Policy
@@ -414,7 +416,7 @@ export function ScenarioList({
                             ...(menu.scenario.isDefault ? [] : [{ key: 'default', label: 'Make default', icon: <Star className="h-5 w-5" />, onSelect: () => void handleSetDefault(menu.scenario) }]),
                             ...(!menu.scenario.isDefault && scenarios.length > 1 ? [{ key: 'delete', label: 'Delete', icon: <Trash2 className="h-5 w-5" />, danger: true, onSelect: () => requestDelete(menu.scenario.id) }] : []),
                         ] : []),
-                    ] : []}
+                    ].filter((a) => canChange || a.key === 'schedule') : []}
                 />
                 <MoneyDialog
                     open={!!opened}
@@ -422,7 +424,7 @@ export function ScenarioList({
                     title={opened ? nameOf(opened) : 'Policy'}
                     description={opened?.scenario.description || undefined}
                     phoneBack="Back"
-                    footer={opened ? <button type="button" className={btn.primary} onClick={() => runEdit(opened)}>{editLabel(opened)}</button> : null}
+                    footer={opened && canChange ? <button type="button" className={btn.primary} onClick={() => runEdit(opened)}>{editLabel(opened)}</button> : null}
                 >
                     {opened && preview ? (
                         <div className="space-y-3">
@@ -479,7 +481,7 @@ export function ScenarioList({
                           : `Showing effective policies for ${fuelServiceLineUiLabel(policyLens)}. Inherited rows use the org default until you customize.`}
                     </p>
                 </div>
-                {policyLens === 'all' ? (
+                {policyLens === 'all' && canChange ? (
                   <Button
                       className="shrink-0"
                       onClick={() => { setEditingScenario(null); setIsEditorOpen(true); }}
@@ -638,7 +640,7 @@ export function ScenarioList({
                                     </div>
 
                                     <div className="flex flex-wrap gap-2 pt-1">
-                                        {row.kind === 'inherited' && policyLens !== 'all' ? (
+                                        <Changes>{row.kind === 'inherited' && policyLens !== 'all' ? (
                                           <Button
                                             variant="default"
                                             size="sm"
@@ -672,7 +674,7 @@ export function ScenarioList({
                                           >
                                             Revert to org default
                                           </Button>
-                                        ) : null}
+                                        ) : null}</Changes>
                                         {onViewSchedule && (
                                             <Button
                                                 variant="outline"
@@ -684,7 +686,7 @@ export function ScenarioList({
                                                 Schedule
                                             </Button>
                                         )}
-                                        {policyLens === 'all' ? (
+                                        {policyLens === 'all' && canChange ? (
                                           <>
                                             <Button variant="outline" size="sm" className="h-8" onClick={() => handleClone(scenario)}>
                                                 <Copy className="h-3.5 w-3.5 mr-1.5" />
@@ -720,8 +722,8 @@ export function ScenarioList({
                                       frozenMondays={frozenMondays}
                                       thisMonday={thisMonday}
                                       todayYmd={todayYmd}
-                                      onAdd={row.kind === 'inherited' ? undefined : () => setAddVersionFor(scenario)}
-                                      onEdit={row.kind === 'inherited' ? undefined : (version) => setEditVersion({ scenario, version })}
+                                      onAdd={row.kind === 'inherited' || !canChange ? undefined : () => setAddVersionFor(scenario)}
+                                      onEdit={row.kind === 'inherited' || !canChange ? undefined : (version) => setEditVersion({ scenario, version })}
                                     />
                                 </CardContent>
                             </Card>

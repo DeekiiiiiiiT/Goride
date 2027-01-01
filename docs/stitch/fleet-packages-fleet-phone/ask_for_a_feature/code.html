@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Your plan — Ask for a feature</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "tertiary-fixed-dim": "#d5c1cd",
+            "primary": "#3525cd",
+            "surface": "#fbf8ff",
+            "secondary": "#006591",
+            "secondary-container": "#39b8fd",
+            "inverse-on-surface": "#f0efff",
+            "on-background": "#151a31",
+            "surface-container-lowest": "#ffffff",
+            "primary-fixed": "#e2dfff",
+            "surface-container-high": "#e5e7ff",
+            "on-tertiary-fixed-variant": "#51434c",
+            "outline-variant": "#c7c4d8",
+            "primary-container": "#4f46e5",
+            "on-tertiary-fixed": "#231820",
+            "on-surface": "#151a31",
+            "on-secondary-container": "#004666",
+            "secondary-fixed": "#c9e6ff",
+            "surface-dim": "#d4d8f7",
+            "surface-container": "#ececff",
+            "background": "#fbf8ff",
+            "error-container": "#ffdad6",
+            "on-secondary-fixed": "#001e2f",
+            "error": "#ba1a1a",
+            "inverse-primary": "#c3c0ff",
+            "primary-fixed-dim": "#c3c0ff",
+            "surface-bright": "#fbf8ff",
+            "on-tertiary-container": "#ead6e2",
+            "on-surface-variant": "#464555",
+            "tertiary-container": "#6b5c66",
+            "on-error": "#ffffff",
+            "on-primary-fixed": "#0f0069",
+            "on-secondary": "#ffffff",
+            "surface-container-low": "#f3f2ff",
+            "tertiary": "#53454e",
+            "on-error-container": "#93000a",
+            "on-secondary-fixed-variant": "#004c6e",
+            "tertiary-fixed": "#f1dde9",
+            "surface-container-highest": "#dde1ff",
+            "on-primary-fixed-variant": "#3323cc",
+            "on-primary": "#ffffff",
+            "on-tertiary": "#ffffff",
+            "secondary-fixed-dim": "#89ceff",
+            "surface-variant": "#dde1ff",
+            "on-primary-container": "#dad7ff",
+            "inverse-surface": "#2a2f47",
+            "outline": "#777587",
+            "surface-tint": "#4d44e3"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xl": "1.5rem",
+            "space-md": "1rem",
+            "space-lg": "1.25rem",
+            "space-sm": "0.5rem",
+            "margin": "1rem",
+            "space-xs": "0.25rem",
+            "gutter": "0.75rem"
+          },
+          "fontFamily": {
+            "title-lg": [
+              "Plus Jakarta Sans"
+            ],
+            "body-sm": [
+              "Inter"
+            ],
+            "body-lg": [
+              "Inter"
+            ],
+            "headline-sm": [
+              "Plus Jakarta Sans"
+            ],
+            "label-sm": [
+              "Inter"
+            ],
+            "title-md": [
+              "Plus Jakarta Sans"
+            ],
+            "label-md": [
+              "Inter"
+            ],
+            "headline-lg": [
+              "Plus Jakarta Sans"
+            ],
+            "label-lg": [
+              "Inter"
+            ],
+            "headline-md": [
+              "Plus Jakarta Sans"
+            ],
+            "body-md": [
+              "Inter"
+            ]
+          },
+          "fontSize": {
+            "title-lg": [
+              "18px",
+              {
+                "lineHeight": "24px",
+                "fontWeight": "600"
+              }
+            ],
+            "body-sm": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "fontWeight": "400"
+              }
+            ],
+            "body-lg": [
+              "16px",
+              {
+                "lineHeight": "24px",
+                "fontWeight": "400"
+              }
+            ],
+            "headline-sm": [
+              "20px",
+              {
+                "lineHeight": "26px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "700"
+              }
+            ],
+            "label-sm": [
+              "11px",
+              {
+                "lineHeight": "14px",
+                "letterSpacing": "0.02em",
+                "fontWeight": "600"
+              }
+            ],
+            "title-md": [
+              "16px",
+              {
+                "lineHeight": "22px",
+                "fontWeight": "600"
+              }
+            ],
+            "label-md": [
+              "13px",
+              {
+                "lineHeight": "16px",
+                "fontWeight": "600"
+              }
+            ],
+            "headline-lg": [
+              "28px",
+              {
+                "lineHeight": "34px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "700"
+              }
+            ],
+            "label-lg": [
+              "15px",
+              {
+                "lineHeight": "20px",
+                "fontWeight": "600"
+              }
+            ],
+            "headline-md": [
+              "24px",
+              {
+                "lineHeight": "30px",
+                "letterSpacing": "-0.015em",
+                "fontWeight": "700"
+              }
+            ],
+            "body-md": [
+              "15px",
+              {
+                "lineHeight": "22px",
+                "fontWeight": "400"
+              }
+            ]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+    .roam-dusk-gradient {
+      background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
+    }
+    .ambient-card-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .maintenance-tile-bg {
+      background-color: #fef3c7;
+    }
+    .maintenance-tile-icon {
+      color: #d97706;
+    }
+    .emerald-tick {
+      color: #059669;
+    }
+    .secondary-btn-border {
+      border: 1.5px solid #d7dbe8;
+      color: #0b1026;
+    }
+    .ink-text {
+      color: #0b1026;
+    }
+  </style>
+</head>
+<body class="bg-surface-dim min-h-screen flex items-center justify-center p-0 sm:p-6 antialiased">
+<!-- Mobile 390px Viewport Container -->
+<div class="relative w-full max-w-[390px] h-[844px] bg-background overflow-hidden sm:rounded-[36px] sm:shadow-2xl flex flex-col">
+<!-- Background Page: "Your plan" (Dimmed behind scrim) -->
+<div class="flex-1 flex flex-col bg-background">
+<!-- TopAppBar (Shared Component) -->
+<header class="bg-surface-container-lowest dark:bg-inverse-surface docked full-width top-0 h-16 border-b border-outline-variant dark:border-outline flex items-center justify-between w-full px-4 shrink-0">
+<div class="flex items-center gap-3">
+<button aria-label="Back" class="w-12 h-12 -ml-2 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container-low dark:hover:bg-inverse-surface active:scale-95 transition-transform duration-150" type="button">
+<span class="material-symbols-outlined" data-icon="arrow_back">arrow_back</span>
+</button>
+<h1 class="text-headline-sm font-headline-sm text-on-surface dark:text-inverse-on-surface">Your plan</h1>
+</div>
+<div class="w-12"></div>
+</header>
+<!-- Background Content: Standard toolbox card -->
+<main class="p-margin space-y-space-lg">
+<section class="bg-surface-container-lowest rounded-[24px] p-space-lg border border-outline-variant/40 ambient-card-shadow">
+<div class="flex items-center justify-between mb-space-md">
+<div>
+<span class="inline-block px-3 py-1 rounded-full bg-primary-fixed text-on-primary-fixed font-label-md text-label-md mb-2">Active</span>
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Standard toolbox</h2>
+</div>
+<div class="text-right">
+<p class="font-title-lg text-title-lg text-on-surface tabular-nums">J$12,000</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">per month</p>
+</div>
+</div>
+<div class="bg-surface-container-low rounded-xl p-space-md space-y-3">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-surface-container-lowest flex items-center justify-center text-primary">
+<span class="material-symbols-outlined" data-icon="local_gas_station">local_gas_station</span>
+</div>
+<span class="font-body-md text-body-md text-on-surface">Fuel &amp; receipts</span>
+</div>
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-surface-container-lowest flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined" data-icon="toll">toll</span>
+</div>
+<span class="font-body-md text-body-md text-on-surface">Tolls &amp; routes</span>
+</div>
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-surface-container-lowest flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined" data-icon="payments">payments</span>
+</div>
+<span class="font-body-md text-body-md text-on-surface">Driver pay</span>
+</div>
+</div>
+</section>
+<!-- Secondary background card hint -->
+<section class="bg-surface-container-lowest rounded-[24px] p-space-lg border border-outline-variant/40">
+<h3 class="font-title-md text-title-md text-on-surface mb-1">Add more tools</h3>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Request features your fleet needs next.</p>
+</section>
+</main>
+</div>
+<!-- Dark Translucent Scrim -->
+<div aria-hidden="true" class="absolute inset-0 bg-on-background/45 backdrop-blur-[1px] z-10"></div>
+<!-- Bottom Sheet -->
+<div aria-labelledby="sheet-title" aria-modal="true" class="absolute inset-x-0 bottom-0 z-20 bg-surface-container-lowest rounded-t-[28px] px-space-lg pt-3 pb-space-xl shadow-2xl flex flex-col" role="dialog">
+<!-- Centred Grey Grab Handle -->
+<div class="w-10 h-1.5 rounded-full bg-outline-variant/70 mx-auto mb-space-lg"></div>
+<!-- Header: Large Maintenance Tool Tile + Title -->
+<div class="flex items-center gap-4 mb-space-lg">
+<div class="w-16 h-16 rounded-2xl maintenance-tile-bg flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined maintenance-tile-icon text-[32px]" data-icon="build" style="font-variation-settings: 'FILL' 1, 'wght' 500;">build</span>
+</div>
+<h2 class="font-headline-sm text-headline-sm ink-text" id="sheet-title">Maintenance</h2>
+</div>
+<!-- Three Short Lines with Emerald Green Ticks -->
+<ul class="space-y-3 mb-space-lg">
+<li class="flex items-center gap-3">
+<span class="material-symbols-outlined emerald-tick text-[22px] shrink-0" data-icon="check_circle" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span class="font-body-md text-body-md text-on-surface">Know what each car needs next</span>
+</li>
+<li class="flex items-center gap-3">
+<span class="material-symbols-outlined emerald-tick text-[22px] shrink-0" data-icon="check_circle" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span class="font-body-md text-body-md text-on-surface">Service papers read from a photo</span>
+</li>
+<li class="flex items-center gap-3">
+<span class="material-symbols-outlined emerald-tick text-[22px] shrink-0" data-icon="check_circle" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span class="font-body-md text-body-md text-on-surface">The right part for your exact car</span>
+</li>
+</ul>
+<!-- Quiet Price Row -->
+<div class="py-3 border-t border-b border-outline-variant/40 mb-space-lg flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface-variant tabular-nums">J$4,000 a month</span>
+</div>
+<!-- Input Field with Label Above -->
+<div class="mb-space-xl">
+<label class="block font-label-md text-label-md text-on-surface mb-2" for="feature-note">Anything we should know?</label>
+<input class="w-full h-[52px] px-4 rounded-[14px] border border-outline-variant bg-surface-container-lowest font-body-md text-body-md text-on-surface placeholder:text-outline focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-colors" id="feature-note" placeholder="You can leave this empty" type="text"/>
+</div>
+<!-- Stacked Full-Width Action Buttons -->
+<div class="flex flex-col gap-3">
+<button class="w-full h-[52px] rounded-[14px] roam-dusk-gradient font-label-lg text-label-lg text-on-primary flex items-center justify-center active:scale-[0.98] transition-transform duration-150 shadow-sm" id="send-btn" type="button">
+          Send
+        </button>
+<button class="w-full h-[52px] rounded-[14px] bg-surface-container-lowest secondary-btn-border font-label-lg text-label-lg flex items-center justify-center hover:bg-surface-container-low active:scale-[0.98] transition-transform duration-150" id="dismiss-btn" type="button">
+          Not now
+        </button>
+</div>
+</div>
+</div>
+<script>
+    const sendBtn = document.getElementById('send-btn');
+    const dismissBtn = document.getElementById('dismiss-btn');
+
+    sendBtn.addEventListener('click', () => {
+      sendBtn.textContent = 'Request sent';
+      sendBtn.classList.add('opacity-90');
+    });
+
+    dismissBtn.addEventListener('click', () => {
+      dismissBtn.textContent = 'Dismissed';
+    });
+  </script>
+</body></html>

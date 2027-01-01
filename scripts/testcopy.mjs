@@ -295,6 +295,7 @@ async function main() {
       // Catalogue drawings (private) go to the same store.
       `CATALOGUE_LOCAL_FILES=http://host.docker.internal:${SLOT.filesPort}`,
       ...readerLines(),
+      'PLAN_CACHE_MS=1500',
       ...ownerKeys,
     ].join('\n') + '\n',
     'utf8',

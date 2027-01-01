@@ -276,6 +276,7 @@ import { registerFleetAdminMaintenanceLedgerRoutes } from "./fleet_admin_mainten
 import { registerReconWorkerSwitchRoutes } from "./recon_worker_switch_routes.ts";
 import { registerTollPlatformAdminRoutes } from "./toll_platform_admin_routes.ts";
 import { registerTtagPullAdminRoutes } from "./ttag_pull_admin_routes.ts";
+import { registerPlanRoutes } from "./plan_routes.ts";
 import { registerTrackerAdminRoutes } from "./tracker_admin_routes.ts";
 import { registerFleetAdminCompanyRoutes } from "./fleet_admin_company_routes.ts";
 import { registerFleetAdminStaffAuditRoutes } from "./fleet_admin_staff_audit_routes.ts";
@@ -657,6 +658,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
   registerReconWorkerSwitchRoutes(app, supabase);
   registerTollPlatformAdminRoutes(app, supabase);
   registerTtagPullAdminRoutes(app, supabase);
+  registerPlanRoutes(app as never);
   registerTrackerAdminRoutes(app, supabase);
   registerFleetAdminCompanyRoutes(app, supabase);
   registerFleetAdminStaffAuditRoutes(app, supabase);
@@ -1969,7 +1971,11 @@ export function registerResidualMonolithRoutes(app: Hono) {
         const ownDriver = await ownDriverOf(c);
         const vehicles = ownDriver ? companyVehicles.filter((v) => isOwnVehicle(v, ownDriver)) : companyVehicles;
         const withPictures = await enrichVehiclesWithPictures(supabase, vehicles);
-        return c.json(withPictures);
+        // Cars that left the fleet: kept on the car's own row, so an older screen saving the car can't bring it back.
+        const { data: left, error: leftError } = await supabase.from("fleet_vehicles").select("id, left_fleet_on, left_fleet_why").eq("organization_id", orgId).not("left_fleet_on", "is", null).limit(1000);
+        if (leftError) throw leftError;
+        const gone = new Map((left ?? []).map((v: any) => [String(v.id), v]));
+        return c.json((withPictures as any[]).map((v) => ({ ...v, leftFleetOn: gone.get(String(v.id))?.left_fleet_on ?? null, leftFleetWhy: gone.get(String(v.id))?.left_fleet_why ?? null })));
       }
 
       const { data, error } = await fromKvStore()

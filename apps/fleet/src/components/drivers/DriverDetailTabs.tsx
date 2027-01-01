@@ -2,6 +2,7 @@
  * Driver Detail tab list + Suspense bodies (Round 4 Phase 3).
  * Shell owns period / permissions / header; this owns tab wiring only.
  */
+import { usePlan } from '../../plan/PlanContext';
 import React, { Suspense } from 'react';
 import { format } from 'date-fns';
 import { useActiveTabInView } from './look/useActiveTabInView';
@@ -112,6 +113,8 @@ export function DriverDetailTabs(p: DriverDetailTabsProps) {
   const tabRowRef = useActiveTabInView();
   const { isModuleEnabled } = useFeatureFlags();
   const activityEnabled = isModuleEnabled('driver_activity');
+  const paid = usePlan().has('driver_pay');
+  const tab = !paid && (p.activeTab === 'financial' || p.activeTab === 'wallet') ? 'overview' : p.activeTab;
   const loadError = (groups: DriverLoadErrorGroup[], what: string) => {
     const failed = groups.filter((g) => p.loadErrors?.has(g));
     if (!failed.length) return null;
@@ -129,7 +132,7 @@ export function DriverDetailTabs(p: DriverDetailTabsProps) {
   const moneyWaiting = p.csvMetricsLoading ? SpinFallback : null;
 
   return (
-    <Tabs value={p.activeTab} className="space-y-4" onValueChange={p.onTabChange}>
+    <Tabs value={tab} className="space-y-4" onValueChange={p.onTabChange}>
       {/* Stitch tab strip: pills from tablet up; on phones one scrolling row inside its own box. */}
       <PhoneFixed>
       <div ref={tabRowRef}>
@@ -138,12 +141,12 @@ export function DriverDetailTabs(p: DriverDetailTabsProps) {
         className="rfd flex h-auto w-full items-center justify-start gap-1 overflow-x-auto rounded-2xl border border-[var(--rfd-line)] bg-[var(--rfd-card)] p-1 [scrollbar-width:none] md:w-auto md:flex-wrap md:gap-2 md:overflow-visible md:rounded-none md:border-0 md:bg-transparent md:p-0 [&::-webkit-scrollbar]:hidden"
       >
         <TabsTrigger value="overview" className={TAB_CLASS}>Overview</TabsTrigger>
-        <TabsTrigger value="financial" className={TAB_CLASS}>Financials</TabsTrigger>
+        {paid ? <TabsTrigger value="financial" className={TAB_CLASS}>Financials</TabsTrigger> : null}
         {activityEnabled && (
           <TabsTrigger value="activity" className={TAB_CLASS}>Activity</TabsTrigger>
         )}
         <TabsTrigger value="quality" className={TAB_CLASS}>Service Quality</TabsTrigger>
-        <TabsTrigger value="wallet" className={TAB_CLASS}>Cash Wallet</TabsTrigger>
+        {paid ? <TabsTrigger value="wallet" className={TAB_CLASS}>Cash Wallet</TabsTrigger> : null}
         <TabsTrigger value="profile" className={TAB_CLASS}>Profile</TabsTrigger>
       </TabsList>
       </div>

@@ -6,6 +6,9 @@
  * Phone/tablet: pill strip, date button (Dates sheet) + "⋯" (Refresh, cash still with drivers), three number cards,
  * then the two cards with full-width buttons. Desktop keeps its four cards and two columns.
  */
+import { COST_FEATURE } from '@roam/finance-core';
+import { usePlan } from '../../../plan/PlanContext';
+import { useProfit } from '../../../plan/useProfit';
 import React from 'react';
 import {
   AlertCircle,
@@ -157,7 +160,9 @@ function Kpis({
   const retry = () => void q.refetch();
   const loading = q.isLoading;
   const failed = q.isError && !s;
-  const margin = s?.profit.marginPercent;
+  const words = useProfit();
+  const paid = usePlan().has('driver_pay');
+  const margin = words.full ? s?.profit.marginPercent : null;
   const onPhone = usePhoneFrame() !== null;
 
   const moneyIn = (
@@ -175,13 +180,13 @@ function Kpis({
       {loading ? <NumberSkeleton /> : failed ? <CardError message="Couldn't load money out." onRetry={retry} /> : s ? (
         <>
           <p className={cn(bigNumber, ink)} style={headingFont}>{jd(s.moneyOut.total)}</p>
-          <p className={cn('mt-1 text-[12px] leading-4 md:text-[13px]', muted)}>Driver pay, fuel, tolls, repairs and bills</p>
+          <p className={cn('mt-1 text-[12px] leading-4 md:text-[13px]', muted)}>{words.full ? 'Driver pay, fuel, tolls, repairs and bills' : `Not counted here: ${words.notCounted.join(', ')}`}</p>
         </>
       ) : null}
     </NumberCard>
   );
-  const profit = (
-    <NumberCard edge="#4f46e5" tone="indigo" icon={<TrendingUp className="h-5 w-5" />} label="Profit" testId="bf-kpi-profit" className={phone ? 'col-span-2' : undefined}>
+  const profit = words.show ? (
+    <NumberCard edge="#4f46e5" tone="indigo" icon={<TrendingUp className="h-5 w-5" />} label={words.name} testId="bf-kpi-profit" className={phone ? 'col-span-2' : undefined}>
       {loading ? <NumberSkeleton /> : failed ? <CardError message="Couldn't load profit." onRetry={retry} /> : s ? (
         <>
           <div className="flex flex-wrap items-center justify-between gap-2">
@@ -194,7 +199,7 @@ function Kpis({
         </>
       ) : null}
     </NumberCard>
-  );
+  ) : null;
 
   if (onPhone && failed) return <SCard><CardError message="Couldn't load your numbers." onRetry={retry} /></SCard>;
   if (onPhone) {
@@ -205,8 +210,8 @@ function Kpis({
         items={[
           { label: 'Money in', value: s ? jd(s.moneyIn.total) : wait, testId: 'bf-kpi-money-in' },
           { label: 'Money out', value: s ? jd(s.moneyOut.total) : wait, testId: 'bf-kpi-money-out' },
-          { label: 'Profit', value: s ? jd(s.profit.fleetProfit) : wait, tone: s ? (s.profit.fleetProfit >= 0 ? 'good' : 'bad') : undefined, testId: 'bf-kpi-profit' },
-          { label: 'Margin', value: s ? (margin != null ? `${margin}%` : '—') : wait },
+          ...(words.show ? [{ label: words.name, value: s ? jd(s.profit.fleetProfit) : wait, tone: s ? (s.profit.fleetProfit >= 0 ? 'good' as const : 'bad' as const) : undefined, testId: 'bf-kpi-profit' }] : []),
+          ...(words.show && words.full ? [{ label: 'Margin', value: s ? (margin != null ? `${margin}%` : '—') : wait }] : []),
         ]}
       />
     );
@@ -226,7 +231,7 @@ function Kpis({
       {moneyIn}
       {moneyOut}
       {profit}
-      <NumberCard edge="#0ea5e9" tone="sky" icon={<Wallet className="h-5 w-5" />} label="Cash still with drivers" testId="bf-kpi-driver-cash">
+      {paid ? <NumberCard edge="#0ea5e9" tone="sky" icon={<Wallet className="h-5 w-5" />} label="Cash still with drivers" testId="bf-kpi-driver-cash">
         {loading ? <NumberSkeleton /> : failed ? <CardError message="Couldn't load driver cash." onRetry={retry} /> : s ? (
           <>
             <p className={cn(bigNumber, 'text-[#4338ca] dark:text-indigo-300')} style={headingFont}>{jd(s.driverCash.stillHeld)}</p>
@@ -238,7 +243,7 @@ function Kpis({
             </button>
           </>
         ) : null}
-      </NumberCard>
+      </NumberCard> : null}
     </section>
   );
 }
@@ -282,12 +287,14 @@ function WhereMoneyWent({
 }) {
   const s = q.data;
   const total = s?.moneyOut.total ?? 0;
+  const words = useProfit();
+  const { has } = usePlan();
   const onPhone = usePhoneFrame() !== null;
   if (onPhone && s) {
     const hint = { startYmd: period.from, endYmd: period.to };
     return (
       <PhoneRowCard>
-        {CATEGORY_ROWS.map((row) => {
+        {CATEGORY_ROWS.filter((row) => words.line(row.id, Number(s.moneyOut[row.id]) || 0)).map((row) => {
           const amount = Number(s.moneyOut[row.id]) || 0;
           const Icon = row.icon;
           // Fixed and other costs are kept in the Expense Hub.
@@ -319,11 +326,11 @@ function WhereMoneyWent({
         <CardError message="Couldn't load where the money went." onRetry={() => void q.refetch()} />
       ) : (
         <div className={divider}>
-          {CATEGORY_ROWS.map((row) => {
+          {CATEGORY_ROWS.filter((row) => words.line(row.id, Number(s.moneyOut[row.id]) || 0)).map((row) => {
             const amount = Number(s.moneyOut[row.id]) || 0;
             const share = pct(amount, total);
             const Icon = row.icon;
-            const open = row.open ? (
+            const open = row.open && has(COST_FEATURE[row.id]) ? (
               <button
                 type="button"
                 className={cn(btn.secondary, phone ? 'mt-3 w-full' : 'shrink-0 !h-11 !px-4 text-[14px]')}
@@ -357,7 +364,7 @@ function WhereMoneyWent({
           })}
         </div>
       )}
-      <div className="mt-auto pt-3">
+      {has('expenses') ? <div className="mt-auto pt-3">
         <button
           type="button"
           className={cn(btn.secondary, 'w-full md:w-auto')}
@@ -365,7 +372,7 @@ function WhereMoneyWent({
         >
           Open Expense Hub
         </button>
-      </div>
+      </div> : null}
     </SCard>
   );
 }
@@ -421,19 +428,20 @@ function NeedsAttention({
   const owed = useOwedToOwner();
   const [repaidOpen, setRepaidOpen] = React.useState(false);
 
+  const { has } = usePlan();
   const sources = [
-    { q: bank, what: 'bank statements', waiting: summary.isLoading },
-    { q: cards, what: 'card and bank payments' },
-    { q: fuel, what: 'fuel fills' },
-    { q: tolls, what: 'tag tolls' },
-    { q: wallet, what: 'InDrive wallets' },
-    { q: approvals, what: 'approvals' },
-    { q: owed, what: 'fuel you paid' },
-  ];
+    { q: bank, feature: 'bank_cards', what: 'bank statements', waiting: summary.isLoading },
+    { q: cards, feature: 'bank_cards', what: 'card and bank payments' },
+    { q: fuel, feature: 'fuel', what: 'fuel fills' },
+    { q: tolls, feature: 'tolls', what: 'tag tolls' },
+    { q: wallet, feature: 'driver_pay', what: 'InDrive wallets' },
+    { q: approvals, feature: 'expenses', what: 'approvals' },
+    { q: owed, feature: 'fuel', what: 'fuel you paid' },
+  ].filter((s) => has(s.feature));
 
-  const rows: AttentionRow[] = [];
+  const found: AttentionRow[] = [];
   for (const week of bank.data || []) {
-    rows.push({
+    found.push({
       key: `bank-${week}`,
       icon: Landmark,
       tone: 'sky',
@@ -444,7 +452,7 @@ function NeedsAttention({
   }
   if (cards.data && cards.data.count > 0) {
     const n = cards.data.count;
-    rows.push({
+    found.push({
       key: 'cards',
       icon: Landmark,
       tone: 'rose',
@@ -455,7 +463,7 @@ function NeedsAttention({
   }
   if ((fuel.data || 0) > 0) {
     const n = fuel.data || 0;
-    rows.push({
+    found.push({
       key: 'fuel',
       icon: Fuel,
       tone: 'amber',
@@ -466,7 +474,7 @@ function NeedsAttention({
   }
   if ((tolls.data || 0) > 0) {
     const n = tolls.data || 0;
-    rows.push({
+    found.push({
       key: 'tolls',
       icon: Route,
       tone: 'rose',
@@ -477,7 +485,7 @@ function NeedsAttention({
   }
   if (wallet.data && wallet.data.count > 0) {
     const w = wallet.data;
-    rows.push({
+    found.push({
       key: 'wallet',
       icon: Wallet,
       tone: 'rose',
@@ -491,7 +499,7 @@ function NeedsAttention({
   }
   if ((approvals.data || 0) > 0) {
     const n = approvals.data || 0;
-    rows.push({
+    found.push({
       key: 'approvals',
       icon: ListChecks,
       tone: 'indigo',
@@ -501,7 +509,7 @@ function NeedsAttention({
     });
   }
   if (owed.data && owed.data.total > 0.005 && owed.data.rows.length) {
-    rows.push({
+    found.push({
       key: 'owed',
       icon: Banknote,
       tone: 'emerald',
@@ -511,6 +519,8 @@ function NeedsAttention({
     });
   }
 
+  const FEATURE: Record<string, string> = { cards: 'bank_cards', fuel: 'fuel', tolls: 'tolls', wallet: 'driver_pay', approvals: 'expenses', owed: 'fuel' };
+  const rows = found.filter((x) => has(FEATURE[x.key] ?? 'bank_cards'));
   const loadingCount = sources.filter((s) => s.q.isLoading || s.waiting).length;
   const failed = sources.filter((s) => s.q.isError);
   const onPhone = usePhoneFrame() !== null;

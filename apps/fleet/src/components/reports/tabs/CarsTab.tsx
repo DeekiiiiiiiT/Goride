@@ -23,10 +23,12 @@ import {
 } from '../reportsUi';
 import { PhoneHelp, usePhoneFrame } from '../../phone/PhoneFrame';
 import { PhoneRow, PhoneSheetRow } from '../../drivers/look/PhoneRows';
+import { useProfit } from '../../../plan/useProfit';
 import { AllNumbersRow, ReportList, ReportMore, ReportNumbers, type ReportNumber } from '../phoneReport';
 
 export function CarsTab({ ctx }: { ctx: ReportCtx }) {
   const q = useCarOps(ctx.period, ctx.compare);
+  const profit = useProfit();
   const trend = useOpsTrend(ctx.period);
   const biz = useBusinessReport(ctx.period, ctx.compare);
   const phone = usePhoneFrame() !== null;
@@ -56,7 +58,7 @@ export function CarsTab({ ctx }: { ctx: ReportCtx }) {
     const t = q.data ? carTotals(q.data.current) : null;
     const p = q.data ? carTotals(q.data.compare) : null;
     const numbers: ReportNumber[] = t && p ? [
-      { label: 'Profit per car', value: jmd(t.profitPerCar), tone: t.profitPerCar >= 0 ? 'good' : 'bad', current: t.profitPerCar, previous: p.profitPerCar, before: jmd(p.profitPerCar), note: `average of ${plural(t.activeCars, 'car')}` },
+      ...(profit.show ? [{ label: 'Profit per car', value: jmd(t.profitPerCar), tone: t.profitPerCar >= 0 ? 'good' : 'bad', current: t.profitPerCar, previous: p.profitPerCar, before: jmd(p.profitPerCar), note: `average of ${plural(t.activeCars, 'car')}` } as ReportNumber] : []),
       { label: 'Cost per km', value: t.costPerKm === null ? '—' : jmd(t.costPerKm, true), current: t.costPerKm ?? undefined, previous: p.costPerKm ?? undefined, before: p.costPerKm === null ? undefined : jmd(p.costPerKm, true), higherIsBetter: false },
       { label: 'Km driven', value: `${num(t.km)} km`, current: t.km, previous: p.km, before: `${num(p.km)} km` },
       { label: 'Days off the road', value: num(t.offRoadDays), tone: t.offRoadDays ? 'bad' : undefined, current: t.offRoadDays, previous: p.offRoadDays, before: num(p.offRoadDays), higherIsBetter: false },
@@ -66,21 +68,21 @@ export function CarsTab({ ctx }: { ctx: ReportCtx }) {
     return (
       <div className="space-y-3">
         {numbers.length ? <ReportNumbers items={numbers} /> : null}
-        <PhoneHelp>
+        {profit.show ? <PhoneHelp>
           <p>
             Profit here is money in minus the car's own fuel, tolls and maintenance, before driver pay. Fuel is the fuel the business paid, shared by what each car logged.
             {notTied > 0 ? ` ${jmd(notTied)} of costs are not tied to a car (fixed costs, bank fees and other).` : ''}
           </p>
-        </PhoneHelp>
+        </PhoneHelp> : null}
         <ReportList q={q} title="Every car" rows={q.data && carRows(q.data)} empty="No cars in this period.">
           {(c) => (
             <PhoneRow
               key={c.id}
               title={c.plate}
               sub={`${c.driverName || 'No driver'} · ${num(c.km)} km`}
-              value={jmd(c.profit)}
-              valueTone={c.profit >= 0 ? 'good' : 'bad'}
-              chip={c.offRoadDays > 0 ? <Chip tone="red">Off the road {c.offRoadDays}d</Chip> : <span className={cx(r.xs, r.muted)}>profit</span>}
+              value={jmd(profit.show ? c.profit : c.moneyIn)}
+              valueTone={profit.show && c.profit < 0 ? 'bad' : 'good'}
+              chip={c.offRoadDays > 0 ? <Chip tone="red">Off the road {c.offRoadDays}d</Chip> : <span className={cx(r.xs, r.muted)}>{profit.show ? 'profit' : 'money in'}</span>}
               onClick={() => ctx.openCar(c.id)}
             />
           )}
@@ -110,7 +112,7 @@ export function CarsTab({ ctx }: { ctx: ReportCtx }) {
             const p = carTotals(q.data.compare);
             return (
               <>
-                <HeroCard
+                {profit.show ? <HeroCard
                   label="Profit per car"
                   tone="green"
                   icon={<TrendingUp className="w-5 h-5" />}
@@ -123,7 +125,7 @@ export function CarsTab({ ctx }: { ctx: ReportCtx }) {
                   showCompare={ctx.showCompare}
                   spark={spark((x) => x.profitPerCar)}
                   sparkColour="#006e4c"
-                />
+                /> : null}
                 <HeroCard
                   label="Cost per km"
                   tone="indigo"
@@ -167,7 +169,7 @@ export function CarsTab({ ctx }: { ctx: ReportCtx }) {
         )}
       </section>
 
-      <Card title="Profit by car">
+      {profit.show ? <Card title="Profit by car">
         <QueryBody q={q} title="Profit by car" lines={3}>
           {(d) => {
             const rows = carRows({ current: d.current, compare: d.compare });
@@ -197,7 +199,7 @@ export function CarsTab({ ctx }: { ctx: ReportCtx }) {
             );
           }}
         </QueryBody>
-      </Card>
+      </Card> : null}
 
       <Card title="Every car" testId="reports-every-car">
         <QueryBody q={q} title="Every car" lines={4}>
@@ -209,8 +211,8 @@ export function CarsTab({ ctx }: { ctx: ReportCtx }) {
                 <table className="w-full min-w-[880px]">
                   <thead>
                     <tr>
-                      {['Car', 'Driver', 'Money in', 'Costs', 'Profit', 'Km', 'Cost per km', 'Days off the road', ''].map((h, i) => (
-                        <th key={h || i} className={cx(r.th, i >= 2 && i <= 7 && 'text-right')}>
+                      {['Car', 'Driver', 'Money in', 'Costs', ...(profit.show ? ['Profit'] : []), 'Km', 'Cost per km', 'Days off the road', ''].map((h, i) => (
+                        <th key={h || i} className={cx(r.th, i >= 2 && h && 'text-right')}>
                           {h}
                         </th>
                       ))}
@@ -228,7 +230,7 @@ export function CarsTab({ ctx }: { ctx: ReportCtx }) {
                         <td className={cx(r.td, 'whitespace-nowrap')}>{c.driverName || <span className={r.muted}>No driver</span>}</td>
                         <td className={cx(r.td, 'text-right')}>{jmd(c.moneyIn)}</td>
                         <td className={cx(r.td, 'text-right')}>{jmd(c.costs)}</td>
-                        <td className={cx(r.td, 'text-right font-semibold', c.profit >= 0 ? r.green : r.red)}>{jmd(c.profit)}</td>
+                        {profit.show ? <td className={cx(r.td, 'text-right font-semibold', c.profit >= 0 ? r.green : r.red)}>{jmd(c.profit)}</td> : null}
                         <td className={cx(r.td, 'text-right')}>{num(c.km)}</td>
                         <td className={cx(r.td, 'text-right')}>{c.costPerKm === null ? '—' : jmd(c.costPerKm, true)}</td>
                         <td className={cx(r.td, 'text-right')}>

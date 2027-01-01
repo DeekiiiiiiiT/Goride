@@ -4,6 +4,8 @@ import { btn, Chip, IconCircle, Panel, SCard } from './settingsLook';
 import { SettingsHead } from './SettingsHead';
 import { AddRental } from './AddRental';
 import { useAuth } from '../auth/AuthContext';
+import { AskPlan, askedFor } from '../../plan/AskPlan';
+import { useMine, usePlan } from '../../plan/PlanContext';
 import { useBusinessConfig, type ServiceLine } from '../auth/BusinessConfigContext';
 
 const LINE_META: Record<ServiceLine, { label: string; icon: typeof Car; tone: 'indigo' | 'violet' | 'emerald' }> = {
@@ -29,6 +31,8 @@ export function ServiceLinesSettingsCard() {
   const { serviceLines } = useBusinessConfig();
   const { resolvedRole } = useAuth();
   const [adding, setAdding] = useState(false);
+  const inPlan = usePlan().on('rental');
+  const { data: mine } = useMine(!inPlan);
   const canAdd = resolvedRole === 'fleet_owner' && !serviceLines.includes('rental');
 
   return (
@@ -51,13 +55,13 @@ export function ServiceLinesSettingsCard() {
                   <p className="text-[15px] font-bold text-[#0b1026] dark:text-slate-100">{meta.label}</p>
                   <Chip tone={enabled ? 'emerald' : 'neutral'}>{enabled ? 'Enabled' : 'Not enabled'}</Chip>
                 </div>
-                {line === 'rental' && canAdd ? <button type="button" className={`${btn.secondary} mt-3`} onClick={() => setAdding(true)}>Add Rental</button> : null}
+                {line === 'rental' && canAdd ? <button type="button" className={`${btn.secondary} mt-3`} onClick={() => setAdding(true)} disabled={!inPlan && askedFor(mine, 'rental')}>{inPlan ? 'Add Rental' : askedFor(mine, 'rental') ? 'Asked' : 'Ask for this'}</button> : null}
               </div>
             </Panel>
           );
         })}
       </div>
-      {adding ? <AddRental onClose={() => setAdding(false)} /> : null}
+      {adding && !inPlan ? <AskPlan ask={{ kind: 'feature', feature: 'rental' }} name="Rental" onClose={() => setAdding(false)} /> : adding ? <AddRental onClose={() => setAdding(false)} /> : null}
     </SCard>
   );
 }

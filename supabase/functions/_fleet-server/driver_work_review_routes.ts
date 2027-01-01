@@ -11,13 +11,42 @@ import * as kv from "./kv_store.tsx";
 import { recordBelongsToOrg } from "../_shared/orgRecordScope.ts";
 import { readIdempotencyKey } from "./driver_offline_receipts.ts";
 import { actionsAllowedFor, supabaseWorkReviewStore, type WorkReviewRow } from "./driver_work_review.ts";
-import { decideHeldWork, heldWorkSummary, type PostHeldWork } from "./driver_work_review_decide.ts";
+import { decideHeldWork, heldWorkSummary, KEPT_WORK_TYPES, type PostHeldWork } from "./driver_work_review_decide.ts";
 import { readHandoverKit } from "./driver_handover.ts";
+import { putInKeptWork, typedNumbers } from "./plan_held.ts";
+import { featureName } from "./plan_gate.ts";
+import type { FeatureKey } from "./plan_addresses.ts";
+import { requireInternalSecret } from "../_shared/requireInternalSecret.ts";
 import { expandDriverIdVariants } from "./driver_vehicle_assignment.ts";
 import { stampOrgFields } from "./fleet_org_stamp.ts";
 
 const PREFIX = "/make-server-37f42386/driver-work-review";
 const app = new Hono();
+const KEPT_POSTS = Object.fromEntries(KEPT_WORK_TYPES.map((t) => [t, ((row) => putInKeptWork(row)) as PostHeldWork]));
+
+/** The database calls this every 10 minutes while work held by a pause is waiting and the pause is over. */
+app.post(`${PREFIX}/run`, async (c) => {
+  const no = requireInternalSecret(c.req.raw, { envKeys: ["FLEET_CRON_SECRET"], headerNames: ["X-Fleet-Cron-Secret"] });
+  if (no) return no;
+  const { getServiceClient } = await import("./service_client.ts");
+  const svc = getServiceClient();
+  const { data, error } = await svc.rpc("svc_plan_released_work", { p_limit: 20 });
+  if (error) throw new Error(error.message);
+  const store = supabaseWorkReviewStore(svc);
+  const out = { added: 0, left: 0 };
+  for (const w of (data ?? []) as { id: string; organization_id: string }[]) {
+    // One that fails stays waiting, and never stops the next one.
+    try {
+      const r = await decideHeldWork({ store, post: KEPT_POSTS }, { organizationId: w.organization_id, reviewId: w.id, action: "add_anyway", reason: null, actorUserId: "00000000-0000-0000-0000-000000000000", idempotencyKey: w.id });
+      r.status === 200 ? out.added++ : out.left++;
+    } catch (e) {
+      out.left++;
+      console.error(`[plan] kept work ${w.id} was not added:`, e);
+    }
+  }
+  return c.json(out);
+});
+
 app.use(`${PREFIX}/*`, requireAuth({ strict: true }));
 app.use(PREFIX, requireAuth({ strict: true }));
 
@@ -53,12 +82,14 @@ app.get(PREFIX, requirePermission("drivers.view"), async (c) => {
     items: rows.map((r: WorkReviewRow) => ({
       id: r.id,
       workType: r.work_type,
+      feature: r.feature_key ?? null,
       driverId: r.driver_id,
       driverName: names.get(r.driver_id) || null,
       vehicleId: r.vehicle_id,
       vehiclePlate: (r.vehicle_id && plates.get(r.vehicle_id)) || null,
       vehicleInCompany: Boolean(r.vehicle_id && plates.has(r.vehicle_id)),
       capturedAt: r.captured_at,
+      laterWeek: r.later_week ?? null,
       reason: r.reason_code,
       allowed: actionsAllowedFor(r),
       status: r.status,
@@ -217,7 +248,7 @@ app.post(`${PREFIX}/:id/actions`, requirePermission("drivers.edit"), async (c) =
   };
 
   const result = await decideHeldWork(
-    { store: supabaseWorkReviewStore(svc), post: { handover: postHandover, kit_check: postKitCheck, manual_trip: postManualTrip, report_update: postReportUpdate } },
+    { store: supabaseWorkReviewStore(svc), post: { handover: postHandover, kit_check: postKitCheck, manual_trip: postManualTrip, report_update: postReportUpdate, ...KEPT_POSTS, fuel_fill: (row) => putInKeptWork(row, fetch, typedNumbers((body as Rec).typed)) } },
     {
       organizationId: orgId,
       reviewId: String(c.req.param("id") || ""),

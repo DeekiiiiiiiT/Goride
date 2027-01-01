@@ -9,6 +9,7 @@ import { useIsMobile } from "../ui/use-mobile";
 import { cn } from "../ui/utils";
 import { PhoneActionSheet } from "../drivers/look/PhoneActionSheet";
 import { btn, CarLabel, Chip, MaskedTag, tagLast4 } from "./tollLook";
+import { Changes, useCanChange } from '../../plan/PlanContext';
 
 interface TollTagListProps {
   tags: TollTag[];
@@ -107,6 +108,7 @@ export function TollTagList({
   pulled,
 }: TollTagListProps) {
   const isMobile = useIsMobile();
+  const canChange = useCanChange();
   const [sheetTag, setSheetTag] = useState<TollTag | null>(null);
 
   if (isLoading) {
@@ -204,8 +206,8 @@ export function TollTagList({
                       ]
                     : [{ key: 'assign', label: 'Assign to a car', icon: <LinkIcon className="h-5 w-5" />, tint: 'bg-sky-100 text-sky-700', onSelect: () => onAssign(sheetTag) }]),
                   { key: 'edit', label: 'Edit tag', icon: <Pencil className="h-5 w-5" />, tint: 'bg-violet-100 text-violet-700', onSelect: () => onEdit(sheetTag) },
-                  { key: 'retire', label: 'Retire tag', icon: <Trash2 className="h-5 w-5" />, danger: true, groupStart: true, onSelect: () => onDelete(sheetTag.id) },
-                ]
+                  { key: 'retire', label: 'Retire tag', icon: <Trash2 className="h-5 w-5" />, danger: true, groupStart: true as const, onSelect: () => onDelete(sheetTag.id) },
+                ].filter((a) => canChange || a.key === 'open')
               : []
           }
         />
@@ -266,6 +268,7 @@ export function TollTagList({
                     <button type="button" className={cn(btn.secondary, 'h-11 md:h-11')} aria-label={`Open tag ending ${last4}`} onClick={() => onViewHistory(tag)}>
                       Open
                     </button>
+                    <Changes>
                     {linked ? (
                       <>
                         <button type="button" className={cn(btn.secondary, 'h-11 md:h-11')} aria-label={`Unassign tag ending ${last4}`} onClick={() => onUnassign(tag)}>
@@ -283,6 +286,7 @@ export function TollTagList({
                     <button type="button" className={cn(btn.danger, 'h-11 w-11 px-0 md:h-11')} aria-label={`Retire tag ending ${last4}`} title="Retire" onClick={() => onDelete(tag.id)}>
                       <Trash2 className="h-4 w-4" aria-hidden />
                     </button>
+                    </Changes>
                   </div>
                 </td>
               </tr>

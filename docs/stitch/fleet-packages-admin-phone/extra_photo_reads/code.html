@@ -1,0 +1,226 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet Admin - More photo reading</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Manrope:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "secondary": "#006591",
+            "background": "#f7f9fc",
+            "on-primary-fixed": "#00201d",
+            "inverse-on-surface": "#eff1f4",
+            "on-secondary-fixed": "#001e2f",
+            "on-surface": "#191c1e",
+            "surface-container-highest": "#e0e3e6",
+            "surface-dim": "#d8dadd",
+            "surface": "#f7f9fc",
+            "on-tertiary-container": "#f4fffb",
+            "inverse-surface": "#2d3133",
+            "primary-fixed-dim": "#6bd8cb",
+            "surface-variant": "#e0e3e6",
+            "outline": "#6d7a77",
+            "on-secondary-fixed-variant": "#004c6e",
+            "primary-container": "#008378",
+            "inverse-primary": "#6bd8cb",
+            "on-primary": "#ffffff",
+            "surface-bright": "#f7f9fc",
+            "tertiary": "#00685d",
+            "on-secondary-container": "#004666",
+            "primary": "#00685f",
+            "tertiary-container": "#008376",
+            "on-error-container": "#93000a",
+            "on-secondary": "#ffffff",
+            "on-tertiary-fixed": "#00201c",
+            "outline-variant": "#bcc9c6",
+            "on-tertiary": "#ffffff",
+            "error-container": "#ffdad6",
+            "surface-tint": "#006a61",
+            "on-surface-variant": "#3d4947",
+            "surface-container-high": "#e6e8eb",
+            "surface-container": "#eceef1",
+            "tertiary-fixed-dim": "#4fdbc8",
+            "secondary-fixed": "#c9e6ff",
+            "on-tertiary-fixed-variant": "#005048",
+            "tertiary-fixed": "#71f8e4",
+            "surface-container-low": "#f2f4f7",
+            "on-error": "#ffffff",
+            "on-primary-fixed-variant": "#005049",
+            "on-primary-container": "#f4fffc",
+            "secondary-container": "#39b8fd",
+            "on-background": "#191c1e",
+            "error": "#ba1a1a",
+            "surface-container-lowest": "#ffffff",
+            "primary-fixed": "#89f5e7",
+            "secondary-fixed-dim": "#89ceff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin": "1rem",
+            "space-xl": "1.5rem",
+            "gutter": "0.75rem",
+            "space-md": "1rem",
+            "space-sm": "0.5rem",
+            "space-lg": "1.25rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "metric-lg": ["Manrope"],
+            "label-md": ["Inter"],
+            "title-md": ["Manrope"],
+            "metric-md": ["Manrope"],
+            "headline-lg": ["Manrope"],
+            "body-md": ["Inter"],
+            "headline-sm": ["Manrope"],
+            "body-md-medium": ["Inter"],
+            "headline-md": ["Manrope"],
+            "label-sm": ["Inter"],
+            "body-sm": ["Inter"]
+          },
+          "fontSize": {
+            "metric-lg": ["32px", { "lineHeight": "38px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "label-md": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "title-md": ["16px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "metric-md": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "headline-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "body-md-medium": ["15px", { "lineHeight": "22px", "fontWeight": "500" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="bg-surface-container-low min-h-screen flex justify-center items-start">
+<div class="w-full max-w-[390px] min-h-[844px] bg-background relative flex flex-col justify-between overflow-hidden shadow-xl">
+<div class="w-full flex flex-col">
+<header class="flex items-center justify-between h-16 px-4 bg-surface-container-lowest">
+<button aria-label="Back" class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface" type="button">
+<span class="material-symbols-outlined text-[22px]">arrow_back</span>
+</button>
+<h1 class="font-headline-sm text-headline-sm text-on-surface tracking-tight">Kingston Rides Ltd</h1>
+<button aria-label="More options" class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface" type="button">
+<span class="material-symbols-outlined text-[22px]">more_horiz</span>
+</button>
+</header>
+<nav class="flex items-center gap-2 px-4 py-3 bg-surface-container-lowest">
+<span class="px-3.5 py-1.5 rounded-full font-label-md text-label-md text-on-surface-variant">Overview</span>
+<span class="px-3.5 py-1.5 rounded-full font-label-md text-label-md bg-gradient-to-r from-primary to-secondary text-on-primary shadow-sm">Plan</span>
+<span class="px-3.5 py-1.5 rounded-full font-label-md text-label-md text-on-surface-variant">Vehicles</span>
+<span class="px-3.5 py-1.5 rounded-full font-label-md text-label-md text-on-surface-variant">Billing</span>
+</nav>
+<div class="px-4 pt-4">
+<div class="bg-surface-container-lowest rounded-[20px] border border-outline-variant/60 p-5 shadow-sm">
+<div class="flex items-center justify-between mb-2">
+<span class="font-label-md text-label-md text-primary">Active Subscription</span>
+<span class="px-2.5 py-0.5 rounded-full bg-primary-fixed/40 text-on-primary-fixed-variant font-label-sm text-label-sm">Monthly</span>
+</div>
+<p class="font-headline-md text-headline-md text-on-surface">Fleet Growth Plan</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-1">J$12,500 / month · 42 active vehicles</p>
+</div>
+</div>
+</div>
+<div class="absolute inset-0 bg-on-surface/45 backdrop-blur-[1.5px] z-10"></div>
+<section aria-label="More photo reading settings" class="relative z-20 mt-auto w-full bg-surface-container-lowest rounded-t-[28px] pt-3 pb-7 px-5 shadow-[0_-12px_36px_-12px_rgba(0,104,95,0.22)]">
+<div class="w-10 h-1 rounded-full bg-outline-variant/80 mx-auto mb-5"></div>
+<div class="flex items-center gap-3.5 mb-6">
+<div class="w-12 h-12 rounded-xl bg-gradient-to-br from-primary to-secondary flex items-center justify-center text-on-primary shadow-sm shrink-0">
+<span class="material-symbols-outlined text-[24px]">photo_camera</span>
+</div>
+<h2 class="font-headline-md text-headline-md text-on-surface">More photo reading</h2>
+</div>
+<div class="mb-6">
+<div class="flex items-center justify-between mb-2">
+<span class="font-label-md text-label-md text-on-surface-variant">1,140 of 2,300 used this month</span>
+<span class="font-label-md text-label-md text-primary tabular-nums">50%</span>
+</div>
+<div class="w-full h-2.5 rounded-full bg-surface-container-high overflow-hidden">
+<div class="h-full w-[49.6%] rounded-full bg-gradient-to-r from-primary to-secondary"></div>
+</div>
+</div>
+<div class="grid grid-cols-2 gap-3 mb-6" id="quota-options">
+<button class="option-tile bg-surface-container-lowest border border-outline-variant rounded-xl p-4 flex items-center justify-between text-left transition-all duration-150" data-option="None" data-price="J$0" type="button">
+<span class="font-title-md text-title-md text-on-surface">None</span>
+<span class="option-check w-5 h-5 rounded-full border border-outline-variant flex items-center justify-center"></span>
+</button>
+<button class="option-tile bg-primary-fixed/30 border-2 border-primary rounded-xl p-4 flex items-center justify-between text-left transition-all duration-150" data-option="500" data-price="J$500" type="button">
+<span class="font-title-md text-title-md text-on-surface">500</span>
+<span class="option-check material-symbols-outlined text-primary text-[22px]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</button>
+<button class="option-tile bg-surface-container-lowest border border-outline-variant rounded-xl p-4 flex items-center justify-between text-left transition-all duration-150" data-option="1,000" data-price="J$1,000" type="button">
+<span class="font-title-md text-title-md text-on-surface">1,000</span>
+<span class="option-check w-5 h-5 rounded-full border border-outline-variant flex items-center justify-center"></span>
+</button>
+<button class="option-tile bg-surface-container-lowest border border-outline-variant rounded-xl p-4 flex items-center justify-between text-left transition-all duration-150" data-option="Other" data-price="J$" type="button">
+<span class="font-title-md text-title-md text-on-surface">Other</span>
+<span class="option-check w-5 h-5 rounded-full border border-outline-variant flex items-center justify-center"></span>
+</button>
+</div>
+<div class="mb-6">
+<label class="block font-label-md text-label-md text-on-surface-variant mb-2" for="price-month">Price a month</label>
+<input class="w-full h-[52px] rounded-[14px] bg-surface-container-lowest border border-outline-variant px-4 font-body-md text-body-md text-on-surface focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all" id="price-month" type="text" value="J$500"/>
+</div>
+<div class="flex flex-col gap-3">
+<button class="w-full h-[52px] rounded-[14px] bg-gradient-to-r from-primary to-secondary text-on-primary font-title-md text-title-md shadow-[0_12px_24px_-8px_rgba(0,104,95,0.35)] active:scale-[0.98] transition-all duration-150" type="button">
+          Save
+        </button>
+<button class="w-full h-[52px] rounded-[14px] bg-surface-container-lowest border border-outline-variant text-on-surface font-title-md text-title-md active:scale-[0.98] transition-all duration-150" type="button">
+          Cancel
+        </button>
+</div>
+</section>
+</div>
+<script>
+    const tiles = document.querySelectorAll('.option-tile');
+    const priceInput = document.getElementById('price-month');
+
+    tiles.forEach(tile => {
+      tile.addEventListener('click', () => {
+        tiles.forEach(t => {
+          t.classList.remove('bg-primary-fixed/30', 'border-2', 'border-primary');
+          t.classList.add('bg-surface-container-lowest', 'border', 'border-outline-variant');
+          const check = t.querySelector('.option-check');
+          check.className = 'option-check w-5 h-5 rounded-full border border-outline-variant flex items-center justify-center';
+          check.removeAttribute('style');
+          check.textContent = '';
+        });
+
+        tile.classList.remove('bg-surface-container-lowest', 'border', 'border-outline-variant');
+        tile.classList.add('bg-primary-fixed/30', 'border-2', 'border-primary');
+        const activeCheck = tile.querySelector('.option-check');
+        activeCheck.className = 'option-check material-symbols-outlined text-primary text-[22px]';
+        activeCheck.style.fontVariationSettings = "'FILL' 1";
+        activeCheck.textContent = 'check_circle';
+
+        const price = tile.getAttribute('data-price');
+        if (price !== null) {
+          priceInput.value = price;
+        }
+      });
+    });
+  </script>
+</body></html>

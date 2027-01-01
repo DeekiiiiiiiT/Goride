@@ -18,6 +18,7 @@ import { PhoneMore } from '../../phone/PhoneMore';
 import { PhoneAlert, usePhoneFrame } from '../../phone/PhoneFrame';
 import { MoneyDialog, btn, inputCls, labelCls } from '../../money/moneyLook';
 import { PhoneRows } from '../../trips/analytics/phoneAnalytics';
+import { useCanChange } from '../../../plan/PlanContext';
 
 type Meta = Record<string, unknown>;
 type ApproveFn = (id: string) => Promise<void> | void;
@@ -172,7 +173,8 @@ function FillCard({
   // Pump photo unread → type total + litres. Odometer not confirmed (old Log Review) → type the reading.
   // Phone fills only: the numbers route takes fills from drivers' phones (captureId).
   // Same rule as the server's canFleetAddNumbers, so Save never comes back refused.
-  const canEditNumbers =
+  const canChange = useCanChange();
+  const canEditNumbers = canChange &&
     typeof m.captureId === 'string' &&
     String(t.status) === 'Pending' &&
     ['waiting', 'needs_look', 'read'].includes(String(m.photoReadStatus || ''));
@@ -550,7 +552,7 @@ function FillCard({
         </>
       );
     return (
-      <MoneyDialog open onOpenChange={(o) => !o && onClose()} title={driverName || t.driverName || 'Driver'} description={[when(t), plate, vehicle?.car].filter(Boolean).join(' · ')} phoneBack="Back" locked={busy} footer={footer}>
+      <MoneyDialog open onOpenChange={(o) => !o && onClose()} title={driverName || t.driverName || 'Driver'} description={[when(t), plate, vehicle?.car].filter(Boolean).join(' · ')} phoneBack="Back" locked={busy} footer={canChange ? footer : undefined}>
         <div className="rfu -mx-5 -mt-2">
           {values}
           {details}
@@ -592,7 +594,7 @@ function FillCard({
 
         {/* Bottom bar */}
         <div className="flex flex-col items-stretch justify-between gap-4 border-t border-[#e6eeff] bg-[#eff4ff] p-4 sm:flex-row sm:items-center sm:p-6 dark:border-zinc-800 dark:bg-zinc-900/60">
-          {rejecting && !roamChecking ? (
+          {!canChange ? null : rejecting && !roamChecking ? (
             <div className="flex w-full flex-col gap-3 sm:flex-row sm:items-end">
               <label className="flex-1 text-[13px] font-medium text-[#0d1c2e] dark:text-zinc-100">
                 Why reject this fill? The driver sees this.

@@ -1,0 +1,238 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Fuel — Roam Fleet</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-bright": "#fbf8ff",
+            "on-tertiary-fixed": "#231820",
+            "on-primary-fixed": "#0f0069",
+            "on-primary-fixed-variant": "#3323cc",
+            "surface-container-low": "#f3f2ff",
+            "surface": "#fbf8ff",
+            "outline-variant": "#c7c4d8",
+            "tertiary-fixed": "#f1dde9",
+            "on-tertiary-fixed-variant": "#51434c",
+            "primary-fixed-dim": "#c3c0ff",
+            "surface-container-lowest": "#ffffff",
+            "surface-variant": "#dde1ff",
+            "primary-fixed": "#e2dfff",
+            "secondary-container": "#39b8fd",
+            "on-secondary-container": "#004666",
+            "tertiary-fixed-dim": "#d5c1cd",
+            "secondary-fixed-dim": "#89ceff",
+            "surface-tint": "#4d44e3",
+            "background": "#fbf8ff",
+            "on-secondary": "#ffffff",
+            "surface-container": "#ececff",
+            "outline": "#777587",
+            "inverse-surface": "#2a2f47",
+            "on-surface": "#151a31",
+            "inverse-on-surface": "#f0efff",
+            "surface-container-high": "#e5e7ff",
+            "inverse-primary": "#c3c0ff",
+            "on-primary": "#ffffff",
+            "tertiary": "#53454e",
+            "on-error-container": "#93000a",
+            "secondary-fixed": "#c9e6ff",
+            "primary": "#3525cd",
+            "error-container": "#ffdad6",
+            "on-secondary-fixed-variant": "#004c6e",
+            "secondary": "#006591",
+            "on-primary-container": "#dad7ff",
+            "on-tertiary-container": "#ead6e2",
+            "surface-dim": "#d4d8f7",
+            "on-background": "#151a31",
+            "on-error": "#ffffff",
+            "error": "#ba1a1a",
+            "tertiary-container": "#6b5c66",
+            "surface-container-highest": "#dde1ff",
+            "on-secondary-fixed": "#001e2f",
+            "primary-container": "#4f46e5",
+            "on-surface-variant": "#464555",
+            "on-tertiary": "#ffffff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xl": "1.5rem",
+            "margin": "1rem",
+            "space-lg": "1.25rem",
+            "gutter": "0.75rem",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "space-md": "1rem"
+          },
+          "fontFamily": {
+            "label-sm": ["Inter"],
+            "title-md": ["Plus Jakarta Sans"],
+            "body-md": ["Inter"],
+            "body-sm": ["Inter"],
+            "label-lg": ["Inter"],
+            "body-lg": ["Inter"],
+            "title-lg": ["Plus Jakarta Sans"],
+            "label-md": ["Inter"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "headline-sm": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "title-md": ["16px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "title-lg": ["18px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "label-md": ["13px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "headline-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "headline-md": ["24px", { "lineHeight": "30px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "headline-sm": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+    .ambient-card-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .roam-canvas-wash {
+      background-color: #f7f8fc;
+      background-image: linear-gradient(135deg, #e0e7ff 0%, #e0f2fe 45%, #fce7f3 85%, #f7f8fc 100%);
+      background-size: 100% 240px;
+      background-repeat: no-repeat;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased flex justify-center min-h-screen">
+<div class="w-full max-w-[390px] roam-canvas-wash min-h-screen flex flex-col">
+<header class="bg-surface-container-lowest h-16 w-full flex items-center justify-between px-4 sticky top-0 z-20 border-b border-outline-variant/40">
+<div class="flex items-center gap-3">
+<button aria-label="Go back" class="w-10 h-10 rounded-full flex items-center justify-center bg-surface-container-low text-on-surface hover:bg-surface-container transition-transform active:scale-95" type="button">
+<span class="material-symbols-outlined text-[20px]">arrow_back</span>
+</button>
+<div class="flex items-center gap-2.5">
+<h1 class="font-headline-sm text-headline-sm text-on-surface">Fuel</h1>
+<span class="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant font-label-md text-label-md whitespace-nowrap">
+<span class="material-symbols-outlined text-[15px]">visibility</span>
+<span>View only</span>
+</span>
+</div>
+</div>
+<button aria-label="Download fuel report" class="w-12 h-12 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low transition-transform active:scale-95" type="button">
+<span class="material-symbols-outlined text-[22px]">download</span>
+</button>
+</header>
+<main class="px-4 pt-5 pb-8 flex-1">
+<div class="bg-surface-container-lowest rounded-3xl border border-surface-container-high ambient-card-shadow overflow-hidden">
+<div class="divide-y divide-surface-container-high">
+<a class="flex items-center justify-between px-4 py-4 hover:bg-surface-container-low/50 transition-colors" href="#">
+<div class="flex flex-col gap-1.5 min-w-0">
+<div class="flex items-center gap-2.5">
+<span class="inline-flex items-center justify-center px-2 py-0.5 rounded-lg bg-surface-container-lowest border border-outline-variant font-title-md text-label-md text-on-surface tabular-nums tracking-tight">5138KT</span>
+<span class="font-body-md text-body-md text-on-surface truncate">Andre Campbell</span>
+</div>
+<div class="flex items-center gap-2 text-on-surface-variant">
+<span class="font-body-sm text-body-sm tabular-nums">32.4 L</span>
+<span class="text-outline-variant">•</span>
+<span class="font-body-sm text-body-sm">Sat 2 Jan</span>
+</div>
+</div>
+<div class="flex items-center gap-2 shrink-0 ml-3">
+<span class="font-title-md text-title-md text-on-surface tabular-nums">J$6,480</span>
+<span class="material-symbols-outlined text-[20px] text-outline">chevron_right</span>
+</div>
+</a>
+<a class="flex items-center justify-between px-4 py-4 hover:bg-surface-container-low/50 transition-colors" href="#">
+<div class="flex flex-col gap-1.5 min-w-0">
+<div class="flex items-center gap-2.5">
+<span class="inline-flex items-center justify-center px-2 py-0.5 rounded-lg bg-surface-container-lowest border border-outline-variant font-title-md text-label-md text-on-surface tabular-nums tracking-tight">1482PA</span>
+<span class="font-body-md text-body-md text-on-surface truncate">Nadia Whyte</span>
+</div>
+<div class="flex items-center gap-2 text-on-surface-variant">
+<span class="font-body-sm text-body-sm tabular-nums">28.0 L</span>
+<span class="text-outline-variant">•</span>
+<span class="font-body-sm text-body-sm">Fri 1 Jan</span>
+</div>
+</div>
+<div class="flex items-center gap-2 shrink-0 ml-3">
+<span class="font-title-md text-title-md text-on-surface tabular-nums">J$5,600</span>
+<span class="material-symbols-outlined text-[20px] text-outline">chevron_right</span>
+</div>
+</a>
+<a class="flex items-center justify-between px-4 py-4 hover:bg-surface-container-low/50 transition-colors" href="#">
+<div class="flex flex-col gap-1.5 min-w-0">
+<div class="flex items-center gap-2.5">
+<span class="inline-flex items-center justify-center px-2 py-0.5 rounded-lg bg-surface-container-lowest border border-outline-variant font-title-md text-label-md text-on-surface tabular-nums tracking-tight">2841GH</span>
+<span class="font-body-md text-body-md text-on-surface truncate">Devon Williams</span>
+</div>
+<div class="flex items-center gap-2 text-on-surface-variant">
+<span class="font-body-sm text-body-sm tabular-nums">35.1 L</span>
+<span class="text-outline-variant">•</span>
+<span class="font-body-sm text-body-sm">Thu 31 Dec</span>
+</div>
+</div>
+<div class="flex items-center gap-2 shrink-0 ml-3">
+<span class="font-title-md text-title-md text-on-surface tabular-nums">J$7,020</span>
+<span class="material-symbols-outlined text-[20px] text-outline">chevron_right</span>
+</div>
+</a>
+<a class="flex items-center justify-between px-4 py-4 hover:bg-surface-container-low/50 transition-colors" href="#">
+<div class="flex flex-col gap-1.5 min-w-0">
+<div class="flex items-center gap-2.5">
+<span class="inline-flex items-center justify-center px-2 py-0.5 rounded-lg bg-surface-container-lowest border border-outline-variant font-title-md text-label-md text-on-surface tabular-nums tracking-tight">5138KT</span>
+<span class="font-body-md text-body-md text-on-surface truncate">Andre Campbell</span>
+</div>
+<div class="flex items-center gap-2 text-on-surface-variant">
+<span class="font-body-sm text-body-sm tabular-nums">30.2 L</span>
+<span class="text-outline-variant">•</span>
+<span class="font-body-sm text-body-sm">Wed 30 Dec</span>
+</div>
+</div>
+<div class="flex items-center gap-2 shrink-0 ml-3">
+<span class="font-title-md text-title-md text-on-surface tabular-nums">J$6,040</span>
+<span class="material-symbols-outlined text-[20px] text-outline">chevron_right</span>
+</div>
+</a>
+<a class="flex items-center justify-between px-4 py-4 hover:bg-surface-container-low/50 transition-colors" href="#">
+<div class="flex flex-col gap-1.5 min-w-0">
+<div class="flex items-center gap-2.5">
+<span class="inline-flex items-center justify-center px-2 py-0.5 rounded-lg bg-surface-container-lowest border border-outline-variant font-title-md text-label-md text-on-surface tabular-nums tracking-tight">1482PA</span>
+<span class="font-body-md text-body-md text-on-surface truncate">Nadia Whyte</span>
+</div>
+<div class="flex items-center gap-2 text-on-surface-variant">
+<span class="font-body-sm text-body-sm tabular-nums">26.5 L</span>
+<span class="text-outline-variant">•</span>
+<span class="font-body-sm text-body-sm">Tue 29 Dec</span>
+</div>
+</div>
+<div class="flex items-center gap-2 shrink-0 ml-3">
+<span class="font-title-md text-title-md text-on-surface tabular-nums">J$5,300</span>
+<span class="material-symbols-outlined text-[20px] text-outline">chevron_right</span>
+</div>
+</a>
+</div>
+</div>
+</main>
+</div>
+</body></html>

@@ -70,6 +70,7 @@ const OPEN_TO_DRIVERS: ReadonlyArray<readonly [method: string, path: string]> = 
   ["GET", "/vehicles"],
   ["GET", "/driver-metrics"],
   ["GET", "/enterprise/me/modules"],
+  ["GET", "/your-plan/state"],
   ["GET", "/settings/preferences"],
   ["POST", "/update-user"],
   ["GET", "/vehicles/*/tank-status"],
@@ -189,7 +190,7 @@ const OPEN_WITHOUT_LOGIN = [
   "/maps-config", "/maps-config-rides",
   // Timers and other servers: the route checks the cron secret or the service key.
   "/internal/activity/*", "/internal/vehicle-pictures/*", "/internal/trips/project",
-  "/fuel/period-jobs/sweep", "/fuel/periods/auto-close", "/fuel/photo-read/run", "/fuel/station-check-release/run",
+  "/driver-work-review/run", "/fuel/period-jobs/sweep", "/fuel/periods/auto-close", "/fuel/photo-read/run", "/fuel/station-check-release/run",
   "/api-center/supabase/sync-cron",
   // Outside companies: the route checks their signature.
   "/uber/webhook", "/webhooks/wipay-fleet-modules",

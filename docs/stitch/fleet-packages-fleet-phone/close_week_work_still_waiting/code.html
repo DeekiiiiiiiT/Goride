@@ -1,0 +1,309 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Week Reconciliation</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "tertiary-fixed": "#f1dde9",
+            "secondary-fixed": "#c9e6ff",
+            "tertiary-fixed-dim": "#d5c1cd",
+            "inverse-primary": "#c3c0ff",
+            "on-primary-fixed": "#0f0069",
+            "outline-variant": "#c7c4d8",
+            "secondary-container": "#39b8fd",
+            "secondary": "#006591",
+            "on-surface": "#151a31",
+            "primary-container": "#4f46e5",
+            "tertiary": "#53454e",
+            "on-tertiary-container": "#ead6e2",
+            "on-secondary-fixed": "#001e2f",
+            "on-secondary": "#ffffff",
+            "tertiary-container": "#6b5c66",
+            "on-secondary-container": "#004666",
+            "surface-container-low": "#f3f2ff",
+            "on-error": "#ffffff",
+            "surface-dim": "#d4d8f7",
+            "on-tertiary": "#ffffff",
+            "secondary-fixed-dim": "#89ceff",
+            "surface-container-lowest": "#ffffff",
+            "on-error-container": "#93000a",
+            "primary-fixed-dim": "#c3c0ff",
+            "inverse-on-surface": "#f0efff",
+            "on-surface-variant": "#464555",
+            "primary-fixed": "#e2dfff",
+            "outline": "#777587",
+            "surface-container": "#ececff",
+            "surface": "#fbf8ff",
+            "surface-variant": "#dde1ff",
+            "surface-container-highest": "#dde1ff",
+            "primary": "#3525cd",
+            "on-background": "#151a31",
+            "on-primary-fixed-variant": "#3323cc",
+            "background": "#fbf8ff",
+            "on-secondary-fixed-variant": "#004c6e",
+            "inverse-surface": "#2a2f47",
+            "on-primary-container": "#dad7ff",
+            "surface-bright": "#fbf8ff",
+            "error-container": "#ffdad6",
+            "on-tertiary-fixed": "#231820",
+            "surface-container-high": "#e5e7ff",
+            "surface-tint": "#4d44e3",
+            "on-tertiary-fixed-variant": "#51434c",
+            "on-primary": "#ffffff",
+            "error": "#ba1a1a"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xl": "1.5rem",
+            "gutter": "0.75rem",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "space-lg": "1.25rem",
+            "margin": "1rem",
+            "space-md": "1rem"
+          },
+          "fontFamily": {
+            "label-lg": ["Inter"],
+            "body-md": ["Inter"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "label-md": ["Inter"],
+            "label-sm": ["Inter"],
+            "title-md": ["Plus Jakarta Sans"],
+            "title-lg": ["Plus Jakarta Sans"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "body-lg": ["Inter"],
+            "body-sm": ["Inter"]
+          },
+          "fontSize": {
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "headline-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "headline-sm": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "label-md": ["13px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "title-md": ["16px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "title-lg": ["18px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "headline-md": ["24px", { "lineHeight": "30px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+    .roam-card-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .sheet-rounded {
+      border-top-left-radius: 28px;
+      border-top-right-radius: 28px;
+    }
+    .amber-circle {
+      background-color: #fef3c7;
+      color: #d97706;
+    }
+    .tile-fuel {
+      background-color: #ffedd5;
+      color: #ea580c;
+    }
+    .tile-tolls {
+      background-color: #e0f2fe;
+      color: #0284c7;
+    }
+    .roam-dusk-gradient {
+      background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="bg-surface-container flex justify-center items-start min-h-screen">
+<!-- 390px Mobile Frame -->
+<div class="relative w-[390px] bg-background text-on-surface flex flex-col justify-between overflow-hidden shadow-2xl">
+<!-- Background Page: Week Reconciliation (Last Step) -->
+<div class="w-full pb-10">
+<!-- TopAppBar (64px white top bar) -->
+<header class="bg-surface-container-lowest docked full-width top-0 h-16 flex items-center justify-between w-full px-4">
+<div class="flex items-center gap-3">
+<button aria-label="Back" class="w-10 h-10 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-transform duration-150" type="button">
+<span class="material-symbols-outlined text-on-surface">arrow_back</span>
+</button>
+<h1 class="font-headline-sm text-headline-sm text-on-surface tracking-tight">Week Reconciliation</h1>
+</div>
+<span class="px-2.5 py-1 rounded-full bg-surface-container-low text-primary font-label-sm text-label-sm">Step 4 of 4</span>
+</header>
+<!-- Background Content -->
+<main class="px-4 pt-5 space-y-5">
+<!-- Step Progress Bar -->
+<div class="flex items-center gap-2">
+<div class="h-1.5 flex-1 rounded-full bg-primary-container"></div>
+<div class="h-1.5 flex-1 rounded-full bg-primary-container"></div>
+<div class="h-1.5 flex-1 rounded-full bg-primary-container"></div>
+<div class="h-1.5 flex-1 rounded-full bg-primary-container"></div>
+</div>
+<!-- Summary Card -->
+<section class="bg-surface-container-lowest rounded-3xl p-5 border border-outline-variant/40 roam-card-shadow space-y-4">
+<div class="flex items-center justify-between">
+<div>
+<p class="font-label-md text-label-md text-on-surface-variant">Final Review</p>
+<h2 class="font-title-lg text-title-lg text-on-surface mt-0.5">Week of 4 to 10 Jan</h2>
+</div>
+<div class="w-11 h-11 rounded-2xl bg-primary-fixed flex items-center justify-center text-primary">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">fact_check</span>
+</div>
+</div>
+<div class="grid grid-cols-2 gap-3">
+<div class="bg-surface-container-low rounded-2xl p-3.5">
+<p class="font-body-sm text-body-sm text-on-surface-variant">Total Settled</p>
+<p class="font-headline-sm text-headline-sm text-on-surface tabular-nums mt-1">$4,820.50</p>
+</div>
+<div class="bg-surface-container-low rounded-2xl p-3.5">
+<p class="font-body-sm text-body-sm text-on-surface-variant">Trips Logged</p>
+<p class="font-headline-sm text-headline-sm text-on-surface tabular-nums mt-1">38</p>
+</div>
+</div>
+</section>
+<!-- Step Checklist Card -->
+<section class="bg-surface-container-lowest rounded-3xl p-5 border border-outline-variant/40 roam-card-shadow space-y-3.5">
+<h3 class="font-title-md text-title-md text-on-surface">Reconciliation Steps</h3>
+<div class="space-y-3">
+<div class="flex items-center justify-between py-1">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-primary" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span class="font-body-md text-body-md text-on-surface">Driver pay &amp; bonuses</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface-variant tabular-nums">12/12</span>
+</div>
+<div class="h-px bg-outline-variant/40"></div>
+<div class="flex items-center justify-between py-1">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-primary" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span class="font-body-md text-body-md text-on-surface">Fuel &amp; toll matching</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface-variant tabular-nums">24/26</span>
+</div>
+<div class="h-px bg-outline-variant/40"></div>
+<div class="flex items-center justify-between py-1">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-primary" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span class="font-body-md text-body-md text-on-surface">Statements &amp; exports</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface-variant">Ready</span>
+</div>
+</div>
+</section>
+</main>
+</div>
+<!-- Dimmed Translucent Scrim -->
+<div class="absolute inset-0 bg-on-surface/50 backdrop-blur-[1.5px] z-10"></div>
+<!-- Foreground: 28px-Rounded White Bottom Sheet -->
+<section aria-labelledby="sheet-title" aria-modal="true" class="relative z-20 -mt-[260px] bg-surface-container-lowest sheet-rounded px-5 pt-3 pb-7 shadow-2xl flex flex-col" role="dialog">
+<!-- Centered Top Grab Handle -->
+<div class="w-10 h-1 rounded-full bg-outline-variant mx-auto mb-5"></div>
+<!-- Centered Amber Hand-Stop Icon -->
+<div class="flex flex-col items-center text-center mb-5">
+<div class="w-14 h-14 rounded-full amber-circle flex items-center justify-center mb-3.5">
+<span class="material-symbols-outlined text-[28px]" style="font-variation-settings: 'FILL' 1;">pan_tool</span>
+</div>
+<h2 class="font-headline-sm text-headline-sm text-on-surface" id="sheet-title">2 things to settle first</h2>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">Week of 4 to 10 Jan.</p>
+</div>
+<!-- Two Stacked Item Cards -->
+<div class="space-y-3 mb-6">
+<!-- Item 1: Fuel -->
+<div class="bg-surface-container-low rounded-2xl p-4 border border-outline-variant/40 space-y-3" id="item-1">
+<div class="flex items-center gap-3.5">
+<div class="w-11 h-11 rounded-xl tile-fuel flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">local_gas_station</span>
+</div>
+<div class="min-w-0 flex-1">
+<p class="font-title-md text-title-md text-on-surface truncate">Nadia Whyte, split fill</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Sun 10 Jan</p>
+</div>
+</div>
+<div class="grid grid-cols-2 gap-2.5">
+<button class="h-10 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md hover:bg-surface-container active:scale-95 transition-all duration-150" onclick="resolveItem('item-1', this)" type="button">
+              Add now
+            </button>
+<button class="h-10 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md hover:bg-surface-container active:scale-95 transition-all duration-150" onclick="resolveItem('item-1', this)" type="button">
+              Next week
+            </button>
+</div>
+</div>
+<!-- Item 2: Tolls -->
+<div class="bg-surface-container-low rounded-2xl p-4 border border-outline-variant/40 space-y-3" id="item-2">
+<div class="flex items-center gap-3.5">
+<div class="w-11 h-11 rounded-xl tile-tolls flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined" style="font-variation-settings: 'FILL' 1;">toll</span>
+</div>
+<div class="min-w-0 flex-1">
+<p class="font-title-md text-title-md text-on-surface truncate">Devon Williams, toll receipt</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Sat 9 Jan</p>
+</div>
+</div>
+<div class="grid grid-cols-2 gap-2.5">
+<button class="h-10 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md hover:bg-surface-container active:scale-95 transition-all duration-150" onclick="resolveItem('item-2', this)" type="button">
+              Add now
+            </button>
+<button class="h-10 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md hover:bg-surface-container active:scale-95 transition-all duration-150" onclick="resolveItem('item-2', this)" type="button">
+              Next week
+            </button>
+</div>
+</div>
+</div>
+<!-- Bottom Stacked Full-Width Buttons -->
+<div class="space-y-3">
+<button class="w-full h-[52px] rounded-[14px] bg-surface-container-highest text-outline font-label-lg text-label-lg cursor-not-allowed transition-all duration-150" disabled="" id="close-week-btn" type="button">
+          Close week
+        </button>
+<button class="w-full h-[52px] rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant text-on-surface font-label-lg text-label-lg hover:bg-surface-container-low active:scale-[0.98] transition-all duration-150" type="button">
+          Not yet
+        </button>
+</div>
+</section>
+</div>
+<script>
+    const resolved = new Set();
+    function resolveItem(itemId, btn) {
+      const card = document.getElementById(itemId);
+      const buttons = card.querySelectorAll('button');
+      buttons.forEach(b => {
+        b.classList.remove('border-primary', 'text-primary', 'bg-primary-fixed');
+        b.classList.add('border-outline-variant', 'text-on-surface', 'bg-surface-container-lowest');
+      });
+      btn.classList.remove('border-outline-variant', 'text-on-surface', 'bg-surface-container-lowest');
+      btn.classList.add('border-primary', 'text-primary', 'bg-primary-fixed');
+      resolved.add(itemId);
+
+      if (resolved.size === 2) {
+        const closeBtn = document.getElementById('close-week-btn');
+        closeBtn.disabled = false;
+        closeBtn.classList.remove('bg-surface-container-highest', 'text-outline', 'cursor-not-allowed');
+        closeBtn.classList.add('roam-dusk-gradient', 'text-on-primary', 'active:scale-[0.98]');
+      }
+    }
+  </script>
+</body></html>

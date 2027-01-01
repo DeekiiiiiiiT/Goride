@@ -1,3 +1,4 @@
+import { useProfit } from '../../../plan/useProfit';
 import React from 'react';
 import { Badge } from '../../ui/badge';
 import { Card, CardContent } from '../../ui/card';
@@ -30,6 +31,7 @@ export function DeltaBadge({ delta }: { delta: number | null }) {
 
 export function AnalyticsKpiGrid({ kpis }: { kpis: AnalyticsKpis }) {
   const phone = usePhoneFrame() !== null;
+  const words = useProfit();
   if (phone) {
     return (
       <>
@@ -46,17 +48,17 @@ export function AnalyticsKpiGrid({ kpis }: { kpis: AnalyticsKpis }) {
             { label: 'Distance', value: `${Math.round(kpis.fleetDistanceKm).toLocaleString()} km`, change: change(kpis.distanceDeltaPct), spark: kpis.distanceSpark },
             { label: 'Money per trip', value: kpis.revenuePerTrip != null ? formatJMD(kpis.revenuePerTrip) : '—' },
             { label: 'Money per km', value: kpis.revenuePerKm != null ? formatJMD(kpis.revenuePerKm, 2) : '—' },
-            {
+            ...(words.show ? [{
               label: 'Profit per car',
               value: kpis.netProfitPerVehicle != null ? formatJMD(kpis.netProfitPerVehicle) : '—',
               note: kpis.netProfitPerVehicle == null ? 'No costs linked to a car yet' : kpis.costCoveragePct != null ? `${kpis.costCoveragePct.toFixed(0)}% of costs linked to a car` : undefined,
               change: change(kpis.netProfitDeltaPct),
-            },
+            }] : []),
             ...(kpis.avgUtilizationPct != null ? [{ label: 'Time on trips', value: `${kpis.avgUtilizationPct.toFixed(0)}%` }] : []),
-            ...(kpis.fleetOperatingProfit != null
+            ...(words.show && kpis.fleetOperatingProfit != null
               ? [
                   {
-                    label: 'Fleet profit',
+                    label: words.full ? 'Fleet profit' : words.name,
                     value: formatJMD(kpis.fleetOperatingProfit),
                     note: kpis.unattributedCostTotal > 0.005 ? `${formatJMD(kpis.unattributedCostTotal)} of costs not linked to a car` : undefined,
                   },
@@ -88,7 +90,7 @@ export function AnalyticsKpiGrid({ kpis }: { kpis: AnalyticsKpis }) {
           </CardContent>
         </Card>
 
-        <Card>
+        {words.show ? <Card>
           <CardContent className="p-4 md:p-6 flex flex-col gap-3 min-h-[120px]">
             <div className="flex justify-between items-start gap-2">
               <span className="text-xs font-semibold text-slate-500 uppercase tracking-wider">
@@ -115,7 +117,7 @@ export function AnalyticsKpiGrid({ kpis }: { kpis: AnalyticsKpis }) {
               <Sparkline values={kpis.profitSpark} stroke="#10b981" />
             </div>
           </CardContent>
-        </Card>
+        </Card> : null}
 
         <Card>
           <CardContent className="p-4 md:p-6 flex flex-col gap-3 min-h-[120px]">
@@ -201,10 +203,10 @@ export function AnalyticsKpiGrid({ kpis }: { kpis: AnalyticsKpis }) {
                 </p>
               </div>
             </div>
-            {kpis.fleetOperatingProfit != null && (
+            {words.show && kpis.fleetOperatingProfit != null && (
               <p className="text-[11px] text-slate-500 flex items-center gap-1">
                 <Route className="w-3 h-3" />
-                Fleet operating profit {formatJMD(kpis.fleetOperatingProfit)}
+                {words.full ? 'Fleet operating profit' : words.name} {formatJMD(kpis.fleetOperatingProfit)}
                 {kpis.unattributedCostTotal > 0.005 && (
                   <span className="text-amber-600">
                     · {formatJMD(kpis.unattributedCostTotal)} unassigned

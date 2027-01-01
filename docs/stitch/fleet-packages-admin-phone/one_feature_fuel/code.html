@@ -1,0 +1,289 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet Admin — Fuel</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-surface-variant": "#3d4947",
+            "on-secondary": "#ffffff",
+            "on-secondary-fixed-variant": "#004c6e",
+            "surface": "#f7f9fc",
+            "tertiary-fixed": "#71f8e4",
+            "outline": "#6d7a77",
+            "outline-variant": "#bcc9c6",
+            "inverse-surface": "#2d3133",
+            "inverse-primary": "#6bd8cb",
+            "surface-container": "#eceef1",
+            "surface-container-high": "#e6e8eb",
+            "surface-container-low": "#f2f4f7",
+            "error-container": "#ffdad6",
+            "surface-tint": "#006a61",
+            "primary-container": "#008378",
+            "on-surface": "#191c1e",
+            "error": "#ba1a1a",
+            "secondary": "#006591",
+            "on-primary": "#ffffff",
+            "surface-container-highest": "#e0e3e6",
+            "secondary-fixed-dim": "#89ceff",
+            "surface-variant": "#e0e3e6",
+            "on-primary-fixed": "#00201d",
+            "tertiary-container": "#008376",
+            "primary": "#00685f",
+            "inverse-on-surface": "#eff1f4",
+            "on-tertiary": "#ffffff",
+            "on-tertiary-fixed-variant": "#005048",
+            "secondary-container": "#39b8fd",
+            "background": "#f7f9fc",
+            "tertiary-fixed-dim": "#4fdbc8",
+            "on-tertiary-container": "#f4fffb",
+            "on-error": "#ffffff",
+            "secondary-fixed": "#c9e6ff",
+            "on-primary-fixed-variant": "#005049",
+            "on-tertiary-fixed": "#00201c",
+            "on-error-container": "#93000a",
+            "on-primary-container": "#f4fffc",
+            "on-secondary-fixed": "#001e2f",
+            "primary-fixed": "#89f5e7",
+            "on-background": "#191c1e",
+            "tertiary": "#00685d",
+            "surface-bright": "#f7f9fc",
+            "surface-container-lowest": "#ffffff",
+            "surface-dim": "#d8dadd",
+            "on-secondary-container": "#004666",
+            "primary-fixed-dim": "#6bd8cb"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-lg": "1.25rem",
+            "space-sm": "0.5rem",
+            "space-md": "1rem",
+            "gutter": "0.75rem",
+            "space-xl": "1.5rem",
+            "margin": "1rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "metric-lg": ["Manrope"],
+            "headline-sm": ["Manrope"],
+            "label-md": ["Inter"],
+            "body-sm": ["Inter"],
+            "headline-lg": ["Manrope"],
+            "headline-md": ["Manrope"],
+            "title-md": ["Manrope"],
+            "body-md": ["Inter"],
+            "metric-md": ["Manrope"],
+            "label-sm": ["Inter"],
+            "body-md-medium": ["Inter"]
+          },
+          "fontSize": {
+            "metric-lg": ["32px", { "lineHeight": "38px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "label-md": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "headline-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "title-md": ["16px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "metric-md": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "body-md-medium": ["15px", { "lineHeight": "22px", "fontWeight": "500" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="bg-surface-container-low text-on-surface antialiased flex justify-center min-h-screen">
+<div class="w-full max-w-[390px] bg-surface min-h-screen relative pb-28 shadow-sm">
+<!-- Top App Bar (64px solid white, no border line) -->
+<header class="sticky top-0 z-40 h-16 bg-surface-container-lowest shadow-sm px-4 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<button aria-label="Back" class="w-10 h-10 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface hover:bg-surface-container transition-all active:scale-95" type="button">
+<span class="material-symbols-outlined text-[20px]">arrow_back</span>
+</button>
+<h1 class="font-headline-sm text-headline-sm font-bold text-on-surface">Fuel</h1>
+</div>
+<button aria-label="More options" class="w-10 h-10 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface hover:bg-surface-container transition-all active:scale-95" type="button">
+<span class="material-symbols-outlined text-[20px]">more_horiz</span>
+</button>
+</header>
+<!-- Main Content -->
+<main class="px-4 pt-4 space-y-4">
+<!-- 1. Top Summary Card -->
+<section class="bg-surface-container-lowest rounded-2xl p-5 border border-outline-variant/40 shadow-[0_16px_36px_-16px_rgba(13,148,136,0.22)] space-y-5">
+<div class="flex items-center justify-between">
+<div class="w-14 h-14 rounded-2xl bg-error-container/70 text-on-error-container flex items-center justify-center">
+<span class="material-symbols-outlined text-[28px]" style="font-variation-settings: 'FILL' 1;">local_gas_station</span>
+</div>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-fixed/70 text-on-primary-fixed-variant font-label-md text-label-md">
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+            On
+          </span>
+</div>
+<!-- Three Small Package Toolbox Lids -->
+<div class="space-y-2">
+<p class="font-label-sm text-label-sm text-on-surface-variant">Included in packages</p>
+<div class="grid grid-cols-3 gap-2.5">
+<!-- Standard -->
+<div class="rounded-xl border border-outline-variant/40 bg-surface-container-lowest overflow-hidden">
+<div class="h-5 bg-gradient-to-r from-primary to-primary-container flex items-center justify-center">
+<span class="w-5 h-1 rounded-full bg-on-primary/80"></span>
+</div>
+<div class="py-1.5 px-2 text-center">
+<span class="font-label-sm text-label-sm text-on-surface">Standard</span>
+</div>
+</div>
+<!-- Complete -->
+<div class="rounded-xl border border-outline-variant/40 bg-surface-container-lowest overflow-hidden">
+<div class="h-5 bg-gradient-to-r from-secondary to-secondary-container flex items-center justify-center">
+<span class="w-5 h-1 rounded-full bg-on-secondary/80"></span>
+</div>
+<div class="py-1.5 px-2 text-center">
+<span class="font-label-sm text-label-sm text-on-surface">Complete</span>
+</div>
+</div>
+<!-- Everything -->
+<div class="rounded-xl border border-outline-variant/40 bg-surface-container-lowest overflow-hidden">
+<div class="h-5 bg-gradient-to-r from-tertiary to-secondary flex items-center justify-center">
+<span class="w-5 h-1 rounded-full bg-on-tertiary/80"></span>
+</div>
+<div class="py-1.5 px-2 text-center">
+<span class="font-label-sm text-label-sm text-on-surface">Everything</span>
+</div>
+</div>
+</div>
+</div>
+<!-- 4 Companies Row -->
+<div class="pt-3 border-t border-outline-variant/40 flex items-center justify-between">
+<span class="font-body-sm text-body-sm text-on-surface-variant font-medium">4 companies</span>
+<div class="flex items-center gap-1.5">
+<span class="w-8 h-8 rounded-lg bg-surface-container-low border border-outline-variant/50 flex items-center justify-center font-label-sm text-label-sm text-on-surface">KR</span>
+<span class="w-8 h-8 rounded-lg bg-surface-container-low border border-outline-variant/50 flex items-center justify-center font-label-sm text-label-sm text-on-surface">PW</span>
+<span class="w-8 h-8 rounded-lg bg-surface-container-low border border-outline-variant/50 flex items-center justify-center font-label-sm text-label-sm text-on-surface">MB</span>
+<span class="w-8 h-8 rounded-lg bg-surface-container-low border border-outline-variant/50 flex items-center justify-center font-label-sm text-label-sm text-on-surface">OT</span>
+</div>
+</div>
+</section>
+<!-- 2. Price as an extra -->
+<section class="bg-surface-container-lowest rounded-2xl p-5 border border-outline-variant/40 shadow-[0_16px_36px_-16px_rgba(13,148,136,0.16)] space-y-4">
+<div class="space-y-2">
+<label class="block font-title-md text-title-md text-on-surface" for="extra-price">Price as an extra</label>
+<input class="w-full h-12 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-body-md text-body-md focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all" id="extra-price" type="text" value="J$4,000"/>
+</div>
+<div class="space-y-2.5">
+<p class="font-label-md text-label-md text-on-surface-variant">Charge by</p>
+<div class="grid grid-cols-2 gap-2.5" id="charge-by-grid">
+<button class="charge-option border-2 border-primary bg-primary-fixed/30 text-on-primary-fixed rounded-xl px-3.5 py-3 flex items-center justify-between font-label-md text-label-md transition-all" data-option="Company" type="button">
+<span>Company</span>
+<span class="material-symbols-outlined text-[18px] text-primary" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</button>
+<button class="charge-option border border-outline-variant/70 bg-surface-container-lowest text-on-surface rounded-xl px-3.5 py-3 flex items-center justify-between font-label-md text-label-md hover:bg-surface-container-low transition-all" data-option="Car" type="button">
+<span>Car</span>
+</button>
+<button class="charge-option border border-outline-variant/70 bg-surface-container-lowest text-on-surface rounded-xl px-3.5 py-3 flex items-center justify-between font-label-md text-label-md hover:bg-surface-container-low transition-all" data-option="Tracked car" type="button">
+<span>Tracked car</span>
+</button>
+<button class="charge-option border border-outline-variant/70 bg-surface-container-lowest text-on-surface rounded-xl px-3.5 py-3 flex items-center justify-between font-label-md text-label-md hover:bg-surface-container-low transition-all" data-option="Card" type="button">
+<span>Card</span>
+</button>
+</div>
+</div>
+</section>
+<!-- 3. Inside Fuel -->
+<section class="bg-surface-container-lowest rounded-2xl p-5 border border-outline-variant/40 shadow-[0_16px_36px_-16px_rgba(13,148,136,0.16)]">
+<h2 class="font-title-md text-title-md text-on-surface mb-3">Inside Fuel</h2>
+<div class="divide-y divide-outline-variant/40">
+<!-- Switch Row 1 -->
+<div class="py-3 flex items-center justify-between">
+<span class="font-body-md-medium text-body-md-medium text-on-surface">Split fill</span>
+<button aria-checked="true" class="fuel-switch w-12 h-7 rounded-full bg-gradient-to-r from-primary to-secondary p-0.5 flex items-center justify-end transition-all" role="switch" type="button">
+<span class="w-6 h-6 rounded-full bg-on-primary shadow-sm"></span>
+</button>
+</div>
+<!-- Switch Row 2 -->
+<div class="py-3 flex items-center justify-between">
+<span class="font-body-md-medium text-body-md-medium text-on-surface">Fuel Integrity</span>
+<button aria-checked="true" class="fuel-switch w-12 h-7 rounded-full bg-gradient-to-r from-primary to-secondary p-0.5 flex items-center justify-end transition-all" role="switch" type="button">
+<span class="w-6 h-6 rounded-full bg-on-primary shadow-sm"></span>
+</button>
+</div>
+<!-- Switch Row 3 -->
+<div class="py-3 flex items-center justify-between">
+<span class="font-body-md-medium text-body-md-medium text-on-surface">Fuel Analytics</span>
+<button aria-checked="true" class="fuel-switch w-12 h-7 rounded-full bg-gradient-to-r from-primary to-secondary p-0.5 flex items-center justify-end transition-all" role="switch" type="button">
+<span class="w-6 h-6 rounded-full bg-on-primary shadow-sm"></span>
+</button>
+</div>
+</div>
+</section>
+<!-- 4. Action Buttons -->
+<section class="space-y-3 pt-1 pb-4">
+<button class="w-full h-12 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-title-md text-title-md flex items-center justify-center gap-2 hover:bg-surface-container-low transition-all active:scale-[0.98]" type="button">
+<span class="material-symbols-outlined text-[20px]">pause_circle</span>
+<span>Pause</span>
+</button>
+<button class="w-full h-12 rounded-xl bg-error-container/70 text-error font-title-md text-title-md flex items-center justify-center gap-2 hover:bg-error-container transition-all active:scale-[0.98]" type="button">
+<span class="material-symbols-outlined text-[20px]">remove_circle_outline</span>
+<span>Take away from everyone</span>
+</button>
+</section>
+</main>
+<!-- Fixed Bottom Save Bar -->
+<div class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] bg-surface-container-lowest/95 backdrop-blur-md px-4 py-3 shadow-[0_-8px_24px_-12px_rgba(0,0,0,0.08)] z-40">
+<button class="w-full h-[52px] rounded-xl bg-gradient-to-r from-primary to-secondary text-on-primary font-title-md text-title-md shadow-[0_12px_24px_-8px_rgba(0,104,95,0.35)] flex items-center justify-center hover:opacity-95 transition-all active:scale-[0.98]" type="button">
+        Save
+      </button>
+</div>
+</div>
+<script>
+    document.querySelectorAll('.charge-option').forEach(btn => {
+      btn.addEventListener('click', () => {
+        document.querySelectorAll('.charge-option').forEach(el => {
+          el.className = 'charge-option border border-outline-variant/70 bg-surface-container-lowest text-on-surface rounded-xl px-3.5 py-3 flex items-center justify-between font-label-md text-label-md hover:bg-surface-container-low transition-all';
+          const icon = el.querySelector('.material-symbols-outlined');
+          if (icon) icon.remove();
+        });
+        btn.className = 'charge-option border-2 border-primary bg-primary-fixed/30 text-on-primary-fixed rounded-xl px-3.5 py-3 flex items-center justify-between font-label-md text-label-md transition-all';
+        const check = document.createElement('span');
+        check.className = 'material-symbols-outlined text-[18px] text-primary';
+        check.style.fontVariationSettings = "'FILL' 1";
+        check.textContent = 'check_circle';
+        btn.appendChild(check);
+      });
+    });
+
+    document.querySelectorAll('.fuel-switch').forEach(sw => {
+      sw.addEventListener('click', () => {
+        const isChecked = sw.getAttribute('aria-checked') === 'true';
+        sw.setAttribute('aria-checked', String(!isChecked));
+        if (isChecked) {
+          sw.classList.remove('bg-gradient-to-r', 'from-primary', 'to-secondary', 'justify-end');
+          sw.classList.add('bg-surface-container-high', 'justify-start');
+        } else {
+          sw.classList.remove('bg-surface-container-high', 'justify-start');
+          sw.classList.add('bg-gradient-to-r', 'from-primary', 'to-secondary', 'justify-end');
+        }
+      });
+    });
+  </script>
+</body></html>

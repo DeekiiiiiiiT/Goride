@@ -1,0 +1,338 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Week Reconciliation</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-container-highest": "#dde1ff",
+            "on-surface": "#151a31",
+            "on-secondary-fixed-variant": "#004c6e",
+            "on-error-container": "#93000a",
+            "inverse-primary": "#c3c0ff",
+            "primary": "#3525cd",
+            "surface-container-low": "#f3f2ff",
+            "error-container": "#ffdad6",
+            "surface-container-high": "#e5e7ff",
+            "surface-dim": "#d4d8f7",
+            "tertiary": "#53454e",
+            "secondary-fixed": "#c9e6ff",
+            "surface-container-lowest": "#ffffff",
+            "on-primary-fixed": "#0f0069",
+            "surface-container": "#ececff",
+            "on-tertiary-fixed": "#231820",
+            "surface-variant": "#dde1ff",
+            "inverse-on-surface": "#f0efff",
+            "on-primary": "#ffffff",
+            "background": "#fbf8ff",
+            "secondary-container": "#39b8fd",
+            "on-secondary": "#ffffff",
+            "tertiary-fixed-dim": "#d5c1cd",
+            "on-tertiary-container": "#ead6e2",
+            "tertiary-container": "#6b5c66",
+            "surface-bright": "#fbf8ff",
+            "inverse-surface": "#2a2f47",
+            "primary-fixed": "#e2dfff",
+            "secondary-fixed-dim": "#89ceff",
+            "outline": "#777587",
+            "on-tertiary-fixed-variant": "#51434c",
+            "on-primary-fixed-variant": "#3323cc",
+            "on-error": "#ffffff",
+            "surface-tint": "#4d44e3",
+            "on-background": "#151a31",
+            "on-secondary-container": "#004666",
+            "on-primary-container": "#dad7ff",
+            "on-surface-variant": "#464555",
+            "primary-fixed-dim": "#c3c0ff",
+            "error": "#ba1a1a",
+            "outline-variant": "#c7c4d8",
+            "on-tertiary": "#ffffff",
+            "secondary": "#006591",
+            "on-secondary-fixed": "#001e2f",
+            "tertiary-fixed": "#f1dde9",
+            "surface": "#fbf8ff",
+            "primary-container": "#4f46e5"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-md": "1rem",
+            "gutter": "1.5rem",
+            "space-lg": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-xs": "0.25rem",
+            "space-xl": "2rem",
+            "margin": "2rem"
+          },
+          "fontFamily": {
+            "label-md": ["Inter"],
+            "metric-lg": ["Plus Jakarta Sans"],
+            "headline-xl-mobile": ["Plus Jakarta Sans"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "body-md": ["Inter"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "label-lg": ["Inter"],
+            "title-md": ["Plus Jakarta Sans"],
+            "body-sm": ["Inter"],
+            "headline-xl": ["Plus Jakarta Sans"],
+            "body-lg": ["Inter"]
+          },
+          "fontSize": {
+            "label-md": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "metric-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "headline-xl-mobile": ["30px", { "lineHeight": "38px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "headline-sm": ["20px", { "lineHeight": "28px", "fontWeight": "600" }],
+            "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "headline-md": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "title-md": ["17px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "headline-xl": ["40px", { "lineHeight": "48px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface antialiased min-h-screen w-[1440px] mx-auto relative overflow-x-hidden">
+<!-- Background Layer: Week Reconciliation Page (Last Step) -->
+<div class="min-h-screen flex flex-col">
+<!-- TopNavBar -->
+<header class="bg-surface-container-lowest w-full h-14 shadow-sm z-10">
+<div class="flex justify-between items-center w-full max-w-7xl mx-auto px-8 h-14">
+<div class="flex items-center gap-8">
+<a class="font-title-md text-title-md font-bold text-on-surface tracking-tight flex items-center gap-2" href="#">
+<span class="w-7 h-7 rounded-lg bg-primary-container text-on-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-[18px]">directions_car</span>
+</span>
+<span>Roam Fleet</span>
+</a>
+<nav class="hidden md:flex items-center gap-1">
+<a class="px-3 py-1.5 rounded-lg text-on-surface-variant font-label-md text-label-md hover:text-on-surface hover:bg-surface-container-low transition-all duration-200" href="#">Dashboard</a>
+<a class="px-3 py-1.5 rounded-lg text-on-surface-variant font-label-md text-label-md hover:text-on-surface hover:bg-surface-container-low transition-all duration-200" href="#">Fleet Operations</a>
+<a class="px-3 py-1.5 rounded-lg text-on-surface-variant font-label-md text-label-md hover:text-on-surface hover:bg-surface-container-low transition-all duration-200" href="#">Driver Operations</a>
+<a class="px-3 py-1.5 rounded-lg text-primary font-semibold font-label-md text-label-md bg-surface-container-low transition-all duration-200" href="#">Money</a>
+<a class="px-3 py-1.5 rounded-lg text-on-surface-variant font-label-md text-label-md hover:text-on-surface hover:bg-surface-container-low transition-all duration-200" href="#">Vehicle Operations</a>
+<a class="px-3 py-1.5 rounded-lg text-on-surface-variant font-label-md text-label-md hover:text-on-surface hover:bg-surface-container-low transition-all duration-200" href="#">Analytics</a>
+<a class="px-3 py-1.5 rounded-lg text-on-surface-variant font-label-md text-label-md hover:text-on-surface hover:bg-surface-container-low transition-all duration-200" href="#">Reports</a>
+<a class="px-3 py-1.5 rounded-lg text-on-surface-variant font-label-md text-label-md hover:text-on-surface hover:bg-surface-container-low transition-all duration-200" href="#">Business Finance</a>
+</nav>
+</div>
+<div class="flex items-center gap-3">
+<button aria-label="notifications" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+</button>
+<div class="w-9 h-9 rounded-full bg-primary-fixed text-on-primary-fixed flex items-center justify-center font-label-md text-label-md">
+            MB
+          </div>
+</div>
+</div>
+</header>
+<!-- Main Content Canvas -->
+<main class="flex-1 w-full max-w-7xl mx-auto px-8 py-8 space-y-6">
+<!-- Page Header -->
+<div class="flex items-center justify-between">
+<div>
+<p class="font-label-md text-label-md text-primary mb-1">Money · Weekly Close</p>
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Week Reconciliation</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">Week of 4 to 10 Jan · Final review before locking driver payouts and ledger entries</p>
+</div>
+<div class="flex items-center gap-3">
+<span class="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-surface-container-low text-primary font-label-md text-label-md">
+<span class="material-symbols-outlined text-[16px]">schedule</span>
+            Step 4 of 4
+          </span>
+</div>
+</div>
+<!-- Step Progress Indicator -->
+<div class="bg-surface-container-lowest rounded-[24px] p-6 border border-outline-variant/40">
+<div class="grid grid-cols-4 gap-4">
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-primary-fixed text-on-primary-fixed flex items-center justify-center font-label-md text-label-md">
+<span class="material-symbols-outlined text-[18px]">check</span>
+</div>
+<div>
+<p class="font-label-md text-label-md text-on-surface">1. Driver Logs</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">42 shifts verified</p>
+</div>
+</div>
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-primary-fixed text-on-primary-fixed flex items-center justify-center font-label-md text-label-md">
+<span class="material-symbols-outlined text-[18px]">check</span>
+</div>
+<div>
+<p class="font-label-md text-label-md text-on-surface">2. Fuel &amp; Tolls</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">2 items pending</p>
+</div>
+</div>
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-primary-fixed text-on-primary-fixed flex items-center justify-center font-label-md text-label-md">
+<span class="material-symbols-outlined text-[18px]">check</span>
+</div>
+<div>
+<p class="font-label-md text-label-md text-on-surface">3. Payouts</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">18 drivers matched</p>
+</div>
+</div>
+<div class="flex items-center gap-3">
+<div class="w-8 h-8 rounded-full bg-primary-container text-on-primary flex items-center justify-center font-label-md text-label-md">
+              4
+            </div>
+<div>
+<p class="font-label-md text-label-md text-primary">4. Close Week</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Ready to settle</p>
+</div>
+</div>
+</div>
+</div>
+<!-- Reconciliation Summary Cards -->
+<div class="grid grid-cols-12 gap-6">
+<div class="col-span-4 bg-surface-container-lowest rounded-[24px] p-6 border border-outline-variant/40">
+<div class="flex items-center justify-between mb-4">
+<span class="font-label-md text-label-md text-on-surface-variant">Gross Fleet Revenue</span>
+<span class="w-9 h-9 rounded-xl bg-surface-container-low text-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]">payments</span>
+</span>
+</div>
+<p class="font-metric-lg text-metric-lg text-on-surface tabular-nums">$48,920.00</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-2">+6.4% vs prior week</p>
+</div>
+<div class="col-span-4 bg-surface-container-lowest rounded-[24px] p-6 border border-outline-variant/40">
+<div class="flex items-center justify-between mb-4">
+<span class="font-label-md text-label-md text-on-surface-variant">Driver Payouts</span>
+<span class="w-9 h-9 rounded-xl bg-secondary-fixed text-secondary flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]">account_balance_wallet</span>
+</span>
+</div>
+<p class="font-metric-lg text-metric-lg text-on-surface tabular-nums">$29,352.00</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-2">18 active drivers</p>
+</div>
+<div class="col-span-4 bg-surface-container-lowest rounded-[24px] p-6 border border-outline-variant/40">
+<div class="flex items-center justify-between mb-4">
+<span class="font-label-md text-label-md text-on-surface-variant">Fuel &amp; Tolls Settled</span>
+<span class="w-9 h-9 rounded-xl bg-surface-container-low text-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]">local_gas_station</span>
+</span>
+</div>
+<p class="font-metric-lg text-metric-lg text-on-surface tabular-nums">$4,185.40</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-2">2 items awaiting settlement</p>
+</div>
+</div>
+<!-- Ledger Preview Card -->
+<div class="bg-surface-container-lowest rounded-[24px] p-6 border border-outline-variant/40">
+<div class="flex items-center justify-between mb-4">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Reconciliation Breakdown</h2>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Auto-matched from telematics &amp; cards</span>
+</div>
+<div class="space-y-3">
+<div class="flex items-center justify-between py-3 border-b border-outline-variant/30">
+<span class="font-body-md text-body-md text-on-surface">Completed trips &amp; platform fares</span>
+<span class="font-title-md text-title-md text-on-surface tabular-nums">$48,920.00</span>
+</div>
+<div class="flex items-center justify-between py-3 border-b border-outline-variant/30">
+<span class="font-body-md text-body-md text-on-surface">Fuel card &amp; toll pass deductions</span>
+<span class="font-title-md text-title-md text-on-surface tabular-nums">-$4,185.40</span>
+</div>
+<div class="flex items-center justify-between py-3">
+<span class="font-body-md text-body-md text-on-surface">Net fleet operating margin</span>
+<span class="font-title-md text-title-md text-primary tabular-nums">$15,382.60</span>
+</div>
+</div>
+</div>
+</main>
+</div>
+<!-- Soft Blurred Ink Scrim -->
+<div class="fixed inset-0 bg-on-surface/35 backdrop-blur-md z-40 flex items-center justify-center p-6">
+<!-- Centred White Pop-up Card (24px rounded corners) -->
+<div class="bg-surface-container-lowest rounded-[24px] w-full max-w-[580px] p-8 shadow-2xl border border-outline-variant/30">
+<!-- Header -->
+<div class="flex items-start gap-4 mb-6">
+<div class="w-11 h-11 rounded-2xl flex items-center justify-center shrink-0" style="background-color: #FEF3C7; color: #D97706;">
+<span class="material-symbols-outlined text-[24px]">front_hand</span>
+</div>
+<div>
+<h2 class="font-headline-md text-headline-md text-on-surface">2 things to settle first</h2>
+<p class="font-body-md text-body-md text-on-surface-variant mt-0.5">Week of 4 to 10 Jan.</p>
+</div>
+</div>
+<!-- Two Rows -->
+<div class="space-y-3 mb-8">
+<!-- Row 1: Fuel -->
+<div class="flex items-center justify-between gap-4 p-4 rounded-2xl bg-surface-container-low border border-outline-variant/30">
+<div class="flex items-center gap-3.5 min-w-0">
+<div class="w-11 h-11 rounded-xl bg-surface-container-lowest text-primary flex items-center justify-center shrink-0 border border-outline-variant/40">
+<span class="material-symbols-outlined text-[22px]">local_gas_station</span>
+</div>
+<div class="min-w-0">
+<p class="font-title-md text-title-md text-on-surface truncate">Nadia Whyte, split fill</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Sun 10 Jan</p>
+</div>
+</div>
+<div class="flex items-center gap-2 shrink-0">
+<button class="h-10 px-4 rounded-[14px] bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md hover:bg-surface-container transition-all duration-200" type="button">
+              Add now
+            </button>
+<button class="h-10 px-4 rounded-[14px] bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md hover:bg-surface-container transition-all duration-200" type="button">
+              Next week
+            </button>
+</div>
+</div>
+<!-- Row 2: Tolls -->
+<div class="flex items-center justify-between gap-4 p-4 rounded-2xl bg-surface-container-low border border-outline-variant/30">
+<div class="flex items-center gap-3.5 min-w-0">
+<div class="w-11 h-11 rounded-xl bg-surface-container-lowest text-secondary flex items-center justify-center shrink-0 border border-outline-variant/40">
+<span class="material-symbols-outlined text-[22px]">toll</span>
+</div>
+<div class="min-w-0">
+<p class="font-title-md text-title-md text-on-surface truncate">Devon Williams, toll receipt</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Sat 9 Jan</p>
+</div>
+</div>
+<div class="flex items-center gap-2 shrink-0">
+<button class="h-10 px-4 rounded-[14px] bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md hover:bg-surface-container transition-all duration-200" type="button">
+              Add now
+            </button>
+<button class="h-10 px-4 rounded-[14px] bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md hover:bg-surface-container transition-all duration-200" type="button">
+              Next week
+            </button>
+</div>
+</div>
+</div>
+<!-- Footer Actions -->
+<div class="flex items-center justify-end gap-3 pt-2 border-t border-outline-variant/30">
+<button class="h-12 px-6 rounded-[14px] bg-surface-container-lowest border border-outline-variant text-on-surface font-label-lg text-label-lg hover:bg-surface-container-low transition-all duration-200" type="button">
+          Not yet
+        </button>
+<button class="h-12 px-6 rounded-[14px] bg-surface-container-high text-on-surface-variant/60 font-label-lg text-label-lg cursor-not-allowed" disabled="" type="button">
+          Close week
+        </button>
+</div>
+</div>
+</div>
+</body></html>

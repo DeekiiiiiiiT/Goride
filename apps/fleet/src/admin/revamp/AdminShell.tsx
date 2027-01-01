@@ -41,6 +41,7 @@ const MENU: MenuGroup[] = [
   {
     heading: 'FLEET SETUP',
     items: [
+      { page: 'packages', label: 'Packages', icon: 'home_repair_service', route: { page: 'packages', tab: 'packages' } },
       { page: 'toll-platforms', label: 'Toll platforms', icon: 'toll', route: { page: 'toll-platforms' } },
       { page: 'trackers', label: 'Trackers', icon: 'gps_fixed', route: { page: 'trackers' } },
       { page: 'gas-cards', label: 'Gas cards', icon: 'credit_card', route: { page: 'gas-cards' } },

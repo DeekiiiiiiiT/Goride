@@ -84,7 +84,8 @@ WITH code_step AS (
     ('PRIOR_CLOSE_HASH_CHANGED', 'close'),
     ('PERIOD_REBUILD_FAILED', 'close'),
     ('COVERAGE_WIDER_THAN_DATA', 'close'),
-    ('EARLIER_WEEK_OPEN', 'close')
+    ('EARLIER_WEEK_OPEN', 'close'),
+    ('DRIVER_WORK_WAITING', 'close')
   ) AS t(code, step_id)
 ),
 per_run AS (

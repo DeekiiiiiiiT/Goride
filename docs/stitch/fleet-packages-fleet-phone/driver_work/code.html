@@ -1,0 +1,318 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Driver work - Roam Fleet</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-tint": "#4d44e3",
+            "surface-dim": "#d4d8f7",
+            "primary": "#3525cd",
+            "on-secondary-container": "#004666",
+            "tertiary-fixed-dim": "#d5c1cd",
+            "tertiary-container": "#6b5c66",
+            "on-error-container": "#93000a",
+            "surface-bright": "#fbf8ff",
+            "on-background": "#151a31",
+            "on-secondary-fixed-variant": "#004c6e",
+            "on-tertiary-fixed-variant": "#51434c",
+            "surface-container-highest": "#dde1ff",
+            "inverse-surface": "#2a2f47",
+            "background": "#fbf8ff",
+            "primary-fixed": "#e2dfff",
+            "surface-container-high": "#e5e7ff",
+            "primary-container": "#4f46e5",
+            "on-surface-variant": "#464555",
+            "on-primary": "#ffffff",
+            "secondary-fixed": "#c9e6ff",
+            "surface-variant": "#dde1ff",
+            "on-tertiary-fixed": "#231820",
+            "on-error": "#ffffff",
+            "inverse-on-surface": "#f0efff",
+            "primary-fixed-dim": "#c3c0ff",
+            "on-primary-fixed": "#0f0069",
+            "on-secondary": "#ffffff",
+            "on-primary-container": "#dad7ff",
+            "surface-container-low": "#f3f2ff",
+            "surface-container": "#ececff",
+            "error-container": "#ffdad6",
+            "secondary-container": "#39b8fd",
+            "on-tertiary": "#ffffff",
+            "error": "#ba1a1a",
+            "surface-container-lowest": "#ffffff",
+            "tertiary": "#53454e",
+            "surface": "#fbf8ff",
+            "on-surface": "#151a31",
+            "on-primary-fixed-variant": "#3323cc",
+            "secondary": "#006591",
+            "on-secondary-fixed": "#001e2f",
+            "on-tertiary-container": "#ead6e2",
+            "secondary-fixed-dim": "#89ceff",
+            "inverse-primary": "#c3c0ff",
+            "outline": "#777587",
+            "outline-variant": "#c7c4d8",
+            "tertiary-fixed": "#f1dde9"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xs": "0.25rem",
+            "space-xl": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-md": "1rem",
+            "margin": "1rem",
+            "space-lg": "1.25rem",
+            "gutter": "0.75rem"
+          },
+          "fontFamily": {
+            "title-md": ["Plus Jakarta Sans"],
+            "body-lg": ["Inter"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "title-lg": ["Plus Jakarta Sans"],
+            "label-md": ["Inter"],
+            "label-lg": ["Inter"],
+            "body-sm": ["Inter"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "label-sm": ["Inter"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "body-md": ["Inter"]
+          },
+          "fontSize": {
+            "title-md": ["16px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "headline-sm": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "title-lg": ["18px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "label-md": ["13px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "headline-md": ["24px", { "lineHeight": "30px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "headline-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+    .ambient-card-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased selection:bg-primary-fixed selection:text-on-primary-fixed">
+<div class="w-full max-w-[390px] mx-auto min-h-screen bg-gradient-to-b from-surface-container-low via-surface to-tertiary-fixed/40 flex flex-col">
+<!-- TopAppBar -->
+<header class="sticky top-0 z-20 bg-surface-container-lowest dark:bg-inverse-surface border-b border-outline-variant/50 dark:border-outline h-16 w-full flex items-center justify-between px-4">
+<div class="flex items-center gap-3">
+<button aria-label="Go back" class="w-10 h-10 rounded-full bg-surface-container-low hover:bg-surface-container flex items-center justify-center text-on-surface active:scale-95 transition-transform duration-150" type="button">
+<span class="material-symbols-outlined text-[20px]">arrow_back</span>
+</button>
+<h1 class="font-headline-sm text-headline-sm text-on-surface dark:text-inverse-on-surface tracking-tight">Driver work</h1>
+</div>
+<div class="w-10"></div>
+</header>
+<!-- Main Content -->
+<main class="flex-1 px-4 py-5 flex flex-col gap-5">
+<!-- Card 1: Fuel fill - Andre Campbell -->
+<article class="bg-surface-container-lowest rounded-[24px] border border-outline-variant/40 ambient-card-shadow p-4 flex flex-col gap-3.5">
+<!-- Photo Placeholder & Tool Tile Row -->
+<div class="flex items-stretch gap-3">
+<div class="flex-1 h-24 rounded-xl bg-surface-container-low border border-outline-variant/30 flex flex-col items-center justify-center gap-1 text-outline">
+<span class="material-symbols-outlined text-[24px]">receipt_long</span>
+<span class="font-label-sm text-label-sm">Receipt photo</span>
+</div>
+<div class="w-12 h-12 rounded-xl bg-secondary-fixed/60 text-secondary flex items-center justify-center shrink-0 self-start">
+<span class="material-symbols-outlined text-[24px]" style="font-variation-settings: 'FILL' 1;">local_gas_station</span>
+</div>
+</div>
+<!-- Driver & Plate Row -->
+<div class="flex items-center justify-between gap-2">
+<div class="flex items-center gap-2.5 min-w-0">
+<div class="w-9 h-9 rounded-full bg-primary-fixed text-on-primary-fixed-variant flex items-center justify-center font-label-md text-label-md shrink-0">
+              AC
+            </div>
+<div class="min-w-0">
+<p class="font-title-md text-title-md text-on-surface truncate">Andre Campbell</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Today, 7:40 AM</p>
+</div>
+</div>
+<span class="px-2.5 py-1 rounded-lg border border-outline-variant bg-surface-container-low/50 font-label-md text-label-md text-on-surface tracking-wide shrink-0">
+            5138KT
+          </span>
+</div>
+<!-- Status Chip -->
+<div class="flex items-center">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-fixed/50 text-on-secondary-fixed-variant font-label-md text-label-md">
+<span class="material-symbols-outlined text-[16px]">schedule</span>
+            Waiting
+          </span>
+</div>
+<!-- Action Buttons -->
+<div class="flex flex-col gap-2 pt-1">
+<button class="w-full h-[52px] rounded-[14px] bg-gradient-to-r from-primary-container to-secondary-container text-on-primary font-label-lg text-label-lg flex items-center justify-center active:scale-[0.98] transition-transform duration-150" type="button">
+            Add now
+          </button>
+<button class="w-full h-[52px] rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant text-on-surface font-label-lg text-label-lg flex items-center justify-center hover:bg-surface-container-low active:scale-[0.98] transition-transform duration-150" type="button">
+            Move to next week
+          </button>
+</div>
+</article>
+<!-- Card 2: Split fill - Nadia Whyte -->
+<article class="bg-surface-container-lowest rounded-[24px] border border-outline-variant/40 ambient-card-shadow p-4 flex flex-col gap-3.5">
+<!-- Photo Placeholder & Tool Tile Row -->
+<div class="flex items-stretch gap-3">
+<div class="flex-1 h-24 rounded-xl bg-surface-container-low border border-outline-variant/30 flex flex-col items-center justify-center gap-1 text-outline">
+<span class="material-symbols-outlined text-[24px]">receipt_long</span>
+<span class="font-label-sm text-label-sm">Receipt photo</span>
+</div>
+<div class="w-12 h-12 rounded-xl bg-secondary-fixed/60 text-secondary flex items-center justify-center shrink-0 self-start">
+<span class="material-symbols-outlined text-[24px]" style="font-variation-settings: 'FILL' 1;">ev_station</span>
+</div>
+</div>
+<!-- Driver & Plate Row -->
+<div class="flex items-center justify-between gap-2">
+<div class="flex items-center gap-2.5 min-w-0">
+<div class="w-9 h-9 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant flex items-center justify-center font-label-md text-label-md shrink-0">
+              NW
+            </div>
+<div class="min-w-0">
+<p class="font-title-md text-title-md text-on-surface truncate">Nadia Whyte</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Sun 10 Jan</p>
+</div>
+</div>
+<span class="px-2.5 py-1 rounded-lg border border-outline-variant bg-surface-container-low/50 font-label-md text-label-md text-on-surface tracking-wide shrink-0">
+            1482PA
+          </span>
+</div>
+<!-- Status Chip -->
+<div class="flex items-center">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-fixed/50 text-on-secondary-fixed-variant font-label-md text-label-md">
+<span class="material-symbols-outlined text-[16px]">schedule</span>
+            Waiting
+          </span>
+</div>
+<!-- Action Buttons -->
+<div class="flex flex-col gap-2 pt-1">
+<button class="w-full h-[52px] rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant text-on-surface font-label-lg text-label-lg flex items-center justify-center hover:bg-surface-container-low active:scale-[0.98] transition-transform duration-150" type="button">
+            Add now
+          </button>
+<button class="w-full h-[52px] rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant text-on-surface font-label-lg text-label-lg flex items-center justify-center hover:bg-surface-container-low active:scale-[0.98] transition-transform duration-150" type="button">
+            Move to next week
+          </button>
+</div>
+</article>
+<!-- Card 3: Service paper - Devon Williams -->
+<article class="bg-surface-container-lowest rounded-[24px] border border-outline-variant/40 ambient-card-shadow p-4 flex flex-col gap-3.5">
+<!-- Photo Placeholder & Tool Tile Row -->
+<div class="flex items-stretch gap-3">
+<div class="flex-1 h-24 rounded-xl bg-surface-container-low border border-outline-variant/30 flex flex-col items-center justify-center gap-1 text-outline">
+<span class="material-symbols-outlined text-[24px]">description</span>
+<span class="font-label-sm text-label-sm">Document photo</span>
+</div>
+<div class="w-12 h-12 rounded-xl bg-tertiary-fixed/70 text-tertiary flex items-center justify-center shrink-0 self-start">
+<span class="material-symbols-outlined text-[24px]" style="font-variation-settings: 'FILL' 1;">build</span>
+</div>
+</div>
+<!-- Driver & Plate Row -->
+<div class="flex items-center justify-between gap-2">
+<div class="flex items-center gap-2.5 min-w-0">
+<div class="w-9 h-9 rounded-full bg-tertiary-fixed text-on-tertiary-fixed-variant flex items-center justify-center font-label-md text-label-md shrink-0">
+              DW
+            </div>
+<div class="min-w-0">
+<p class="font-title-md text-title-md text-on-surface truncate">Devon Williams</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Sat 9 Jan</p>
+</div>
+</div>
+<span class="px-2.5 py-1 rounded-lg border border-outline-variant bg-surface-container-low/50 font-label-md text-label-md text-on-surface tracking-wide shrink-0">
+            2841GH
+          </span>
+</div>
+<!-- Status Chip -->
+<div class="flex items-center">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary-fixed/60 text-on-tertiary-fixed-variant font-label-md text-label-md">
+<span class="material-symbols-outlined text-[16px]">info</span>
+            Maintenance isn't in your plan
+          </span>
+</div>
+<!-- Action Buttons -->
+<div class="flex flex-col gap-2 pt-1">
+<button class="w-full h-[52px] rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant text-on-surface font-label-lg text-label-lg flex items-center justify-center hover:bg-surface-container-low active:scale-[0.98] transition-transform duration-150" type="button">
+            Keep as a note
+          </button>
+<button class="w-full h-[52px] rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant text-on-surface font-label-lg text-label-lg flex items-center justify-center hover:bg-surface-container-low active:scale-[0.98] transition-transform duration-150" type="button">
+            Dismiss
+          </button>
+</div>
+</article>
+<!-- Card 4: Service request - Nadia Whyte -->
+<article class="bg-surface-container-lowest rounded-[24px] border border-outline-variant/40 ambient-card-shadow p-4 flex flex-col gap-3.5">
+<!-- Photo Placeholder & Tool Tile Row -->
+<div class="flex items-stretch gap-3">
+<div class="flex-1 h-24 rounded-xl bg-surface-container-low border border-outline-variant/30 flex flex-col items-center justify-center gap-1 text-outline">
+<span class="material-symbols-outlined text-[24px]">photo_camera</span>
+<span class="font-label-sm text-label-sm">Issue photo</span>
+</div>
+<div class="w-12 h-12 rounded-xl bg-tertiary-fixed/70 text-tertiary flex items-center justify-center shrink-0 self-start">
+<span class="material-symbols-outlined text-[24px]" style="font-variation-settings: 'FILL' 1;">report_problem</span>
+</div>
+</div>
+<!-- Driver & Plate Row -->
+<div class="flex items-center justify-between gap-2">
+<div class="flex items-center gap-2.5 min-w-0">
+<div class="w-9 h-9 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant flex items-center justify-center font-label-md text-label-md shrink-0">
+              NW
+            </div>
+<div class="min-w-0">
+<p class="font-title-md text-title-md text-on-surface truncate">Nadia Whyte</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Fri 8 Jan</p>
+</div>
+</div>
+<span class="px-2.5 py-1 rounded-lg border border-outline-variant bg-surface-container-low/50 font-label-md text-label-md text-on-surface tracking-wide shrink-0">
+            1482PA
+          </span>
+</div>
+<!-- Note / Issue -->
+<div class="px-3 py-2.5 rounded-xl bg-surface-container-low/70 border border-outline-variant/30 flex items-center gap-2">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">chat_bubble_outline</span>
+<p class="font-body-md text-body-md text-on-surface">Brakes squeaking</p>
+</div>
+<!-- Status Chip -->
+<div class="flex items-center">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-tertiary-fixed/60 text-on-tertiary-fixed-variant font-label-md text-label-md">
+<span class="material-symbols-outlined text-[16px]">info</span>
+            Maintenance isn't in your plan
+          </span>
+</div>
+<!-- Action Buttons -->
+<div class="flex flex-col gap-2 pt-1">
+<button class="w-full h-[52px] rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant text-on-surface font-label-lg text-label-lg flex items-center justify-center hover:bg-surface-container-low active:scale-[0.98] transition-transform duration-150" type="button">
+            Keep as a note
+          </button>
+<button class="w-full h-[52px] rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant text-on-surface font-label-lg text-label-lg flex items-center justify-center hover:bg-surface-container-low active:scale-[0.98] transition-transform duration-150" type="button">
+            Dismiss
+          </button>
+</div>
+</article>
+</main>
+</div>
+</body></html>
