@@ -139,7 +139,11 @@ test("server: only the platform owner and support can change a feature switch", 
     expect(saved()).toBe(before);
     expect((await caller(refused.owner)("GET", "/fleet-core/admin/feature-flags")).status).toBe(200);
     for (const role of ["platform_support", "platform_owner"]) {
-      expect([role, (await caller(await staffToken(role))("POST", path, { enabled: true })).status]).toEqual([role, 200]);
+      const call = caller(await staffToken(role));
+      // The removed emergency address saves nothing, even for them.
+      expect([role, (await call("POST", path.replace("look_only_check", "emergency-disable"), { enabled: true })).status]).toEqual([role, 410]);
+      expect(sql("select count(*) from public.kv_store_37f42386 where key = 'feature_flag:emergency-disable'")).toBe("0");
+      expect([role, (await call("POST", path, { enabled: true })).status]).toEqual([role, 200]);
     }
   } finally {
     sql("delete from public.kv_store_37f42386 where key like '%look_only_check%'");

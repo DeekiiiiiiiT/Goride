@@ -239,9 +239,9 @@ const SWITCH_ROLES = [...PLATFORM_OWNERS, "platform_support"];
 const NOT_SWITCH_ROLES = ["platform_analyst", "fleet_admin", "fleet_ops", "fleet_admin_viewer", ...COMPANY];
 
 Deno.test({ name: "feature switches: only the platform owner and support may change one, and a refusal stores nothing", ...quiet, fn: async () => {
-  // The two named addresses are also called on their own: in the full server the ":name" address, listed first, answers for them.
+  // "initialize" is called on its own: in the full server the ":name" address, listed first, answers for it.
   const alone = new Hono();
-  for (const r of core.routes.filter((r) => /\/admin\/feature-flags\/(initialize|emergency-disable)$/.test(r.path))) alone.on(r.method, r.path, r.handler);
+  for (const r of core.routes.filter((r) => r.path.endsWith("/admin/feature-flags/initialize"))) alone.on(r.method, r.path, r.handler);
   const at = (name: string): Address => ["POST", `${P}/admin/feature-flags/${name}`];
   const cases: Array<[app: Hono, address: Address, allowed: string[]]> = [
     [core, at("strict_org_isolation"), SWITCH_ROLES],
@@ -249,7 +249,6 @@ Deno.test({ name: "feature switches: only the platform owner and support may cha
     [core, at("recon_v2"), SWITCH_ROLES],
     [core, at("rush_ui"), PLATFORM_OWNERS],
     [alone, at("initialize"), SWITCH_ROLES],
-    [alone, at("emergency-disable"), SWITCH_ROLES],
   ];
   const wrong: string[] = [];
   for (const [app, address, allowed] of cases) {
@@ -272,12 +271,29 @@ Deno.test({ name: "feature switches: only the platform owner and support may cha
 
 Deno.test({ name: "feature switches: every other address that writes one refuses companies and look-only staff too", ...quiet, fn: async () => {
   const addresses = unique(core.routes.filter((r) => isChange(r) && /feature-flags|\/tiered-kill/.test(r.path)).map((r) => [r.method, r.path]));
-  assert(addresses.length >= 5, `found only ${addresses.length} switch addresses`);
+  assert(addresses.length >= 4, `found only ${addresses.length} switch addresses`);
   const wrong: string[] = [];
   for (const address of addresses) {
     for (const role of NOT_SWITCH_ROLES) {
       const r = await call(core, address, [role], { enabled: true, killed: true });
       if (r.status !== 403 || r.changes.length) wrong.push(`${role} ${address.join(" ")} → ${r.status} ${r.changes.join(", ")}`);
+    }
+  }
+  assertEquals(wrong, []);
+} });
+
+Deno.test({ name: "feature switches: the removed emergency address is refused for everyone and can never save a switch by that name", ...quiet, fn: async () => {
+  assertEquals(core.routes.filter((r) => r.path.includes("emergency-disable")), []);
+  const wrong: string[] = [];
+  for (const name of ["emergency-disable", "emergency%2Ddisable"]) {
+    const address: Address = ["POST", `${P}/admin/feature-flags/${name}`];
+    for (const extra of [{}, { enabled: true }, { enabled: false }, { enabled: true, enabledForOrgs: [TARGET.id], description: "x" }, { enabled: "yes" }]) {
+      for (const role of [...SWITCH_ROLES, ...NOT_SWITCH_ROLES]) {
+        const r = await call(core, address, [role], extra);
+        if (r.status !== (SWITCH_ROLES.includes(role) ? 410 : 403) || r.changes.length) wrong.push(`${role} ${name} ${JSON.stringify(extra)} → ${r.status} ${r.changes.join(", ")}`);
+      }
+      const out = await call(core, address, [], extra);
+      if (out.status !== 401 || out.changes.length) wrong.push(`signed out ${name} → ${out.status}`);
     }
   }
   assertEquals(wrong, []);
