@@ -375,7 +375,9 @@ export async function identifyPdf(
   const proof = facts.powertrain.value?.proved ? facts.powertrain.value : null;
   return {
     result: {
-      ...(every ? { ...withEdition, engine_covers_every: true } : withEdition),
+      // The book prints no engine code and says it is for more than one engine: a code in the reader's answer is its
+      // guess (from "8NR原動機搭載車", say) and must not narrow the book to that engine.
+      ...(every ? { ...withEdition, engine_codes: [], engine_covers_every: true } : withEdition),
       pages: pagesWithSpecs,
       // BU-ENG-41: the powertrain the book's own words prove, so the car it adds carries the catalogue's words and the
       // trigger derives the right family. A clue is never sent here: it is the matcher's, not a proof.
