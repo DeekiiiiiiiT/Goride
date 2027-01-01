@@ -13,6 +13,7 @@ import { PhoneMore } from '../phone/PhoneMore';
 import { usePhoneFrame } from '../phone/PhoneFrame';
 import { PhoneFacts, PhoneRowList, PhoneSheetRow } from './look/PhoneRows';
 import { PhoneListOptions } from './look/PhoneMoney';
+import { wentOut } from '../../utils/saveFile';
 
 interface DriverEarningsHistoryProps {
   driverId: string;
@@ -219,8 +220,7 @@ export function DriverEarningsHistory({
       return base;
     });
 
-    exportToCSV(data, `driver_earnings_history_${periodType}_${driverId}`);
-    toast.success("History Exported");
+    void exportToCSV(data, `driver_earnings_history_${periodType}_${driverId}`).then((out) => wentOut(out) && toast.success("History Exported"));
   };
 
   const toggleRow = (idx: number) => setSelectedRowIdx(selectedRowIdx === idx ? null : idx);

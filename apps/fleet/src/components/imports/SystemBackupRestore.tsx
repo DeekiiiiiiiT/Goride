@@ -18,6 +18,7 @@ import JSZip from 'jszip';
 import { FleetBusyProvider, useFleetBusy } from '../shared/FleetBusyLock';
 import { PermissionGate } from '../auth/PermissionGate';
 import { usePermissions } from '../../hooks/usePermissions';
+import { saveFile, wentOut } from '../../utils/saveFile';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Types
@@ -162,16 +163,13 @@ function BackupView() {
       const ts = `${now.getFullYear()}-${String(now.getMonth() + 1).padStart(2, '0')}-${String(now.getDate()).padStart(2, '0')}_${String(now.getHours()).padStart(2, '0')}${String(now.getMinutes()).padStart(2, '0')}`;
       const filename = `roam_fleet_backup_${ts}.zip`;
 
-      const url = URL.createObjectURL(blob);
-      const a = document.createElement('a');
-      a.href = url;
-      a.download = filename;
-      document.body.appendChild(a);
-      a.click();
-      document.body.removeChild(a);
-      URL.revokeObjectURL(url);
+      const out = await saveFile(filename, blob);
+      if (!wentOut(out)) {
+        setStep('ready');
+        return;
+      }
 
-      toast.success(`Backup downloaded: ${filename} (${(blob.size / 1024 / 1024).toFixed(1)} MB)`);
+      toast.success(`Backup ${out === 'shared' ? 'shared' : 'downloaded'}: ${filename} (${(blob.size / 1024 / 1024).toFixed(1)} MB)`);
       setStep('done');
     } catch (err: any) {
       console.error('Backup generation failed:', err);

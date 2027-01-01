@@ -1,18 +1,10 @@
+import { saveFile } from '../../utils/saveFile';
 export function downloadText(filename: string, text: string) {
-  const blob = new Blob([text], { type: 'text/csv;charset=utf-8' });
-  downloadBlob(filename, blob);
+  void saveFile(filename, text, 'text/csv;charset=utf-8');
 }
 
 export function downloadBlob(filename: string, blob: Blob) {
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  a.rel = 'noopener';
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  URL.revokeObjectURL(url);
+  void saveFile(filename, blob);
 }
 
 export async function downloadInventoryExportCsv() {

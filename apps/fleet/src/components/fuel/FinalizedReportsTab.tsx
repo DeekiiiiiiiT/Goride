@@ -28,6 +28,7 @@ import { api } from '../../services/api';
 import { toast } from 'sonner';
 import { downloadCSV } from '../../utils/export';
 import { formatFuelMoney } from '../../utils/formatFuelMoney';
+import { wentOut } from '../../utils/saveFile';
 
 interface WeekGroup {
   key: string;
@@ -140,8 +141,8 @@ export function FinalizedReportsTab() {
       FinalizedAt: r.finalizedAt || '',
     }));
     const weekLabel = group.weekStart?.split('T')[0] || 'unknown';
-    await downloadCSV(data, `finalized-reconciliation-${weekLabel}`, { checksum: true });
-    toast.success('CSV exported');
+    const out = await downloadCSV(data, `finalized-reconciliation-${weekLabel}`, { checksum: true });
+    if (wentOut(out)) toast.success('CSV exported');
   };
 
   // --- Loading State --- (first load: placeholders where the week rows go; heading stays)

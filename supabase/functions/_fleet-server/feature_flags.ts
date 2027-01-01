@@ -572,19 +572,3 @@ export async function initializeDefaultFlags(): Promise<void> {
     updatedBy: "toll_recon_enforce_flip",
   });
 }
-
-/**
- * Emergency disable all strict flags.
- * Use for rollback if issues occur in production.
- */
-export async function emergencyDisableAll(updatedBy?: string): Promise<void> {
-  console.warn("[FeatureFlags] EMERGENCY DISABLE ALL - Rolling back strict flags");
-
-  await setFeatureFlag(FEATURE_FLAGS.STRICT_AUTH, false, { updatedBy });
-  await setFeatureFlag(FEATURE_FLAGS.STRICT_ORG_FILTER, false, { updatedBy });
-  await setFeatureFlag(FEATURE_FLAGS.STRICT_ORG_ISOLATION, false, { updatedBy });
-  await setFeatureFlag(FEATURE_FLAGS.PRODUCT_LINE_FILTER, false, { updatedBy });
-  await setFeatureFlag(FEATURE_FLAGS.CORRECT_TOLL_SETTLEMENT_ORDER, false, { updatedBy });
-
-  console.log("[FeatureFlags] All strict flags disabled");
-}

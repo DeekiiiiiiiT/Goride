@@ -30,32 +30,46 @@ Deno.test("isRushRolloutFlag identifies rush rollout keys", () => {
 
 Deno.test("fleet_owner cannot mutate rush rollout flags", () => {
   const fleetOwner = user({ resolvedRole: "fleet_owner", rawRole: "fleet_owner", organizationId: "org-a" });
-  const result = canMutateFeatureFlag(fleetOwner, "rush_courier_link", "org-a");
+  const result = canMutateFeatureFlag(fleetOwner, "rush_courier_link");
   assertEquals(result.allowed, false);
 });
 
 Deno.test("platform_support cannot mutate rush rollout flags", () => {
   const support = user({ resolvedRole: "platform_support", rawRole: "platform_support" });
-  const result = canMutateFeatureFlag(support, "rush_trip_projection", "org-b");
+  const result = canMutateFeatureFlag(support, "rush_trip_projection");
   assertEquals(result.allowed, false);
 });
 
 Deno.test("platform_owner can mutate rush rollout flags", () => {
   const owner = user({ resolvedRole: "platform_owner", rawRole: "platform_owner" });
-  const result = canMutateFeatureFlag(owner, "rush_trip_projection", "org-b");
+  const result = canMutateFeatureFlag(owner, "rush_trip_projection");
   assertEquals(result.allowed, true);
 });
 
-Deno.test("fleet_owner cannot mutate non-rush flags for foreign org", () => {
+Deno.test("only the platform owner and support can change a switch, whatever the company role is called", () => {
+  const roles: Array<[RbacUser["resolvedRole"], string, boolean]> = [
+    ["platform_owner", "platform_owner", true], ["platform_owner", "superadmin", true], ["platform_support", "platform_support", true],
+    ["platform_analyst", "platform_analyst", false], ["platform_catalog_editor", "platform_catalog_editor", false],
+    ["fleet_owner", "fleet_owner", false], ["fleet_owner", "admin", false], ["fleet_manager", "manager", false],
+    ["fleet_accountant", "fleet_accountant", false], ["fleet_viewer", "viewer", false], ["driver", "driver", false], ["unassigned", "fleet_admin", false],
+  ];
+  for (const [resolvedRole, rawRole, allowed] of roles) {
+    for (const flag of ["strict_org_filter", "strict_org_isolation", "recon_v2"]) {
+      assertEquals(canMutateFeatureFlag(user({ resolvedRole, rawRole }), flag).allowed, allowed, `${rawRole} ${flag}`);
+    }
+  }
+});
+
+Deno.test("fleet_owner cannot change a switch, not even for their own company", () => {
   const fleetOwner = user({ resolvedRole: "fleet_owner", rawRole: "fleet_owner", organizationId: "org-a" });
-  const result = canMutateFeatureFlag(fleetOwner, "strict_org_filter", "org-b");
+  const result = canMutateFeatureFlag(fleetOwner, "strict_org_filter");
   assertEquals(result.allowed, false);
+  assertEquals(result.reason, "Only the platform owner and support can change feature switches.");
 });
 
-Deno.test("fleet_owner can mutate non-rush flags for own org", () => {
-  const fleetOwner = user({ resolvedRole: "fleet_owner", rawRole: "fleet_owner", organizationId: "org-a" });
-  const result = canMutateFeatureFlag(fleetOwner, "strict_org_filter", "org-a");
-  assertEquals(result.allowed, true);
+Deno.test("platform_support can change a switch that is not a rush rollout one", () => {
+  const support = user({ resolvedRole: "platform_support", rawRole: "platform_support" });
+  assertEquals(canMutateFeatureFlag(support, "strict_org_filter").allowed, true);
 });
 
 Deno.test("parseServiceLinesInput validates lines", () => {

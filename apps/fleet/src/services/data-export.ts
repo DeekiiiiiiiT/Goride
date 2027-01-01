@@ -744,7 +744,7 @@ export function downloadImportTemplate(type: ImportType): void {
     const exampleLine = exampleValues.join(',');
     const csv = `${headerLine}\n${exampleLine}\n`;
 
-    downloadBlob(csv, `roam_${type}_template.csv`);
+    void downloadBlob(csv, `roam_${type}_template.csv`);
 }
 
 // ═══════════════════════════════════════════════════════════════════════════

@@ -5,7 +5,6 @@ import { toast } from 'sonner';
 import {
   api as ledgerApi,
   buildTripCsv,
-  downloadTripBlob,
   tripCsvFilename,
   type TripFilterParams,
 } from '@roam/platform-ops-ui';
@@ -13,6 +12,7 @@ import type { Trip } from '../../../types/data';
 import { Dialog } from '../../reports/Overlay';
 import { cx, num, r } from '../../reports/reportsUi';
 import { jamaicaDay, type TripColumn } from './tripsTabModel';
+import { saveFile, wentOut } from '../../../utils/saveFile';
 
 const CAP = 10_000;
 const CHUNK = 1000;
@@ -114,8 +114,9 @@ export function TripsExportDialog({
       }
       const forFile = rows.map((t) => ({ ...t, vehicleId: plateFor(t) || t.vehicleId }));
       const csv = buildTripCsv(forFile as never, columns as never);
-      downloadTripBlob(new Blob([csv], { type: 'text/csv;charset=utf-8;' }), tripCsvFilename(which === 'all' ? 'filtered' : 'page'));
-      toast.success(`Downloaded ${num(rows.length)} trips`);
+      const out = await saveFile(tripCsvFilename(which === 'all' ? 'filtered' : 'page'), csv);
+      if (!wentOut(out)) return;
+      toast.success(`${out === 'shared' ? 'Shared' : 'Downloaded'} ${num(rows.length)} trips`);
       onClose();
     } catch (e: unknown) {
       toast.error(e instanceof Error ? `The download failed: ${e.message}` : 'The download failed');

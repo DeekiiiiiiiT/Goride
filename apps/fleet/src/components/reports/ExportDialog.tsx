@@ -6,6 +6,7 @@ import { downloadReport, type ReportStatus } from './reportsApi';
 import { TABS, type ReportTabKey } from './reportsContext';
 import { Dialog, TickChip } from './Overlay';
 import { cx, r } from './reportsUi';
+import { wentOut } from '../../utils/saveFile';
 
 export function ExportDialog({
   period,
@@ -35,8 +36,7 @@ export function ExportDialog({
     setError('');
     setDone(false);
     try {
-      await downloadReport(period, format, TABS.map((t) => t.key).filter((k) => tabs.includes(k)), scope);
-      setDone(true);
+      setDone(wentOut(await downloadReport(period, format, TABS.map((t) => t.key).filter((k) => tabs.includes(k)), scope)));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'The file could not be made.');
     } finally {

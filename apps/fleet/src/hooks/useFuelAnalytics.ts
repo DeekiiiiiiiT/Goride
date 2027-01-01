@@ -37,6 +37,7 @@ import {
   listFleetPetrojamPrices,
   listFleetRetailMarkupVersions,
 } from '../services/fuelRetailBenchmark';
+import { saveFile } from '../utils/saveFile';
 
 export type FuelAnalyticsKpis = {
   totalCost: number;
@@ -392,15 +393,7 @@ export function useFuelAnalytics() {
           .join(','),
       );
     });
-    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `fuel-analytics-${period.startYmd}-to-${period.endYmd}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    return saveFile(`fuel-analytics-${period.startYmd}-to-${period.endYmd}.csv`, lines.join('\n'));
   }, [tableRows, recentLog, vehicleMap, period]);
 
   return {

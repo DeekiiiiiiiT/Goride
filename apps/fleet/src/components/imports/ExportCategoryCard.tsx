@@ -14,7 +14,8 @@ interface ExportCategoryCardProps {
   description: string;
   icon: React.ReactNode;
   recordCount: number | null;
-  onExport?: (format?: ExportFormat) => Promise<void> | void;
+  /** 'closed' when the phone's share window was closed, so nothing was saved. */
+  onExport?: (format?: ExportFormat) => Promise<unknown> | void;
   isDisabled?: boolean;
   badge?: string;
   children?: React.ReactNode; // For expandable content like date range filters
@@ -54,8 +55,7 @@ export function ExportCategoryCard({
     if (!onExport || isDisabled || isLoading) return;
     setIsLoading(true);
     try {
-      await onExport(showFormatToggle ? format : undefined);
-      setShowSuccess(true);
+      if ((await onExport(showFormatToggle ? format : undefined)) !== 'closed') setShowSuccess(true);
     } catch (err) {
       console.error(`Export failed for ${title}:`, err);
     } finally {

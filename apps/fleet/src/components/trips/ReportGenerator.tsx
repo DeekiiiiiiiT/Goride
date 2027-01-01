@@ -10,6 +10,7 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from ".
 import { Download, FileText, FileSpreadsheet, Calendar, Loader2 } from 'lucide-react';
 import { Trip } from '../../types/data';
 import { formatDateJM } from '../../utils/csv-helper';
+import { saveFile } from '../../utils/saveFile';
 
 interface ReportGeneratorProps {
   trips: Trip[];
@@ -51,14 +52,7 @@ export function ReportGenerator({ trips }: ReportGeneratorProps) {
             ].join(','))
         ].join('\n');
 
-        const blob = new Blob([csvContent], { type: 'text/csv;charset=utf-8;' });
-        const url = URL.createObjectURL(blob);
-        const link = document.createElement('a');
-        link.href = url;
-        link.setAttribute('download', `roam_report_${new Date().toISOString().split('T')[0]}.csv`);
-        document.body.appendChild(link);
-        link.click();
-        document.body.removeChild(link);
+        await saveFile(`roam_report_${new Date().toISOString().split('T')[0]}.csv`, csvContent);
     } else {
         // Mock PDF download
         alert("PDF Report generation initiated. The file will be emailed to you shortly.");

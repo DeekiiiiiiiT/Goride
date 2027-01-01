@@ -6,6 +6,7 @@ import { Collapsible, CollapsibleContent, CollapsibleTrigger } from '../ui/colla
 import { cn } from '../ui/utils';
 import { formatMoney } from './money';
 import type { BusinessFinancePnL, PnLFuelBreakdown, PnLTollBreakdown, PlatformSplitRow, ServiceLineSplitRow } from './types';
+import { saveFile } from '../../utils/saveFile';
 
 function TollBreakdownPanel({ breakdown }: { breakdown: PnLTollBreakdown }) {
   const rows: Array<{ label: string; hint: string; amount: number; emphasize?: boolean }> = [
@@ -268,13 +269,7 @@ export function PnLTab({ pnl }: { pnl: BusinessFinancePnL }) {
       lines.push(`"Platform fees (${r.platform})",${-r.fees}`);
     }
     lines.push(`Operating ratio %,${pnl.operatingRatio ?? ''}`);
-    const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'business-finance-pnl.csv';
-    a.click();
-    URL.revokeObjectURL(url);
+    void saveFile('business-finance-pnl.csv', lines.join('\n'), 'text/csv');
   };
 
   return (

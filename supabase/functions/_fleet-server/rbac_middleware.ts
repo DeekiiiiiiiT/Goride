@@ -756,6 +756,23 @@ export function requirePlatformStaff() {
   };
 }
 
+/**
+ * For addresses that change something: platform staff with the two-step login done, but an
+ * analyst only looks (same rule as dominionPermissions.ts). Use requirePlatformStaff() for looking.
+ */
+export function requirePlatformStaffToChange() {
+  const staff = requirePlatformStaff();
+  return async (c: Context, next: Next) => {
+    let passed = false;
+    const refused = await staff(c, async () => { passed = true; });
+    if (!passed) return refused;
+    if ((c.get('rbacUser') as RbacUser).resolvedRole === 'platform_analyst') {
+      return c.json({ error: 'View only', message: 'Your access is look-only. Ask an owner to make this change.' }, 403);
+    }
+    await next();
+  };
+}
+
 // ---------------------------------------------------------------------------
 // 11. Utility: assertPlatformStaffResponse()
 //

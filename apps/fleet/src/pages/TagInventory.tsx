@@ -45,6 +45,7 @@ import { toast } from "sonner";
 import { FleetBusyProvider } from "../components/shared/FleetBusyLock";
 import { BarIcon, PageAlerts, PhoneActions, PhoneFooter, PhoneSearch } from '../components/phone/PhoneFrame';
 import { PhoneStats } from '../components/phone/PhoneStats';
+import { saveFile } from '../utils/saveFile';
 
 export function TagInventory({
   onNavigate,
@@ -282,13 +283,7 @@ function TagInventoryInner({
       ]),
     ];
     const csv = lines.map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(',')).join('\n');
-    const blob = new Blob([csv], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'toll-tags.csv';
-    a.click();
-    URL.revokeObjectURL(url);
+    void saveFile('toll-tags.csv', csv, 'text/csv');
   };
 
   const openAdd = () => { setEditingTag(null); setAddPrefill(undefined); setIsAddModalOpen(true); };

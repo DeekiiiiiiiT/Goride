@@ -277,7 +277,7 @@ const orgValidatedDrivers = useMemo(() => {
 ### Emergency Rollback
 
 ```bash
-POST /admin/feature-flags/emergency-disable
+POST /admin/feature-flags/strict_org_filter   {"enabled": false, "enabledForOrgs": []}
 ```
 
-This disables all strict flags and returns to legacy behavior.
+Turn off only the switch that is causing trouble. See "Emergency Rollback" in `docs/fleet-data-isolation-rollout.md`.

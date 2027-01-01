@@ -17,6 +17,7 @@ import {
   type DriverRow,
   type DriverKpis,
 } from '../utils/driverAnalyticsAggregates';
+import { saveFile } from '../utils/saveFile';
 
 async function fetchAllPeriodTrips(startDate: string, endDate: string): Promise<Trip[]> {
   const all: Trip[] = [];
@@ -187,15 +188,7 @@ export function useDriverAnalytics() {
           .join(','),
       );
     });
-    const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = `driver-analytics-${period.startYmd}-to-${period.endYmd}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    document.body.removeChild(a);
-    URL.revokeObjectURL(url);
+    return saveFile(`driver-analytics-${period.startYmd}-to-${period.endYmd}.csv`, lines.join('\n'));
   }, [periodRows, period]);
 
   return {

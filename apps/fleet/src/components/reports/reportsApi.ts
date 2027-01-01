@@ -18,6 +18,7 @@ import { useAuth } from '../auth/AuthContext';
 import { useServiceLineScopeParam } from '../../hooks/useServiceLineScopeParam';
 import { requireAuthHeaders } from '../../utils/authHeaders';
 import { API_ENDPOINTS } from '../../services/apiConfig';
+import { saveFile, type SaveResult } from '../../utils/saveFile';
 
 const STALE = 60_000;
 
@@ -176,7 +177,7 @@ export function usePeriodList(kind: Exclude<ReportPeriodKind, 'custom'>, enabled
 }
 
 /** Ask the server for the file and save it with the name the server gives. */
-export async function downloadReport(p: ReportPeriod, format: 'pdf' | 'csv', tabs: string[], scope?: string): Promise<void> {
+export async function downloadReport(p: ReportPeriod, format: 'pdf' | 'csv', tabs: string[], scope?: string): Promise<SaveResult> {
   const qs = periodQuery(p, scope);
   qs.set('format', format);
   qs.set('tabs', tabs.join(','));
@@ -188,14 +189,7 @@ export async function downloadReport(p: ReportPeriod, format: 'pdf' | 'csv', tab
   const blob = await res.blob();
   const cd = res.headers.get('Content-Disposition') || '';
   const name = /filename="([^"]+)"/.exec(cd)?.[1] || `Roam Fleet report ${p.from} to ${p.to}.${format}`;
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = name;
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return saveFile(name, blob);
 }
 
 export function useSchedules(enabled = true) {

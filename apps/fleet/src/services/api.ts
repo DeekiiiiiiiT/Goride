@@ -50,6 +50,7 @@ import {
 } from './preferencesClient';
 import { unwrapFuelEntriesPayload } from '@roam/fuel-core';
 import { normalizeLedgerNextCursor } from '../utils/ledgerCursor';
+import { saveFile } from '../utils/saveFile';
 
 /** Fresh Idempotency-Key for toll money POSTs (retries / double-clicks). */
 function newTollIdempotencyKey(prefix = 'toll'): string {
@@ -1707,14 +1708,7 @@ export const api = {
       throw new Error(err.error || err.message || 'Failed to export activity');
     }
     const blob = await response.blob();
-    const objectUrl = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = objectUrl;
-    a.download = `driver-activity-${driverId}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(objectUrl);
+    await saveFile(`driver-activity-${driverId}.csv`, blob);
   },
 
   /** Append an ops audit event (write-off, payout, delete tx, compliance verify, etc.). */
@@ -3905,12 +3899,7 @@ export const api = {
       );
       if (!response.ok) throw new Error("Could not download fitment report");
       const blob = await response.blob();
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = "fitment-report.csv";
-      anchor.click();
-      URL.revokeObjectURL(url);
+      await saveFile("fitment-report.csv", blob);
   },
 
   async requestPartQuote(body: Record<string, unknown>) {

@@ -15,6 +15,7 @@ import { RentalToCheck } from './RentalToCheck';
 import { btn, Card, cardCls, Initials, LOOK, Plate, rowStatus, RSheet, smallBtn, StatusChip, Tag, type Shown } from './rentalLook';
 import { dayText, initials, money, rangeText, rNumber, STATUS_NAME } from './rentalTime';
 import { useLater, useRental, useRentalRoute } from './rentalUse';
+import { saveFile, wentOut } from '../../utils/saveFile';
 
 type Filter = { id: string; name: string; n?: (c: Counts) => number };
 const FILTERS: Filter[] = [
@@ -80,8 +81,7 @@ export function RentalBookings({ actions, counts }: TabProps) {
     try {
       const { rows: all, more: cut } = await readRental('bookings', { ...ask, limit: 5000 });
       if (!all.length) return void toast.info('There is nothing in this list to download.');
-      saveCsv(all);
-      if (cut) toast.warning('The list is long: the newest 5,000 are in the file.');
+      if (wentOut(await saveCsv(all)) && cut) toast.warning('The list is long: the newest 5,000 are in the file.');
     } catch (e) {
       toast.error(e instanceof Error ? e.message : 'The list did not download. Try again.');
     } finally {
@@ -208,10 +208,5 @@ export const csvCell = (v: unknown) => {
 function saveCsv(rows: RentalRow[]) {
   const head = ['Rental', 'Status', 'Renter', 'Phone', 'Plate', 'Car', 'Out', 'Back', 'Days', 'Price J$', 'Paid J$', 'Owed J$', 'Deposit held J$'];
   const lines = rows.map((r) => [rNumber(r.number), STATUS_NAME[r.overdue ? 'overdue' : r.status], r.renter.name, r.renter.phone ?? '', r.car.plate ?? '', r.car.name, dayText(r.outAt ?? r.startAt), dayText(r.backAt ?? r.dueAt), r.days, ...[r.hireMinor, r.paidMinor, r.owedMinor, r.depositHeldMinor].map((n) => (n ?? 0) / 100)]);
-  const url = URL.createObjectURL(new Blob(['\uFEFF', [head, ...lines].map((l) => l.map(csvCell).join(',')).join('\r\n')], { type: 'text/csv;charset=utf-8' }));
-  const a = Object.assign(document.createElement('a'), { href: url, download: 'Rentals.csv' });
-  document.body.appendChild(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  return saveFile('Rentals.csv', `\uFEFF${[head, ...lines].map((l) => l.map(csvCell).join(',')).join('\r\n')}`, 'text/csv;charset=utf-8');
 }
