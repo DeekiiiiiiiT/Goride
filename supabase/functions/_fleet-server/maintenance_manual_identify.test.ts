@@ -1528,6 +1528,18 @@ Deno.test("a Toyota note goes to the cars on Toyota's own list: one that ended b
   assertEquals(matchCatalogueFamily(CHR, "Toyota", "C-HR", [], 2020).families.map((f) => f.platform_id), ["MAXH10", "NGX10", "NGX50", "ZGX10", "ZYX11"]);
 });
 
+Deno.test("a version of another country never stretches a note's months", () => {
+  const european = { from: 2016, fromMonth: null, to: 2023, toMonth: null, market: "EU" };
+  const withEurope = CHR.map((f) => f.platform_id === "NGX10" ? { ...f, cars: [...f.cars!, { ...f.cars![0], years: [european] }] } : f);
+  const october = chrNote("maintenancelist_2010_c-hr_passenger.pdf", "2020-10-01")!;
+  const match = matchListedCars(withEurope, "Toyota", "C-HR", october, "JP");
+  assertEquals(match.families.map((f) => f.platform_id), ["NGX10", "NGX50", "ZYX11"]);
+  assertEquals(match.run, { from_year: 2019, from_month: 10, to_year: 2023, to_month: 9 });
+  // A version with no country recorded still counts.
+  const unknown = CHR.map((f) => f.platform_id === "NGX10" ? { ...f, cars: [...f.cars!, { ...f.cars![0], years: [{ ...european, market: null }] }] } : f);
+  assertEquals(matchListedCars(unknown, "Toyota", "C-HR", october, "JP").run?.from_year, 2016);
+});
+
 Deno.test("the list is found by the note's own file name, and by nothing else", () => {
   const codes = (name: string, date: string | null = null, more = {}) => chrNote(name, date, more)?.map((one) => one.code) ?? null;
   const all = ["NGX10", "NGX50", "ZYX10", "ZYX11"];
