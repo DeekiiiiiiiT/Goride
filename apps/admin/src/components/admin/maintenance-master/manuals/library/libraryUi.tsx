@@ -19,9 +19,9 @@ export const GLASS_SOFT = "rounded-3xl bg-[#ffffff]/80 backdrop-blur-md shadow-[
 export const BTN_MAIN =
   "inline-flex min-h-[44px] items-center justify-center gap-2 rounded-2xl bg-gradient-to-r from-[#6d4aff] via-[#5427e6] to-[#8127cf] px-5 py-2.5 text-[14px] font-semibold text-[#ffffff] shadow-[0_12px_28px_-6px_rgba(109,74,255,0.45)] transition hover:shadow-[0_16px_32px_-4px_rgba(109,74,255,0.55)] disabled:cursor-not-allowed disabled:opacity-50";
 export const BTN_GLASS =
-  "inline-flex min-h-[44px] items-center justify-center gap-2 rounded-2xl border border-[#c9bfff] bg-[#ffffff]/90 px-4 py-2.5 text-[14px] font-semibold text-[#5427e6] shadow-sm transition hover:bg-[#f6f2ff] disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex min-h-[48px] md:min-h-[44px] items-center justify-center gap-2 rounded-2xl border border-[#c9bfff] bg-[#ffffff]/90 px-4 py-2.5 text-[14px] font-semibold text-[#5427e6] shadow-sm transition hover:bg-[#f6f2ff] disabled:cursor-not-allowed disabled:opacity-50";
 export const BTN_STOP =
-  "inline-flex min-h-[44px] items-center justify-center gap-2 rounded-2xl border border-[#fecdd3] bg-[#fff1f2] px-4 py-2.5 text-[14px] font-semibold text-[#e11d48] transition hover:bg-[#ffe4e6] disabled:cursor-not-allowed disabled:opacity-50";
+  "inline-flex min-h-[48px] md:min-h-[44px] items-center justify-center gap-2 rounded-2xl border border-[#fecdd3] bg-[#fff1f2] px-4 py-2.5 text-[14px] font-semibold text-[#e11d48] transition hover:bg-[#ffe4e6] disabled:cursor-not-allowed disabled:opacity-50";
 
 export function LIcon({ name, className = "", fill = false }: { name: string; className?: string; fill?: boolean }) {
   return (

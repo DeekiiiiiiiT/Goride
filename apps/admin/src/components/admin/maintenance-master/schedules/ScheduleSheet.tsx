@@ -50,14 +50,14 @@ export function ScheduleSheet({ data }: { data: ScheduleOverview }) {
         footer={<>{canWrite ? <button type="button" className="pm-btn pm-btn-main pm-grow" onClick={() => form({ rule })}><Pencil size={18} aria-hidden="true" />Edit</button> : null}{canWrite && !phone ? <button type="button" className="pm-btn pm-btn-stop" onClick={() => setRetiring(true)}>Retire</button> : null}<More items={more} up /></>}>
         {twins.length > 1 ? <div className="pm-chipset" role="group" aria-label="Schedules for this car">{twins.map((r) => <button key={r.id} type="button" className="pm-pickchip" aria-pressed={r.id === rule.id} onClick={() => openSchedule(r.id)}>{label(r)}</button>)}</div> : null}
         <div className="pm-two ss-numbers">
-          <NumberBox title="Normal" km={rule.interval_km} months={rule.interval_months} none={ruleHardOnly(rule) ? "Not given in the book" : "No number yet"} />
-          <NumberBox title="Hard use" warm km={hardSame ? null : rule.severe_interval_km as Num} months={hardSame ? null : rule.severe_interval_months as Num} none={hardSame ? "Same as normal" : hasHard ? "" : "Not set"} />
+          <NumberBox title="Normal" km={rule.interval_km} months={rule.interval_months} kmMax={rule.interval_km_max as Num} monthsMax={rule.interval_months_max as Num} none={ruleHardOnly(rule) ? "Not given in the book" : "No number yet"} />
+          <NumberBox title="Hard use" warm km={hardSame ? null : rule.severe_interval_km as Num} months={hardSame ? null : rule.severe_interval_months as Num} kmMax={rule.severe_interval_km_max as Num} monthsMax={rule.severe_interval_months_max as Num} none={hardSame ? "Same as normal" : hasHard ? "" : "Not set"} />
         </div>
         <section className="ss-inset"><h3>Where it comes from</h3>
           <div className="ss-from"><PlaceIcon name={SOURCE_ICON[source] ?? "shield"} colour={source === "maker_manual" ? "#d5e8d4" : "#dbe6ff"} />
             <div className="pm-itemtext"><strong>{rule.manual_title ?? (source === "part_maker" ? "Part maker's page" : source === "maker_manual" ? "Car maker" : "Roam's own number")}</strong>
               {rule.manual_title ? <small>{[rule.printed_page != null ? `Page ${rule.printed_page}` : "", rule.manual_market ? marketLabel(rule.manual_market).label : ""].filter(Boolean).join(" · ")}</small> : null}</div></div>
-          <div className="pm-chips"><span className="pm-chip">{SOURCE_WORD[source]}</span><span className={`pm-chip${sureChip(sure)}`}>{SURE_WORD[sure]}</span></div>
+          <div className="pm-chips"><span className="pm-chip">{SOURCE_WORD[source]}</span><span className={`pm-chip${sureChip(sure)}`}>{SURE_WORD[sure]}</span>{rule.interval_is_guide ? <span className="pm-chip">The book calls it a guide</span> : null}</div>
           {rule.manual_id && rule.evidence_page != null ? <button type="button" className="pm-btn" onClick={() => setPage(true)}><FileText size={18} aria-hidden="true" />Open the page</button> : /^https?:\/\//.test(link) ? <a className="pm-btn" href={link} target="_blank" rel="noopener noreferrer"><ExternalLink size={18} aria-hidden="true" />Open the page</a> : null}
         </section>
         <Covers rule={rule} title={who.title} years={who.years} />
@@ -69,8 +69,8 @@ export function ScheduleSheet({ data }: { data: ScheduleOverview }) {
   );
 }
 
-const NumberBox = ({ title, km, months, none, warm }: { title: string; km: Num; months: Num; none: string; warm?: boolean }) => (
-  <section className={`ss-numbercard${warm ? " ss-warm" : ""}`}><h3>{title}</h3>{km != null || months != null ? <><strong>{every(km ?? null, km != null ? null : months)}</strong>{km != null && months != null ? <span>or {every(null, months)}</span> : null}</> : <strong className="ss-soft">{none}</strong>}</section>
+const NumberBox = ({ title, km, months, kmMax, monthsMax, none, warm }: { title: string; km: Num; months: Num; kmMax?: Num; monthsMax?: Num; none: string; warm?: boolean }) => (
+  <section className={`ss-numbercard${warm ? " ss-warm" : ""}`}><h3>{title}</h3>{km != null || months != null ? <><strong>{every(km ?? null, km != null ? null : months, kmMax, monthsMax)}</strong>{km != null && months != null ? <span>or {every(null, months, null, monthsMax)}</span> : null}</> : <strong className="ss-soft">{none}</strong>}</section>
 );
 
 function Covers({ rule, title, years }: { rule: MaintenanceRule; title: string; years: string }) {

@@ -30,7 +30,7 @@ type Props = {
 function severeText(r: ManualRow): string {
   if (r.severe_same_as_normal) return "";
   if (r.severe_interval_km == null && r.severe_interval_months == null) return "";
-  return everyText(r.severe_interval_km, r.severe_interval_months);
+  return everyText(r.severe_interval_km, r.severe_interval_months, r.severe_interval_km_max, r.severe_interval_months_max);
 }
 
 function normalText(r: ManualRow): string {
@@ -40,9 +40,9 @@ function normalText(r: ManualRow): string {
   }
   if (r.first_interval_km != null || r.first_interval_months != null) {
     const first = everyText(r.first_interval_km, r.first_interval_months).replace(/^Every /, "");
-    return `First at ${first}, then ${everyText(r.interval_km, r.interval_months).toLowerCase()}`;
+    return `First at ${first}, then ${everyText(r.interval_km, r.interval_months, r.interval_km_max, r.interval_months_max).toLowerCase()}`;
   }
-  return everyText(r.interval_km, r.interval_months);
+  return everyText(r.interval_km, r.interval_months, r.interval_km_max, r.interval_months_max) + (r.interval_is_guide ? ", as a guide" : "");
 }
 
 export function CheckNumbersPage({ token, manualId, modelName, categories, canApprove, canEdit, onBack, onChanged, crumbs }: Props) {

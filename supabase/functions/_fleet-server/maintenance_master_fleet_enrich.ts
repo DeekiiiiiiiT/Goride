@@ -10,12 +10,37 @@ function formatInterval(km: number | null, mo: number | null): string {
 }
 
 /** An oil monitor car's book prints only a time: the change is also due the moment the car itself asks for it. */
-export function intervalSentence(km: number | null, mo: number | null, appliesTo: unknown): string {
-  const sentence = formatInterval(km, mo);
+export function intervalSentence(
+  km: number | null,
+  mo: number | null,
+  appliesTo: unknown,
+  later: { km?: number | null; months?: number | null; guide?: boolean } = {},
+): string {
+  // The due date uses the earlier end; the book's own range is shown with it.
+  const ends = [
+    later.km != null && km != null ? `up to ${later.km.toLocaleString("en-US")} km` : "",
+    later.months != null && mo != null ? `up to ${later.months} months` : "",
+  ].filter(Boolean).join(" or ");
+  const extra = [ends, later.guide ? "a guide" : ""].filter(Boolean).join(", ");
+  const sentence = formatInterval(km, mo) + (extra ? ` (${extra})` : "");
   const remark = String(appliesTo ?? "");
   return sentence !== "—" && /oil monitor/i.test(remark) && !/\b(not|non|without|except|no)\b/i.test(remark)
     ? `${sentence}, or when the car's oil monitor says so`
     : sentence;
+}
+
+/** The later ends that belong to the figures on show: a custom figure, or the other kind of driving, has its own. */
+export function laterEnds(rule: Record<string, unknown> | undefined, km: number | null, months: number | null) {
+  const end = (figure: number | null, pairs: Array<[string, string]>) => {
+    const hit = figure == null ? undefined : pairs.find(([from]) => rule?.[from] != null && Number(rule[from]) === figure);
+    return hit && rule?.[hit[1]] != null ? Number(rule[hit[1]]) : null;
+  };
+  const fromRule = (figure: number | null, from: string[]) => figure == null || from.some((f) => rule?.[f] != null && Number(rule[f]) === figure);
+  return {
+    km: end(km, [["interval_km", "interval_km_max"], ["severe_interval_km", "severe_interval_km_max"]]),
+    months: end(months, [["interval_months", "interval_months_max"], ["severe_interval_months", "severe_interval_months_max"]]),
+    guide: rule?.interval_is_guide === true && fromRule(km, ["interval_km", "severe_interval_km"]) && fromRule(months, ["interval_months", "severe_interval_months"]),
+  };
 }
 
 const AS_NEEDED_REASON = "As needed: done only when a job calls for it";
@@ -84,7 +109,7 @@ export async function enrichMaintenanceDueItems(
   if (ruleIds.length) {
     const { data: rules } = await supabase
       .from("maintenance_task_templates")
-      .select("id, source_type, status, template_scope, interval_km, interval_months, severe_interval_km, severe_interval_months, updated_at, task_name, applies_to, manual_id, evidence_page")
+      .select("id, source_type, status, template_scope, interval_km, interval_months, severe_interval_km, severe_interval_months, interval_km_max, interval_months_max, severe_interval_km_max, severe_interval_months_max, interval_is_guide, updated_at, task_name, applies_to, manual_id, evidence_page")
       .in("id", ruleIds);
     for (const r of rules || []) rulesById.set(String(r.id), r as Record<string, unknown>);
   }
@@ -146,7 +171,7 @@ export async function enrichMaintenanceDueItems(
       schedule_status: sched?.schedule_status ?? row.due_status,
       interval_km_used: kmUsed,
       interval_months_used: moUsed,
-      interval_sentence: intervalSentence(kmDisplay, moDisplay, rule?.applies_to),
+      interval_sentence: intervalSentence(kmDisplay, moDisplay, rule?.applies_to, laterEnds(rule, kmDisplay, moDisplay)),
       scope_label: scopeLabel,
       needs_checking: rule?.status === "needs_checking",
       custom_interval_km: sched?.custom_interval_km ?? null,

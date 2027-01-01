@@ -8,9 +8,9 @@ import { every, partName, SOURCE_WORD } from "../../maintenance-master/schedules
 import { Btn, Card, Chip, CouldNotLoad, Empty, InfoTip, PIcon, areaWorld } from "../../parts-database/kit/pdbKit";
 
 /** The same answer as Service schedules, in this card's words. */
-export function everyLine(s: Pick<CarScheduleItem, "interval_km" | "interval_months" | "hard_km" | "hard_months" | "hard_use">): string {
-  const normal = every(s.interval_km, s.interval_months);
-  const hard = every(s.hard_km, s.hard_months);
+export function everyLine(s: Pick<CarScheduleItem, "interval_km" | "interval_months" | "hard_km" | "hard_months" | "hard_use" | "interval_km_max" | "interval_months_max" | "hard_km_max" | "hard_months_max">): string {
+  const normal = every(s.interval_km, s.interval_months, s.interval_km_max, s.interval_months_max);
+  const hard = every(s.hard_km, s.hard_months, s.hard_km_max, s.hard_months_max);
   if (!normal) return hard ? `Hard use only: every ${hard}` : "As needed";
   return s.hard_use === "sooner" ? `Every ${normal} · hard use: ${hard}` : `Every ${normal}`;
 }

@@ -25,6 +25,7 @@ on:
       - 'supabase/migrations/*_booklet_for_many_models.sql'
       - 'supabase/tests/mm_schedule_rows_gearbox_checks.sql'
       - 'supabase/tests/mm_oil_monitor_checks.sql'
+      - 'supabase/tests/mm_conditions_are_data_checks.sql'
       - 'supabase/migrations/*_schedule_rows_match_gearbox.sql'
       - 'supabase/migrations/*_vehicle_quality_*.sql'
       - 'supabase/migrations/*_vehicles_*.sql'
@@ -657,3 +658,5 @@ jobs:
           docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/mm_schedule_rows_gearbox_checks.sql
           docker cp supabase/tests/mm_oil_monitor_checks.sql "$db_container":/tmp/mm_oil_monitor_checks.sql
           docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/mm_oil_monitor_checks.sql
+          docker cp supabase/tests/mm_conditions_are_data_checks.sql "$db_container":/tmp/mm_conditions_are_data_checks.sql
+          docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/mm_conditions_are_data_checks.sql

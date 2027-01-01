@@ -100,10 +100,10 @@ export function SourcePill({ source }: { source: string | null | undefined }) {
 }
 
 /** "Every 10,000 km or 12 months" — the schedule sentence used everywhere. */
-export function everyText(km: number | null | undefined, months: number | null | undefined): string {
+export function everyText(km: number | null | undefined, months: number | null | undefined, kmMax?: number | null, monthsMax?: number | null): string {
   const parts: string[] = [];
-  if (km) parts.push(`${Number(km).toLocaleString("en-US")} km`);
-  if (months) parts.push(`${months} months`);
+  if (km) parts.push(`${Number(km).toLocaleString("en-US")}${kmMax ? ` to ${Number(kmMax).toLocaleString("en-US")}` : ""} km`);
+  if (months) parts.push(`${months}${monthsMax ? ` to ${monthsMax}` : ""} months`);
   return parts.length ? `Every ${parts.join(" or ")}` : "—";
 }
 

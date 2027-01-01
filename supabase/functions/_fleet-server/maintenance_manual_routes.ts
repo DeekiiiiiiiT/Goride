@@ -73,6 +73,7 @@ import {
 } from "./maintenance_manual_decide.ts";
 import { callDeepSeekManualPageReader, callGeminiManualPageReader, MANUAL_READ_MODEL } from "./maintenance_manual_reader.ts";
 import { loadManualSettings, saveManualSettings } from "./maintenance_manual_settings.ts";
+import { registerManualQuestionRoutes } from "./maintenance_manual_questions.ts";
 import { readPageText } from "./maintenance_manual_text.ts";
 import { buildTranslatePagePrompt, parseTranslateAnswer } from "./maintenance_manual_quotes.ts";
 import { manualPageReadCostUSD } from "./api_pricing.ts";
@@ -141,7 +142,7 @@ const ON_FILE_COLUMNS =
 const MAX_ON_FILE_HASHES = 20;
 
 const DRAFT_COLUMNS =
-  "id, manual_id, evidence_page, component_id, task_name, task_code, interval_km, interval_months, severe_interval_km, severe_interval_months, severe_same_as_normal, first_interval_km, first_interval_months, year_from, year_to, status, source_type, confidence, draft_note, verified_at, updated_at";
+  "id, manual_id, evidence_page, component_id, task_name, task_code, interval_km, interval_months, severe_interval_km, severe_interval_months, severe_same_as_normal, first_interval_km, first_interval_months, interval_km_max, interval_months_max, severe_interval_km_max, severe_interval_months_max, interval_is_guide, year_from, year_to, status, source_type, confidence, draft_note, verified_at, updated_at";
 
 const SPEC_COLUMNS =
   "id, manual_id, evidence_page, kind, key, value, applies_to, version_ids, status, confidence, draft_note, reject_reason, set_aside_kind, newer_edition_car_ids, approved_by_rule, approval_reason, approval_run_id, second_read, third_read, verified_by, verified_at, created_at, updated_at, printed_text, printed_text_en, printed_tries";
@@ -1293,6 +1294,9 @@ async function loadCatalogueFamilies(
 }
 
 export function registerMaintenanceManualRoutes(route: RouteApp, supabase: SupabaseClient): void {
+  // Before "/maintenance-manuals/:id", which would take "questions" for a book.
+  registerManualQuestionRoutes(route, supabase);
+
   // -------------------------------------------------------------------------
   // 0. Identify: what document is this? (DOC-01)
   // -------------------------------------------------------------------------
@@ -4202,11 +4206,20 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
         ["severe_interval_months", "The harder-driving months"],
         ["first_interval_km", "The first-time distance"],
         ["first_interval_months", "The first-time months"],
+        ["interval_km_max", "The later distance"],
+        ["interval_months_max", "The later months"],
       ] as const) {
         if (body[key] === undefined) continue;
         const parsed = intOrNull(body[key], label);
         if (!parsed.ok) return c.json({ error: parsed.error }, 400);
         patch[key] = parsed.value;
+      }
+
+      for (const [from, to] of [["interval_km", "interval_km_max"], ["interval_months", "interval_months_max"]] as const) {
+        const end = patch[to] as number | null | undefined;
+        if (end == null) continue;
+        const start = (patch[from] !== undefined ? patch[from] : current[from]) as number | null;
+        if (start == null || end <= start) return c.json({ error: "The later figure of a range must be bigger than the first one." }, 400);
       }
 
       if (body.evidence_page !== undefined) {

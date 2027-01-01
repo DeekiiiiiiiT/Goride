@@ -101,6 +101,24 @@ function ownerKeysFromEnvLocal() {
   return lines;
 }
 
+/**
+ * The document readers. OFF by default: a stand-in answers (scripts/testcopy-reader.mjs) and nothing is paid. With
+ * TESTCOPY_REAL_READER=1 the real, PAID readers read the booklets; storage stays on this computer. Keys: this command's
+ * own settings, then supabase/functions/.env (never in the repo). Values are never printed.
+ */
+function readerLines() {
+  if (process.env.TESTCOPY_REAL_READER !== '1') {
+    return [`MANUAL_LOCAL_READER=http://host.docker.internal:${SLOT.filesPort}`, 'DEEPSEEK_API_KEY=testcopy-stand-in'];
+  }
+  const file = join(root, 'supabase', 'functions', '.env');
+  const text = existsSync(file) ? readFileSync(file, 'utf8').replace(/^\uFEFF/, '') : '';
+  return ['DEEPSEEK_API_KEY', 'GEMINI_API_KEY'].map((name) => {
+    const value = (process.env[name] || text.match(new RegExp(`^${name}=(.*)$`, 'm'))?.[1] || '').trim();
+    if (!value) fail(`TESTCOPY_REAL_READER=1 needs ${name} in supabase/functions/.env.`);
+    return `${name}=${value}`;
+  });
+}
+
 /** The local database's cron key, so its pg_cron calls are accepted by the served functions. */
 function localCronSecretLine() {
   try {
@@ -229,7 +247,7 @@ async function main() {
 
   // Scheduled jobs call this slot, never live. Before the cron key is made, so no job can run first.
   try {
-    keepJobsLocal({ realKeys: ownerKeysFromEnvLocal().length > 0 });
+    keepJobsLocal({ realKeys: ownerKeysFromEnvLocal().length > 0 || process.env.TESTCOPY_REAL_READER === '1' });
   } catch (err) {
     fail(`Could not point the scheduled jobs at this computer: ${err instanceof Error ? err.message : String(err)}`);
   }
@@ -276,9 +294,7 @@ async function main() {
       `PARTNERS_LOCAL_FILES=http://host.docker.internal:${SLOT.filesPort}`,
       // Catalogue drawings (private) go to the same store.
       `CATALOGUE_LOCAL_FILES=http://host.docker.internal:${SLOT.filesPort}`,
-      // The document reader is a stand-in on the same store (scripts/testcopy-reader.mjs): the paid one is never called.
-      `MANUAL_LOCAL_READER=http://host.docker.internal:${SLOT.filesPort}`,
-      'DEEPSEEK_API_KEY=testcopy-stand-in',
+      ...readerLines(),
       ...ownerKeys,
     ].join('\n') + '\n',
     'utf8',

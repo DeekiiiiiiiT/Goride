@@ -20,7 +20,14 @@ export const kmText = (km: number) => `${Math.round(km).toLocaleString("en-US")}
 export const monthsText = (months: number) => `${months} ${Number(months) === 1 ? "month" : "months"}`;
 
 /** "15,000 km or 12 months". Empty when neither is set, so nothing ever shows a dash. */
-export const every = (km: Num, months: Num) => [km != null ? kmText(km) : "", months != null ? monthsText(months) : ""].filter(Boolean).join(" or ");
+export const every = (km: Num, months: Num, kmMax?: Num, monthsMax?: Num) =>
+  [km != null ? (kmMax != null ? `${Math.round(km).toLocaleString("en-US")} to ${kmText(kmMax)}` : kmText(km)) : "",
+    months != null ? (monthsMax != null ? `${months} to ${monthsText(monthsMax)}` : monthsText(months)) : ""].filter(Boolean).join(" or ");
+/** Both ends of a schedule's own figure. */
+export const ruleEvery = (r: Record<string, unknown>, hard = false) => {
+  const n = (key: string) => r[hard ? `severe_${key}` : key] as Num;
+  return every(n("interval_km"), n("interval_months"), n("interval_km_max"), n("interval_months_max"));
+};
 
 export const SOURCE_WORD: Record<string, string> = { maker_manual: "Car maker", part_maker: "Part maker", roam_policy: "Roam" };
 export const SOURCE_ICON: Record<string, string> = { maker_manual: "green-book", part_maker: "package", roam_policy: "shield" };
@@ -164,7 +171,7 @@ export function numbersOf(item: CarScheduleItem, hard: boolean): Numbers {
   const useHard = hard || item.hard_use === "only";
   const km = useHard ? item.hard_km : item.interval_km;
   const months = useHard ? item.hard_months : item.interval_months;
-  return { km, months, text: every(km, months), hardOnly: item.hard_use === "only" };
+  return { km, months, text: every(km, months, useHard ? item.hard_km_max : item.interval_km_max, useHard ? item.hard_months_max : item.interval_months_max), hardOnly: item.hard_use === "only" };
 }
 
 export function soonerWords(item: CarScheduleItem): string {
@@ -225,10 +232,10 @@ export const bestOf = (have: string[], order: string[]) => order.find((o) => hav
 
 export function ruleHard(r: MaintenanceRule): string {
   if (r.severe_same_as_normal) return "Same as normal";
-  return every(r.severe_interval_km as Num, r.severe_interval_months as Num);
+  return ruleEvery(r, true);
 }
 /** What a schedule row says: the normal number, or its hard use number when the book gives only that. */
-export const ruleText = (r: MaintenanceRule) => every(r.interval_km, r.interval_months) || every(r.severe_interval_km as Num, r.severe_interval_months as Num);
+export const ruleText = (r: MaintenanceRule) => ruleEvery(r) || ruleEvery(r, true);
 export const ruleHardOnly = (r: MaintenanceRule) => r.interval_km == null && r.interval_months == null && (r.severe_interval_km != null || r.severe_interval_months != null);
 
 export const rung = (r: { template_scope?: unknown }) => { const s = String(r.template_scope ?? "global"); return s === "platform_family" ? "platform" : s; };

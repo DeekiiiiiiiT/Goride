@@ -1,7 +1,7 @@
 {
   "slug": "fleet-ops",
-  "generatedAt": "2027-01-01T00:21:21.023Z",
-  "routeCount": 321,
+  "generatedAt": "2027-01-01T13:17:47.404Z",
+  "routeCount": 326,
   "routes": [
     "DELETE ${ADMIN_CAT}/:id",
     "DELETE ${PREFIX}/rules/:id",
@@ -108,6 +108,8 @@
     "GET /maintenance-manuals/hard-to-read",
     "GET /maintenance-manuals/health",
     "GET /maintenance-manuals/library",
+    "GET /maintenance-manuals/questions",
+    "GET /maintenance-manuals/questions/answers",
     "GET /maintenance-manuals/schedule/:carId",
     "GET /maintenance-manuals/vehicle-specs/:vehicleCatalogId",
     "GET /maintenance-manuals/verification",
@@ -263,6 +265,9 @@
     "POST /maintenance-manuals/decide/undo",
     "POST /maintenance-manuals/identify",
     "POST /maintenance-manuals/on-file",
+    "POST /maintenance-manuals/questions/car",
+    "POST /maintenance-manuals/questions/wording",
+    "POST /maintenance-manuals/questions/wording/again",
     "POST /maintenance-manuals/replace-all-drafts",
     "POST /maintenance-manuals/scope-preview",
     "POST /maintenance-manuals/table-decisions/:decisionId/undo",

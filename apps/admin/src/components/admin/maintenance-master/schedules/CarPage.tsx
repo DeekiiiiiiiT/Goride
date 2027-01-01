@@ -76,7 +76,7 @@ function Row({ item, hard, sub, onOpen, side }: { item: CarScheduleItem; hard: b
     <li><button type="button" className="pm-row ss-row" onClick={() => onOpen(item.rule_id)}>
       <PartIcon code={item.component_code} area={item.area_code} />
       <span className="pm-itemtext"><strong>{partName(item.component_name)}</strong>{sub ? <small>{sub}</small> : null}</span>
-      <span className="ss-number">{n.text}{side && !n.hardOnly && item.hard_use === "sooner" ? <s>{every(item.interval_km, item.hard_km == null ? item.interval_months : null)}</s> : null}</span>
+      <span className="ss-number">{n.text}{side && !n.hardOnly && item.hard_use === "sooner" ? <s>{every(item.interval_km, item.hard_km == null ? item.interval_months : null, item.interval_km_max, item.interval_months_max)}</s> : null}</span>
       <span className="ss-rowchip">{item.status === "needs_checking" ? <span className="pm-chip pm-chip-wait">{STATUS_WORD.needs_checking}</span> : null}{side ?? <>{n.hardOnly ? <span className="pm-chip pm-chip-wait">Hard use only</span> : null}<span className={SET_CHIP(item.template_scope)}>{SET_FOR[item.template_scope] ?? "This model"}</span></>}</span>
       <Chevron />
     </button></li>
