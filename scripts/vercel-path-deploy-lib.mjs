@@ -258,6 +258,57 @@ export function selectSecretsToFire(files, opts) {
   return { secrets: toFire, reasons };
 }
 
+/** @typedef {{ context: string, state: string, description?: string | null, createdAt: string }} CommitStatus */
+
+const PENDING_COUNTS_FOR_MS = 20 * 60_000;
+/** Vercel's clock and ours may differ a little. */
+const CLOCK_SLACK_MS = 5_000;
+
+/** @param {CommitStatus[]} statuses @param {string} label */
+const statusOf = (statuses, label) =>
+  statuses.find((s) => s.context === `Vercel – ${label}`);
+
+const isRateLimited = (status) => /rate limited/i.test(status.description ?? "");
+
+/**
+ * The newest commit whose version of the app is live, or is being built right now.
+ * "Canceled by Ignored Build Step" is also a success on GitHub, so the words are checked.
+ * @param {{ sha: string, statuses: CommitStatus[] }[]} commits newest first
+ * @param {string} label
+ * @param {number} now
+ * @returns {string | null}
+ */
+export function liveCommit(commits, label, now) {
+  for (const { sha, statuses } of commits) {
+    const status = statusOf(statuses, label);
+    if (!status) continue;
+    const state = status.state.toLowerCase();
+    if (state === "success" && /has completed/i.test(status.description ?? "")) return sha;
+    if (state === "pending" && now - Date.parse(status.createdAt) < PENDING_COUNTS_FOR_MS) return sha;
+  }
+  return null;
+}
+
+/** A build that broke would break again: the 3-hourly run only retries what Vercel held back. */
+export function skipOnSchedule(headStatuses, label) {
+  const status = statusOf(headStatuses, label);
+  return !!status && /^(failure|error)$/i.test(status.state) && !isRateLimited(status);
+}
+
+/**
+ * What Vercel said about an app since its hook was fired; null when it has not answered yet.
+ * @param {CommitStatus[]} statuses
+ * @param {string} label
+ * @param {number} firedAt
+ */
+export function hookResult(statuses, label, firedAt) {
+  const answer = statuses
+    .filter((s) => s.context === `Vercel – ${label}` && Date.parse(s.createdAt) >= firedAt - CLOCK_SLACK_MS)
+    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))[0];
+  if (!answer) return null;
+  return { ok: !/^(failure|error)$/i.test(answer.state), description: answer.description ?? "" };
+}
+
 /**
  * Whether a specific app should build given changed files (ignoreCommand helper).
  * @param {string} appPath e.g. "apps/fleet"

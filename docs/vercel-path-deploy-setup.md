@@ -14,6 +14,7 @@
 
 - The Vercel project setting **Skip deployments when there are no changes** (`enableAffectedProjectsDeployments`) is **off** on every Roam project since 1 Jan 2027. It ran before `vercel.json` was read and made one Canceled row per unchanged app, and those count toward the 100 a day. Turn it off on any new project too.
 - Roam Plug, Roam Plug Partners and Roam Nexus use Deploy Hooks like the rest (secrets `VERCEL_DEPLOY_HOOK_PLUG`, `VERCEL_DEPLOY_HOOK_PLUG_PARTNERS`, `VERCEL_DEPLOY_HOOK_NEXUS`).
+- Each app is compared with its own live version, read from the status Vercel posts on GitHub. At the daily limit a hook still answers HTTP 201 and deploys nothing, so the job checks that status, goes red, and tries again every 3 hours.
 
 Supabase deploy workflows are **unchanged**.
 

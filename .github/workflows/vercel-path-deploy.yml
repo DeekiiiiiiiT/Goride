@@ -10,6 +10,13 @@ name: Vercel path deploy
 on:
   push:
     branches: [main]
+  # Catches up on apps that Vercel held back at its daily limit.
+  schedule:
+    - cron: "17 */3 * * *"
+
+permissions:
+  contents: read
+  statuses: read
 
 concurrency:
   # One group per push: GitHub drops a waiting run when a newer one arrives, and the dropped
@@ -30,6 +37,7 @@ jobs:
       - name: Fire Deploy Hooks for changed apps only
         env:
           GITHUB_SHA: ${{ github.sha }}
+          GITHUB_TOKEN: ${{ github.token }}
           GITHUB_EVENT_BEFORE: ${{ github.event.before }}
           VERCEL_DEPLOY_HOOK_FLEET: ${{ secrets.VERCEL_DEPLOY_HOOK_FLEET }}
           VERCEL_DEPLOY_HOOK_DRIVER: ${{ secrets.VERCEL_DEPLOY_HOOK_DRIVER }}
