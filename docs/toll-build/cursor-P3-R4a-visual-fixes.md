@@ -30,7 +30,7 @@ Fix these 11. Do not change any migration. Do not commit, branch or push. Don't 
 **6. "Driver toll charges" shows a driver code.** The right column shows "testcopy-driver-fleet-row" (the driver id) instead of "Keron Gabriel Rowland".
 - **Fix:** use the name: take `driverName` from the desk's charges for that `driverId`. If there's none, use the Fleet drivers list the page already has. Never show an id.
 
-**7. The Tag account card is cut down.** Stitch's right-column card has four lines: "Opening J$0.00", "+ Top-ups J$5,000.00", "− Usage J$4,250.00", "= Closing J$750.00", from `result.tagAccount` (`openingMinor`, `topUpsMinor`, `usageMinor`, `closingMinor`). Today it shows only "Week usage" and "Closing balance".
+**7. The Tag account card is cut down.** Stitch's right-column card has four lines: "Opening J$0.00", "+ Top-ups J$•••", "− Usage J$•••", "= Closing J$•••", from `result.tagAccount` (`openingMinor`, `topUpsMinor`, `usageMinor`, `closingMinor`). Today it shows only "Week usage" and "Closing balance".
 
 **8. The Pick the right trip dialog** (`TollV2PickTripDialog.tsx`, `TollV2PickTripTimeline.tsx`). Compare with `step_3_pick_the_right_trip_dialog_roam_fleet`:
 - **title:** "Which trip was this toll on?" with a **close X**;
@@ -43,7 +43,7 @@ Fix these 11. Do not change any migration. Do not commit, branch or push. Don't 
 **9. Phone: the sticky seal bar is missing.** At 390px, the bottom bar "n left to decide" + "Seal tolls" (Screen 13) doesn't show. It's probably behind the app's bottom nav. Place it just above the app's bottom nav, inside the page. It must be visible while scrolling the Tolls step.
 
 **10. Toll health: the "Uber paybacks with no toll" tile counts paybacks that are only waiting for a confirm.**
-- **What's wrong:** with the 24 Aug week loaded, the tile says **11** (J$3,975), while the Tolls step says "Uber paybacks with no toll: Nothing to review". That's because `toll_v2_metrics` counts every unallocated payback, including the 11 that already have a suggested toll. The two screens disagree.
+- **What's wrong:** with the 24 Aug week loaded, the tile says **11** (J$•••), while the Tolls step says "Uber paybacks with no toll: Nothing to review". That's because `toll_v2_metrics` counts every unallocated payback, including the 11 that already have a suggested toll. The two screens disagree.
 - **Fix:** rename the tile **"Uber paybacks not matched yet"** (the number is right for that name). Its sub-line reads "Confirm their matches in the week". Keep "Open week".
 
 **11. Toll health: the Nightly money check card disappears when no check has run.** Show it anyway, with a slate icon and "No nightly check has run yet". (A fresh copy has none; on live, one runs every night.)

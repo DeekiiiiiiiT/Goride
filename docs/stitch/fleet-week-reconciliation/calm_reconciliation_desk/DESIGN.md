@@ -166,7 +166,7 @@ The palette leverages high-contrast structural anchors combined with soft, muted
 
 Inter serves as the singular typographic workhorse across the entire system. Its neutral architecture allows balance sheets and transaction streams to speak without distraction.
 
-All currency amounts, balances, invoice identifiers, and date timestamps must utilize OpenType tabular lining figures (`font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1, "cv05" 1`) to ensure perfect vertical column alignment across ledgers and reconciliation matrices. Currency amounts format standard prefixes cleanly (e.g., `J$128,450.00`) with bold weights reserved for net variance totals and final balances.
+All currency amounts, balances, invoice identifiers, and date timestamps must utilize OpenType tabular lining figures (`font-variant-numeric: tabular-nums; font-feature-settings: "tnum" 1, "cv05" 1`) to ensure perfect vertical column alignment across ledgers and reconciliation matrices. Currency amounts format standard prefixes cleanly (e.g., `J$•••`) with bold weights reserved for net variance totals and final balances.
 
 ## Layout & Spacing
 

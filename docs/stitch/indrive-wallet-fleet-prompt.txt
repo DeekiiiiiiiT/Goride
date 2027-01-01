@@ -48,7 +48,7 @@ BRAND IDENTITY:
   - Section titles 18px semibold.
   - Big numbers 36px semibold with tabular figures; pot amounts 22px semibold.
   - Body 15px; helper text 13px muted.
-- Money always shows "J$". Big number cards and pots show no decimals (J$1,567). Lists show no decimals and line up on the right in tabular figures. Below zero shows a minus sign: "−J$1,567".
+- Money always shows "J$". Big number cards and pots show no decimals (J$1,500). Lists show no decimals and line up on the right in tabular figures. Below zero shows a minus sign: "−J$1,500".
 - Dates are in plain words: "Tue 8 Dec 2026", "Mon 7 Dec – Sun 13 Dec 2026". Never "2026-12-08", never ids.
 - Buttons always look like buttons, never underlined text links and never icon-only:
   - Main button: indigo with white text, e.g. "Top up".
@@ -64,10 +64,10 @@ BRAND IDENTITY:
 - Sample data (use exactly):
   - Today is Fri 11 Dec 2026. The week shown is Mon 7 Dec – Sun 13 Dec 2026. Fleet: "Deeki T Fleet".
   - Drivers:
-    - "Marcus Bennett" (MB): InDrive balance −J$2,616, bonus balance J$1,049, total −J$1,567, "Never checked", "Short".
+    - "Marcus Bennett" (MB): InDrive balance −J$2,000, bonus balance J$500, total −J$1,500, "Never checked", "Short".
     - "Shanice Brown" (SB): InDrive balance J$850, bonus balance J$310, total J$1,160, "Checked Mon 30 Nov", "In credit".
     - "Andre Campbell" (AC): InDrive balance J$3,420, bonus balance J$0, total J$3,420, "Checked Tue 8 Dec", "In credit".
-  - This week: top-ups J$4,500, bonuses J$1,049, InDrive fees J$3,493 of which J$294 paid by bonus.
+  - This week: top-ups J$4,500, bonuses J$500, InDrive fees J$3,000 of which J$300 paid by bonus.
 
 
 DESIGN PRINCIPLES:
@@ -82,21 +82,21 @@ DESIGN PRINCIPLES:
 
 SCREEN 1: INDRIVE WALLET — THIS WEEK
 - Breadcrumb, page header with the wallet tile, title "InDrive Wallet" and its muted line. Week picker showing "Mon 7 Dec – Sun 13 Dec 2026" with "This week" under it, and the secondary "Refresh" button.
-- A wide hero card (white, 20px radius, a soft red-to-white wash on the left edge): a 48px red-tinted icon circle with a warning sign, the label "Needs a top-up", the big number "J$1,567" in red, and the line "1 driver is short · Marcus Bennett". On the right of the hero card: the main button "Top up Marcus" and a secondary button "Check balance".
+- A wide hero card (white, 20px radius, a soft red-to-white wash on the left edge): a 48px red-tinted icon circle with a warning sign, the label "Needs a top-up", the big number "J$1,500" in red, and the line "1 driver is short · Marcus Bennett". On the right of the hero card: the main button "Top up Marcus" and a secondary button "Check balance".
 - Row of four big number cards for the week:
   - "Top-ups" — "J$4,500" — helper "2 top-ups this week" — indigo top edge.
-  - "Bonuses" — "J$1,049" — helper "1 bonus from InDrive" — teal top edge.
-  - "InDrive fees" — "J$3,493" — helper "J$294 paid by bonus" in teal — slate top edge.
+  - "Bonuses" — "J$500" — helper "1 bonus from InDrive" — teal top edge.
+  - "InDrive fees" — "J$3,000" — helper "J$300 paid by bonus" in teal — slate top edge.
   - "Drivers short" — "1" in red — helper "of 3 drivers" — red top edge.
 - Section title "Drivers" with the muted line "Lowest total first. Check balance to match what each driver's InDrive app shows." Then three driver wallet cards in a row:
-  - Marcus Bennett: red top edge, "Never checked" amber chip, "Short" red chip. Total "−J$1,567" in red. Pots: "InDrive balance −J$2,616", "Bonus balance J$1,049". Buttons "Top up", "Add bonus", "Check balance".
+  - Marcus Bennett: red top edge, "Never checked" amber chip, "Short" red chip. Total "−J$1,500" in red. Pots: "InDrive balance −J$2,000", "Bonus balance J$500". Buttons "Top up", "Add bonus", "Check balance".
   - Shanice Brown: "Checked Mon 30 Nov" green chip, "In credit" green chip. Total "J$1,160". Pots: "InDrive balance J$850", "Bonus balance J$310". Same three buttons.
   - Andre Campbell: "Checked Tue 8 Dec" green chip, "In credit" green chip. Total "J$3,420". Pots: "InDrive balance J$3,420", "Bonus balance J$0". Same three buttons.
 - A "Quick top-up" card below: title "Quick top-up", muted line "Record money you put on a driver's InDrive app, or a bonus InDrive gave them." A two-part toggle on the right: "Top-up" (selected, indigo) and "Bonus". One row of fields: "Driver" select showing "Select driver", "Amount" with "J$" in front and "0.00", "Date" showing "Fri 11 Dec 2026", "Note (optional)" with "e.g. batch ref", and the main button "Save top-up".
 - A "This week's top-ups and bonuses" card: a list of rows 56px tall with thin dividers, each row: the date, a small avatar and the driver name, a "Top-up" or "Bonus" chip, the note in muted text, the amount on the right, and a small danger button "Delete" at the far right.
   - "Thu 10 Dec" · Shanice Brown · "Top-up" · "cash at office" · "J$1,500"
   - "Wed 9 Dec" · Andre Campbell · "Top-up" · "batch 12" · "J$3,000"
-  - "Tue 8 Dec" · Marcus Bennett · "Bonus" · "weekly bonus" · "J$1,049"
+  - "Tue 8 Dec" · Marcus Bennett · "Bonus" · "weekly bonus" · "J$500"
 
 
 SCREEN 2: ONE DRIVER OPENED — SIDE PANEL
@@ -119,14 +119,14 @@ SCREEN 2: ONE DRIVER OPENED — SIDE PANEL
 
 SCREEN 3: CHECK BALANCE DIALOG
 - Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
-- Behind the dialog: the InDrive Wallet page (header "InDrive Wallet", a red hero card "Needs a top-up J$1,567", a row of four number cards and three driver wallet cards), dimmed.
+- Behind the dialog: the InDrive Wallet page (header "InDrive Wallet", a red hero card "Needs a top-up J$1,500", a row of four number cards and three driver wallet cards), dimmed.
 - The dialog, 560px wide: a 40px soft indigo icon circle with a phone-and-tick icon, the title "Check balance", "Close" button with "×" top right. Muted line: "Open Marcus Bennett's InDrive app and type the two numbers it shows. From then on Roam counts from these numbers."
-- A soft grey box "Roam shows today": "InDrive balance −J$2,616 · Bonus balance J$1,049".
+- A soft grey box "Roam shows today": "InDrive balance −J$2,000 · Bonus balance J$500".
 - Fields:
   - "Day" — a date field showing "Fri 11 Dec 2026". Muted under it: "The balance at the end of this day. Log that day's trips and top-ups first — anything after this day is counted on top."
-  - Two fields side by side: "Balance in InDrive" showing "−2,400.00" with "J$" in front (muted hint "Can be below zero"), and "Bonus balance" showing "1,049.00" with "J$" in front.
+  - Two fields side by side: "Balance in InDrive" showing "−1,800.00" with "J$" in front (muted hint "Can be below zero"), and "Bonus balance" showing "500.00" with "J$" in front.
   - "Note (optional)" showing "checked on Marcus's phone".
-- A soft blue info box with an arrow icon: "InDrive shows J$216 more than Roam on the InDrive balance. Saving moves Roam to −J$2,400 and counts from here. The bonus balance already matches."
+- A soft blue info box with an arrow icon: "InDrive shows J$200 more than Roam on the InDrive balance. Saving moves Roam to −J$1,800 and counts from here. The bonus balance already matches."
 - A small section "Earlier checks" with the muted line "None yet for Marcus."
 - Buttons bottom right: secondary "Cancel" and main "Save balance check".
 
@@ -148,7 +148,7 @@ SCREEN 5: TOP UP DIALOG
 - Behind the dialog: the InDrive Wallet page with its header, number cards and three driver wallet cards, dimmed.
 - The dialog, 560px wide: a 40px soft indigo icon circle with a plus-in-wallet icon, the title "Top up Marcus Bennett", "Close" button with "×". Muted line: "Money the fleet put on Marcus's InDrive app."
 - A two-part toggle "Top-up" (selected, indigo) and "Bonus".
-- A soft grey box: "InDrive balance now −J$2,616 → after this top-up J$384" with the "J$384" in green.
+- A soft grey box: "InDrive balance now −J$2,000 → after this top-up J$1,000" with the "J$1,000" in green.
 - Fields: "Amount" showing "3,000.00" with "J$" in front, "Date" showing "Fri 11 Dec 2026", "Note (optional)" showing "batch 13".
 - Buttons bottom right: secondary "Cancel" and main "Save top-up".
 
@@ -165,7 +165,7 @@ SCREEN 6: ADD BONUS DIALOG
 
 SCREEN 7: DELETE A TOP-UP
 - Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Tall enough to show everything, no inner scrolling.
-- Behind the dialog: the InDrive Wallet page scrolled to the "This week's top-ups and bonuses" list (rows for Thu 10 Dec Shanice Brown top-up J$1,500, Wed 9 Dec Andre Campbell top-up J$3,000, Tue 8 Dec Marcus Bennett bonus J$1,049), dimmed.
+- Behind the dialog: the InDrive Wallet page scrolled to the "This week's top-ups and bonuses" list (rows for Thu 10 Dec Shanice Brown top-up J$1,500, Wed 9 Dec Andre Campbell top-up J$3,000, Tue 8 Dec Marcus Bennett bonus J$500), dimmed.
 - The dialog, 480px wide: a 40px soft red icon circle with a trash icon, the title "Delete this top-up?", "Close" button with "×".
 - A small summary box: "Wed 9 Dec 2026 · Andre Campbell · Top-up J$3,000 · batch 12".
 - Muted line: "Andre's InDrive balance will go down by J$3,000 in Roam. Use this only if the top-up was logged by mistake."
@@ -175,8 +175,8 @@ SCREEN 7: DELETE A TOP-UP
 SCREEN 8: INDRIVE WALLET — PHONE
 - Same Roam Fleet colours, cards and style as the earlier screens in this project, on a phone 390px wide. Tall enough to show everything, no inner scrolling.
 - Top: the Roam Fleet phone header (black "Roam Fleet" tile on the left, bell with "6" and avatar on the right), then a small back button "Business Finance" with a left arrow, the title "InDrive Wallet" and the week pill "Mon 7 – Sun 13 Dec" with left and right arrow buttons.
-- Red hero card full width: "Needs a top-up", "J$1,567" in red, "1 driver is short · Marcus Bennett", and a full-width main button "Top up Marcus".
-- The four number cards as a 2 × 2 grid: "Top-ups J$4,500", "Bonuses J$1,049", "InDrive fees J$3,493" (teal helper "J$294 paid by bonus"), "Drivers short 1".
+- Red hero card full width: "Needs a top-up", "J$1,500" in red, "1 driver is short · Marcus Bennett", and a full-width main button "Top up Marcus".
+- The four number cards as a 2 × 2 grid: "Top-ups J$4,500", "Bonuses J$500", "InDrive fees J$3,000" (teal helper "J$300 paid by bonus"), "Drivers short 1".
 - Driver wallet cards stacked full width, in this order: Marcus Bennett (short, red top edge, never checked), Shanice Brown, Andre Campbell — each with the total, the two pot tiles side by side, and the three buttons "Top up", "Add bonus", "Check balance" in one row, 44px tall.
 - A full-width secondary button at the bottom: "Quick top-up".
 

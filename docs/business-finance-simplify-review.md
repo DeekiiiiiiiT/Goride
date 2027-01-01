@@ -226,7 +226,7 @@ Round 1, server. Built in C:/Roam/Goride, not committed, not live.
 
 | Item | What changed | Where |
 |---|---|---|
-| BF-01/02 | New database function adds up the ledger for one company and date range (max 400 days). One answer for the Overview, no raw rows in the edge. Dry-run on live data 10 Dec: 90 days = 2,050 rows; InDrive fees J$5,729.94 match the InDrive Wallet page. | `supabase/migrations/20261210101418_business_finance_totals.sql` |
+| BF-01/02 | New database function adds up the ledger for one company and date range (max 400 days). One answer for the Overview, no raw rows in the edge. Dry-run on live data 10 Dec: 90 days = 2,050 rows; InDrive fees J$••• match the InDrive Wallet page. | `supabase/migrations/20261210101418_business_finance_totals.sql` |
 | BF-01/02 | `GET fleet-ops/business-finance/summary?from&to[&scope]` → Money in, Money out by type, profit before driver pay, fleet profit, cash still with drivers, bank weeks. Same maths as the old browser P&L. | `business_finance_week_read.ts`, `packages/finance-core/src/businessFinanceSummary.ts` (+ 8 tests, pass) |
 | BF-03 | A driver with no weeks yet gets an empty list (200), not a 500. Other rebuild failures still error. | `driver_financial_periods.ts` (`DRIVER_HAS_NO_WEEKS`), `driver_financial_period_controller.tsx` |
 | EH-01 | Expense Hub calls fleet-ops, where its routes live. Vendor requests stay on fleet-core. | `apps/fleet/src/services/expenseHubService.ts` |

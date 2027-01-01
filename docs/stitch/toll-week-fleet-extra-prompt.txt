@@ -62,7 +62,7 @@ SCREEN 3: WHAT WAS READ — DIALOG
 - The Upload inputs step dimmed behind a centred white dialog, 880px wide.
 - Title "What was read from the Uber weekly reports", sub-line "2 files: payments and trip activity · read 13 Nov, 9:12 AM", close X.
 - A row of four filter chips with counts: "All 76", "New 74" (green), "Already in 0" (slate), "Problems 2" (amber). "All" is selected.
-- A summary line: "74 trips · 11 toll paybacks · J$3,975.00".
+- A summary line: "74 trips · 11 toll paybacks · J$•••".
 - A table with the columns: Row · What · When · Amount · Status. Rows:
   - "2 · Uber trip, card · 25 Aug, 2:42 PM–3:12 PM · paid back J$370.00 · New" (green chip)
   - "3 · Uber trip, card · 26 Aug, 7:25 PM–7:52 PM · paid back J$370.00 · New"
@@ -84,7 +84,7 @@ SCREEN 4: CONFIRM ALL SURE MATCHES — DIALOG
   - "27 Aug, 7:20 AM · Portmore East · J$370.00 → Uber trip 7:07 AM–7:31 AM · card"
   - "28 Aug, 9:49 AM · Portmore East · J$370.00 → Uber trip 9:07 AM–10:00 AM · card"
   - "28 Aug, 6:05 PM · Spanish Town West · J$275.00 → Uber trip 5:05 PM–6:22 PM · card"
-- A total line: "Total paid back by Uber J$1,755.00".
+- A total line: "Total paid back by Uber J$•••".
 - A muted line: "You can undo any of them afterwards."
 - Footer: red-outline "Cancel", primary "Confirm 5".
 

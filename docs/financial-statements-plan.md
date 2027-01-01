@@ -2,6 +2,8 @@
 
 **Goal in one sentence:** Business Finance gives the owner the four statements an accountant or bank would ask for (Profit & Loss, Balance Sheet, Cash Flow with notes, and a 12-month Cash Flow Projection), built from the money Roam already records, for any month, quarter or year, with a PDF to hand over.
 
+This repository is public: real company amounts and counts stay out of this file. Every amount below is a made-up example.
+
 Basis: accrual accounting, Jamaican dollars, laid out the way IFRS for SMEs (the standard small Jamaican companies report under) expects. Roam does not file tax; tax shows as a note.
 
 Status: Round 1 done → Stitch prompt (`docs/stitch/financial-statements-fleet-prompt.txt`) → owner made all 20 screens (`docs/stitch/financial-statements/`) → **Round 2 done (§8), plan closed** → build.
@@ -12,20 +14,20 @@ Status: Round 1 done → Stitch prompt (`docs/stitch/financial-statements-fleet-
 
 | Data | Where | Used for |
 |---|---|---|
-| Fares, tips, platform fees, by platform | `ledger.entries` `fare_earning`, `tip`, `platform_fee` (3,377 fare rows in 2026) | P&L revenue |
+| Fares, tips, platform fees, by platform | `ledger.entries` `fare_earning`, `tip`, `platform_fee` | P&L revenue |
 | Driver pay (fare share + tips kept) | `driver_financial_periods.driver_share`, `tips_paid_to_driver` | P&L cost; Balance Sheet "owed to drivers" |
 | Fuel (company share, gas card, driver-paid) | `fuel_expense`, `fuel_charge_offset`, `fuel_gas_card_spend`, sealed fuel weeks | P&L cost; Cash Flow |
 | Tolls (tag top-ups, plaza, refunds, disputes) | toll v2 ledger accounts (`toll:tag_prepaid`, `toll:receivable_*`, `toll:payable_driver`) | P&L cost; Balance Sheet tag balance, toll receivables |
 | Maintenance | `maintenance` entries + work orders | P&L cost |
-| Fixed costs (insurance etc.), paid bills | `fixed_expense`, `fleet.expense_documents` (10 bills, all "paid") | P&L cost; Cash Flow |
+| Fixed costs (insurance etc.), paid bills | `fixed_expense`, `fleet.expense_documents` | P&L cost; Cash Flow |
 | Platform payouts to the bank | `payout_bank`, `fleet.bank_confirmations` | Cash Flow; Balance Sheet "payouts due" |
-| Cash drivers still hold | `cash_still_held` (J$48,649 for Oct) | Balance Sheet asset |
-| Bank account + statements | `fleet.money_accounts` (1), `statement_uploads` (12, with opening/closing balance), `statement_lines` (214, each with a kind) | Cash Flow (actual money in/out), Balance Sheet cash |
+| Cash drivers still hold | `cash_still_held` | Balance Sheet asset |
+| Bank account + statements | `fleet.money_accounts`, `statement_uploads` (with opening/closing balance), `statement_lines` (each with a kind) | Cash Flow (actual money in/out), Balance Sheet cash |
 | Owner paid company fuel | `fuel_owed_to_owner_routes.ts` ("Owed to owner") | Balance Sheet liability to owner |
 | Parts and kit in store / on cars | `fleet.v_inv_asset_value` | Balance Sheet asset |
 | Car document dates | vehicle `insuranceExpiry`, `registrationExpiry`, `fitnessExpiry` | Projections (renewal payments) |
 
-The money side of the P&L is already correct and checked (Overview, 10 Dec: Oct money in J$388,282, money out J$195,617, profit J$192,665).
+The money side of the P&L is already correct and checked (Overview, 10 Dec: October money in, money out and profit all agree).
 
 ## 2. Findings (one fix each)
 
@@ -36,7 +38,7 @@ The money side of the P&L is already correct and checked (Overview, 10 Dec: Oct 
 | FS-03 | No record of money the owner puts in or takes out. Without it the Balance Sheet cannot balance, and personal withdrawals could look like costs. | New **Owner money**: "I put money in" / "I took money out" (also from bank lines marked *Not business* or *Transfer to owner*). Shown under Equity. |
 | FS-04 | The books have no start date or opening balances. | New **Opening balances** step: start date (default 1 Jan 2026), bank balance on that day, cash with drivers, gas card and tag balances, loans owed, cars owned. |
 | FS-05 | Revenue is shown after Uber/InDrive take their fee, so the P&L hides what the platforms cost. | P&L shows **Gross fares**, then **Platform fees** as a line, then **Net revenue**. Overview "Money in" stays as it is. |
-| FS-06 | Insurance on the Overview counts only the part drivers don't cover (Dec: J$5,123 vs full bills J$11,682). | P&L shows the full insurance cost and the drivers' contribution as a separate recovery line, so both are visible. |
+| FS-06 | Insurance on the Overview counts only the part drivers don't cover (made-up example: J$4,000 shown against full bills of J$10,000). | P&L shows the full insurance cost and the drivers' contribution as a separate recovery line, so both are visible. |
 | FS-07 | An annual bill paid in one month (insurance, licence) lands fully in that month. | Bills get a **covers from / to**; the P&L spreads the cost across those months, and the unused part sits on the Balance Sheet as **Prepaid**. |
 | FS-08 | Bank statement lines are classified for matching, not for cash flow. | Each line kind maps to a Cash Flow group: Operating, Investing (cars, equipment), Financing (loans, owner money). Transfers between own accounts are left out. |
 | FS-09 | Weeks still open can change the numbers. | Every statement shows **Draft — N weeks not closed** (same rule as Reports) until all weeks in the period are closed. |
@@ -186,7 +188,7 @@ Build follows §7 order. Step 1 (P&L upgrade + Notes) uses only data Roam has to
 
 All six steps are built: Profit & Loss, Notes, Set up, Balance Sheet, Cash Flow, Projections and the PDF/CSV export.
 
-Done-tests covered by finance-core tests (`statements/*.test.ts`, 35 tests): 2 (Balance Sheet balances on made-up data; a missing statement shows as Not yet explained), 3 (Cash Flow closing = bank statement closing; checked live for Nov 2026: J$638,433 → J$517,370), 5 (depreciation), 7 (projection repeats the last 12 weeks; months before a planned purchase equal the plan without it).
+Done-tests covered by finance-core tests (`statements/*.test.ts`, 35 tests): 2 (Balance Sheet balances on made-up data; a missing statement shows as Not yet explained), 3 (Cash Flow closing = bank statement closing; checked live for Nov 2026: opening and closing both match the bank), 5 (depreciation), 7 (projection repeats the last 12 weeks; months before a planned purchase equal the plan without it).
 
 Round 2 (11 Dec 2026, branch statements-round2):
 - Balance Sheet: gas card balance (Roam gas card account), payouts on the way, parts in store, owed to drivers, bills not paid (owed, and taken off Your share as a cost not in the P&L until paid).

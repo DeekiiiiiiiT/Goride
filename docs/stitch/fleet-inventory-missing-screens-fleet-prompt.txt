@@ -43,7 +43,7 @@ BRAND IDENTITY:
   - Asset: "Installed" (emerald) · "In store" (slate) · "In repair" (amber) · "Faulty" (red) · "Lost" (red fill) · "Retired" (slate outline)
   - Movement type tags in grey mono caps: RECEIVE, ISSUE, RETURN, TRANSFER, COUNT, WRITE-OFF, WORK ORDER, REVERSAL
   - "Needs approval" — amber fill, dark text
-- Money is Jamaican dollars: "J$ 5,400.00"; quantities as plain numbers with units: "3 each"
+- Money is Jamaican dollars: "J$ •••"; quantities as plain numbers with units: "3 each"
 - Dates as "1 Nov 2026"; times as "08:20 AM"
 - No gradients, glassmorphism or 3D. No AI badges, no confidence percentages.
 - Typography: Inter. Plates, SKUs, serial numbers, quantities, money and PO numbers use a mono font with tabular numerals.
@@ -51,7 +51,7 @@ BRAND IDENTITY:
   - fleet cars: "Toyota Roomy 2019 · 5138KT" (Rideshare), "Honda Fit 2018 · 1482PA" (Rideshare)
   - storage location: "Main store — Kingston"
   - vendors: "Kingston Auto Supplies", "Amazon (via shipping agent)", "Car Toys Jamaica"
-  - items with real numbers: Phone Holder Mount J$ 5,400.00 · Dash camera J$ 45,998.85 · Spare tyre J$ 20,000.00 · Car jack J$ 5,600.00 · Lug wrench J$ 2,805.00 · Car mats J$ 8,000.00 · Tyre pump J$ 6,500.00 · First-aid kit J$ 3,200.00 · Warning triangle J$ 2,100.00 · Fire extinguisher J$ 7,800.00
+  - items with real numbers: Phone Holder Mount J$ ••• · Dash camera J$ ••• · Spare tyre J$ ••• · Car jack J$ ••• · Lug wrench J$ ••• · Car mats J$ ••• · Tyre pump J$ ••• · First-aid kit J$ ••• · Warning triangle J$ ••• · Fire extinguisher J$ •••
   - kit: "Rideshare car kit" — Spare tyre, Car jack, Lug wrench, Tyre pump, Phone holder, First-aid kit, Warning triangle, Dash camera, Toll tag (linked), Fuel card (linked); Fire extinguisher optional
 
 DESIGN PRINCIPLES:
@@ -82,11 +82,11 @@ SCREEN 1: OPENING BALANCES (FULL PAGE)
 - Header: back link "Inventory", title "Opening balances", sub-line "Enter the stock you already have before you start using Receive and Issue. Do this once per location."
 - Location picker at the top: "Main store — Kingston" (selected) · "Vehicle — 5138KT" · "Vehicle — 1482PA"
 - Table, one row per item, columns: Item (icon + name + SKU in mono) · Bin (picker, e.g. "A-01") · Quantity (number box) · Unit cost (J$ box, prefilled from the item's default cost, editable) · Line value (read-only, mono) · remove "×"
-  - Rows: Spare tyre · 1 · J$ 15,000.00 · J$ 15,000.00 / Phone Holder Mount · 1 · J$ 5,400.00 · J$ 5,400.00
+  - Rows: Spare tyre · 1 · J$ ••• · J$ ••• / Phone Holder Mount · 1 · J$ ••• · J$ •••
   - "+ Add item" row at the bottom with a search box
-- Right summary card: "2 items · 2 units · J$ 20,400.00", "Date of balance: 1 Nov 2026" (date picker), note box "Where did these numbers come from? (optional)"
+- Right summary card: "2 items · 2 units · J$ •••", "Date of balance: 1 Nov 2026" (date picker), note box "Where did these numbers come from? (optional)"
 - Already-entered state: if the location already has an opening balance, show an amber bar "Main store already has an opening balance from 1 Nov 2026 (OPN-0001). New lines are added on top; to fix a wrong line, reverse it from Movements."
-- "What will change" box: "Main store will show 2 items worth J$ 20,400.00. This is recorded as OPN-0006 in Movements."
+- "What will change" box: "Main store will show 2 items worth J$ •••. This is recorded as OPN-0006 in Movements."
 - Buttons: "Cancel" · black "Post opening balance"
 - After posting: green toast "Opening balance posted — OPN-0006" and the rows become read-only with a "View in Movements" link
 
@@ -98,7 +98,7 @@ SCREEN 2: REGISTER ASSET (DIALOG)
   - Asset tag (auto-filled "AST-0002", editable, mono)
   - Serial number (mono, required): "DC70-88412118"
   - IMEI (optional, mono)
-  - Purchase cost (J$): "J$ 45,998.85"
+  - Purchase cost (J$): "J$ •••"
   - Where is it now: "In store — Main store — Kingston" or "Installed — Vehicle 5138KT" (radio + picker); Bin (optional)
   - Warranty ends: "1 Nov 2027" (with helper "12 months from purchase")
   - Next inspection due: "1 Feb 2027" (helper "every 90 days")
@@ -115,21 +115,21 @@ SCREEN 3: ADD / EDIT ITEM (DRAWER)
 - Sections:
   - Basics: Name "Phone Holder Mount" · Short code "PHM" · SKU (auto "INV-0007", editable, mono) · Category picker "Car kit › Accessories" · Description · Model · Icon picker (small grid of line icons) · Photo
   - Tracking: segmented "Count by quantity" | "Track each one by serial number" with a helper line for each; unit of measure "each"
-  - Cost and buying: Default unit cost "J$ 5,400.00" · Default vendor "Car Toys Jamaica"
+  - Cost and buying: Default unit cost "J$ •••" · Default vendor "Car Toys Jamaica"
   - Reordering (per location table): Location · Reorder at · Order qty · Safety stock — row "Main store — Kingston · 1 · 2 · 1"
   - Warranty and inspection: warranty months · warranty type (Manufacturer / Seller) · inspection every N days · inspection kind
   - Link to parts catalog (optional): search box "Find in Roam parts catalog", shows the linked part as a small card with "Unlink"
   - Lifecycle: "Active" / "Being replaced by…" (pick the new item) / "Archived"
-- Edit mode only: read-only line "On hand: 2 each across 2 locations · J$ 9,075.00" with "View history"; a note "Quantities can't be edited here — use Receive, Issue or Count."
+- Edit mode only: read-only line "On hand: 2 each across 2 locations · J$ •••" with "View history"; a note "Quantities can't be edited here — use Receive, Issue or Count."
 - Buttons: "Cancel" · black "Save item"; in edit mode a text button "Archive item" (red text) that asks "Archive Phone Holder Mount? It stays in history and can be restored."
 
 SCREEN 4: APPROVAL REVIEW (DRAWER)
 - Opens from: Alerts "Needs approval" chip; Overview "2 waiting for approval"; any row marked "Needs approval"
 - Title "Approval needed · Write-off", amber "Needs approval" chip
-- Who and what: "Requested by Deeki T · 1 Nov 2026 08:20 AM", rule line "Rule: write-offs over J$ 5,000 need a second person"
-- Summary card: item "Dash camera AST-0001 · DC70-88412118", location "Vehicle — 5138KT", quantity "1", value "J$ 45,998.85" (mono), reason "Damaged beyond repair", note from requester, attached photos (thumbnails)
+- Who and what: "Requested by Deeki T · 1 Nov 2026 08:20 AM", rule line "Rule: write-offs over J$ ••• need a second person"
+- Summary card: item "Dash camera AST-0001 · DC70-88412118", location "Vehicle — 5138KT", quantity "1", value "J$ •••" (mono), reason "Damaged beyond repair", note from requester, attached photos (thumbnails)
 - Types to show as variants in the same layout: Write-off · Adjustment · Count with differences (show the 3 biggest lines with "+1 / −2" and J$ values) · Purchase order (vendor, lines, total)
-- "What will change if approved" box: "AST-0001 moves to Disposed. Stock value drops by J$ 45,998.85. Recorded as WO-0003."
+- "What will change if approved" box: "AST-0001 moves to Disposed. Stock value drops by J$ •••. Recorded as WO-0003."
 - Decision area: comment box "Comment (required if rejecting)", buttons outline red "Reject" · black "Approve"
 - Self-approval state: if the viewer is the requester, both buttons are replaced by grey text "You asked for this, so someone else must approve it."
 - History strip at the bottom: "Requested 08:20 AM · Approved by — · Rejected by —"
@@ -140,10 +140,10 @@ SCREEN 5: NEW / EDIT PURCHASE ORDER (FULL PAGE)
 - Opens from: Purchasing tab "+ New PO"; reorder suggestion "Create PO"; PO row "Edit" (draft only)
 - Header: back link "Purchasing", title "New purchase order", PO number "PO-0004" in mono, status chip "Draft"
 - Top fields: Vendor picker ("Kingston Auto Supplies", shows phone and "usually 5 days"); Ship to "Main store — Kingston"; Expected by (date, prefilled from lead time)
-- Lines table: Item · Qty · Unit price (J$) · Line total — rows "Tyre pump · 2 · J$ 6,500.00 · J$ 13,000.00", "First-aid kit · 2 · J$ 3,200.00 · J$ 6,400.00"; "+ Add item"
-- Extra costs (landed cost) table: Kind (Shipping / Customs / Agent fee / Other) · Label · Paid to · Amount — row "Customs · Duty and GCT · Jamaica Customs · J$ 2,400.00"; helper "These are spread across the items so stock cost is the real cost."
-- Right summary: Subtotal · Extra costs · Total "J$ 21,800.00" · landed cost per line (small table) · Payment "Unpaid" / "Settled"
-- Approval notice when the total is over the limit: amber bar "Over J$ 20,000 — this PO needs approval before it is sent."
+- Lines table: Item · Qty · Unit price (J$) · Line total — rows "Tyre pump · 2 · J$ ••• · J$ •••", "First-aid kit · 2 · J$ ••• · J$ •••"; "+ Add item"
+- Extra costs (landed cost) table: Kind (Shipping / Customs / Agent fee / Other) · Label · Paid to · Amount — row "Customs · Duty and GCT · Jamaica Customs · J$ •••"; helper "These are spread across the items so stock cost is the real cost."
+- Right summary: Subtotal · Extra costs · Total "J$ •••" · landed cost per line (small table) · Payment "Unpaid" / "Settled"
+- Approval notice when the total is over the limit: amber bar "Over J$ ••• — this PO needs approval before it is sent."
 - Buttons: "Save draft" (outline) · black "Send for approval" (over limit) or "Place order" (under limit)
 - Status timeline for an existing PO: Draft → Awaiting approval → Ordered → Part received → Received → Closed (Cancelled shown as a red end state)
 
@@ -151,7 +151,7 @@ SCREEN 6: VENDORS (LIST) + ADD / EDIT VENDOR (DRAWER)
 - List opens from: Purchasing tab "Vendors"
 - Vendor list (full page or wide panel): search, columns Name · Phone · Usually delivers in · Open POs · Last order · Status — rows "Kingston Auto Supplies · 876-555-0142 · 5 days · 1 · 28 Oct 2026 · Active", "Car Toys Jamaica · 876-555-0199 · 2 days · 0 · 2 Sep 2026 · Active", "Amazon (via shipping agent) · — · 14 days · 0 · 15 Mar 2026 · Active"; "Show archived" toggle; "+ New vendor"
 - Drawer "New vendor" / "Edit vendor · Kingston Auto Supplies": Name · Phone · What they sell (description) · Tags (chips: "Tyres", "Batteries", "Accessories") · Usually delivers in (days) · Link to Roam supplier directory (optional search) · Active switch
-- Edit mode: small stats card "3 POs this year · J$ 64,200.00 · on time 2 of 3"
+- Edit mode: small stats card "3 POs this year · J$ ••• · on time 2 of 3"
 - Buttons: "Cancel" · black "Save vendor"; red text "Archive vendor" (blocked with a message if the vendor has open POs)
 
 SCREEN 7: START A COUNT (DIALOG) + COUNT SHEET (FULL PAGE)
@@ -161,9 +161,9 @@ SCREEN 7: START A COUNT (DIALOG) + COUNT SHEET (FULL PAGE)
   - Buttons "Cancel" · black "Start count"
 - Count sheet (full page): header "Count CNT-0003 · Main store — Kingston", status chip "Open", progress "3 of 5 lines counted"
   - Table: Bin · Item · Expected (hidden when blind) · Counted (big number box) · Difference (shown after entry, red if short, amber if over) · Reason (picker: Damaged, Lost, Found, Wrong bin, Other)
-  - Rows: "A-01 · Spare tyre · 1 · [1] · 0", "A-02 · Phone Holder Mount · 1 · [0] · −1 · J$ −5,400.00 · Lost"
+  - Rows: "A-01 · Spare tyre · 1 · [1] · 0", "A-02 · Phone Holder Mount · 1 · [0] · −1 · J$ −••• · Lost"
   - Scan bar at the top: "Scan or type a code"
-  - Footer summary: "2 differences · net J$ −5,400.00"; when over the limit, amber "Needs approval before stock changes"
+  - Footer summary: "2 differences · net J$ −•••"; when over the limit, amber "Needs approval before stock changes"
   - Buttons: "Save and finish later" · black "Submit count"
   - Status timeline: Open → Submitted → Under review → Reconciled → Closed
 
@@ -182,7 +182,7 @@ SCREEN 9: INVENTORY SETTINGS (FULL PAGE)
 - Opens from: gear icon in the Inventory page header
 - Left section list, content on the right:
   - General: fleet support phone "876-555-0100" (shown to drivers), safety notice text for the driver kit screen, fiscal year starts (month)
-  - Approvals: approval limit "J$ 20,000.00", rule name "Second person over limit", write-off rule, monthly buying cap "J$ 150,000.00"
+  - Approvals: approval limit "J$ •••", rule name "Second person over limit", write-off rule, monthly buying cap "J$ •••"
   - Locations & bins: link card to Screen 14
   - Categories: tree with drag-to-reorder, "+ Add category", archive
   - Scanners: link to Screen 8
@@ -209,7 +209,7 @@ SCREEN 12: KIT VERSION COMPARE (FULL PAGE)
 - Opens from: Kit template editor "Version history → Compare"
 - Header: "Rideshare car kit", two pickers "Version 3 (1 Nov 2026)" vs "Version 4 (draft)"
 - Side-by-side list of lines; added lines green with "+ Added", removed red with "− Removed", changed amber with "1 → 2"; e.g. "+ Fire extinguisher (optional)", "Warning triangle 1 → 2"
-- Impact card: "Applying version 4 affects 2 cars. 5138KT will need 2 more items; 1482PA will need 9 more items. Estimated cost J$ 34,700.00."
+- Impact card: "Applying version 4 affects 2 cars. 5138KT will need 2 more items; 1482PA will need 9 more items. Estimated cost J$ •••."
 - Buttons: "Back" · outline "Keep editing" · black "Apply version 4 to 2 cars"
 
 === ALSO IN THE BACKLOG ===
@@ -226,7 +226,7 @@ SCREEN 13: UPDATE REPORTED ITEM — FLEET SIDE (DRAWER)
 
 SCREEN 14: LOCATIONS & BINS (FULL PAGE)
 - Opens from: Settings → Locations & bins; Stock tab location filter "Manage locations"
-- Left: list of locations grouped Warehouse / Vehicles / People, each with code, name, item count and value: "MAIN · Main store — Kingston · 2 items · J$ 20,400.00", "VEH-5138KT · Vehicle — 5138KT · 6 items · J$ 48,980.00"
+- Left: list of locations grouped Warehouse / Vehicles / People, each with code, name, item count and value: "MAIN · Main store — Kingston · 2 items · J$ •••", "VEH-5138KT · Vehicle — 5138KT · 6 items · J$ •••"
 - Right: selected location details: name, code, type, address + small map, photo, "Default location" and "Locked store" switches, Active switch
 - Bins table under it: Code "A-01" · Zone "Tyres" · Capacity "4" · Items in it · archive
 - "+ New location" and "+ New bin" open small dialogs; vehicle locations are created automatically per car and can't be renamed

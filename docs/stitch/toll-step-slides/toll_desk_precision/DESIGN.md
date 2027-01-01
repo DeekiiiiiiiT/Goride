@@ -153,7 +153,7 @@ The palette establishes strict hierarchical clarity across financial line items,
 Typography relies entirely on **Inter** with deliberate typographic features for banking rigor:
 - **Tabular Figures (`tnum`):** All financial summaries, vehicle license tags, timestamps, and currency units (`J$`) must render with open-type tabular numbers (`font-variant-numeric: tabular-nums`) to preserve column alignment across reconciliation tables.
 - **Card Titles:** Strictly 22px semibold (`headline-lg`) paired with 15px muted subtitles (`body-muted`) to cleanly demarcate individual trip modules.
-- **Currency formatting:** Prefix currency with `J$` (e.g., `J$ 4,850.00`), using semibold weights (`currency-lg` or `currency-md`) to ensure critical figures emerge instantly during rapid review.
+- **Currency formatting:** Prefix currency with `J$` (e.g., `J$ •••`), using semibold weights (`currency-lg` or `currency-md`) to ensure critical figures emerge instantly during rapid review.
 
 ## Layout & Spacing
 

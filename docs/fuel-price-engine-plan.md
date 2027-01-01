@@ -9,7 +9,7 @@ Rules: no report is ever deleted, and a doubtful report goes to Review. Plug onl
 ## Where it stands (live, 28 Oct)
 
 - All 7 migrations are applied. explorer, fleet-fuel, petrojam-prices and platform-catalog were redeployed at 02:40 UTC. The daily 05:00 job is scheduled.
-- There are 77 Fleet reports. **24 are accepted and 53 are in Review.** Of the 53, 39 have no grade, 13 are duplicates (5 pairs and one triple), and 1 is the J$39.07 fill.
+- There are 77 Fleet reports. **24 are accepted and 53 are in Review.** Of the 53, 39 have no grade, 13 are duplicates (5 pairs and one triple), and 1 is the very small fill.
 - Only 4 stations have a price, and all 4 are "May be outdated". That part is correct: no accepted fill since Petrojam's 22 Oct week.
 - **CI never ran any engine test.** CI stops at step 39, "Dominion Stitch contract". The Parts SQL replay stops in a Places migration first. Local Deno tests pass (8/8). Plug typecheck is clean.
 
@@ -53,9 +53,9 @@ Rules: no report is ever deleted, and a doubtful report goes to Review. Plug onl
 | # | What | Done when |
 |---|---|---|
 | 19 | Link vehicle **5138KT** to its catalog entry in Dominion, so future fills get the vehicle grade. It's the only vehicle, and it has no catalog link. | New fills show `grade_source = vehicle`. |
-| 20 | Bulk **Set grade E-10 87** on the 39 no-grade reports. The vehicle's other fills are 36 × 87 and 2 × 90, so check the 90 ones first. Then Reject the J$39.07 fill. | The Review queue is 0, or only real doubts. |
+| 20 | Bulk **Set grade E-10 87** on the 39 no-grade reports. The vehicle's other fills are 36 × 87 and 2 × 90, so check the 90 ones first. Then Reject the very small fill. | The Review queue is 0, or only real doubts. |
 | 21 | Check the first runs: the daily job (05:00 UTC, 29 Oct), and Petrojam's 29 Oct week via `petrojam-weekly-sync`. | `cron.job_run_details` shows success. Prices from older weeks show "May be outdated". |
 | 22 | Watch the first live Fleet fill after deploy. | It has a report with a real time, and it's accepted or in Review within seconds. |
 | 23 | Run `scripts/sql/places_phase8_retire.sql` on or after 12 Nov, only after #7. | `price_observation` and `latest_retail_estimate` are gone, and a new fill still publishes. |
 
-Outside this plan, for the fuel audits: 4 Fleet fills look entered twice. On 5 Oct 15:35 there are two J$5,000 / 21.33 L fills 2 s apart, and on 13 Oct three fills fall within 6 s. If they are double entries, the fuel charge is doubled too.
+Outside this plan, for the fuel audits: 4 Fleet fills look entered twice. On 5 Oct 15:35 there are two J$••• / 21.33 L fills 2 s apart, and on 13 Oct three fills fall within 6 s. If they are double entries, the fuel charge is doubled too.

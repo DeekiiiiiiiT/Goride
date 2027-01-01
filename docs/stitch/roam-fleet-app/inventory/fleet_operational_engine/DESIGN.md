@@ -174,7 +174,7 @@ The type system separates natural-language user tasks from technical data points
 - **JetBrains Mono** governs all quantitative, serialized, and localized Jamaican transport data:
   - **License Plates**: Displayed uppercase with extended tracking (e.g., `8742 HC`, `PC 9012`).
   - **Part Serial Numbers**: Clean monospaced strings (e.g., `OEM-28100-0C070`).
-  - **Monetary Landed Values**: Rendered strictly using the monospace structure to align decimal points across data grids: `J$ 4,250 landed`.
+  - **Monetary Landed Values**: Rendered strictly using the monospace structure to align decimal points across data grids: `J$ ••• landed`.
 
 ## Layout & Spacing
 
@@ -218,7 +218,7 @@ The design uses a standardized 12px (`0.75rem`) border radius on all cards, moda
 ### Fitment Cards
 - Base container: `#ffffff`, 12px radius, 1px border `#e2e8f0`, overflow hidden.
 - Left-edge strip: 4px solid vertical bar corresponding to Fitment Tiers 1 through 5.
-- Meta block: Serial numbers in `JetBrains Mono` at 13px, price right-aligned as `J$ 4,250 landed`, with vehicle compatibility status pill placed alongside.
+- Meta block: Serial numbers in `JetBrains Mono` at 13px, price right-aligned as `J$ ••• landed`, with vehicle compatibility status pill placed alongside.
 
 ### Inputs & Tables
 - **Inputs**: `#ffffff` background, 1px `#e2e8f0` border, 8px radius, 36px total height. Focus rings deploy an explicit 1px outline of `#030213` with zero soft halo.
