@@ -40,7 +40,7 @@ import {
   type SpecVersion,
 } from "./maintenance_manual_specs_prompt.ts";
 import { MANUAL_BUCKET, manualPagePdfKey } from "./maintenance_manual_storage.ts";
-import { readPageText } from "./maintenance_manual_text.ts";
+import { pageHasInterval, readPageText, replacementSentences } from "./maintenance_manual_text.ts";
 import { withBeamsFromBulbs } from "./bulb_position.ts";
 
 /** The R2 surface the worker uses (R2Client satisfies it; tests pass a fake). */
@@ -406,7 +406,12 @@ export async function emptyPagesPass(
           if (wholeBook.cut) pagePdf = await wholeBook.cut(page.page_no);
         }
       }
-      if (pagePdf) words = pageHasFigureWords(await readPageText(pagePdf));
+      if (pagePdf) {
+        const text = await readPageText(pagePdf);
+        words = pageHasFigureWords(text);
+        // A maintenance sheet is read for its intervals, so one printed in a plain sentence counts as a figure too.
+        if (!words && pageHasInterval(text)) words = (await manualOf(page.manual_id))?.doc_type === "schedule";
+      }
     } catch (err) {
       // The page cannot be cut or has no text layer: that is an answer ("it prints no figure"), not a reason to ask
       // again every minute.
@@ -733,6 +738,8 @@ async function processPage(
       pageNo: page.page_no,
       manualTitle: manual.title,
       market: manual.market,
+      // Best effort: a page with no text layer hands over no sentences and is read as before.
+      sentences: deps.pageText ? replacementSentences(await deps.pageText(pagePdf).catch(() => "")) : [],
     });
 
   try {

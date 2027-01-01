@@ -15,6 +15,7 @@
  * by y would interleave two tables printed side by side, which is worse, so the stream order is kept.
  */
 import { getDocumentProxy } from "npm:unpdf@0.12.1";
+import { ADOBE_JAPAN1_UCS2_BASE64 } from "./japanese_cmap.generated.ts";
 
 /** Below this, a page is a picture (a scan) rather than a typed table: the PDF is sent instead. */
 export const MANUAL_TEXT_MIN_CHARS = 200;
@@ -58,6 +59,19 @@ export function groupTextItems(items: TextItem[], tolerance = LINE_TOLERANCE): s
 }
 
 /**
+ * Hands pdf.js the one lettering table Japanese manuals need. Without it, a page set in such a font answers with no text
+ * at all, exactly like a blank page: 536 pages of figures in 373 manuals were passed over that way (found 1 Jan 2027).
+ * A font that asks for any other table is read as before, without it.
+ */
+class JapaneseCMapReader {
+  fetch({ name }: { name: string }): Promise<{ cMapData: Uint8Array; compressionType: number; isCompressed: boolean }> {
+    if (name !== "Adobe-Japan1-UCS2") return Promise.reject(new Error(`No character table ${name}.`));
+    // 1 is pdf.js's own number for its packed format.
+    return Promise.resolve({ cMapData: Uint8Array.from(atob(ADOBE_JAPAN1_UCS2_BASE64), (c) => c.charCodeAt(0)), compressionType: 1, isCompressed: true });
+  }
+}
+
+/**
  * The first page's text, one printed line per line. Answers "" for a page with no text layer and for anything
  * that cannot be parsed (a damaged PDF, a password) — the caller then reads the page as a picture instead of
  * failing the page here.
@@ -66,7 +80,7 @@ export async function readPageText(pdfBytes: Uint8Array): Promise<string> {
   if (!pdfBytes || !pdfBytes.length) return "";
   let doc: Awaited<ReturnType<typeof getDocumentProxy>> | null = null;
   try {
-    doc = await getDocumentProxy(new Uint8Array(pdfBytes), { verbosity: 0 });
+    doc = await getDocumentProxy(new Uint8Array(pdfBytes), { verbosity: 0, useWorkerFetch: false, CMapReaderFactory: JapaneseCMapReader });
     if (!doc.numPages) return "";
     const page = await doc.getPage(1);
     const content = await page.getTextContent();
@@ -109,3 +123,46 @@ export function pageHasSpecTable(text: string | null | undefined): boolean {
   return SPEC_TABLE_WORDS.test(value) && /\d/.test(value);
 }
 
+
+/** A length of time or a distance: 5年, 24か月, 40,000km, 4万キロ, "10,000 km", "2 years". A calendar year (2024年) is neither. */
+const TIME_OR_DISTANCE =
+  /(?<![\d.])\d{1,2}\s*年|\d{1,3}\s*[かカヶケヵ]\s*月|\d[\d,.]*\s*(?:千|万)?\s*(?:km|キロ)|\b\d[\d,.]*\s*(?:kilomet(?:er|re)s?|miles?|months?|years?)\b/i;
+const REPLACE_WORDS = /交換|取り?替え|\breplac|\brenew/i;
+/** A table's one-word cells and upright headings ("6", "か", "月") end a sentence; they are never part of one. */
+const MIN_SENTENCE_LINE = 4;
+const MAX_SENTENCE = 160;
+
+/**
+ * The sentences on a page that say when to replace something: 「長期間使用したものは5年から7年を目安に交換してください。」.
+ *
+ * An interval outside a table is easily passed over: Honda's 2024 and 2025 booklets print that same sentence on the same
+ * page, and it was read in two of them and reported as "nothing here" in the other two (1 Jan 2027). Finding these
+ * sentences in the page's own characters costs nothing, so the reader can be handed them, and a page that prints one is
+ * never taken for a page with nothing on it.
+ */
+export function replacementSentences(text: string | null | undefined): string[] {
+  const found: string[] = [];
+  let joined = "";
+  for (const raw of `${String(text ?? "").normalize("NFKC")}\n`.split("\n")) {
+    const line = raw.trim();
+    // Words wrap between lines with a space, Japanese without one.
+    joined = line.length < MIN_SENTENCE_LINE && !/[。.]$/.test(line)
+      ? ""
+      : joined + (/[a-z,]$/i.test(joined) && /^[a-z\d]/i.test(line) ? " " : "") + line;
+    const ends = [...joined.matchAll(/。|\.(?=\s|$)/g)];
+    let from = 0;
+    for (const end of ends) {
+      const sentence = joined.slice(from, end.index + 1).trim().slice(-MAX_SENTENCE);
+      from = end.index + 1;
+      if (TIME_OR_DISTANCE.test(sentence) && REPLACE_WORDS.test(sentence) && !found.includes(sentence)) found.push(sentence);
+    }
+    joined = joined.slice(from);
+  }
+  return found;
+}
+
+/** Does a maintenance sheet's page print a distance, or say when to replace something? Then an empty read may be a miss. */
+export function pageHasInterval(text: string | null | undefined): boolean {
+  const value = String(text ?? "").normalize("NFKC");
+  return /\d\s*(?:千|万)?\s*(?:km|キロ)/i.test(value) || replacementSentences(value).length > 0;
+}

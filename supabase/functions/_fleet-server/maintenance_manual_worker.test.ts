@@ -10,6 +10,7 @@ import type { ManualJobDb, ManualRow, PageJobRow } from "./maintenance_manual_jo
 import type { CategoryRow } from "./maintenance_manual_match.ts";
 import { PdfProblemError } from "./maintenance_manual_pdf.ts";
 import type { ManualReaderName } from "./maintenance_manual_settings.ts";
+import { readPageText } from "./maintenance_manual_text.ts";
 import {
   EMPTY_MEASURE_PER_RUN,
   EMPTY_REREADS_PER_RUN,
@@ -612,6 +613,36 @@ Deno.test("step 6 item 4: an empty page's own text is measured, and a blank page
   assertEquals(db.measures, [{ id: "job-empty-1", words: false }]);
   assertEquals(db.rereadsMarked.length, 0);
   assertEquals(db.beat.length, 1, "the run still says it happened");
+});
+
+Deno.test("an interval printed in a sentence makes a maintenance sheet's empty page worth a second read, and the reader gets the sentence", async () => {
+  const doc = await PDFDocument.create();
+  for (let i = 1; i <= 4; i++) doc.addPage([420, 595]).drawText("Replace the brake hoses every 5 to 7 years.", { x: 20, y: 300, size: 10 });
+  const pdf = await doc.save();
+  for (const [docType, words] of [["schedule", true], ["owners_manual", false]] as const) {
+    const db = new FakeDb([]);
+    db.manuals.set(MANUAL_ID, manual({ doc_type: docType }));
+    db.emptyToMeasure = [emptyPage()];
+    db.emptyToReread = docType === "schedule" ? [emptyPage()] : [];
+    const prompts: string[] = [];
+    await runMaintenanceManualWorker({
+      now: clock().now,
+      jobDb: db,
+      store: { read: async () => pdf, put: async () => {} },
+      readPage: async () => ({ raw: ONE_ROW_ANSWER, reader: "deepseek" }),
+      readPageAs: (reader) => async (input) => {
+        prompts.push(input.prompt);
+        return { raw: ONE_ROW_ANSWER, reader };
+      },
+      pageText: readPageText,
+      readerChoice: "deepseek",
+      checkGuardsForReader: async () => {},
+      checkGuards: async () => {},
+      model: "test-model",
+    });
+    assertEquals(db.measures, [{ id: "job-empty-1", words }]);
+    assertEquals(prompts.map((p) => p.includes('"Replace the brake hoses every 5 to 7 years."')), docType === "schedule" ? [true] : []);
+  }
 });
 
 Deno.test("step 6 item 4: a page that prints figures is read once more by the other reader, then left alone", async () => {

@@ -325,11 +325,11 @@ Deno.test("BU-ENG-58: an owner's-manual page is read with the page above's text 
   assertEquals(prompts[1].includes("CONTEXT ONLY — the text printed on page 2"), true);
   assertEquals(prompts[1].includes("WA-VE、WA-VEX エンジン搭載車 推奨"), true);
 
-  // A maintenance sheet is read exactly as before: no page-above text is cut for it.
+  // A maintenance sheet gets no page-above text: only its own page (a real PDF, "%PDF") is looked at, once.
   asked.length = 0;
   const sheet = new FakeDb([2], manualRow());
   await runMaintenanceManualWorker({ ...deps(sheet, async () => ({ raw: SHEET_ANSWER, reader: "deepseek" })), pageText });
-  assertEquals(asked, []);
+  assertEquals(asked, ["%".charCodeAt(0)]);
 });
 
 /**
