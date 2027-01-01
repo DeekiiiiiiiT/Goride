@@ -410,7 +410,15 @@ export async function emptyPagesPass(
         const text = await readPageText(pagePdf);
         words = pageHasFigureWords(text);
         // A maintenance sheet is read for its intervals, so one printed in a plain sentence counts as a figure too.
-        if (!words && pageHasInterval(text)) words = (await manualOf(page.manual_id))?.doc_type === "schedule";
+        if (!words && pageHasInterval(text)) {
+          try {
+            words = (await manualOf(page.manual_id))?.doc_type === "schedule";
+          } catch (err) {
+            // The database did not answer: no fact about the page. A page is measured once, so it waits for the next run.
+            console.error("[maintenance-manual-worker] book of an empty page unreadable", err);
+            later = true;
+          }
+        }
       }
     } catch (err) {
       // The page cannot be cut or has no text layer: that is an answer ("it prints no figure"), not a reason to ask

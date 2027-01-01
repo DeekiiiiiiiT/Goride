@@ -645,6 +645,24 @@ Deno.test("an interval printed in a sentence makes a maintenance sheet's empty p
   }
 });
 
+Deno.test("a database that does not answer leaves an empty page unmeasured, never marked as having nothing on it", async () => {
+  const doc = await PDFDocument.create();
+  doc.addPage([420, 595]).drawText("Replace the brake hoses every 5 to 7 years.", { x: 20, y: 300, size: 10 });
+  const pdf = await doc.save();
+  const db = new FakeDb([]);
+  db.emptyToMeasure = [emptyPage()];
+  db.loadManual = () => Promise.reject(new Error("timeout"));
+  await runMaintenanceManualWorker({
+    now: clock().now,
+    jobDb: db,
+    store: { read: async () => pdf, put: async () => {} },
+    readPage: async () => ({ raw: ONE_ROW_ANSWER, reader: "deepseek" }),
+    checkGuards: async () => {},
+    model: "test-model",
+  });
+  assertEquals(db.measures, []);
+});
+
 Deno.test("step 6 item 4: a page that prints figures is read once more by the other reader, then left alone", async () => {
   const db = new FakeDb([]);
   db.manuals.set(MANUAL_ID, manual({ doc_type: "owners_manual" }));
