@@ -385,11 +385,11 @@ export function ManualRowFields({
         <p className={LABEL}>Pages to read</p>
         <div className="mt-2 flex flex-wrap items-center gap-2">
           {chips.map((c) => (
-            <span key={c.label} className="inline-flex h-11 items-center gap-1 rounded-full bg-[#ede9fe] pl-4 pr-1 font-mono text-[13px] font-semibold text-[#5427e6]">
+            <span key={c.label} className="inline-flex h-12 items-center gap-1 rounded-full bg-[#ede9fe] pl-4 font-mono md:h-11 text-[13px] font-semibold text-[#5427e6]">
               {c.label}
               <button
                 type="button"
-                className="flex h-9 w-9 items-center justify-center rounded-full hover:bg-[#ffffff]"
+                className="flex h-12 w-12 md:h-11 md:w-11 items-center justify-center rounded-full hover:bg-[#ffffff]"
                 aria-label={`Remove pages ${c.label}`}
                 onClick={() => change(() => setPages(row, pdfPages.filter((p) => !c.pages.includes(p))))}
               >

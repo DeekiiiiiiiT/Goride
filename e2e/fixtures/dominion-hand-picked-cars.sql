@@ -1,8 +1,8 @@
 -- The Nissans and the Lexus for the "Choose the cars myself" checks. TEST COPY ONLY (made-up ids start with 7a5e).
 -- Same versions, dates and fuels as the live catalogue. Safe to run again.
 BEGIN;
-DELETE FROM maintenance_task_templates WHERE manual_id IN (SELECT id FROM maintenance_manual WHERE make IN ('Nissan', 'Lexus') AND title LIKE 'TC hand%');
-DELETE FROM maintenance_manual WHERE make IN ('Nissan', 'Lexus') AND title LIKE 'TC hand%';
+DELETE FROM maintenance_task_templates WHERE manual_id IN (SELECT id FROM maintenance_manual WHERE make IN ('Nissan', 'Lexus') AND identified::text LIKE '%TC hand%');
+DELETE FROM maintenance_manual WHERE make IN ('Nissan', 'Lexus') AND identified::text LIKE '%TC hand%';
 INSERT INTO vehicle_platform (id, code, label, maker) VALUES
   ('7a5e0001-0000-4000-8000-000000000001', 'TC-NOTE-E12', 'Note E12', 'Nissan'),
   ('7a5e0001-0000-4000-8000-000000000002', 'TC-NOTE-HE12', 'Note e-POWER', 'Nissan'),

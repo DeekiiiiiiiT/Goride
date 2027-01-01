@@ -31,7 +31,7 @@ const versions = (page: Page) => page.getByTestId("mm-batch-version");
 const keep = (page: Page) => page.getByTestId("mm-batch-keep");
 const status = (page: Page, want: string) => expect(row(page)).toHaveAttribute("data-status", want, { timeout: 40_000 });
 const codes = async (page: Page) => (await versions(page).locator("span span:first-child").allInnerTexts()).map((one) => one.split(" · ")[0]);
-const saved = () => JSON.parse(sql("select coalesce(json_agg(m order by created_at),'[]') from maintenance_manual m where title like 'TC hand%'")) as Array<Record<string, any>>;
+const saved = () => JSON.parse(sql("select coalesce(json_agg(m order by created_at),'[]') from maintenance_manual m where make in ('Nissan', 'Lexus') and identified::text like '%TC hand%'")) as Array<Record<string, any>>;
 const covered = (id: string) => sql(`select coalesce(string_agg(chassis_code, ' ' order by chassis_code),'') from vehicle_catalog c where merged_into_id is null and mm_manual_covers_car('${id}', c.id) is null`);
 
 async function add(page: Page, file: File, want: string) {
@@ -175,7 +175,9 @@ test("10 fits the screen: nothing sideways, and every control is big enough to p
     const out = scroll.scrollWidth > scroll.clientWidth + 1 ? ["the window scrolls sideways"] : [];
     for (const e of scroll.querySelectorAll<HTMLElement>("button, select")) {
       const r = e.getBoundingClientRect();
-      if (r.width && (r.height < min - 0.5 || r.right > innerWidth + 1)) out.push(`${e.textContent?.slice(0, 40)} ${r.height} ${r.right}`);
+      // The row of filters is its own sideways list on a phone: reaching past the edge is how it works.
+      const strip = e.parentElement!.scrollWidth > e.parentElement!.clientWidth + 1 && getComputedStyle(e.parentElement!).overflowX === "auto";
+      if (r.width && (r.height < min - 0.5 || (r.right > innerWidth + 1 && !strip))) out.push(`${e.textContent?.slice(0, 40)} ${r.height} ${r.right}`);
       if (e.tagName === "SELECT" && parseFloat(getComputedStyle(e).fontSize) < 16) out.push("a list with small letters");
     }
     return out;

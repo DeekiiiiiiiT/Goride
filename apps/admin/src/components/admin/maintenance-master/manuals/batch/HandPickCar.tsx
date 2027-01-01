@@ -5,7 +5,7 @@
  */
 import { useEffect, useMemo, useRef, useState } from "react";
 import type { VehicleCatalogRecord } from "../../../../../types/vehicleCatalog";
-import { modelVersions, type CarChoices } from "../manualsApi";
+import { ApiError, modelVersions, type CarChoices } from "../manualsApi";
 import { BTN_GLASS, LIcon } from "../library/libraryUi";
 import { catalogueModels } from "./carVersions";
 
@@ -43,7 +43,10 @@ export function HandPickCar({ token, catalog, make: readMake, startOpen, label =
       const choices = await modelVersions(token, { make, model: wanted });
       if (asked.current === mine) onPicked(choices);
     } catch (e: unknown) {
-      if (asked.current === mine) setError(e instanceof Error ? e.message : "Roam couldn't find its versions. Try again.");
+      if (asked.current === mine) {
+        // Only the server's own words are shown; a dropped connection has none the owner could read.
+        setError(!navigator.onLine ? "You're offline. Connect, then try again." : e instanceof ApiError ? e.message : "Roam couldn't find its versions. Try again.");
+      }
     } finally {
       if (asked.current === mine) setBusy(false);
     }
