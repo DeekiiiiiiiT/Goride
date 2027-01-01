@@ -221,8 +221,16 @@ begin
   select array_agg(c order by c) into v_got from unnest(v_all) c where private.mm_spec_wrong_car(v_trans, c) is not null;
   perform pg_temp.mm_check('L-2', cardinality(v_got) = 4 and not (v_four = any (v_got)), 'transfer oil: every two-wheel-drive car is refused, the 4WD car is not');
   perform pg_temp.mm_check('L-2', not exists (select 1 from unnest(v_all) c where private.mm_spec_wrong_car(v_diff2, c) is not null), 'a row that names 2WD is left alone');
+  update public.maintenance_manual_spec_row set applies_to = '２ＷＤ車' where id = v_diff2;
+  perform pg_temp.mm_check('L-2', private.mm_spec_wrong_car(v_diff2, v_ff) is null, 'nor one that names it in Japanese');
   perform private.mm_untick_uncovered_cars(v_book);
   perform pg_temp.mm_check('L-2', (select version_ids from public.maintenance_manual_spec_row where id = v_trans) = array[v_four], 'the waiting transfer oil keeps the 4WD car only');
+  update public.maintenance_manual_spec_row set version_ids = '{}' where id in (v_trans, v_diff);
+  perform pg_temp.mm_check('L-2', private.mm_set_aside_another_cars(v_book) = 0, 'a car of the book still takes them: nothing is set aside');
+  update public.maintenance_manual_spec_row set version_ids = array[v_ff] where id = v_diff2;
+  perform pg_temp.mm_check('L-2', private.mm_set_aside_another_cars(v_book) = 2, 'no car of the book takes them: both are set aside');
+  perform pg_temp.mm_check('L-2', (select set_aside_kind = 'no_car' and reject_reason like '%no transfer%' from public.maintenance_manual_spec_row where id = v_trans), 'and each says why');
+  update public.maintenance_manual_spec_row set status = 'draft', set_aside_kind = null, reject_reason = null, version_ids = array[v_four] where id = v_trans;
   perform pg_temp.mm_check('L-2', (select count(*) from public.maintenance_manual_spec_approve(v_trans, array[v_fr]) a where a.refused_reason like '%no transfer%') = 1, 'approving it on a rear-drive car is refused with the reason');
 end;
 $do$;
@@ -269,6 +277,33 @@ begin
   perform pg_temp.mm_check('L-3', private.mm_spec_wrong_car(v_17, v_plain) is not null and private.mm_spec_wrong_car(v_17, v_spada) is null, '17-inch: the Spada only');
   perform pg_temp.mm_check('L-3', private.mm_spec_wrong_car(v_15, v_both) is null and private.mm_spec_wrong_car(v_17, v_both) is null, 'a code sold as both versions is never narrowed');
   perform pg_temp.mm_check('L-3', (select count(*) from public.mm_manual_wrong_cars(v_book, v_all)) = 6, 'the placing question answers the same six');
+
+  -- one page read again: a figure both sheets print stays both sheets', an old one with no name recorded stays everyone's
+  update public.maintenance_manual_spec_row set status = 'draft' where id = v_16;
+  perform pg_temp.lc_read(v_book, 10, jsonb_build_array(
+    jsonb_build_object('kind','tyre','key','front','value',jsonb_build_object('size','205/60R16','pressure_kpa',220),'version_ids',to_jsonb(v_all),'confidence','likely','sheet_cars',jsonb_build_array('ステップワゴン')),
+    jsonb_build_object('kind','tyre','key','front','value',jsonb_build_object('size','195/65R15','pressure_kpa',220),'version_ids',to_jsonb(v_all),'confidence','likely','sheet_cars',jsonb_build_array('ステップワゴン')),
+    jsonb_build_object('kind','bulb','key','Active cornering light','value',jsonb_build_object('wattage_w','35'),'version_ids',to_jsonb(v_all),'confidence','likely','sheet_cars',jsonb_build_array('ステップワゴン'))));
+  select id into v_16 from public.maintenance_manual_spec_row where manual_id = v_book and value ->> 'size' = '205/60R16';
+  select id into v_15 from public.maintenance_manual_spec_row where manual_id = v_book and value ->> 'size' = '195/65R15';
+  select id into v_c1 from public.maintenance_manual_spec_row where manual_id = v_book and key = 'Active cornering light';
+  perform pg_temp.mm_check('L-3', (select cardinality(sheet_cars) from public.maintenance_manual_spec_row where id = v_16) = 2, 'a page read again keeps the other sheet''s name');
+  update public.maintenance_manual_spec_row set status = 'active', sheet_cars = null where id = v_16;
+  perform pg_temp.lc_read(v_book, 11, jsonb_build_array(
+    jsonb_build_object('kind','tyre','key','front','value',jsonb_build_object('size','205/60R16','pressure_kpa',220),'version_ids',to_jsonb(v_all),'confidence','likely','sheet_cars',jsonb_build_array('ステップワゴン スパーダ')),
+    jsonb_build_object('kind','tyre','key','front','value',jsonb_build_object('size','205/55R17','pressure_kpa',220),'version_ids',to_jsonb(v_all),'confidence','likely','sheet_cars',jsonb_build_array('ステップワゴン スパーダ')),
+    jsonb_build_object('kind','bulb','key','車幅灯','value',jsonb_build_object('is_led',true,'bulb_ref','LED'),'version_ids',to_jsonb(v_all),'confidence','likely','sheet_cars',jsonb_build_array('ステップワゴン スパーダ')),
+    jsonb_build_object('kind','bulb','key','アクティブコーナリングライト','value',jsonb_build_object('wattage_w','35'),'version_ids',to_jsonb(v_all),'confidence','likely','sheet_cars',jsonb_build_array('ステップワゴン スパーダ'))));
+  perform pg_temp.mm_check('L-3', (select sheet_cars from public.maintenance_manual_spec_row where id = v_16) is null, 'an old approved figure is never narrowed by one page');
+  select id into v_17 from public.maintenance_manual_spec_row where manual_id = v_book and value ->> 'size' = '205/55R17';
+  select id into v_led from public.maintenance_manual_spec_row where manual_id = v_book and key = '車幅灯';
+  select id into v_c2 from public.maintenance_manual_spec_row where manual_id = v_book and key = 'アクティブコーナリングライト';
+  -- a figure no car took, printed by a second sheet too
+  update public.maintenance_manual_spec_row set status = 'rejected', set_aside_kind = 'no_car', reject_reason = 'No car takes it.', version_ids = '{}', sheet_cars = array['x スパーダ'] where id = v_16;
+  delete from public.maintenance_manual_car_match where vehicle_catalog_id = any (v_all);
+  perform pg_temp.lc_read(v_book, 12, jsonb_build_array(
+    jsonb_build_object('kind','tyre','key','front','value',jsonb_build_object('size','205/60R16','pressure_kpa',220),'version_ids',to_jsonb(v_all),'confidence','likely','sheet_cars',jsonb_build_array('ステップワゴン'))));
+  perform pg_temp.mm_check('L-6', (select count(*) from public.maintenance_manual_car_match where vehicle_catalog_id = any (v_all)) = 3, 'a figure no car took is matched again once another sheet prints it');
 
   -- L-4: a 17-inch tyre already approved on all three.
   perform public.maintenance_manual_spec_approve(v_17, array[v_spada, v_both]);

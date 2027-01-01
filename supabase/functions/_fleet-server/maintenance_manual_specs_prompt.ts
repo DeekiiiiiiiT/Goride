@@ -184,7 +184,10 @@ export function printedTextOf(value: unknown): string | null {
 
 /** The car names at the head of the page's sheet. A book prints one or two; anything longer is not a name. */
 function sheetCarsOf(value: unknown): string[] | null {
-  const list = (Array.isArray(value) ? value : [value]).map((v) => textOf(v, 60)).filter((v) => v.length >= 2 && !/^(null|none|n\/?a|-+|—)$/i.test(v));
+  // "ステップワゴン／ステップワゴン スパーダ" is two cars: kept as one name it would read as the Spada's sheet alone.
+  const list = (Array.isArray(value) ? value : [value])
+    .flatMap((v) => String(v ?? "").split(/[\n/／、,，&＆+＋・]|\s(?:and|と|及び|および)\s/))
+    .map((v) => textOf(v, 60)).filter((v) => v.length >= 2 && !/^(null|none|n\/?a|-+|—)$/i.test(v));
   return list.length ? [...new Set(list)].sort().slice(0, 4) : null;
 }
 

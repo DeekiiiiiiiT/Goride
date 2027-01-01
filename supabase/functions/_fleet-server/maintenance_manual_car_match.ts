@@ -139,6 +139,9 @@ export function keptNotes(note: string | null): string[] {
   ].filter((s): s is string => Boolean(s));
 }
 
+/** Every car the words allow is another version's (the sheet, or a part they do not have): closed as "no car". */
+export const ANOTHER_CARS_NOTE = "This figure is for another version of the car than the ones in Dominion, so no car is ticked.";
+
 /** value id → the cars it is not for. */
 export type WrongCars = Map<string, Set<string>>;
 
@@ -193,7 +196,13 @@ export function planDraftTicks(args: { drafts: DraftTickInput[]; versions: SpecV
         const row = { kind: d.kind, key: d.key, appliesTo: d.applies_to, value: d.value, evidencePage: d.evidence_page ?? null };
         const tick = placeRow(row, versions, book, bookRows, placeCondition(d.kind, d.key, placingRemark(d.kind, d.key, d.applies_to, d.value), versions));
         // 6 Dec: no car of the book's make + model was built inside its years: say that, not a car-word reason.
-        const why = yearsMiss && !tick.ids.length ? YEARS_MISS_NOTE : tickNote(tick, d.applies_to);
+        // Another car's figure is off this car BEFORE the two are compared, so two versions' figures never clash.
+        const ids = tick.ids.filter((id) => !wrongCars?.get(d.id)?.has(id));
+        const why = yearsMiss && !tick.ids.length
+          ? YEARS_MISS_NOTE
+          : tick.ids.length && !ids.length
+          ? ANOTHER_CARS_NOTE
+          : tickNote(tick, d.applies_to);
         const notes = [...(why ? [why] : []), ...keptNotes(d.draft_note)];
         const hardToRead = /hard to read/.test(String(d.draft_note ?? ""));
         return {
@@ -202,8 +211,7 @@ export function planDraftTicks(args: { drafts: DraftTickInput[]; versions: SpecV
           appliesTo: d.applies_to,
           value: d.value,
           confidence: tick.resolved && !hardToRead ? "likely" : "uncertain",
-          // Another car's figure is off this car BEFORE the two are compared, so two versions' figures never clash.
-          version_ids: tick.ids.filter((id) => !wrongCars?.get(d.id)?.has(id)),
+          version_ids: ids,
           draft_note: notes.length ? notes.join(" ") : null,
         } satisfies DraftRow;
       })();
@@ -309,7 +317,8 @@ export function planCarMatch(specs: MatchSpec[], versions: SpecVersion[], book: 
     // newer edition's cars as evidence, and the worker moves on instead of asking the database for a refusal it knows.
     if ((s.newer_edition_car_ids ?? []).includes(carId)) continue;
     const anotherCars = wrongCars?.get(s.id)?.has(carId) ?? false;
-    if (anotherCars && !(s.version_ids ?? []).includes(carId)) continue;
+    // An approved value already on the car is the decide's to take off (with what the car had before), not this pass's.
+    if (anotherCars && !(s.status === "active" && (s.version_ids ?? []).includes(carId))) continue;
     const comesBack = s.status === "rejected" && (COMES_BACK as readonly string[]).includes(String(s.set_aside_kind ?? ""));
     if (s.status !== "active" && !comesBack) continue;
     if (s.status === "active" && (s.version_ids ?? []).includes(carId)) {

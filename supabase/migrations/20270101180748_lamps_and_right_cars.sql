@@ -164,11 +164,11 @@ BEGIN
   -- --- an oil of a part the car does not have -------------------------------------------------------------------
   IF r.kind = 'fluid' AND r.key ~ 'transfer|differential' THEN
     v_key := private.mm_spec_key_of(r.kind, r.key, r.applies_to);
-    v_words := concat_ws(' ', r.applies_to, r.value ->> 'grade_note');
+    v_words := normalize(concat_ws(' ', r.applies_to, r.value ->> 'grade_note'), NFKC);
     v_drive := upper(btrim(COALESCE(c.drivetrain, '')));
     -- The row's own words name a two-wheel-drive car or its gearbox: the page means this car.
     IF v_drive IN ('2WD', 'FF', 'FWD', 'FR', 'RWD', 'MR', 'RR')
-       AND v_words !~* '\m(2WD|FF|FWD|front)\M' THEN
+       AND v_words !~* '(^|[^a-z0-9])(2WD|FF|FWD|front)($|[^a-z0-9])' THEN
       IF v_key LIKE 'transfer%' AND v_words !~* '^\s*manual transmission\s*$' THEN
         RETURN 'that car is two-wheel drive, so it has no transfer';
       END IF;
@@ -279,6 +279,50 @@ END;
 $function$;
 REVOKE ALL ON FUNCTION private.mm_take_off_wrong_cars(uuid) FROM PUBLIC, anon, authenticated;
 
+-- A waiting value that is another version's for every car of its book is set aside with its reason: never a question to
+-- a person, never a paid check. The car match brings it back when a car it fits is added.
+CREATE OR REPLACE FUNCTION private.mm_set_aside_another_cars(p_manual_id uuid)
+RETURNS integer
+LANGUAGE plpgsql
+SECURITY DEFINER
+SET search_path TO ''
+AS $function$
+DECLARE
+  r record;
+  v_cars uuid[];
+  v_why text;
+  v_n integer := 0;
+BEGIN
+  SELECT array_agg(DISTINCT u.car) INTO v_cars
+  FROM public.maintenance_manual_spec_row s CROSS JOIN LATERAL unnest(s.version_ids) AS u(car)
+  WHERE s.manual_id = p_manual_id AND s.status IN ('draft', 'active');
+  IF v_cars IS NULL THEN
+    RETURN 0;
+  END IF;
+  FOR r IN
+    SELECT s.id, s.status, s.draft_note FROM public.maintenance_manual_spec_row s
+    WHERE s.manual_id = p_manual_id AND s.status = 'draft' AND s.confidence <> 'confirmed'
+      AND cardinality(s.version_ids) = 0
+      AND (cardinality(s.sheet_cars) > 0 OR (s.kind = 'fluid' AND s.key ~ 'transfer|differential'))
+  LOOP
+    SELECT CASE WHEN bool_and(w.why IS NOT NULL) THEN min(w.why) END INTO v_why
+    FROM (SELECT private.mm_spec_wrong_car(r.id, u.car) AS why FROM unnest(v_cars) AS u(car)) w;
+    CONTINUE WHEN v_why IS NULL;
+    UPDATE public.maintenance_manual_spec_row s
+    SET status = 'rejected', set_aside_kind = 'no_car', updated_at = now(),
+        reject_reason = left(format('No car in Dominion takes this figure: %s.', v_why), 300)
+    WHERE s.id = r.id;
+    INSERT INTO public.dominion_audit_log (actor, action, table_name, row_id, before, after)
+    VALUES (NULL, 'manual_value_set_aside', 'maintenance_manual_spec_row', r.id::text,
+            jsonb_build_object('status', r.status, 'draft_note', r.draft_note),
+            jsonb_build_object('status', 'rejected', 'set_aside_kind', 'no_car', 'reason', v_why));
+    v_n := v_n + 1;
+  END LOOP;
+  RETURN v_n;
+END;
+$function$;
+REVOKE ALL ON FUNCTION private.mm_set_aside_another_cars(uuid) FROM PUBLIC, anon, authenticated;
+
 -- ------------------------------------------------------------------- 3. every path that puts a value on a car asks
 -- Each function below is the live one with one line changed. The change is made on the function as it stands, and
 -- stops the migration when the line is not there exactly once.
@@ -321,7 +365,8 @@ SELECT pg_temp.mm_patch('private.mm_untick_uncovered_cars(uuid)',
 SELECT pg_temp.mm_patch('private.mm_decide_apply_book(uuid, uuid, integer, uuid)',
   $old$      PERFORM private.mm_untick_uncovered_cars(p_manual_id);$old$,
   $new$      PERFORM private.mm_take_off_wrong_cars(p_manual_id);
-      PERFORM private.mm_untick_uncovered_cars(p_manual_id);$new$);
+      PERFORM private.mm_untick_uncovered_cars(p_manual_id);
+      PERFORM private.mm_set_aside_another_cars(p_manual_id);$new$);
 
 -- Two sheets that print the same lamp for DIFFERENT cars are not one value twice: the later one is a repeat only when
 -- the earlier one is already on all of its cars.
@@ -366,8 +411,27 @@ SELECT pg_temp.mm_patch('public.maintenance_manual_replace_page_specs(uuid, inte
   $old$      m.printed_text_en
     FROM matched m$old$,
   $new$      m.printed_text_en,
-      m.sheet_cars
-    FROM matched m$new$);
+      CASE WHEN k.value IS NULL THEN m.sheet_cars ELSE private.mm_sheet_cars_join(k.sheet_cars, m.sheet_cars, true) END
+    FROM matched m
+    LEFT JOIN jsonb_to_recordset(v_kept) AS k(kind text, key text, applies_to text, value jsonb, sheet_cars text[])
+      ON k.kind = m.kind AND k.key = m.key AND COALESCE(k.applies_to, '') = COALESCE(m.applies_to, '') AND k.value = m.value$new$);
+-- The page's waiting figures are deleted and stored again: what the other sheets said about them is kept.
+SELECT pg_temp.mm_patch('public.maintenance_manual_replace_page_specs(uuid, integer, jsonb)',
+  $old$  v_inserted integer := 0;
+$old$,
+  $new$  v_inserted integer := 0;
+  v_kept jsonb;
+$new$);
+SELECT pg_temp.mm_patch('public.maintenance_manual_replace_page_specs(uuid, integer, jsonb)',
+  $old$  DELETE FROM public.maintenance_manual_spec_row s
+$old$,
+  $new$  SELECT COALESCE(jsonb_agg(jsonb_build_object('kind', s.kind, 'key', s.key, 'applies_to', s.applies_to,
+           'value', s.value, 'sheet_cars', to_jsonb(s.sheet_cars))), '[]'::jsonb) INTO v_kept
+  FROM public.maintenance_manual_spec_row s
+  WHERE s.manual_id = p_manual_id AND s.evidence_page = p_page_no AND s.status = 'draft';
+
+  DELETE FROM public.maintenance_manual_spec_row s
+$new$);
 SELECT pg_temp.mm_patch('public.maintenance_manual_replace_page_specs(uuid, integer, jsonb)',
   $old$    ON CONFLICT DO NOTHING
     RETURNING 1
@@ -383,13 +447,13 @@ $old$,
         updated_at = now()
     WHERE old.sheet_cars IS DISTINCT FROM
       private.mm_sheet_cars_join(old.sheet_cars, EXCLUDED.sheet_cars, old.evidence_page = EXCLUDED.evidence_page)
-    RETURNING (xmax = 0) AS is_new, status
+    RETURNING (xmax = 0) AS is_new, status, set_aside_kind
   ), more_cars AS (
-    -- An approved figure another sheet prints too: the book's cars are matched again, so that sheet's cars get it.
+    -- An approved figure (or one no car took) that another sheet prints too: the book's cars are matched again.
     INSERT INTO public.maintenance_manual_car_match (vehicle_catalog_id)
     SELECT vc.id FROM public.vehicle_catalog vc
     WHERE vc.status = 'active'
-      AND EXISTS (SELECT 1 FROM inserted i WHERE NOT i.is_new AND i.status = 'active')
+      AND EXISTS (SELECT 1 FROM inserted i WHERE NOT i.is_new AND (i.status = 'active' OR i.set_aside_kind = 'no_car'))
       AND lower(btrim(vc.make)) = lower(btrim(v_manual.make))
       AND private.mm_same_book_model(v_manual.model, v_manual.models, vc.model)
     ON CONFLICT (vehicle_catalog_id) DO UPDATE SET queued_at = now(), attempts = 0, last_error = NULL
@@ -408,8 +472,8 @@ IMMUTABLE
 SET search_path TO ''
 AS $$
   SELECT CASE
-    -- the same page read again fills in what was not recorded
-    WHEN p_old IS NULL THEN CASE WHEN p_same_page THEN p_new END
+    -- Not recorded: other sheets may print it too, so one page read again never narrows it.
+    WHEN p_old IS NULL THEN NULL
     WHEN cardinality(p_old) = 0 THEN p_old
     WHEN p_new IS NULL THEN CASE WHEN p_same_page THEN p_old ELSE ARRAY[]::text[] END
     ELSE ARRAY(SELECT DISTINCT n FROM unnest(p_old || p_new) n ORDER BY n)
