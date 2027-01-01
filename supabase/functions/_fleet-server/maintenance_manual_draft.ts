@@ -79,13 +79,14 @@ export function draftTaskName(parsed: ParsedManualRow): string {
 }
 
 /**
- * A remark that names which cars a line is for (turbo / except turbo, 2WD / 4WD, CVT, an engine code). Since 28 Nov
- * 2026 each rule only applies to the cars its remark names (maintenance_rule_fits_car), so a part printed once per
+ * A line that names which cars it is for: in its remark (turbo / except turbo, 2WD / 4WD, CVT / automatic / manual, with
+ * or without an oil monitor, an engine code) or in its own name ("Manual transmission oil"). Since 28 Nov 2026 each rule only applies to the cars its remark names (maintenance_rule_fits_car), so a part printed once per
  * kind of car is not a choice for the owner any more: each line goes to its own cars.
  */
-export function isCarRemark(remark: string | null | undefined): boolean {
+export function isCarRemark(remark: string | null | undefined, printed = ""): boolean {
   const r = String(remark ?? "").toLowerCase();
-  return /\bturbo\b|\b(2wd|4wd|awd|fwd|ff)\b|\bcvt\b|manual transmission|\b\d[a-z]{1,3}-[a-z]{2,4}\b/.test(r);
+  if (/manual (transmission|gearbox)/i.test(printed)) return true;
+  return /\bturbo\b|\b(2wd|4wd|awd|fwd|ff)\b|\bcvt\b|multi[- ]?matic|(manual|automatic) (transmission|gearbox)|\b[am]\/t\b|oil monitor|timing (belt|chain)|\b\d[a-z]{1,3}-[a-z]{2,4}\b/.test(r);
 }
 
 /**
@@ -93,7 +94,8 @@ export function isCarRemark(remark: string | null | undefined): boolean {
  * line applies only to the cars its remark names, so none of them is a choice for the owner.
  */
 function splitByCar(parsed: ParsedManualRow, others: Array<{ label: string; printed: string; remark?: string | null }>): boolean {
-  return others.length > 0 && isCarRemark(parsed.appliesTo) && others.every((o) => isCarRemark(o.remark ?? null));
+  return others.length > 0 && isCarRemark(parsed.appliesTo, parsed.partAsPrinted) &&
+    others.every((o) => isCarRemark(o.remark ?? null, o.printed));
 }
 
 function noteFor(
