@@ -176,5 +176,7 @@ SELECT pg_temp.say('undone', (SELECT concat_ws(' ', interval_months, interval_mo
 SELECT pg_temp.say('closed to the apps', (SELECT string_agg(r || ':' || t, ' ') FROM unnest(ARRAY['anon', 'authenticated']) r, unnest(ARRAY['car_fact', 'car_fact_kind', 'condition_phrase']) t WHERE has_table_privilege(r, 'public.' || t, 'SELECT,INSERT,UPDATE,DELETE')), NULL);
 SELECT pg_temp.say('and the functions', (SELECT string_agg(p.proname, ' ') FROM pg_proc p WHERE p.proname IN ('car_fact_set', 'condition_phrase_set', 'mm_waiting_lines', 'condition_phrases_unknown', 'condition_phrase_clear', 'mm_rules_changed', 'mm_lines_may_meet', 'mm_rule_verdict', 'car_fact_values')
   AND (has_function_privilege('anon', p.oid, 'EXECUTE') OR has_function_privilege('authenticated', p.oid, 'EXECUTE'))), NULL);
+-- A wording waiting for the two readers wakes the worker, only with the switch on.
+SELECT pg_temp.say('the worker is woken for a wording', (pg_get_functiondef('private.invoke_maintenance_manual_worker()'::regprocedure) ~ 'condition_phrases_unknown')::text, 'true');
 SELECT 'conditions are data: all checks passed' AS result;
 ROLLBACK;

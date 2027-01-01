@@ -441,7 +441,7 @@ Deno.serve(withErrorReports("maintenance-manual-worker", async (req) => {
           },
           { budgetMs: startedAt + 130_000 - Date.now() },
         );
-        if (conditions.asked) console.log("[maintenance-manual-worker] conditions " + JSON.stringify(conditions));
+        if (conditions.asked || conditions.stopped) console.log("[maintenance-manual-worker] conditions " + JSON.stringify(conditions));
       } catch (err) {
         console.error("[maintenance-manual-worker] conditions pass failed", err);
         conditions = { error: err instanceof Error ? err.message : String(err) };
@@ -506,7 +506,7 @@ Deno.serve(withErrorReports("maintenance-manual-worker", async (req) => {
       }
     }
 
-    return json({ success: true, reader: settings.manual_reader, ...result, cars, replace, versions, quotes, decide, selfDecide, final, finalRules, finalCars, unsure });
+    return json({ success: true, reader: settings.manual_reader, ...result, cars, replace, versions, quotes, decide, selfDecide, final, finalRules, conditions, finalCars, unsure });
   } catch (err) {
     console.error("[maintenance-manual-worker] run failed", err);
     return json({ error: err instanceof Error ? err.message : String(err) }, 500);

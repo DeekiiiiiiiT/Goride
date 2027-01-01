@@ -1343,6 +1343,27 @@ AS $function$
   LIMIT greatest(1, least(COALESCE(p_limit, 20), 100));
 $function$;
 
+-- A wording waiting for the two readers wakes the worker, like its other work. Same filter as runConditionsPass:
+-- two tries, a known page, and only with Roam's rule switched on. CASE keeps it from being worked out when it is off.
+DO $$
+DECLARE
+  v_src text := replace(pg_get_functiondef('private.invoke_maintenance_manual_worker()'::regprocedure), E'\r', '');
+  v_at text := E'  ) AND NOT EXISTS (\n    -- Step 6 item 3: the health card';
+BEGIN
+  IF array_length(string_to_array(v_src, v_at), 1) <> 2 THEN
+    RAISE EXCEPTION 'private.invoke_maintenance_manual_worker is not the version this file knows';
+  END IF;
+  EXECUTE replace(v_src, v_at, $w$  ) AND NOT (
+    CASE WHEN COALESCE((
+      SELECT (k.value ->> 'auto_approve')::boolean
+      FROM public.kv_store_37f42386 k
+      WHERE k.key = 'maintenance_manual:settings'
+    ), false)
+    THEN EXISTS (SELECT 1 FROM public.condition_phrases_unknown(100, 2) u WHERE u.evidence_page IS NOT NULL) ELSE false END
+$w$ || v_at);
+END;
+$$;
+
 -- Two copies of a car joined into one: what was known of the dropped copy is known of the kept one.
 CREATE FUNCTION private.car_facts_follow_join()
  RETURNS trigger LANGUAGE plpgsql SECURITY DEFINER SET search_path TO ''
