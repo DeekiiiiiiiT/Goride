@@ -1,7 +1,7 @@
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { api, ApiError } from './api';
 import { useOnline } from './link';
-import { alertsAllowed, appVersion, askForAlerts, isApp, onBackHere, phoneToken, type Allowed } from './phone';
+import { alertsAllowed, appVersion, askForAlerts, isApp, onBackHere, phoneToken, type AlertKind, type Allowed } from './phone';
 
 /** This phone's morning alerts (plan §16.23, P1-105 to P1-108). The website only shows and flips the person's switch. */
 const SAVED = 'partners-phone-token'; const LEAVING = 'partners-phone-leaving'; const TOLD = 'partners-alerts-told';
@@ -43,21 +43,21 @@ export function PhoneSignedIn({ ready, user }: { ready: boolean; user: string | 
 }
 
 /** Android's answer now, and again each time the person comes back from its settings. */
-export function useAllowed(): [Allowed | null, () => Promise<Allowed>] {
+export function useAllowed(kind: AlertKind): [Allowed | null, () => Promise<Allowed>] {
   const [allowed, setAllowed] = useState<Allowed | null>(null);
-  const look = async () => { const a = await alertsAllowed(); setAllowed(a); return a; };
+  const look = useCallback(async () => { const a = await alertsAllowed(kind); setAllowed(a); return a; }, [kind]);
   useEffect(() => {
     if (!isApp) return;
     const go = () => void look().catch(() => setAllowed('no'));
     go(); return onBackHere(go);
-  }, []);
+  }, [look]);
   return [allowed, look];
 }
 export const NO_PERMISSION = 'not_allowed_here';
 /** Before the switch goes on in the app: Android's question, then this phone. */
-export async function readyPhone() {
-  if ((await alertsAllowed()) === 'ask') await askForAlerts();
-  if ((await alertsAllowed()) !== 'yes') throw new ApiError(0, NO_PERMISSION, 'Notifications are off for this app.');
+export async function readyPhone(kind: AlertKind) {
+  if ((await alertsAllowed(kind)) === 'ask') await askForAlerts();
+  if ((await alertsAllowed(kind)) !== 'yes') throw new ApiError(0, NO_PERMISSION, 'Notifications are off for this app.');
   if (!(await savePhone())) throw new ApiError(0, 'no_alerts', navigator.onLine ? "Alerts don't work on this phone." : 'Connect to turn this on.');
 }
 export const testPhone = async () => {

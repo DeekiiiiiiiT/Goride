@@ -3,7 +3,8 @@ import type { HoldAsk } from './types';
 
 /** A customer on Roam Plug asking the shop to hold a part (docs/plans/plug-store-stock.md §16). */
 export const ANSWER_MINUTES = 30;
-export const minutesLeft = (a: Pick<HoldAsk, 'answerBy'>, now: number) => Math.max(0, Math.ceil((Date.parse(a.answerBy) - now) / 60000));
+/** A clock a few seconds slow isn't put right, so 30:01 is 30 minutes, not 31. */
+export const minutesLeft = (a: Pick<HoldAsk, 'answerBy'>, now: number) => { const left = Date.parse(a.answerBy) - now; return left > 0 ? Math.max(1, Math.ceil((left - 5000) / 60000)) : 0; };
 /** The clock decides: one whose 30 minutes are up is gone, before the server is asked again. */
 /** By this device's clock: a till's clock can be wrong, and it must not hide a customer. */
 export const byThisClock = (asks: HoldAsk[], serverNow: string | undefined, now: number) => { const off = serverNow ? now - Date.parse(serverNow) : 0; return Math.abs(off) < 5000 ? asks : asks.map((a) => ({ ...a, answerBy: new Date(Date.parse(a.answerBy) + off).toISOString() })); };

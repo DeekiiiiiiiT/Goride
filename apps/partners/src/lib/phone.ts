@@ -12,7 +12,7 @@ export const APP_RETURN = `co.roam.plug.partners${TEST ? '.testcopy' : ''}://log
 const SITE = 'partners.roamplug.app';
 export const STORE_PAGE = 'https://play.google.com/store/apps/details?id=co.roam.plug.partners';
 
-const PhoneBars = registerPlugin<{ setButtons(o: { lightPage: boolean }): Promise<void>; alertsOn(): Promise<{ on: boolean }> }>('PhoneBars'); // android/.../PhoneBarsPlugin.java
+const PhoneBars = registerPlugin<{ setButtons(o: { lightPage: boolean }): Promise<void>; alertsOn(o: { channel: AlertKind | '' }): Promise<{ on: boolean }> }>('PhoneBars'); // android/.../PhoneBarsPlugin.java
 const PrintPage = registerPlugin<{ print(o: { name: string; paper: Paper }): Promise<void> }>('PrintPage'); // android/.../PrintPagePlugin.java
 type Paper = 'letter' | 'label';
 
@@ -115,14 +115,17 @@ export async function giveFile(name: string, data: ArrayBuffer | string, type: s
 /** A build without its Firebase file can't get alerts, and asking for them would close the app (scripts/build-phone-web.mjs). */
 export const canAlert = isApp && import.meta.env.VITE_PHONE_ALERTS !== '0';
 export type Allowed = 'yes' | 'no' | 'ask';
+/** Each has its own switch in the phone's settings. */
+export type AlertKind = 'reorder' | 'jobs';
 /** Never hand an add-on itself out of an async function: a promise takes it for another promise, asks it for `then`, and waits forever. */
 const push = () => import('@capacitor/push-notifications');
 const said = (r: string): Allowed => (r === 'granted' ? 'yes' : r === 'denied' ? 'no' : 'ask');
-export async function alertsAllowed(): Promise<Allowed> {
+/** Without a kind: may this app show anything at all. */
+export async function alertsAllowed(kind?: AlertKind): Promise<Allowed> {
   if (!isApp) return 'no';
   const a = said((await (await push()).PushNotifications.checkPermissions()).receive);
-  // Before Android 13 there is no question, only the switch in the phone's settings; on any version "Reorder alerts" has its own.
-  return a === 'yes' && !(await PhoneBars.alertsOn()).on ? 'no' : a;
+  // Before Android 13 there is no question, only the switch in the phone's settings; on any version each kind has its own.
+  return a === 'yes' && !(await PhoneBars.alertsOn({ channel: kind ?? '' })).on ? 'no' : a;
 }
 /** Android's own question. */
 export const askForAlerts = async (): Promise<Allowed> => said((await (await push()).PushNotifications.requestPermissions()).receive);

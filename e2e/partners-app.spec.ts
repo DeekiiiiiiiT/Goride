@@ -4,6 +4,7 @@ import * as XLSX from "../apps/partners/node_modules/xlsx"; // the app's own cop
 import { ean, fakeCamera, hold } from "./partnersCamera";
 import { btn, call, expect, isPhone, lit, look, menu, open, person, sBtn, sha, sheet, sql, store, test, toast, type Person, type Store } from "./partnersCheckHelpers";
 import { back, HOME, left, phoneApp, RETURN, type Phone } from "./partnersPhone";
+import { garage, putAway } from "./mechanicsHelpers";
 
 /** The Android app: plan §16.23. "a7" is scenario 7 there. What only a real phone can show is checked by hand on one. */
 // The app's files come from the stand-in, so Chrome takes the page for a far-away one and would wait for a yes before it calls this PC.
@@ -129,6 +130,17 @@ test("a15: Not now is never asked again; the switch stays in Morning alerts", as
   await menu(page, "Morning alerts"); await expect(sw(page)).toHaveAttribute("aria-checked", "false"); await sw(page).click(); await toast(page, "Phone alerts are on"); await expect(sw(page)).toHaveAttribute("aria-checked", "true"); await look(page, "app-morning-alerts"); expect(push(s, m)).toBe(true);
   // a29: the email's switch is its own.
   const mail = sheet(page).getByRole("switch", { name: "Morning email" }); await expect(mail).toHaveAttribute("aria-checked", "false"); await mail.click(); await toast(page, "Morning email is on"); await expect(sw(page)).toHaveAttribute("aria-checked", "true"); await sw(page).click(); await toast(page, "Phone alerts are off"); await expect(mail).toHaveAttribute("aria-checked", "true"); expect(push(s, m)).toBe(false);
+});
+
+test("a garage never opens Reorder: Home and Jobs ask, staff too; refused, then allowed in settings", async ({ page }) => {
+  const g = await garage({}), phone = await phoneApp(page), on = page.getByRole("button", { name: "Turn on", exact: true }); try {
+    await open(page, g.owner, "/"); await expect(page.getByText("Get an alert for each new order")).toBeVisible(); await look(page, "app-orders-ask"); expect(phone.of("PushNotifications", "requestPermissions").length).toBe(0); await on.click(); await toast(page, "Order alerts are on"); await expect(on).toHaveCount(0); expect(phones(g.owner)).toBe(1); await page.reload(); await expect(page.getByText("No new orders")).toBeVisible(); await page.waitForTimeout(1000); await expect(on).toHaveCount(0);
+    only("phone"); const staff = await g.join("Sam Staff", "staff"); phone.allowed = "prompt"; phone.says = "denied"; await open(page, staff, "/jobs"); await on.click(); await expect(page.getByText("Order alerts are off in this phone's settings. New orders won't ring here.")).toBeVisible(); await look(page, "app-orders-refused"); expect(phones(staff)).toBe(0); await btn(page, "Open settings").click(); await expect.poll(() => phone.of("NativeSettings", "openAndroid").length).toBe(1);
+    phone.allowed = "granted"; await phone.away(); await expect(page.getByText(/Order alerts are off/)).toHaveCount(0); await expect.poll(() => phones(staff)).toBe(1);
+    // Each kind has its own switch in the phone's settings: "Reorder alerts" off leaves orders alone, "New orders" off says so.
+    phone.on = false; sql(`delete from partners.phone where user_id = ${lit(staff.id)}`); await page.reload(); await expect(page.getByText("No jobs yet")).toBeVisible(); await expect.poll(() => phones(staff)).toBe(1); await expect(page.getByText(/Order alerts are off/)).toHaveCount(0);
+    phone.jobsOn = false; await phone.away(); await expect(page.getByText(/Order alerts are off/)).toBeVisible(); phone.jobsOn = true; await phone.away(); await expect(page.getByText(/Order alerts are off/)).toHaveCount(0);
+  } finally { putAway([g]); }
 });
 
 test("a16: never cold: staff, an empty list, alerts already on, refused before", async ({ page }) => {
