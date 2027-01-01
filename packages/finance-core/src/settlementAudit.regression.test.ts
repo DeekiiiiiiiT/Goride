@@ -41,22 +41,22 @@ describe('settlement audit regressions', () => {
 
   it('resolvePostedAdjustments falls back to correction line sum', () => {
     const lines = [
-      { sourceWeek: '2026-08-03', amount: 57902.01, sentence: 'Company owes the earlier weeks.', kind: 'fuel_share' as const },
-      { sourceWeek: '2026-10-12', amount: -13191.88, sentence: 'Oct 12 gas-card credit.', kind: 'fuel_share' as const },
+      { sourceWeek: '2026-08-03', amount: 57240.75, sentence: 'Company owes the earlier weeks.', kind: 'fuel_share' as const },
+      { sourceWeek: '2026-10-12', amount: -12950.60, sentence: 'Oct 12 gas-card credit.', kind: 'fuel_share' as const },
     ];
-    expect(resolvePostedAdjustments({ correctionLines: lines })).toBe(44710.13);
-    expect(resolvePostedAdjustments({ postedAdjustments: 44710.13, correctionLines: [] })).toBe(
-      44710.13,
+    expect(resolvePostedAdjustments({ correctionLines: lines })).toBe(44290.15);
+    expect(resolvePostedAdjustments({ postedAdjustments: 44290.15, correctionLines: [] })).toBe(
+      44290.15,
     );
   });
 
   it('statement-backed week counts correction lines', () => {
     const lines = [
-      { sourceWeek: '2026-08-03', amount: 57902.01, sentence: 'Company owes the earlier weeks.', kind: 'fuel_share' as const },
-      { sourceWeek: '2026-10-12', amount: -13191.88, sentence: 'Oct 12 gas-card credit.', kind: 'fuel_share' as const },
+      { sourceWeek: '2026-08-03', amount: 57240.75, sentence: 'Company owes the earlier weeks.', kind: 'fuel_share' as const },
+      { sourceWeek: '2026-10-12', amount: -12950.60, sentence: 'Oct 12 gas-card credit.', kind: 'fuel_share' as const },
     ];
     const postedAdjustments = sumCorrectionLines(lines);
-    expect(postedAdjustments).toBe(44710.13);
+    expect(postedAdjustments).toBe(44290.15);
     const base = {
       driverShare: 0,
       fuelDeduction: 0,
@@ -73,7 +73,7 @@ describe('settlement audit regressions', () => {
     const without = statementBackedSettlement(base, { postedAdjustments: 0 });
     const withLines = statementBackedSettlement(base, { postedAdjustments });
     expect(without.settlement).toBe(-7313);
-    expect(withLines.settlement).toBe(37397.13);
+    expect(withLines.settlement).toBe(36977.15);
     expect(withLines.adjCashBalance).toBe(without.adjCashBalance);
   });
 
@@ -89,11 +89,11 @@ describe('settlement audit regressions', () => {
       fuelCredits: 0,
       cashWrittenOff: 0,
       settlementPaid: 0,
-      postedAdjustments: 44710.13,
-      settlementAmount: 37397.13,
+      postedAdjustments: 44290.15,
+      settlementAmount: 36977.15,
     };
     const parts = getPeriodSettlementComponents(row);
-    expect(parts.settlement).toBe(37397.13);
+    expect(parts.settlement).toBe(36977.15);
     expect(parts.adjCashBalance).toBe(7313);
   });
 

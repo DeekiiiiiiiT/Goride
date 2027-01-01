@@ -6,7 +6,7 @@ import { formatLockedAt } from '../components/fuel/reconciliation/FuelWeekLocked
 describe('money and dates read as Jamaican (15 Nov 2026)', () => {
   it('JMD always shows "J$", never a bare "$"', () => {
     expect(formatFuelMoney(28000)).toBe('J$28,000.00');
-    expect(formatJMD(92021.2)).toBe('J$92,021');
+    expect(formatJMD(93410.4)).toBe('J$93,410');
     expect(formatJMD(-5500, 2)).toBe('-J$5,500.00');
     expect(formatJMD(-0.001, 2)).toBe('J$0.00');
     expect(formatJMD(Number.NaN)).toBe('J$0');

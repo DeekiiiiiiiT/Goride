@@ -15,17 +15,17 @@ const collectRows = [
     driverId: DRIVER,
     driverName: 'Keron Gabriel Rowland',
     periodAnchor: WEEK,
-    amountOwed: 1_623.9,
+    amountOwed: 1_735.37,
     collectKind: 'driver_owes',
-    settlementAmount: -1_623.9,
+    settlementAmount: -1_735.37,
     metadata: {
       financeCore: {
-        postedAdjustments: -10_611.52,
+        postedAdjustments: -11_339.89,
         correctionLines: [
           {
             sourceWeek: '2026-02-02',
-            amount: -10_640.43,
-            sentence: 'Week of 2026-02-02: the rest of his balance, he owes $10640.43.',
+            amount: -11_370.75,
+            sentence: 'Week of 2026-02-02: the rest of his balance, he owes $11370.75.',
             kind: 'carried_balance',
           },
         ],
@@ -83,14 +83,14 @@ describe('ReconSettlementStep driver-owes breakdown', () => {
     renderStep();
 
     expect(screen.getByText(/This week:/)).toBeTruthy();
-    expect(screen.getByText(/8,987.62/)).toBeTruthy();
+    expect(screen.getByText(/9,604.52/)).toBeTruthy();
 
     const earlier = screen.getByRole('button', { name: /Earlier corrections \(1\)/ });
     expect(earlier.getAttribute('aria-expanded')).toBe('false');
 
     await user.click(earlier);
     expect(screen.getByText(/rest of his balance/)).toBeTruthy();
-    expect(screen.getByText(/10,640.43/)).toBeTruthy();
+    expect(screen.getByText(/11,370.75/)).toBeTruthy();
   });
 
   it('offers Collect only — no Settle from balance (WRA-64)', () => {
@@ -104,7 +104,7 @@ describe('Recon settlement step breakdown copy', () => {
   it('lists each correction with amount when expanded (utility)', async () => {
     const { reconDriverSettlementBreakdown } = await import('../../../utils/reconDriverSettlementBreakdown');
     const breakdown = reconDriverSettlementBreakdown({
-      settlementAmount: -1_623.9,
+      settlementAmount: -1_735.37,
       metadata: collectRows[0].metadata,
     });
     expect(breakdown).not.toBeNull();

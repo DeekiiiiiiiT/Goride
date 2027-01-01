@@ -25,11 +25,11 @@ DECLARE
   v_week date := '2026-11-16';
   v_lines jsonb := jsonb_build_array(
     jsonb_build_object('vehicle_id', '5138KT', 'driver_id', 'keron', 'purpose', 'uber_trips', 'km', 1320,
-      'cost_per_km_minor', 1630.0732, 'driver_pct', 20, 'driver_amount_minor', 430339,
-      'company_amount_minor', 1721358, 'engine_version', 'fuel-chain-v3'),
+      'cost_per_km_minor', 1749.8337, 'driver_pct', 20, 'driver_amount_minor', 461956,
+      'company_amount_minor', 1847824, 'engine_version', 'fuel-chain-v3'),
     jsonb_build_object('vehicle_id', '5138KT', 'driver_id', 'keron', 'purpose', 'commute', 'km', 18,
-      'cost_per_km_minor', 1630.0732, 'driver_pct', 0, 'driver_amount_minor', 0,
-      'company_amount_minor', 29341, 'engine_version', 'fuel-chain-v3'),
+      'cost_per_km_minor', 1749.8337, 'driver_pct', 0, 'driver_amount_minor', 0,
+      'company_amount_minor', 31497, 'engine_version', 'fuel-chain-v3'),
     jsonb_build_object('vehicle_id', '5138KT', 'driver_id', 'keron', 'purpose', 'no_odometer_fills', 'km', 0,
       'cost_per_km_minor', NULL, 'driver_pct', 50, 'driver_amount_minor', 50000,
       'company_amount_minor', 50000, 'engine_version', 'fuel-chain-v3')
@@ -38,7 +38,7 @@ DECLARE
   v_list jsonb;
 BEGIN
   INSERT INTO public.fuel_reconciliation_period (id, org_id, week_start, week_end, status, total_spend, service_line)
-  VALUES ('period-lw', v_org, v_week, v_week + 6, 'ready', 25500, 'rideshare');
+  VALUES ('period-lw', v_org, v_week, v_week + 6, 'ready', 27300, 'rideshare');
 
   -- Write before the lock; a retry replaces the unreversed lines (no duplicates).
   n := public.fuel_write_week_lines(v_org::text, 'period-lw', v_week, v_lines);

@@ -25,7 +25,7 @@ const leftover50 = { mode: 'percentage' as const, driverPercent: 50, appliesTo: 
 
 function week16Nov(over: Partial<FuelV3Input> = {}): FuelV3Input {
   return {
-    spendWithOdometer: 24_500,
+    spendWithOdometer: 26_300,
     spendNoOdometer: 0,
     odometerKm: 1_503,
     chainUsable: true,
@@ -44,30 +44,30 @@ describe('fuel engine v3 — done-test 1 (week of 16 Nov sample)', () => {
 
   it('cost per km = fuel bought ÷ odometer km', () => {
     expect(r.pricing).toBe('odometer');
-    expect(r.costPerKm!).toBeCloseTo(24_500 / 1_503, 10);
+    expect(r.costPerKm!).toBeCloseTo(26_300 / 1_503, 10);
   });
 
   it('each line is km × cost per km, and the km add up to the odometer', () => {
-    expect(line(r, 'uber_trips').costMinor).toBe(2_151_697);
-    expect(line(r, 'to_pickups').costMinor).toBe(244_511);
-    expect(line(r, 'commute').costMinor).toBe(29_341);
+    expect(line(r, 'uber_trips').costMinor).toBe(2_309_780);
+    expect(line(r, 'to_pickups').costMinor).toBe(262_475);
+    expect(line(r, 'commute').costMinor).toBe(31_497);
     expect(line(r, 'unexplained_km').km).toBe(15);
-    expect(line(r, 'unexplained_km').costMinor).toBe(24_451);
+    expect(line(r, 'unexplained_km').costMinor).toBe(26_248);
     expect(r.lines.reduce((s, l) => s + l.km, 0)).toBe(1_503);
   });
 
   it("the driver's charge is the sum of the lines at the rule's driver %", () => {
-    expect(line(r, 'uber_trips').driverMinor).toBe(430_339);
-    expect(line(r, 'to_pickups').driverMinor).toBe(122_255);
+    expect(line(r, 'uber_trips').driverMinor).toBe(461_956);
+    expect(line(r, 'to_pickups').driverMinor).toBe(131_238);
     expect(line(r, 'commute').driverMinor).toBe(0);
-    expect(line(r, 'unexplained_km').driverMinor).toBe(12_226);
-    expect(r.driverShare).toBe(5_648.2);
-    expect(r.companyShare).toBe(18_851.8);
+    expect(line(r, 'unexplained_km').driverMinor).toBe(13_124);
+    expect(r.driverShare).toBe(6_063.18);
+    expect(r.companyShare).toBe(20_236.82);
   });
 
   it('company + driver = fuel bought, to the cent, commute and unexplained inside (F-23)', () => {
-    expect(r.driverMinor + r.companyMinor).toBe(2_450_000);
-    expect(r.totalSpend).toBe(24_500);
+    expect(r.driverMinor + r.companyMinor).toBe(2_630_000);
+    expect(r.totalSpend).toBe(26_300);
     expect(r.cap).toBeNull();
   });
 });
@@ -84,14 +84,14 @@ describe('fuel engine v3 — done-test 13 (Personal Allowance)', () => {
     expect(earned.driverMinor).toBe(0);
     expect(over.km).toBe(20);
     expect(over.driverMinor).toBe(over.costMinor);
-    expect(r.driverMinor + r.companyMinor).toBe(2_450_000);
+    expect(r.driverMinor + r.companyMinor).toBe(2_630_000);
   });
 
   it('the identity holds with and without Personal Allowance moving money (F-23)', () => {
     const base = { km: { trips: 1_260, pickups: 150, companyErrands: 0, personal: 60, commute: 18 } };
     for (const earned of [0, 40]) {
       const r = priceFuelWeekV3(week16Nov({ ...base, personalAllowanceEarnedKm: earned }));
-      expect(r.driverMinor + r.companyMinor).toBe(2_450_000);
+      expect(r.driverMinor + r.companyMinor).toBe(2_630_000);
     }
   });
 });
@@ -99,23 +99,23 @@ describe('fuel engine v3 — done-test 13 (Personal Allowance)', () => {
 describe('fuel engine v3 — done-test 8 (km longer than the odometer)', () => {
   it('Uber km 2,079 vs odometer 1,821 → trips priced at the odometer, cap recorded', () => {
     const r = priceFuelWeekV3(week16Nov({
-      spendWithOdometer: 28_800,
+      spendWithOdometer: 27_600,
       odometerKm: 1_821,
       km: { trips: 2_079, tripsReported: 2_079, pickups: 0, companyErrands: 0, personal: 0, commute: 0 },
     }));
     expect(line(r, 'uber_trips').km).toBe(1_821);
     expect(r.lines.find((l) => l.purpose === 'unexplained_km')).toBeUndefined();
     expect(r.cap).toMatchObject({ beforeKm: 2_079, afterKm: 1_821, tripsReportedKm: 2_079, tripsPricedKm: 1_821 });
-    expect(r.driverMinor + r.companyMinor).toBe(2_880_000);
+    expect(r.driverMinor + r.companyMinor).toBe(2_760_000);
   });
 
   it('never charges more than was bought when every purpose is too long', () => {
     const r = priceFuelWeekV3(week16Nov({
       km: { trips: 1_617, pickups: 212, companyErrands: 0, personal: 0, commute: 30 },
       odometerKm: 1_821,
-      spendWithOdometer: 28_800,
+      spendWithOdometer: 27_600,
     }));
-    expect(r.totalMinor).toBe(2_880_000);
+    expect(r.totalMinor).toBe(2_760_000);
     expect(r.lines.reduce((s, l) => s + l.km, 0)).toBeCloseTo(1_821, 6);
   });
 });
@@ -160,7 +160,7 @@ describe('fuel engine v3 — no-odometer fills and the leftover rule', () => {
     const r = priceFuelWeekV3(week16Nov({ spendNoOdometer: 1_000 }));
     expect(line(r, 'no_odometer_fills').costMinor).toBe(100_000);
     expect(line(r, 'no_odometer_fills').driverMinor).toBe(50_000);
-    expect(r.driverMinor + r.companyMinor).toBe(2_550_000);
+    expect(r.driverMinor + r.companyMinor).toBe(2_730_000);
   });
 
   it('a fixed leftover amount is capped once across unexplained km and no-odometer fills', () => {
@@ -191,31 +191,31 @@ describe('fuel engine v3 — preview and the switch (Part D, Stitch screen 3)', 
   const oldReport = {
     driverId: 'keron',
     vehicleId: '5138KT',
-    rideShareCost: 23_621.4,
-    deadheadCost: 2_684.25,
-    commuteCost: 322.11,
-    unattributedKmCost: 268.43,
-    miscellaneousCost: -2_396.19,
-    companyShare: 18_433.59,
-    driverShare: 6_066.41,
+    rideShareCost: 25_310.6,
+    deadheadCost: 2_862.40,
+    commuteCost: 375.68,
+    unattributedKmCost: 286.24,
+    miscellaneousCost: -2_534.92,
+    companyShare: 19_819.65,
+    driverShare: 6_480.35,
     metadata: { fuelV3: v3, engineVersion: 'fuel-chain-v2.2' },
   };
 
   it('shows old vs new driver charge and the biggest mover', () => {
     const [row] = fuelV3PreviewRows([oldReport]);
-    expect(row.oldDriverShare).toBe(6_066.41);
-    expect(row.newDriverShare).toBe(5_648.2);
-    expect(row.delta).toBe(-418.21);
-    // Stitch screen 3: "Uber trips moved most: J$23,621.40 → J$21,516.97".
-    expect(row.movedMost).toEqual({ label: 'Uber trips', oldCost: 23_621.4, newCost: 21_516.97 });
+    expect(row.oldDriverShare).toBe(6_480.35);
+    expect(row.newDriverShare).toBe(6_063.18);
+    expect(row.delta).toBe(-417.17);
+    // Stitch screen 3: "Uber trips moved most: J$25,310.60 → J$23,097.80".
+    expect(row.movedMost).toEqual({ label: 'Uber trips', oldCost: 25_310.6, newCost: 23_097.80 });
   });
 
   it('with the switch on, the report is charged from v3 and nothing is left as miscellaneous', () => {
     const charged = applyFuelV3ToReport(oldReport);
-    expect(charged.driverShare).toBe(5_648.2);
-    expect(charged.companyShare).toBe(18_851.8);
+    expect(charged.driverShare).toBe(6_063.18);
+    expect(charged.companyShare).toBe(20_236.82);
     expect(charged.miscellaneousCost).toBe(0);
-    expect(charged.rideShareCost).toBe(21_516.97);
+    expect(charged.rideShareCost).toBe(23_097.80);
     expect(charged.metadata.engineVersion).toBe('fuel-chain-v3');
   });
 

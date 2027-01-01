@@ -10,9 +10,9 @@ describe('fuelDriftModel', () => {
   });
 
   it('describes each finding kind', () => {
-    const w = findingLine({ kind: 'week_mismatch', weekStart: '2026-11-16', weekEnd: '2026-11-22', report: 3598.99, books: 3573.99, wallet: 3573.99 });
+    const w = findingLine({ kind: 'week_mismatch', weekStart: '2026-11-16', weekEnd: '2026-11-22', report: 3710.45, books: 3685.45, wallet: 3685.45 });
     expect(w.title).toBe('Week of 16 Nov – 22 Nov');
-    expect(w.detail).toContain('3,598.99');
+    expect(w.detail).toContain('3,710.45');
     const e = findingLine({ kind: 'week_end', weekStart: '2026-04-27', weekEnd: '2026-04-27' });
     expect(e.detail).toContain('7 days');
     const m = findingLine({ kind: 'month_mismatch', month: '2026-10', booked: 118000, countable: 118100 });

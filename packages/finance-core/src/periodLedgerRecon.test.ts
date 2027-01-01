@@ -26,7 +26,7 @@ describe('periodLedgerRecon', () => {
   });
 
   it('compares fares and tolls only when the week has such events', () => {
-    const row = { driver_id: 'd1', period_anchor: '2026-12-07', earnings_gross: 64775.18, toll_spend: 3290, toll_reimbursed: 3140, toll_charged_to_driver: 270 };
+    const row = { driver_id: 'd1', period_anchor: '2026-12-07', earnings_gross: 72104.67, toll_spend: 3290, toll_reimbursed: 3140, toll_charged_to_driver: 270 };
     expect(checkPeriodVsLedgerEvents(row, [])).toEqual([]);
     expect(checkPeriodVsLedgerEvents(row, [{ event_type: 'fare_earning', amount_minor: 6000000 }]).map((d) => d.kind)).toEqual(['ledger_fare_earning']);
   });

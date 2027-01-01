@@ -13,10 +13,10 @@ const KERON_HIGH_PERFORMER_TIERS: TierConfig[] = [
 ];
 
 const OCT_WEEKS: Record<string, number> = {
-  '2026-10-05': 83765.76,
-  '2026-10-12': 54380.77,
-  '2026-10-19': 88407.8,
-  '2026-10-26': 96828.39,
+  '2026-10-05': 81200.40,
+  '2026-10-12': 57300.60,
+  '2026-10-19': 89100.25,
+  '2026-10-26': 95400.80,
 };
 
 function tripsFromOctoberWeeks(): Trip[] {
@@ -36,7 +36,7 @@ function tripsFromOctoberWeeks(): Trip[] {
   trips.push({
     id: 'straddle',
     date: '2026-10-01',
-    amount: 61674.55,
+    amount: 60250.35,
     platform: 'Uber',
   } as Trip);
   return trips;
@@ -64,6 +64,6 @@ describe('WRA-66 fleet tier display matches paid tier (26 Oct)', () => {
 
     expect(displayTier.sharePercentage).toBe(paid.driverSharePercent);
     expect(displayTier.sharePercentage).toBe(33);
-    expect(paid.driverShare).toBe(31953.37);
+    expect(paid.driverShare).toBe(31482.26);
   });
 });

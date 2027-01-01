@@ -9,9 +9,9 @@ const rule = {
 } as unknown as FuelV3Input['rule'];
 const leftover = { mode: 'percentage', driverPct: 50 } as unknown as FuelV3Input['leftover'];
 
-// The Stitch sample week: J$24,500 bought, 1,503 odometer km, Keron's rule.
+// The Stitch sample week: J$26,300 bought, 1,503 odometer km, Keron's rule.
 const input: FuelV3Input = {
-  spendWithOdometer: 24_500,
+  spendWithOdometer: 26_300,
   spendNoOdometer: 0,
   odometerKm: 1_503,
   chainUsable: true,
@@ -29,19 +29,19 @@ function report(meta: Record<string, unknown>, extra: Partial<WeeklyFuelReport> 
     weekEnd: '2026-11-22',
     vehicleId: 'v1',
     driverId: 'keron',
-    totalGasCardCost: 24_500,
+    totalGasCardCost: 26_300,
     totalTripDistance: 1_320,
-    rideShareCost: 23_621.4,
+    rideShareCost: 25_310.6,
     companyMiscDistance: 0,
     companyUsageCost: 0,
     personalDistance: 0,
     personalUsageCost: 0,
     deadheadDistance: 150,
-    deadheadCost: 2_684.21,
-    commuteCost: 322.11,
+    deadheadCost: 2_862.40,
+    commuteCost: 375.68,
     miscellaneousCost: 0,
-    companyShare: 18_433.59,
-    driverShare: 6_066.41,
+    companyShare: 19_819.65,
+    driverShare: 6_480.35,
     status: 'Draft',
     metadata: {
       scenarioName: 'Standard Fleet Rule',
@@ -59,8 +59,8 @@ function report(meta: Record<string, unknown>, extra: Partial<WeeklyFuelReport> 
 
 const vehicles = [{ id: 'v1', licensePlate: '5138KT', make: 'Toyota', model: 'Roomy' }];
 const fills = [
-  { vehicleId: 'v1', driverId: 'keron', amount: 14_500, gasCard: false },
-  { vehicleId: 'v1', driverId: 'keron', amount: 10_000, gasCard: true },
+  { vehicleId: 'v1', driverId: 'keron', amount: 15_800, gasCard: false },
+  { vehicleId: 'v1', driverId: 'keron', amount: 10_500, gasCard: true },
 ];
 
 describe('buildWhoPaysWeek', () => {
@@ -71,15 +71,15 @@ describe('buildWhoPaysWeek', () => {
     expect(car.plate).toBe('5138KT');
     expect(car.makeModel).toBe('Toyota Roomy');
     expect(car.ruleFrom).toBe('3 Aug 2026');
-    expect(car.gasCard).toBe(10_000);
-    expect(car.cash).toBe(14_500);
+    expect(car.gasCard).toBe(10_500);
+    expect(car.cash).toBe(15_800);
     expect([car.odoFrom, car.odoTo]).toEqual([198_250, 199_753]);
-    expect(car.costPerKm).toBeCloseTo(24_500 / 1_503, 9);
+    expect(car.costPerKm).toBeCloseTo(26_300 / 1_503, 9);
     expect(car.rows.map((r) => r.label)).toEqual(['Uber trips', 'To pickups', 'Commute', 'Unexplained km']);
     expect(car.mutedRows).toEqual(['Company errands', 'Personal']);
-    expect(Math.round(car.driver * 100) + Math.round(car.company * 100)).toBe(2_450_000);
+    expect(Math.round(car.driver * 100) + Math.round(car.company * 100)).toBe(2_630_000);
     expect(car.difference).toBe(0);
-    expect(week.comparison?.oldDriver).toBe(6_066.41);
+    expect(week.comparison?.oldDriver).toBe(6_480.35);
     expect(week.comparison?.newDriver).toBe(car.driver);
     expect(week.comparison?.usualKmPerLiter).toBe(12);
     expect(week.comparison?.movedMost?.label).toBe('Uber trips');
@@ -94,7 +94,7 @@ describe('buildWhoPaysWeek', () => {
   it('a week locked the old way shows its saved totals and engine', () => {
     const week = buildWhoPaysWeek({ report: report({}), vehicles, fills });
     expect(week.state).toBe('old_way');
-    expect(week.cars[0].driver).toBe(6_066.41);
+    expect(week.cars[0].driver).toBe(6_480.35);
     expect(week.cars[0].rows).toEqual([]);
     expect(week.cars[0].engineVersion).toBe('fuel-chain-v2.2');
   });
@@ -138,7 +138,7 @@ describe('old way km', () => {
   it('falls back to odometer end − start when the saved week has no span km', () => {
     const r = {
       id: 'x', weekStart: '2026-11-09', weekEnd: '2026-11-15', vehicleId: 'v1', driverId: 'keron',
-      totalGasCardCost: 28_800, driverShare: 4_081.36, companyShare: 27_430.7,
+      totalGasCardCost: 27_600, driverShare: 3_952.40, companyShare: 23_647.6,
       metadata: { spanStartOdometer: 196_000, spanEndOdometer: 197_821 },
     } as unknown as WeeklyFuelReport;
     expect(buildWhoPaysWeek({ report: r, vehicles: [], fills: [] }).cars[0].km).toBe(1_821);

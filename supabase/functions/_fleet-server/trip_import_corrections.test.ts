@@ -58,10 +58,10 @@ Deno.test("a correction not booked yet stays in the trip", async () => {
 });
 
 Deno.test("taking out a minus correction gives the fare back", () => {
-  const out = takeOutCorrection({ amount: 809.85, uberFareComponents: 809.85, uberTips: 0 }, {
+  const out = takeOutCorrection({ amount: 861.86, uberFareComponents: 861.86, uberTips: 0 }, {
     key: "k",
-    earningsGross: -1190.15,
-    fareBreakdown: { base: -1190.15, tip: 0 },
+    earningsGross: -1138.14,
+    fareBreakdown: { base: -1138.14, tip: 0 },
   });
   assertEquals(out.amount, 2000);
   assertEquals(out.uberFareComponents, 2000);

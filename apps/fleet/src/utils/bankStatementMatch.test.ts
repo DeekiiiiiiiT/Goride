@@ -34,7 +34,7 @@ describe('bankStatementMatch', () => {
 
   it('maps columns and suggests match without confirming', () => {
     const csv = parseCsvText(
-      'Posted,Credit,Narrative\n2026-07-01,48168.32,UBER KERON\n2026-07-02,50.00,COFFEE\n',
+      'Posted,Credit,Narrative\n2026-07-01,46250.75,UBER KERON\n2026-07-02,50.00,COFFEE\n',
     );
     const map = guessColumnMap(csv[0]);
     const lines = mapCsvRowsToLines(csv, map, true);
@@ -43,15 +43,15 @@ describe('bankStatementMatch', () => {
     const expected: FleetBankReceiveRow[] = [
       row({
         weekStartYmd: '2026-06-29',
-        expected: 48168.32,
+        expected: 46250.75,
         status: 'unconfirmed',
       }),
     ];
     const suggestions = suggestBankMatches(lines, expected);
     expect(suggestions).toHaveLength(1);
     expect(suggestions[0].target.weekStartYmd).toBe('2026-06-29');
-    expect(suggestions[0].line.amount).toBeCloseTo(48168.32, 2);
-    expect(suggestions[0].target.expected).toBe(48168.32);
+    expect(suggestions[0].line.amount).toBeCloseTo(46250.75, 2);
+    expect(suggestions[0].target.expected).toBe(46250.75);
   });
 
   it('does not match confirmed expected rows as new suggestions', () => {
@@ -121,7 +121,7 @@ describe('bankStatementMatch', () => {
       }),
       row({
         weekStartYmd: '2026-06-08',
-        expected: 1248.98,
+        expected: 1310.40,
         status: 'unconfirmed',
         platform: 'roam',
       }),
@@ -132,7 +132,7 @@ describe('bankStatementMatch', () => {
       }),
       row({
         weekStartYmd: '2026-06-15',
-        expected: 4021.67,
+        expected: 3890.25,
         status: 'unconfirmed',
         platform: 'roam',
       }),

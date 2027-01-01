@@ -56,7 +56,7 @@ export const w = {
   indigo: 'text-[#4f46e5] dark:text-indigo-300',
 } as const;
 
-/** Jamaican dollars, two decimals, real minus: "−J$1,567.46", "J$3,420.00". `cents` is kept for old callers. */
+/** Jamaican dollars, two decimals, real minus: "−J$1,234.56", "J$3,420.00". `cents` is kept for old callers. */
 export function wj(n: number | null | undefined, _cents = true): string {
   return jd(n);
 }

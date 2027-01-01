@@ -100,7 +100,7 @@ describe('Log trips window', () => {
     fireEvent.change(screen.getByLabelText('Driver'), { target: { value: 'd1' } });
     fireEvent.change(screen.getByLabelText('Trip 1 pickup time'), { target: { value: '08:02' } });
     fireEvent.change(screen.getByLabelText('Trip 1 dropoff time'), { target: { value: '07:58' } });
-    fireEvent.change(screen.getByLabelText('Trip 1 fare'), { target: { value: '2410' } });
+    fireEvent.change(screen.getByLabelText('Trip 1 fare'), { target: { value: '2430' } });
     fireEvent.change(screen.getByLabelText("Trip 1 my income"), { target: { value: '2116' } });
     await waitFor(() => expect(screen.getByTestId('log-trips-week').textContent).toMatch(/open/));
     fireEvent.click(screen.getByTestId('log-trips-save'));
@@ -126,14 +126,14 @@ describe('Log trips window', () => {
     fireEvent.change(screen.getByLabelText('Trip 1 pickup time'), { target: { value: '11:30' } });
     fireEvent.change(screen.getByLabelText('Trip 1 fare'), { target: { value: '2500' } });
     fireEvent.change(screen.getByLabelText('Trip 1 fee percent'), { target: { value: '12.19' } });
-    fireEvent.change(screen.getByLabelText('Trip 1 my income'), { target: { value: '2399.01' } });
-    expect(screen.getByTestId('log-trips-split').textContent).toMatch(/bonus paid J\$203\.76 · InDrive balance paid J\$100\.99/);
+    fireEvent.change(screen.getByLabelText('Trip 1 my income'), { target: { value: '2380.51' } });
+    expect(screen.getByTestId('log-trips-split').textContent).toMatch(/bonus paid J\$185\.26 · InDrive balance paid J\$119\.49/);
     expect(screen.getByText('Part paid by bonus')).toBeTruthy();
     await waitFor(() => expect(screen.getByTestId('log-trips-week').textContent).toMatch(/open/));
     fireEvent.click(screen.getByTestId('log-trips-save'));
     await waitFor(() => expect(saveTrips).toHaveBeenCalledTimes(1));
     const saved = (saveTrips.mock.calls[0][0] as Array<Record<string, unknown>>)[0];
-    expect(saved).toMatchObject({ indriveBonusFee: 203.76, indriveBalanceDeduction: 100.99 });
+    expect(saved).toMatchObject({ indriveBonusFee: 185.26, indriveBalanceDeduction: 119.49 });
     await waitFor(() => expect(props.onSaved).toHaveBeenCalledWith(expect.objectContaining({ platform: 'InDrive', saved: 1 })));
   });
 

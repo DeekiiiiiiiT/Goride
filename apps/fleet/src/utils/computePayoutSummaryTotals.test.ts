@@ -37,8 +37,8 @@ describe('computePayoutSummaryTotals', () => {
     const awaiting = baseRow({
       isFinalized: true,
       isEstimate: false,
-      fuelDeduction: 5084.74,
-      netPayout: 29673.38,
+      fuelDeduction: 5449.24,
+      netPayout: 31800.62,
       status: 'Awaiting Cash',
       fuelCredits: 21415,
     });
@@ -53,8 +53,8 @@ describe('computePayoutSummaryTotals', () => {
     });
 
     const totals = computePayoutSummaryTotals([awaiting, pending]);
-    expect(totals.netTakeHome).toBeCloseTo(29673.38, 2);
-    expect(totals.fuelDeducted).toBeCloseTo(5084.74, 2);
+    expect(totals.netTakeHome).toBeCloseTo(31800.62, 2);
+    expect(totals.fuelDeducted).toBeCloseTo(5449.24, 2);
     expect(totals.fuelLockedCount).toBe(1);
     expect(totals.awaitingCashCount).toBe(1);
     expect(totals.pendingCount).toBe(1);

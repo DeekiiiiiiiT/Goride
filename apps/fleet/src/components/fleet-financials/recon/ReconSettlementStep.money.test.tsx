@@ -31,7 +31,7 @@ import { ReconSettlementStep } from './ReconSettlementStep';
 const RUN = { run: { weekKey: WEEK, serviceLine: 'rideshare', version: 1 }, closeCheck: { status: 'ok', blockers: [] } } as never;
 const base = { driverId: 'd1', driverName: 'Test Driver', periodAnchor: WEEK, periodEnd: '2026-12-20' };
 /** Like the real week: a big pile of trip cash, a small amount owed. */
-const owes = { ...base, amountOwed: 2351.89, settlementAmount: -2351.89, cashStillHeld: 29949.29, collectKind: 'driver_owes' };
+const owes = { ...base, amountOwed: 2347.65, settlementAmount: -2347.65, cashStillHeld: 24760.74, collectKind: 'driver_owes' };
 const held = { ...base, amountOwed: 8500, settlementAmount: -6035, cashStillHeld: 8500, collectKind: 'cash_held' };
 const fleet = { ...base, settlementAmount: 400 };
 
@@ -60,14 +60,14 @@ describe('money forms on step 7', () => {
     await user.click(screen.getByRole('button', { name: 'Collect' }));
     const dialog = await screen.findByRole('dialog');
     expect(dialog.textContent).toContain('Driver owes');
-    expect(dialog.textContent).toContain('2,351.89');
-    expect(dialog.textContent).not.toContain('29,949.29');
+    expect(dialog.textContent).toContain('2,347.65');
+    expect(dialog.textContent).not.toContain('24,760.74');
     expect(dialog.querySelector('select')).toBeNull();
-    expect((screen.getByLabelText('Amount') as HTMLInputElement).value).toBe('2351.89');
+    expect((screen.getByLabelText('Amount') as HTMLInputElement).value).toBe('2347.65');
     await user.click(screen.getByRole('button', { name: 'Confirm receipt' }));
     await waitFor(() => expect(screen.queryByRole('dialog')).toBeNull());
     expect(m.api.collect).toHaveBeenCalledTimes(1);
-    expect(m.api.collect.mock.calls[0][0]).toMatchObject({ driverId: 'd1', weekAnchor: WEEK, amount: 2351.89, expectedOutstanding: 2351.89 });
+    expect(m.api.collect.mock.calls[0][0]).toMatchObject({ driverId: 'd1', weekAnchor: WEEK, amount: 2347.65, expectedOutstanding: 2347.65 });
     expect(m.toast.success).toHaveBeenCalledTimes(1);
     expect(navigate).not.toHaveBeenCalled();
   });
@@ -105,10 +105,10 @@ describe('money forms on step 7', () => {
     const amount = screen.getByLabelText('Amount');
     await user.clear(amount);
     await user.type(amount, '2000');
-    expect(screen.getByTestId('log-cash-left').textContent).toMatch(/Left after this.*351\.89/);
+    expect(screen.getByTestId('log-cash-left').textContent).toMatch(/Left after this.*347\.65/);
     await user.clear(amount);
     await user.type(amount, '2400');
-    expect(screen.getByTestId('log-cash-left').textContent).toMatch(/More than owed by.*48\.11/);
+    expect(screen.getByTestId('log-cash-left').textContent).toMatch(/More than owed by.*52\.35/);
   });
 
   it('Cancel saves nothing', async () => {
@@ -138,7 +138,7 @@ describe('money forms on step 7', () => {
     await user.click(screen.getByRole('button', { name: 'Collect' }));
     await user.click(screen.getByRole('button', { name: 'Confirm receipt' }));
     await waitFor(() => expect(m.toast.error).toHaveBeenCalledWith(expect.stringMatching(/Check your connection/)));
-    expect((screen.getByLabelText('Amount') as HTMLInputElement).value).toBe('2351.89');
+    expect((screen.getByLabelText('Amount') as HTMLInputElement).value).toBe('2347.65');
   });
 
   it('confirming again after a lost answer reuses the same key; a new amount gets its own', async () => {

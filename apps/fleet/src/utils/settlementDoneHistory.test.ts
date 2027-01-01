@@ -83,7 +83,7 @@ describe('mergeDoneCashHistory', () => {
           id: 'audit-write-off',
           kind: 'write_off',
           driverId: 'd1',
-          amount: 77436.54,
+          amount: 69366.63,
           status: 'posted',
           periodAnchor: '2026-01-05',
           metadata: { legacyAudit: true },

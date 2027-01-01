@@ -8,10 +8,10 @@ describe('parseUberDriverStatementSsot', () => {
       'Total Earnings:Tip': 10,
       'Total Earnings : Promotions': 5,
       'Refunds & Expenses': 0,
-      'Total Earnings : Net Fare': 81_361.5,
+      'Total Earnings : Net Fare': 78_240.5,
     };
     const s = parseUberDriverStatementSsot(row);
-    expect(s.statementNetFare).toBe(81_361.5);
+    expect(s.statementNetFare).toBe(78_240.5);
     expect(s.fareComponents).toBe(85); // 100 - 5 - 10
   });
 

@@ -94,18 +94,18 @@ describe('statementTollNetting presentation', () => {
     )!;
     b = applyStatementTollEvent(
       b,
-      { eventType: 'statement_line', netAmount: 4910, metadata: { lineCode: 'REFUNDS_TOLL' } },
+      { eventType: 'statement_line', netAmount: 4650, metadata: { lineCode: 'REFUNDS_TOLL' } },
       'Uber',
     )!;
-    expect(presentStatementToll(b, 'Uber').uberTollCredits).toBe(4910);
+    expect(presentStatementToll(b, 'Uber').uberTollCredits).toBe(4650);
   });
 
   it('bank plug adds refunds and subtracts cash', () => {
     expect(deriveStatementBankPlug({
-      totalEarnings: 53693.27,
-      platformRefunds: 2535,
-      cashCollected: 22470.65,
-    })).toBe(33757.62);
+      totalEarnings: 58282.90,
+      platformRefunds: 2410,
+      cashCollected: 24254.85,
+    })).toBe(36438.05);
     expect(deriveStatementBankPlug({
       totalEarnings: 10000,
       platformRefunds: 0,
@@ -115,11 +115,11 @@ describe('statementTollNetting presentation', () => {
 
   it('tie-out is zero when the bank deposit matches earnings plus refunds minus cash', () => {
     const gap = statementPayoutReconciliationGap({
-      totalEarnings: 53693.27,
-      platformRefunds: 2535,
+      totalEarnings: 58282.90,
+      platformRefunds: 2410,
       periodAdjustments: 0,
-      cashCollected: 22470.65,
-      bankTransfer: 33757.62,
+      cashCollected: 24254.85,
+      bankTransfer: 36438.05,
     });
     expect(gap).toBe(0);
   });

@@ -174,7 +174,7 @@ describe('periodPersistBody', () => {
     const picked = pickSealedMoneyForFrozenCashSync({
       metadata: { signedSnapshot: { settlement_amount: 0, payout_net: 120, cash_still_held: 0 } },
       row: {
-        settlement_amount: 7040.65,
+        settlement_amount: 7932.93,
         payout_net: 120,
         settlement_status: 'company_owes',
         payout_status: 'finalized',

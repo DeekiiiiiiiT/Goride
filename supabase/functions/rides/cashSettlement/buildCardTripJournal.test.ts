@@ -5,7 +5,7 @@ import { computeCardTripSettlement } from "./computeCardTripSettlement.ts";
 
 Deno.test("buildCardTripJournalLines credits driver digital from platform clearing", () => {
   const settlement = computeCardTripSettlement({
-    fareMinor: 62320,
+    fareMinor: 58450,
     riderWalletAvailableMinor: 0,
   });
   const lines = buildCardTripJournalLines({
@@ -17,7 +17,7 @@ Deno.test("buildCardTripJournalLines credits driver digital from platform cleari
   });
   assertEquals(lines.length, 1);
   assertEquals(lines[0].entry_type, "card_trip_digital_credit");
-  assertEquals(lines[0].amount_minor, 62320);
+  assertEquals(lines[0].amount_minor, 58450);
   assertEquals(lines[0].debit_account_key, "platform:clearing");
   assertEquals(lines[0].credit_account_key, "user:driver-1:driver:digital");
   assertJournalBalanced(lines);

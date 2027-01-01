@@ -8,7 +8,7 @@ import { buildFuelWeekLineRows, snapshotsChargedByV3 } from "./fuel_week_lines.t
 import { priceFuelWeekV3 } from "../../../packages/fuel-core/src/fuelEngineV3.ts";
 
 const v3 = priceFuelWeekV3({
-  spendWithOdometer: 24_500,
+  spendWithOdometer: 26_300,
   spendNoOdometer: 1_000,
   odometerKm: 1_503,
   chainUsable: true,
@@ -48,7 +48,7 @@ Deno.test("one line per car × kind of driving, adding up to the driver's charge
   assertEquals(noOdo.km, 0);
   assertEquals(noOdo.cost_per_km_minor, null);
   const trips = rows.find((r) => r.purpose === "uber_trips")!;
-  assert(Math.abs(trips.cost_per_km_minor! - (25_500 - 1_000) / 1_503 * 100) < 1e-6);
+  assert(Math.abs(trips.cost_per_km_minor! - (27_300 - 1_000) / 1_503 * 100) < 1e-6);
 });
 
 Deno.test("lines that don't match the driver's statement amount refuse the lock, naming the driver", () => {

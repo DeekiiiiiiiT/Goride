@@ -140,7 +140,7 @@ describe('checkCloseInvariants (§6.4)', () => {
     const blockers = checkCloseInvariants({
       ...tyingWeek,
       statementAccountSum: 12.5,
-      settlementSumForWeek: 11109.21,
+      settlementSumForWeek: 10250.50,
       businessWeekPnl: 11000,
     });
     expect(blockers.some((b) => b.code === 'STATEMENT_ACCOUNTS_UNBALANCED')).toBe(true);
@@ -266,11 +266,11 @@ describe('checkCloseInvariants (§6.4)', () => {
   it('blocks close when fleet still owes (Pay residual)', () => {
     const blockers = checkCloseInvariants({
       ...tyingWeek,
-      period: { ...tyingWeek.period, settlement_amount: 955.48, cash_still_held: 0 },
+      period: { ...tyingWeek.period, settlement_amount: 881.65, cash_still_held: 0 },
     });
     const b = blockers.find((x) => x.code === 'SETTLEMENT_FLEET_OWES');
     expect(b).toBeTruthy();
-    expect(b?.persisted).toBe(955.48);
+    expect(b?.persisted).toBe(881.65);
     expect(canCloseWeek(blockers)).toBe(false);
   });
 
@@ -310,7 +310,7 @@ describe('checkCloseInvariants (§6.4)', () => {
   it('settled with cash_still_held (applied share) does not emit SETTLEMENT_CASH_HELD', () => {
     const blockers = checkCloseInvariants({
       ...tyingWeek,
-      period: { ...tyingWeek.period, settlement_amount: 0, cash_still_held: 15785.22 },
+      period: { ...tyingWeek.period, settlement_amount: 0, cash_still_held: 14565.09 },
     });
     expect(blockers.some((b) => b.code === 'SETTLEMENT_CASH_HELD')).toBe(false);
     expect(blockers.some((b) => b.code === 'SETTLEMENT_FLEET_OWES')).toBe(false);
@@ -321,7 +321,7 @@ describe('checkCloseInvariants (§6.4)', () => {
   it('company_owes residual still blocks; cash_still_held alone does not add SETTLEMENT_CASH_HELD', () => {
     const blockers = checkCloseInvariants({
       ...tyingWeek,
-      period: { ...tyingWeek.period, settlement_amount: 8650.32, cash_still_held: 15785.22 },
+      period: { ...tyingWeek.period, settlement_amount: 7981.67, cash_still_held: 14565.09 },
     });
     expect(blockers.some((b) => b.code === 'SETTLEMENT_FLEET_OWES')).toBe(true);
     expect(blockers.some((b) => b.code === 'SETTLEMENT_CASH_HELD')).toBe(false);
@@ -415,7 +415,7 @@ describe('checkCloseInvariants (§6.4)', () => {
   it('warns when settlement sum is present but Business Finance P&L is unavailable', () => {
     const blockers = checkCloseInvariants({
       ...tyingWeek,
-      settlementSumForWeek: 11109.21,
+      settlementSumForWeek: 10250.50,
       businessWeekPnlUnavailable: true,
     });
     const w = blockers.find((b) => b.code === 'BUSINESS_WEEK_PNL_UNAVAILABLE');
@@ -426,7 +426,7 @@ describe('checkCloseInvariants (§6.4)', () => {
   it('blocks when settlement sum deliberately mismatches week P&L (non-tautological)', () => {
     const blockers = checkCloseInvariants({
       ...tyingWeek,
-      settlementSumForWeek: 11109.21,
+      settlementSumForWeek: 10250.50,
       businessWeekPnl: 9000,
     });
     const m = blockers.find((b) => b.code === 'SETTLEMENT_PNL_MISMATCH');

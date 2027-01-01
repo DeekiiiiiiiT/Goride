@@ -44,7 +44,7 @@ describe('Keron Cash Returned desk smoke', () => {
     const weeks = computeWeeklyCashSettlement({
       trips: [
         trip('2026-06-25', 10000),
-        trip('2026-07-01', 62497.45),
+        trip('2026-07-01', 57750.57),
       ],
       transactions: [
         cash('c7500', 7500, '2026-07-04', '2026-06-29', '2026-07-05'),
@@ -65,9 +65,9 @@ describe('Keron Cash Returned desk smoke', () => {
           date: '2026-07-01T12:00:00',
           category: 'Fuel Settlement Credit',
           type: 'Adjustment',
-          amount: 21415.26,
+          amount: 19788.69,
           status: 'Completed',
-          metadata: { reportId: 'veh_2026-06-29', companyShare: 21415.26 },
+          metadata: { reportId: 'veh_2026-06-29', companyShare: 19788.69 },
         } as unknown as FinancialTransaction,
       ],
       csvMetrics: [],
@@ -80,6 +80,6 @@ describe('Keron Cash Returned desk smoke', () => {
     expect(jun29?.amountPaid).toBeCloseTo(7500, 2);
     expect(jun22?.amountPaid).toBeCloseTo(3000, 2);
     expect(jun29?.breakdown.fuelCredits).toBe(0);
-    expect(jun29?.weeklyFuelCredits).toBeCloseTo(21415.26, 2);
+    expect(jun29?.weeklyFuelCredits).toBeCloseTo(19788.69, 2);
   });
 });
