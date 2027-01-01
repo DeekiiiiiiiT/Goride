@@ -28,6 +28,7 @@ import { PhoneActionSheet } from "../../../drivers/look/PhoneActionSheet";
 import { NotOnPhone, PhoneAlert } from "../../../phone/PhoneFrame";
 import { PhoneStats } from "../../../phone/PhoneStats";
 import { PhoneRow } from "../../../settings/PhoneRow";
+import { Changes, useCanChange } from '../../../../plan/PlanContext';
 
 const CHIP: Record<Tone, string> = {
   red: "bg-red-100 text-red-800 dark:bg-red-950/60 dark:text-red-200",
@@ -81,6 +82,7 @@ export function PapersToCheckTab({
   const [rejecting, setRejecting] = useState<string | null>(null);
   const [busy, setBusy] = useState(false);
   const phone = useIsMobile();
+  const canChange = useCanChange();
   const [menuFor, setMenuFor] = useState<PaperRow | null>(null);
 
   const load = useCallback(async () => {
@@ -181,9 +183,9 @@ export function PapersToCheckTab({
             title="No papers to check."
             message="When a driver sends a bill it shows up here."
             action={
-              <button type="button" onClick={onLogInstead} className={btn.secondary}>
+              <Changes><button type="button" onClick={onLogInstead} className={btn.secondary}>
                 Log a service instead
-              </button>
+              </button></Changes>
             }
           />
         </div>
@@ -302,13 +304,13 @@ export function PapersToCheckTab({
                       </div>
                     </div>
                     <div className="flex shrink-0 items-center gap-3">
-                      <button
+                      <Changes><button
                         type="button"
                         onClick={() => setRejecting(rejecting === r.id ? null : r.id)}
                         className="min-h-[48px] rounded-[14px] border border-red-600 px-4 font-medium text-red-700 hover:bg-red-50 dark:border-red-400 dark:text-red-300 dark:hover:bg-red-950/40"
                       >
                         Reject
-                      </button>
+                      </button></Changes>
                       <button
                         type="button"
                         onClick={() => onOpen(r.id)}
@@ -335,7 +337,7 @@ export function PapersToCheckTab({
             description={menuFor ? [dayLabel(menuFor.created_at), pagesLabel(menuFor.pageCount), sourceChip(menuFor)].filter(Boolean).join(" · ") : undefined}
             actions={menuFor ? [
               ...(menuFor.status === "needs_page" ? [] : [{ key: "open", label: "Open", icon: <FileText className="h-5 w-5" />, tint: "bg-indigo-100 text-indigo-600", onSelect: () => onOpen(menuFor.id) }]),
-              { key: "reject", label: "Reject", icon: <AlertCircle className="h-5 w-5" />, danger: true, onSelect: () => setRejecting(menuFor.id) },
+              ...(canChange ? [{ key: "reject", label: "Reject", icon: <AlertCircle className="h-5 w-5" />, danger: true, onSelect: () => setRejecting(menuFor.id) }] : []),
             ] : []}
           />
         </>

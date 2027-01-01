@@ -63,6 +63,7 @@ import { PhoneFilters } from '../../phone/PhoneStats';
 import { PhoneMore } from '../../phone/PhoneMore';
 import { SourceEvidenceModal } from './SourceEvidenceModal';
 import { ListSkeleton } from '../../ui/LoadingSkeletons';
+import { wentOut } from '../../../utils/saveFile';
 
 interface OdometerHistoryProps {
   vehicleId: string;
@@ -131,9 +132,9 @@ const OdometerHistoryInternal: React.FC<OdometerHistoryProps> = ({
           
           // 3. Download
           const filename = `master_odometer_log_${vehicleId}_${new Date().toISOString().split('T')[0]}`;
-          await downloadCSV(exportRows, filename, { checksum: true });
+          const out = await downloadCSV(exportRows, filename, { checksum: true });
           
-          toast.success(`Exported ${exportRows.length} records successfully.`);
+          if (wentOut(out)) toast.success(`Exported ${exportRows.length} records successfully.`);
       } catch (error) {
           console.error("Export failed:", error);
           toast.error("Failed to export master log");
@@ -160,9 +161,9 @@ const OdometerHistoryInternal: React.FC<OdometerHistoryProps> = ({
           
           // 3. Download
           const filename = `checkin_export_${vehicleId}_${new Date().toISOString().split('T')[0]}`;
-          await downloadCSV(exportRows, filename, { checksum: true });
+          const out = await downloadCSV(exportRows, filename, { checksum: true });
           
-          toast.success(`Exported ${exportRows.length} check-in records.`);
+          if (wentOut(out)) toast.success(`Exported ${exportRows.length} check-in records.`);
       } catch (error) {
           console.error("Check-in export failed:", error);
           toast.error("Failed to export check-ins");

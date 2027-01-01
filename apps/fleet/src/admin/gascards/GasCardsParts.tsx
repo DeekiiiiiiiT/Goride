@@ -119,7 +119,7 @@ export function StatusCard({
 }) {
   const used = status ? `${status.pullsToday} of ${status.settings.maxPerDay} pulls used today.` : '';
   const pullBtn = (
-    <Button kind="primary" icon="cloud_download" disabled={pullDisabled || starting} onClick={onPull} data-testid="jaa-pull-button" className={phone ? 'w-full' : undefined}>
+    <Button change kind="primary" icon="cloud_download" disabled={pullDisabled || starting} onClick={onPull} data-testid="jaa-pull-button" className={phone ? 'w-full' : undefined}>
       {starting ? 'Starting…' : 'Pull from Advance Fleet Card'}
     </Button>
   );
@@ -170,7 +170,7 @@ export function StatusCard({
           {pullBtn}
           {reason}
         </div>
-        <Button onClick={onUpload} data-testid="jaa-upload-button">Upload statement instead</Button>
+        <Button change onClick={onUpload} data-testid="jaa-upload-button">Upload statement instead</Button>
       </div>
     </SectionCard>
   );
@@ -339,7 +339,7 @@ export function SummaryPanel({
                   <div className="text-[14px] text-[#475569]">{plural(c.count, 'fill')} · {jmd(c.amount)}</div>
                 </div>
               </div>
-              <Button size="sm" onClick={() => onAddCard(c.cardCode)} className={phone ? 'w-full' : undefined} data-testid="jaa-add-card">Add card</Button>
+              <Button change size="sm" onClick={() => onAddCard(c.cardCode)} className={phone ? 'w-full' : undefined} data-testid="jaa-add-card">Add card</Button>
             </div>
           ))}
         </div>
@@ -499,8 +499,8 @@ export function UnmatchedList({ rows, phone, busyId, onAddCard, onRetry, onHeld 
       </>
     ) : (
       <>
-        <Button size="sm" onClick={() => onAddCard(r.cardCode)} data-testid="jaa-add-card">Add card</Button>
-        <Button size="sm" disabled={busyId === r.id} onClick={() => onRetry(r)} data-testid="jaa-retry">{busyId === r.id ? 'Trying…' : 'Retry'}</Button>
+        <Button change size="sm" onClick={() => onAddCard(r.cardCode)} data-testid="jaa-add-card">Add card</Button>
+        <Button change size="sm" disabled={busyId === r.id} onClick={() => onRetry(r)} data-testid="jaa-retry">{busyId === r.id ? 'Trying…' : 'Retry'}</Button>
       </>
     );
   const why = (r: OpenUnmatched) => <Chip tone="amber">{r.reason ? HELD_TEXT[r.reason] ?? 'Needs a look' : "Card isn't in Roam"}</Chip>;

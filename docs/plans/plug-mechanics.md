@@ -3,8 +3,9 @@
 ## Where we stopped
 
 - **31 Dec 2026, Rev 2.** DSH's second opinion ([report](plug-mechanics-second-opinion.md)) checked against the code and worked in: §12b. Worktree `C:/Roam/goride-plug-mechanics`, branch `plug-mechanics`.
-- **All 6 slices are built** on the branch, code reviewed, not live. Test copy slot a. Results: §11b.
-- **Next:** the owner tries it on the test copy. Nothing goes live until they say so.
+- **LIVE on the web 31 Dec 2026** (owner: "go live"), DeekiiiiiiiT/Goride#314: privacy page and Terms (now on roamnexus.app, where roamenterprise.co forwards), 5 migrations, server, Partners web, Roam Plug Admin. Live matched the tested copy, 580 of 580 functions, tables and timers. Results: §11b.
+- **Checked on a real phone 31 Dec** (Xiaomi, Android 15, test apps, made-up shops): every Roam Plug and Partners phone check, 2 to 3 seconds from Google to an alert on a closed app. Found and fixed: a garage without parts, and staff, were never asked to turn on alerts for new orders; Reorder alerts and New orders each look at their own Android switch now; never 31 minutes left of 30.
+- **Next:** the owner uploads Roam Plug 12 (1.0.11) and Partners 3 (1.0.2) to Play, in place of 11 and 2. Not tried: the order email in a real inbox. The lawyer reads the Terms.
 - **Going live, in this order** (each step works with the ones before it, and with the apps people have now):
   1. Fetch and merge main. Compare every copied function with live again (31 Dec: 28 of 29 matched, `explorer.health` was behind and is fixed).
   2. The privacy page (Enterprise, deployed by hand) and the terms (`apps/nexus/site/legal.mjs`). The terms' Mechanics words are for the lawyer to read.

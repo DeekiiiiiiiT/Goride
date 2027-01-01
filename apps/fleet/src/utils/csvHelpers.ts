@@ -66,6 +66,7 @@ export const DEFAULT_SYSTEM_FIELDS: FieldDefinition[] = [
 export const DEFAULT_FIELDS = DEFAULT_SYSTEM_FIELDS;
 
 import { FLEET_ORG_UUID, isFleetOrgUuid } from './fleetOrgIdentity';
+import { saveFile, type SaveResult } from './saveFile';
 export { FLEET_ORG_UUID };
 
 /** Never treat fleet Organization UUID (hardcoded or from this import’s org metrics) as a driver. */
@@ -1203,7 +1204,7 @@ export function mergeAndProcessData(
     // Pre-populate `trip_activity` Trip UUIDs BEFORE any `payments_transaction` merge.
     // If `uber_payment` runs first in `files` order, `uberTripActivityTripIds` was still empty,
     // so every `trip fare adjust order` row was misclassified as prior-period adjustment
-    // (e.g. all 8 rows ≈ $3,688.70; Tips stayed $0). Upload order must not affect classification.
+    // (every row went to the wrong place; Tips stayed $0). Upload order must not affect classification.
     for (const file of files) {
         if (file.type !== 'uber_trip') continue;
         for (const row of file.rows) {
@@ -1805,7 +1806,7 @@ export function mergeAndProcessData(
                     // FIX for Zero-Earnings Rows (Adjustments/Tips)
                     // If "Your earnings" is 0, but "Paid to you" has value:
                     // 1. If it's a TIP -> It IS new Gross Revenue. Add it.
-                    // 2. If it's a FARE ADJUSTMENT (like the $418.44 case) -> It is likely a Net Payout correction, NOT new Gross Revenue.
+                    // 2. If it's a FARE ADJUSTMENT (a small correction line) -> It is likely a Net Payout correction, NOT new Gross Revenue.
                     //    We should NOT add it to 'amount' (Gross), but we SHOULD add it to 'netTransaction' (Payout).
                     
                     // Check the dedicated Tip column (not just Description) for tip detection
@@ -2986,8 +2987,8 @@ export function processData(rows: ParsedRow[], mapping: CsvMapping, availableFie
   });
 }
 
-export const exportToCSV = (data: any[], filename: string) => {
-  if (!data.length) return;
+export const exportToCSV = async (data: any[], filename: string): Promise<SaveResult> => {
+  if (!data.length) return 'saved'; // No rows, no file.
   // Pre-process: Convert ISO date strings to DD/MM/YYYY (Jamaica standard)
   const isoDateRegex = /^\d{4}-\d{2}-\d{2}(T.*)?$/;
   const processed = data.map(row => {
@@ -3008,17 +3009,7 @@ export const exportToCSV = (data: any[], filename: string) => {
     return newRow;
   });
   const csv = Papa.unparse(processed);
-  const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-  const link = document.createElement('a');
-  if (link.download !== undefined) {
-    const url = URL.createObjectURL(blob);
-    link.setAttribute('href', url);
-    link.setAttribute('download', filename);
-    link.style.visibility = 'hidden';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
-  }
+  return saveFile(filename, csv);
 };
 
 export const downloadTemplate = (fields: FieldDefinition[]) => {
@@ -3029,15 +3020,7 @@ export const downloadTemplate = (fields: FieldDefinition[]) => {
         data: [] 
     });
     
-    const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
-    const link = document.createElement('a');
-    const url = URL.createObjectURL(blob);
-    link.setAttribute('href', url);
-    link.setAttribute('download', 'roam_import_template.csv');
-    link.style.visibility = 'hidden';
-    document.body.appendChild(link);
-    link.click();
-    document.body.removeChild(link);
+    void saveFile('roam_import_template.csv', csv);
 };
 
 // --- PHASE 2: AI PAYLOAD CONSTRUCTION ---

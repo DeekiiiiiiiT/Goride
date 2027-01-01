@@ -2,10 +2,10 @@
 
 **Status:** Historical audit — **superseded** by [`MONEY_LEDGER_RULES.md`](MONEY_LEDGER_RULES.md) and the Wallet Architecture implementation plan. Do not use this doc to decide merges of Fleet Cash Wallet into Roam Cash/Digital/Debt.
 **Date:** 2026-07-26 (audit); rules locked 2026-07-26
-**Trigger:** Fleet Ops Trip Analytics (roamfleet.co) shows driver Keron Gabriel Rowland with `$6,500` total earnings / cash for the week (4 completed trips, 3 tagged "Manual Entry"). The driver app's Earnings screen (roamdriver.co) shows `JMD 0.00` everywhere — Total Earnings, Cash in Hand, Cash wallet chip, Card trips.
+**Trigger:** Fleet Ops Trip Analytics (roamfleet.co) shows driver Keron Gabriel Rowland with `$•••` total earnings / cash for the week (4 completed trips, 3 tagged "Manual Entry"). The driver app's Earnings screen (roamdriver.co) shows `JMD 0.00` everywhere — Total Earnings, Cash in Hand, Cash wallet chip, Card trips.
 **Relationship to prior audits:** Builds directly on [`FLEET_DRIVER_MIGRATION_AUDIT.md`](FLEET_DRIVER_MIGRATION_AUDIT.md) (dispatch eligibility / UI unification) and [`../../FLEET_INDEPENDENT_UI_AUDIT.md`](../../FLEET_INDEPENDENT_UI_AUDIT.md) (screen-by-screen fleet vs. independent UI diff). Those docs flagged the earnings data-layer split as the highest-effort open item and as a "no fleet payout/ledger attribution" gap (§3.3/§4.6 of the migration audit) — this doc is the deep-dive on exactly what that means for wallets specifically, now that the UI side of that migration has already landed.
 
-**Resolution direction (locked):** Two desks stay separate (Roam platform vs fleet ops). Keron’s $0 Roam wallet with $6,500 fleet books is correct for manual-only weeks. See [`MONEY_LEDGER_RULES.md`](MONEY_LEDGER_RULES.md).
+**Resolution direction (locked):** Two desks stay separate (Roam platform vs fleet ops). Keron’s $0 Roam wallet with $••• fleet books is correct for manual-only weeks. See [`MONEY_LEDGER_RULES.md`](MONEY_LEDGER_RULES.md).
 
 ---
 
@@ -101,7 +101,7 @@ The 4 trips shown for Keron (3 tagged "Manual Entry") come from the Fleet dashbo
 | Fleet admin "Log Manual Trip" | ❌ | ✅ | ❌ | ✅ |
 | Driver's own "Start Trip" | ❌ | ✅ | ❌ | ✅ |
 
-Keron's 4 trips are all manual-track trips (or a mix that happens to route entirely through the manual track this week), so they only populate the right-hand column — hence Fleet Ops shows $6,500 and the driver app shows $0.00. This is not a bug in either individual system; it's a missing link between them.
+Keron's 4 trips are all manual-track trips (or a mix that happens to route entirely through the manual track this week), so they only populate the right-hand column — hence Fleet Ops shows $••• and the driver app shows $0.00. This is not a bug in either individual system; it's a missing link between them.
 
 ### 2.4 Independent drivers never hit this gap today
 Independent drivers have no manual-trip entry point at all in the current UI — every trip of theirs originates as a Roam dispatch, so 100% of their trips take the left-hand path above. That's why "it works for independent drivers" — there's no manual track for them to fall into.
@@ -176,6 +176,6 @@ These are two independent debts, in different directions, to different parties, 
 2. **Fleet "cash owed" vs. platform "cash in hand" (§3.2):** should these become one ledger, stay two ledgers that reference each other, or remain intentionally separate (fleet-internal accounting vs. Roam-platform accounting)? This is a product/business decision, not just an engineering one — it determines the scope of everything else.
 3. **Weekly Settlement / Fuel Wallet / Transaction Ledger (§3.1):** was dropping these from the driver-facing app intentional (moved to fleet-admin-only visibility) or an unintended regression from the earnings-page unification? If drivers need to see them, where do they live in the new unified UI — folded into the existing Cash/Digital/Debt tabs, or restored as a separate screen?
 4. **Fuel/expense reimbursement (§3.3):** once the ledger question (#2) is answered, does a fuel expense need to post an offsetting entry into whichever ledger(s) track "cash owed," so the driver's wallet reflects reimbursements in real time?
-5. **Scope of the fix:** does this need to work retroactively (backfill Keron's existing $6,500 of manually-logged trips into the `rides` ledger) or only prospectively (new manual trips going forward)?
+5. **Scope of the fix:** does this need to work retroactively (backfill Keron's existing $••• of manually-logged trips into the `rides` ledger) or only prospectively (new manual trips going forward)?
 
 This document is descriptive only — no implementation plan or code changes are included. Use it as the reference point when scoping the actual fix.

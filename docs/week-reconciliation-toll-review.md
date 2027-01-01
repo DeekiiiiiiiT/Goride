@@ -91,7 +91,7 @@ Tolls, trips, dispute refunds and claims are kept in a shared key-value store (`
   - tolls and trips: `findTollsInDateRange` / `findTripsInDateRange` (`toll_match_index.ts`), date filter only;
   - dispute refunds: `loadDisputeRefundRecords` (`toll_period_inputs.ts`), every refund;
   - claims: `loadAllByPrefix("claim:")`, every claim.
-- Seen on the test copy: a company with no tolls and no Uber files was refused *"2 dispute refunds, J$500 residual"*. Those are another company's numbers for the same week.
+- Seen on the test copy: a company with no tolls and no Uber files was refused *"2 dispute refunds, J$••• residual"*. Those are another company's numbers for the same week.
 - Not yet checked in live. The effect: in any week where two companies both have tolls, refunds or claims, each sees the other's items and neither can seal Tolls.
 - **Which records carry a company (checked in round 2):**
   - tolls: yes (`organizationId` on the record; Charge Driver copies it from the toll, `claim_service.ts:180`);

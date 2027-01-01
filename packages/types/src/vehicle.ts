@@ -160,7 +160,7 @@ export interface Vehicle {
    * Platforms this vehicle is used on. Empty/missing → treat as rideshare-only (legacy).
    * Dual-tagged vehicles appear on both Fleet Vehicles tabs.
    */
-  serviceLines?: Array<'rideshare' | 'rush_delivery'>;
+  serviceLines?: Array<'rideshare' | 'rush_delivery' | 'rental'>;
 
   /** Uber Vehicles API id — set by Settings → Uber Fleet sync. */
   uberVehicleId?: string;
@@ -232,6 +232,9 @@ export interface Vehicle {
   laNumber?: string;
   
   // Toll Configuration
+  /** The day it left the fleet, and why: sold, written_off or gave_back. Its records stay. */
+  leftFleetOn?: string | null;
+  leftFleetWhy?: string | null;
   /** Roam Tracking: GPS tracker ID (IMEI or phone app ID). One per vehicle across all companies. */
   gpsTrackerId?: string | null;
   tollTagId?: string;       // The visible Tag Number (e.g. "212100200451")

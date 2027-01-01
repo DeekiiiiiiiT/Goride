@@ -94,7 +94,7 @@ export type FuelV3Result = {
 
 const toMinor = (j: number) => Math.round((Number(j) || 0) * 100);
 const nonNeg = (n: unknown) => Math.max(0, Number(n) || 0);
-/** Half-up to whole cents, robust to float noise (1222.5549… → 122255; 122.2555 → 12226). */
+/** Half-up to whole cents, robust to float noise (1312.3752… → 131238; 131.2375 → 13124). */
 const roundMinor = (j: number) => Math.floor(j * 100 + 0.5 + 1e-9);
 
 /** Split `totalMinor` cents over weights; the parts always sum to `totalMinor`. */

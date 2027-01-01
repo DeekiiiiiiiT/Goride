@@ -1,7 +1,7 @@
 /**
  * Rev4 Stage 0 one-off: heal driver 73e5b1dc week 2026-08-24.
  * Authority = closed fuel week_statement (consumption_strip), not corrupt snap.
- * Run: SUPABASE_URL + SUPABASE_SERVICE_ROLE_KEY set; deno run -A scripts/rev4-stage0-heal-2026-08-24.ts
+ * Already run on production; kept for the record and stopped from running again.
  */
 import { createClient } from "npm:@supabase/supabase-js@2";
 import {
@@ -18,12 +18,12 @@ const DRIVER = "73e5b1dc-01b4-45ee-a34a-25a3256b9841";
 const KV_KEY = `finalized_report:${WEEK}:${DRIVER}`;
 const PERIOD_ID = `${ORG}:${WEEK}`;
 
-// Closed statement v13 (consumption_strip) — major units
+// The real run used the closed statement (consumption_strip). These amounts are made up: the repository is public.
 const STMT = {
-  driverShare: 5784.98,
-  companyShare: 29211.62,
-  totalSpend: 34996.6,
-  miscellaneousCost: 3063.23,
+  driverShare: 6120.45,
+  companyShare: 30410.35,
+  totalSpend: 36530.8,
+  miscellaneousCost: 2985.15,
 };
 
 function sb() {
@@ -34,6 +34,7 @@ function sb() {
 }
 
 async function main() {
+  throw new Error("Already run on production. The amounts in this file are made up, so it must not run again.");
   const client = sb();
 
   const { data: kvRow, error: kvErr } = await client

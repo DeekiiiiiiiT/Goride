@@ -13,7 +13,7 @@ function entry(partial: Partial<FuelEntryLike>): FuelEntryLike {
   return {
     id: partial.id || crypto.randomUUID(),
     date: partial.date || '2025-03-27',
-    amount: partial.amount ?? 6726.8,
+    amount: partial.amount ?? 5642.57,
     liters: partial.liters ?? 36.2,
     pricePerLiter: partial.pricePerLiter,
     location: partial.location,
@@ -95,7 +95,7 @@ describe('matchJaaStatementToDriverLogs', () => {
       paymentSource: 'Gas_Card',
       vehicleId: 'veh-a',
       cardId: 'card-1',
-      pricePerLiter: 185.82,
+      pricePerLiter: 155.88,
     });
     const pairs = matchJaaStatementToDriverLogs([statement], [driver]);
     const matched = pairs.filter((p) => p.status === 'matched');
@@ -262,7 +262,7 @@ describe('matchJaaStatementToDriverLogs', () => {
 
     const statements = [
       stmt('s-14', '2026-08-14', '17:29:49', 'approved_fuel', 2950, 12.89),
-      stmt('s-13', '2026-08-13', '17:36:36', 'approved_fuel', 6003.8, 25.22),
+      stmt('s-13', '2026-08-13', '17:36:36', 'approved_fuel', 5036.14, 25.22),
       stmt('s-11', '2026-08-11', '10:08:32', 'approved_fuel', 6045, 26.31),
       stmt('d-1105', '2026-08-11', '10:05:48', 'declined', 6045, null),
       stmt('d-1104', '2026-08-11', '10:04:04', 'declined', 6045, null),

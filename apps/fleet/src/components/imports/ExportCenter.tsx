@@ -33,6 +33,8 @@ import { CategoryGroupCard, CategoryGroup } from './CategoryGroupCard';
 import { useServiceLineScopeParam } from '../../hooks/useServiceLineScopeParam';
 import { OnPhone, PhoneFooter, PhoneSearch, PhoneTitle, usePhoneFrame } from '../phone/PhoneFrame';
 import { btn } from '../money/moneyLook';
+import { saveFiles, wentOut, type FileToSave } from '../../utils/saveFile';
+import { Capacitor } from '@capacitor/core';
 
 // ═══════════════════════════════════════════════════════════════════════════
 // Types
@@ -118,8 +120,9 @@ async function handleGenericExport<T>(
   filenameBase: string,
   dateRange?: DateRange,
   format: ExportFormat = 'csv',
-  opts?: { nested?: boolean },
-): Promise<number> {
+  /** collect: keep the file for one share window at the end, instead of saving it now. */
+  opts?: { nested?: boolean; collect?: FileToSave[] },
+): Promise<number | 'closed'> {
   if (!opts?.nested) {
     if (exportLockHeld) {
       toast.message('Another export is still running — try again when it finishes.');
@@ -149,15 +152,13 @@ async function handleGenericExport<T>(
       filename = `roam_${filenameBase}_${today}.${ext}`;
     }
 
-    if (format === 'json') {
-      const blob = JSON.stringify(data, null, 2);
-      downloadBlob(blob, filename);
-    } else {
-      const csv = jsonToCsv(data, columns);
-      downloadBlob(csv, filename);
-    }
-
     toast.dismiss(toastId);
+    const content = format === 'json' ? JSON.stringify(data, null, 2) : jsonToCsv(data, columns);
+    if (opts?.collect) {
+      opts.collect.push({ name: filename, content });
+      return data.length;
+    }
+    if (!wentOut(await downloadBlob(content, filename))) return 'closed';
     toast.success(`Exported ${data.length.toLocaleString()} ${label} as ${ext.toUpperCase()}.`);
     return data.length;
   } catch (err: any) {
@@ -395,22 +396,24 @@ export function ExportCenter() {
 
     await runBackgroundJobToast(
       async () => {
+        // The phone app shares every file at once; a browser downloads each one as it is ready.
+        const collect: FileToSave[] | undefined = Capacitor.isNativePlatform() ? [] : undefined;
         const categories = [
-          { label: 'trips', fn: () => handleGenericExport('trips', () => fetchAllTrips(undefined, undefined, undefined, scopedLine), TRIP_CSV_COLUMNS, 'trips', undefined, 'csv', { nested: true }) },
-          { label: 'drivers', fn: () => handleGenericExport('driver profiles', fetchAllDrivers, DRIVER_CSV_COLUMNS, 'drivers', undefined, 'csv', { nested: true }) },
-          { label: 'driver metrics', fn: () => handleGenericExport('driver metrics', fetchAllDriverMetrics, DRIVER_METRICS_CSV_COLUMNS, 'driver_metrics', undefined, 'csv', { nested: true }) },
-          { label: 'vehicles', fn: () => handleGenericExport('vehicle profiles', fetchAllVehicles, VEHICLE_CSV_COLUMNS, 'vehicles', undefined, 'csv', { nested: true }) },
-          { label: 'vehicle metrics', fn: () => handleGenericExport('vehicle metrics', fetchAllVehicleMetrics, VEHICLE_METRICS_CSV_COLUMNS, 'vehicle_metrics', undefined, 'csv', { nested: true }) },
-          { label: 'transactions', fn: () => handleGenericExport('transactions', fetchAllTransactions, TRANSACTION_CSV_COLUMNS, 'transactions', undefined, 'csv', { nested: true }) },
-          { label: 'fuel', fn: () => handleGenericExport('fuel logs', exportFetchAllFuelLogs, FUEL_CSV_COLUMNS, 'fuel', undefined, 'csv', { nested: true }) },
-          { label: 'service', fn: () => handleGenericExport('service logs', exportFetchAllServiceLogs, SERVICE_CSV_COLUMNS, 'service', undefined, 'csv', { nested: true }) },
-          { label: 'odometer', fn: () => handleGenericExport('odometer readings', exportFetchAllOdometerReadings, ODOMETER_CSV_COLUMNS, 'odometer', undefined, 'csv', { nested: true }) },
-          { label: 'check-ins', fn: () => handleGenericExport('check-ins', exportFetchAllCheckIns, CHECKIN_CSV_COLUMNS, 'checkins', undefined, 'csv', { nested: true }) },
-          { label: 'toll tags', fn: () => handleGenericExport('toll tags', fetchAllTollTags, TOLL_TAG_CSV_COLUMNS, 'toll_tags', undefined, 'csv', { nested: true }) },
-          { label: 'toll plazas', fn: () => handleGenericExport('toll plazas', fetchAllTollPlazas, TOLL_PLAZA_CSV_COLUMNS, 'toll_plazas', undefined, 'csv', { nested: true }) },
-          { label: 'claims', fn: () => handleGenericExport('claims', fetchAllClaims, CLAIM_CSV_COLUMNS, 'claims', undefined, 'csv', { nested: true }) },
-          { label: 'equipment', fn: () => handleGenericExport('equipment', fetchAllEquipment, EQUIPMENT_CSV_COLUMNS, 'equipment', undefined, 'csv', { nested: true }) },
-          { label: 'inventory', fn: () => handleGenericExport('inventory', fetchAllInventory, INVENTORY_CSV_COLUMNS, 'inventory', undefined, 'csv', { nested: true }) },
+          { label: 'trips', fn: () => handleGenericExport('trips', () => fetchAllTrips(undefined, undefined, undefined, scopedLine), TRIP_CSV_COLUMNS, 'trips', undefined, 'csv', { nested: true, collect }) },
+          { label: 'drivers', fn: () => handleGenericExport('driver profiles', fetchAllDrivers, DRIVER_CSV_COLUMNS, 'drivers', undefined, 'csv', { nested: true, collect }) },
+          { label: 'driver metrics', fn: () => handleGenericExport('driver metrics', fetchAllDriverMetrics, DRIVER_METRICS_CSV_COLUMNS, 'driver_metrics', undefined, 'csv', { nested: true, collect }) },
+          { label: 'vehicles', fn: () => handleGenericExport('vehicle profiles', fetchAllVehicles, VEHICLE_CSV_COLUMNS, 'vehicles', undefined, 'csv', { nested: true, collect }) },
+          { label: 'vehicle metrics', fn: () => handleGenericExport('vehicle metrics', fetchAllVehicleMetrics, VEHICLE_METRICS_CSV_COLUMNS, 'vehicle_metrics', undefined, 'csv', { nested: true, collect }) },
+          { label: 'transactions', fn: () => handleGenericExport('transactions', fetchAllTransactions, TRANSACTION_CSV_COLUMNS, 'transactions', undefined, 'csv', { nested: true, collect }) },
+          { label: 'fuel', fn: () => handleGenericExport('fuel logs', exportFetchAllFuelLogs, FUEL_CSV_COLUMNS, 'fuel', undefined, 'csv', { nested: true, collect }) },
+          { label: 'service', fn: () => handleGenericExport('service logs', exportFetchAllServiceLogs, SERVICE_CSV_COLUMNS, 'service', undefined, 'csv', { nested: true, collect }) },
+          { label: 'odometer', fn: () => handleGenericExport('odometer readings', exportFetchAllOdometerReadings, ODOMETER_CSV_COLUMNS, 'odometer', undefined, 'csv', { nested: true, collect }) },
+          { label: 'check-ins', fn: () => handleGenericExport('check-ins', exportFetchAllCheckIns, CHECKIN_CSV_COLUMNS, 'checkins', undefined, 'csv', { nested: true, collect }) },
+          { label: 'toll tags', fn: () => handleGenericExport('toll tags', fetchAllTollTags, TOLL_TAG_CSV_COLUMNS, 'toll_tags', undefined, 'csv', { nested: true, collect }) },
+          { label: 'toll plazas', fn: () => handleGenericExport('toll plazas', fetchAllTollPlazas, TOLL_PLAZA_CSV_COLUMNS, 'toll_plazas', undefined, 'csv', { nested: true, collect }) },
+          { label: 'claims', fn: () => handleGenericExport('claims', fetchAllClaims, CLAIM_CSV_COLUMNS, 'claims', undefined, 'csv', { nested: true, collect }) },
+          { label: 'equipment', fn: () => handleGenericExport('equipment', fetchAllEquipment, EQUIPMENT_CSV_COLUMNS, 'equipment', undefined, 'csv', { nested: true, collect }) },
+          { label: 'inventory', fn: () => handleGenericExport('inventory', fetchAllInventory, INVENTORY_CSV_COLUMNS, 'inventory', undefined, 'csv', { nested: true, collect }) },
         ];
 
         let totalRecords = 0;
@@ -423,6 +426,7 @@ export function ExportCenter() {
           toast.loading(`Exporting ${i + 1}/${categories.length}: ${cat.label}...`, { id: 'export-all-progress' });
           try {
             const count = await cat.fn();
+            if (count === 'closed') continue;
             if (count > 0) successCount++;
             totalRecords += count;
           } catch {
@@ -431,6 +435,7 @@ export function ExportCenter() {
         }
 
         toast.dismiss('export-all-progress');
+        if (collect?.length && !wentOut(await saveFiles(collect))) throw new Error('Nothing was shared');
         if (failed.length > 0) {
           toast.warning(`Export All finished with failures: ${failed.join(', ')}`);
         }
@@ -440,7 +445,7 @@ export function ExportCenter() {
         loading: 'Exporting all categories…',
         success: (r: any) =>
           `Export All complete: ${r.successCount} files, ${Number(r.totalRecords).toLocaleString()} total records${r.failed?.length ? ` (${r.failed.length} failed)` : ''}.`,
-        error: 'Export All failed',
+        error: 'Export All stopped: nothing was shared.',
       },
     );
 

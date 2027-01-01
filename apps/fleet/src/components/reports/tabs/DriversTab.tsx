@@ -23,6 +23,7 @@ import {
 import { btn } from '../../money/moneyLook';
 import { usePhoneFrame } from '../../phone/PhoneFrame';
 import { PhoneFacts, PhoneSheetRow } from '../../drivers/look/PhoneRows';
+import { usePlan } from '../../../plan/PlanContext';
 import { AllNumbersRow, ReportList, ReportMore, ReportNumbers, type ReportNumber } from '../phoneReport';
 
 function payStatus(x: ReturnType<typeof driverRows>[number]) {
@@ -34,6 +35,8 @@ function payStatus(x: ReturnType<typeof driverRows>[number]) {
 export function DriversTab({ ctx }: { ctx: ReportCtx }) {
   const q = useOpsReport(ctx.period, ctx.compare);
   const trend = useOpsTrend(ctx.period);
+  const plan = usePlan();
+  const paid = plan.has('driver_pay');
   const phone = usePhoneFrame() !== null;
   const spark = (pick: (t: NonNullable<typeof trend.data>['points'][number]['totals']) => number) =>
     trend.data?.points.map((p) => pick(p.totals));
@@ -44,8 +47,8 @@ export function DriversTab({ ctx }: { ctx: ReportCtx }) {
     const numbers: ReportNumber[] = t && p ? [
       { label: 'Trips', value: num(t.trips), current: t.trips, previous: p.trips, before: num(p.trips) },
       { label: 'Money brought in', value: jmd(t.moneyIn), tone: 'good', current: t.moneyIn, previous: p.moneyIn, before: jmd(p.moneyIn) },
-      { label: "Drivers' share", value: jmd(t.driverShare), tone: 'brand', current: t.driverShare, previous: p.driverShare, before: jmd(p.driverShare) },
-      { label: 'Cash still with drivers', value: jmd(t.stillOwed), tone: t.stillOwed > 0 ? 'warn' : undefined, note: `${t.owingDrivers} of ${plural(t.drivers, 'driver')}` },
+      ...(paid ? [{ label: "Drivers' share", value: jmd(t.driverShare), tone: 'brand', current: t.driverShare, previous: p.driverShare, before: jmd(p.driverShare) },
+      { label: 'Cash still with drivers', value: jmd(t.stillOwed), tone: t.stillOwed > 0 ? 'warn' : undefined, note: `${t.owingDrivers} of ${plural(t.drivers, 'driver')}` }] as ReportNumber[] : []),
     ] : [];
     const d = q.data;
     const weeks = d ? [...new Set(d.current.driverWeeks.map((w) => w.weekStart))].sort().reverse() : [];
@@ -59,24 +62,23 @@ export function DriversTab({ ctx }: { ctx: ReportCtx }) {
               title={x.name}
               sub={[plural(x.trips, 'trip'), x.plate].filter(Boolean).join(' · ')}
               value={jmd(x.moneyIn)}
-              chip={payStatus(x)}
+              chip={paid ? payStatus(x) : undefined}
               sheetTitle={x.name}
-              footer={
+              footer={paid ? (
                 <button type="button" className={btn.primary} onClick={() => ctx.onNavigate('driver-settlements')}>
                   Open settlement
                 </button>
-              }
+              ) : undefined}
             >
-              <div className="mb-2">{payStatus(x)}</div>
+              {paid ? <div className="mb-2">{payStatus(x)}</div> : null}
               <PhoneFacts
                 items={[
                   { label: 'Money brought in', value: <span className="inline-flex items-center gap-2">{ctx.showCompare ? <ChangeChip change={x.moneyInChange} higherIsBetter /> : null}{jmd(x.moneyIn)}</span> },
                   { label: 'Trips', value: num(x.trips) },
-                  { label: "Drivers' share", value: jmd(x.driverShare) },
-                  { label: 'Fuel used', value: jmd(x.fuel) },
-                  { label: 'Tolls', value: jmd(x.tolls) },
-                  { label: 'Cash handed in', value: jmd(x.cashHandedIn) },
-                  { label: 'Still owed', value: jmd(x.stillOwed), tone: x.stillOwed > 0 ? 'warn' : undefined, strong: true },
+                  ...(paid ? [{ label: "Drivers' share", value: jmd(x.driverShare) }] : []),
+                  ...(plan.has('fuel') ? [{ label: 'Fuel used', value: jmd(x.fuel) }] : []),
+                  ...(plan.has('tolls') ? [{ label: 'Tolls', value: jmd(x.tolls) }] : []),
+                  ...(paid ? [{ label: 'Cash handed in', value: jmd(x.cashHandedIn) }, { label: 'Still owed', value: jmd(x.stillOwed), tone: x.stillOwed > 0 ? 'warn' as const : undefined, strong: true }] : []),
                 ]}
               />
             </PhoneSheetRow>
@@ -146,7 +148,7 @@ export function DriversTab({ ctx }: { ctx: ReportCtx }) {
                   spark={spark((x) => x.driverMoneyIn)}
                   sparkColour="#006e4c"
                 />
-                <HeroCard
+                {paid ? <><HeroCard
                   label="Drivers' share"
                   tone="blue"
                   icon={<Users className="w-5 h-5" />}
@@ -169,7 +171,7 @@ export function DriversTab({ ctx }: { ctx: ReportCtx }) {
                   showCompare={false}
                   spark={spark((x) => x.stillOwed)}
                   sparkColour="#d97706"
-                />
+                /></> : null}
               </>
             );
           })()
@@ -212,7 +214,7 @@ export function DriversTab({ ctx }: { ctx: ReportCtx }) {
         </QueryBody>
       </Card>
 
-      <Card title="Pay and cash" testId="reports-pay-cash">
+      {paid ? <Card title="Pay and cash" testId="reports-pay-cash">
         <QueryBody q={q} title="Pay and cash" lines={3}>
           {(d) => {
             const rows = driverRows({ current: d.current, compare: d.compare });
@@ -254,7 +256,7 @@ export function DriversTab({ ctx }: { ctx: ReportCtx }) {
             );
           }}
         </QueryBody>
-      </Card>
+      </Card> : null}
 
       <Card title="Money brought in by week">
         <QueryBody q={q} title="Money by week" tall>

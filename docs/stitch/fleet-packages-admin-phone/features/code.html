@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet Admin — Features</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-primary": "#ffffff",
+            "inverse-on-surface": "#eff1f4",
+            "on-surface": "#191c1e",
+            "tertiary-fixed-dim": "#4fdbc8",
+            "background": "#f7f9fc",
+            "primary-container": "#008378",
+            "surface-container-high": "#e6e8eb",
+            "surface-variant": "#e0e3e6",
+            "surface-container-highest": "#e0e3e6",
+            "error-container": "#ffdad6",
+            "surface-bright": "#f7f9fc",
+            "secondary-fixed": "#c9e6ff",
+            "surface-container": "#eceef1",
+            "inverse-surface": "#2d3133",
+            "tertiary-fixed": "#71f8e4",
+            "tertiary-container": "#008376",
+            "on-primary-fixed": "#00201d",
+            "on-tertiary-container": "#f4fffb",
+            "surface": "#f7f9fc",
+            "secondary-container": "#39b8fd",
+            "on-surface-variant": "#3d4947",
+            "on-background": "#191c1e",
+            "primary-fixed-dim": "#6bd8cb",
+            "secondary-fixed-dim": "#89ceff",
+            "on-secondary-fixed-variant": "#004c6e",
+            "on-error": "#ffffff",
+            "outline": "#6d7a77",
+            "on-error-container": "#93000a",
+            "on-tertiary": "#ffffff",
+            "surface-dim": "#d8dadd",
+            "on-secondary": "#ffffff",
+            "surface-tint": "#006a61",
+            "surface-container-low": "#f2f4f7",
+            "secondary": "#006591",
+            "primary": "#00685f",
+            "surface-container-lowest": "#ffffff",
+            "tertiary": "#00685d",
+            "on-tertiary-fixed-variant": "#005048",
+            "inverse-primary": "#6bd8cb",
+            "on-primary-container": "#f4fffc",
+            "on-secondary-fixed": "#001e2f",
+            "outline-variant": "#bcc9c6",
+            "primary-fixed": "#89f5e7",
+            "error": "#ba1a1a",
+            "on-primary-fixed-variant": "#005049",
+            "on-secondary-container": "#004666",
+            "on-tertiary-fixed": "#00201c"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-lg": "1.25rem",
+            "space-xl": "1.5rem",
+            "margin": "1rem",
+            "space-xs": "0.25rem",
+            "space-md": "1rem",
+            "gutter": "0.75rem",
+            "space-sm": "0.5rem"
+          },
+          "fontFamily": {
+            "body-md-medium": ["Inter"],
+            "title-md": ["Manrope"],
+            "headline-md": ["Manrope"],
+            "body-sm": ["Inter"],
+            "metric-lg": ["Manrope"],
+            "metric-md": ["Manrope"],
+            "label-md": ["Inter"],
+            "headline-lg": ["Manrope"],
+            "body-md": ["Inter"],
+            "label-sm": ["Inter"],
+            "headline-sm": ["Manrope"]
+          },
+          "fontSize": {
+            "body-md-medium": ["15px", { "lineHeight": "22px", "fontWeight": "500" }],
+            "title-md": ["16px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "metric-lg": ["32px", { "lineHeight": "38px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "metric-md": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "label-md": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "headline-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .harbour-shadow {
+      box-shadow: 0 16px 36px -16px rgba(13, 148, 136, 0.22);
+    }
+    .ambient-wash {
+      background: radial-gradient(circle at 85% 0%, rgba(57, 184, 253, 0.14) 0%, rgba(247, 249, 252, 0) 55%),
+                  radial-gradient(circle at 10% 10%, rgba(0, 131, 120, 0.10) 0%, rgba(247, 249, 252, 0) 45%);
+    }
+  </style>
+</head>
+<body class="bg-surface-container-low min-h-screen flex justify-center items-start py-0 sm:py-6 antialiased text-on-surface">
+<div class="w-[390px] bg-background ambient-wash relative flex flex-col justify-between shadow-xl sm:rounded-[32px] overflow-hidden">
+<header class="bg-surface-container-lowest shadow-sm flex justify-between items-center w-full h-16 px-4 sticky top-0 z-40">
+<button aria-label="Menu" class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low transition-all duration-200 active:scale-95" type="button">
+<span class="material-symbols-outlined text-[24px]">menu</span>
+</button>
+<h1 class="text-title-md font-title-md font-bold tracking-tight text-on-surface">Roam Fleet Admin</h1>
+<button aria-label="Search" class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low transition-all duration-200 active:scale-95" type="button">
+<span class="material-symbols-outlined text-[24px]">search</span>
+</button>
+</header>
+<main class="px-4 pt-5 pb-24 flex-1">
+<div class="flex items-baseline justify-between mb-4">
+<div>
+<h2 class="font-headline-md text-headline-md text-on-surface">Features</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">13 active fleet modules</p>
+</div>
+<div class="flex items-center gap-1.5 bg-surface-container-lowest px-2.5 py-1 rounded-full border border-outline-variant/40">
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+<span class="w-2 h-2 rounded-full bg-secondary-container"></span>
+<span class="w-2 h-2 rounded-full bg-tertiary-fixed-dim"></span>
+<span class="font-label-sm text-label-sm text-on-surface-variant ml-0.5">Packages</span>
+</div>
+</div>
+<div class="grid grid-cols-2 gap-3">
+<article class="h-[124px] bg-surface-container-lowest rounded-[20px] border border-outline-variant/40 harbour-shadow p-3.5 flex flex-col justify-between transition-all duration-200 active:scale-[0.98]">
+<div class="flex items-start justify-between">
+<div class="w-10 h-10 rounded-xl bg-gradient-to-br from-primary to-secondary flex items-center justify-center text-on-primary shadow-sm">
+<span class="material-symbols-outlined text-[20px]">widgets</span>
+</div>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">lock</span>
+</div>
+<div>
+<h3 class="font-title-md text-title-md text-on-surface leading-tight">Base</h3>
+<div class="flex items-center justify-between mt-1.5">
+<span class="font-body-sm text-body-sm text-on-surface-variant tabular-nums">5 companies</span>
+<div class="flex items-center gap-1">
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+<span class="w-2 h-2 rounded-full bg-secondary-container"></span>
+<span class="w-2 h-2 rounded-full bg-tertiary-fixed-dim"></span>
+</div>
+</div>
+</div>
+</article>
+<article class="h-[124px] bg-surface-container-lowest rounded-[20px] border border-outline-variant/40 harbour-shadow p-3.5 flex flex-col justify-between transition-all duration-200 active:scale-[0.98]">
+<div class="flex items-start justify-between">
+<div class="w-10 h-10 rounded-xl bg-primary-fixed/60 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[20px]">local_gas_station</span>
+</div>
+</div>
+<div>
+<h3 class="font-title-md text-title-md text-on-surface leading-tight">Fuel</h3>
+<div class="flex items-center justify-between mt-1.5">
+<span class="font-body-sm text-body-sm text-on-surface-variant tabular-nums">4 companies</span>
+<div class="flex items-center gap-1">
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+<span class="w-2 h-2 rounded-full bg-secondary-container"></span>
+</div>
+</div>
+</div>
+</article>
+<article class="h-[124px] bg-surface-container-lowest rounded-[20px] border border-outline-variant/40 harbour-shadow p-3.5 flex flex-col justify-between transition-all duration-200 active:scale-[0.98]">
+<div class="flex items-start justify-between">
+<div class="w-10 h-10 rounded-xl bg-secondary-fixed/70 flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-[20px]">toll</span>
+</div>
+</div>
+<div>
+<h3 class="font-title-md text-title-md text-on-surface leading-tight">Tolls</h3>
+<div class="flex items-center justify-between mt-1.5">
+<span class="font-body-sm text-body-sm text-on-surface-variant tabular-nums">4 companies</span>
+<div class="flex items-center gap-1">
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+<span class="w-2 h-2 rounded-full bg-secondary-container"></span>
+</div>
+</div>
+</div>
+</article>
+<article class="h-[124px] bg-surface-container-lowest rounded-[20px] border border-outline-variant/40 harbour-shadow p-3.5 flex flex-col justify-between transition-all duration-200 active:scale-[0.98]">
+<div class="flex items-start justify-between">
+<div class="w-10 h-10 rounded-xl bg-tertiary-fixed/60 flex items-center justify-center text-tertiary">
+<span class="material-symbols-outlined text-[20px]">payments</span>
+</div>
+</div>
+<div>
+<h3 class="font-title-md text-title-md text-on-surface leading-tight">Driver pay</h3>
+<div class="flex items-center justify-between mt-1.5">
+<span class="font-body-sm text-body-sm text-on-surface-variant tabular-nums">4 companies</span>
+<div class="flex items-center gap-1">
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+<span class="w-2 h-2 rounded-full bg-secondary-container"></span>
+</div>
+</div>
+</div>
+</article>
+<article class="h-[124px] bg-surface-container-lowest rounded-[20px] border border-outline-variant/40 harbour-shadow p-3.5 flex flex-col justify-between transition-all duration-200 active:scale-[0.98]">
+<div class="flex items-start justify-between">
+<div class="w-10 h-10 rounded-xl bg-primary-fixed/60 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[20px]">receipt_long</span>
+</div>
+</div>
+<div>
+<h3 class="font-title-md text-title-md text-on-surface leading-tight">Expenses</h3>
+<div class="flex items-center justify-between mt-1.5">
+<span class="font-body-sm text-body-sm text-on-surface-variant tabular-nums">4 companies</span>
+<div class="flex items-center gap-1">
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+<span class="w-2 h-2 rounded-full bg-secondary-container"></span>
+</div>
+</div>
+</div>
+</article>
+<article class="h-[124px] bg-surface-container-lowest rounded-[20px] border border-outline-variant/40 harbour-shadow p-3.5 flex flex-col justify-between transition-all duration-200 active:scale-[0.98]">
+<div class="flex items-start justify-between">
+<div class="w-10 h-10 rounded-xl bg-secondary-fixed/70 flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-[20px]">build</span>
+</div>
+</div>
+<div>
+<h3 class="font-title-md text-title-md text-on-surface leading-tight">Maintenance</h3>
+<div class="flex items-center justify-between mt-1.5">
+<span class="font-body-sm text-body-sm text-on-surface-variant tabular-nums">2 companies</span>
+<div class="flex items-center gap-1">
+<span class="w-2 h-2 rounded-full bg-secondary-container"></span>
+</div>
+</div>
+</div>
+</article>
+<article class="h-[124px] bg-surface-container-lowest rounded-[20px] border border-outline-variant/40 harbour-shadow p-3.5 flex flex-col justify-between transition-all duration-200 active:scale-[0.98]">
+<div class="flex items-start justify-between">
+<div class="w-10 h-10 rounded-xl bg-tertiary-fixed/60 flex items-center justify-center text-tertiary">
+<span class="material-symbols-outlined text-[20px]">inventory</span>
+</div>
+</div>
+<div>
+<h3 class="font-title-md text-title-md text-on-surface leading-tight">Inventory</h3>
+<div class="flex items-center justify-between mt-1.5">
+<span class="font-body-sm text-body-sm text-on-surface-variant tabular-nums">2 companies</span>
+<div class="flex items-center gap-1">
+<span class="w-2 h-2 rounded-full bg-secondary-container"></span>
+</div>
+</div>
+</div>
+</article>
+<article class="h-[124px] bg-surface-container-lowest rounded-[20px] border border-outline-variant/40 harbour-shadow p-3.5 flex flex-col justify-between transition-all duration-200 active:scale-[0.98]">
+<div class="flex items-start justify-between">
+<div class="w-10 h-10 rounded-xl bg-primary-fixed/60 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[20px]">account_balance</span>
+</div>
+</div>
+<div>
+<h3 class="font-title-md text-title-md text-on-surface leading-tight">Bank &amp; Cards</h3>
+<div class="flex items-center justify-between mt-1.5">
+<span class="font-body-sm text-body-sm text-on-surface-variant tabular-nums">2 companies</span>
+<div class="flex items-center gap-1">
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+</div>
+</div>
+</div>
+</article>
+<article class="h-[124px] bg-surface-container-lowest rounded-[20px] border border-outline-variant/40 harbour-shadow p-3.5 flex flex-col justify-between transition-all duration-200 active:scale-[0.98]">
+<div class="flex items-start justify-between">
+<div class="w-10 h-10 rounded-xl bg-secondary-fixed/70 flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-[20px]">description</span>
+</div>
+</div>
+<div>
+<h3 class="font-title-md text-title-md text-on-surface leading-tight">Statements</h3>
+<div class="flex items-center justify-between mt-1.5">
+<span class="font-body-sm text-body-sm text-on-surface-variant tabular-nums">2 companies</span>
+<div class="flex items-center gap-1">
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+</div>
+</div>
+</div>
+</article>
+<article class="h-[124px] bg-surface-container-lowest rounded-[20px] border border-outline-variant/40 harbour-shadow p-3.5 flex flex-col justify-between transition-all duration-200 active:scale-[0.98]">
+<div class="flex items-start justify-between">
+<div class="w-10 h-10 rounded-xl bg-tertiary-fixed/60 flex items-center justify-center text-tertiary">
+<span class="material-symbols-outlined text-[20px]">forward_to_inbox</span>
+</div>
+</div>
+<div>
+<h3 class="font-title-md text-title-md text-on-surface leading-tight">Emailed reports</h3>
+<div class="flex items-center justify-between mt-1.5">
+<span class="font-body-sm text-body-sm text-on-surface-variant tabular-nums">2 companies</span>
+<div class="flex items-center gap-1">
+<span class="w-2 h-2 rounded-full bg-tertiary-fixed-dim"></span>
+</div>
+</div>
+</div>
+</article>
+<article class="h-[124px] bg-surface-container-lowest rounded-[20px] border border-outline-variant/40 harbour-shadow p-3.5 flex flex-col justify-between transition-all duration-200 active:scale-[0.98]">
+<div class="flex items-start justify-between">
+<div class="w-10 h-10 rounded-xl bg-error-container/50 flex items-center justify-center text-on-error-container">
+<span class="material-symbols-outlined text-[20px]">credit_card</span>
+</div>
+<span class="px-2 py-0.5 rounded-full bg-error-container/70 text-on-error-container font-label-sm text-label-sm">Paused</span>
+</div>
+<div>
+<h3 class="font-title-md text-title-md text-on-surface leading-tight">Gas card updates</h3>
+<div class="flex items-center justify-between mt-1.5">
+<span class="font-body-sm text-body-sm text-on-surface-variant tabular-nums">1 company</span>
+<div class="flex items-center gap-1">
+<span class="w-2 h-2 rounded-full bg-outline-variant"></span>
+</div>
+</div>
+</div>
+</article>
+<article class="h-[124px] bg-surface-container-lowest rounded-[20px] border border-outline-variant/40 harbour-shadow p-3.5 flex flex-col justify-between transition-all duration-200 active:scale-[0.98]">
+<div class="flex items-start justify-between">
+<div class="w-10 h-10 rounded-xl bg-primary-fixed/60 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[20px]">location_on</span>
+</div>
+</div>
+<div>
+<h3 class="font-title-md text-title-md text-on-surface leading-tight">Tracking</h3>
+<div class="flex items-center justify-between mt-1.5">
+<span class="font-body-sm text-body-sm text-on-surface-variant tabular-nums">3 companies</span>
+<div class="flex items-center gap-1">
+<span class="w-2 h-2 rounded-full bg-primary"></span>
+<span class="w-2 h-2 rounded-full bg-secondary-container"></span>
+</div>
+</div>
+</div>
+</article>
+<article class="h-[124px] bg-surface-container-lowest rounded-[20px] border border-outline-variant/40 harbour-shadow p-3.5 flex flex-col justify-between transition-all duration-200 active:scale-[0.98]">
+<div class="flex items-start justify-between">
+<div class="w-10 h-10 rounded-xl bg-secondary-fixed/70 flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-[20px]">car_rental</span>
+</div>
+</div>
+<div>
+<h3 class="font-title-md text-title-md text-on-surface leading-tight">Rental</h3>
+<div class="flex items-center justify-between mt-1.5">
+<span class="font-body-sm text-body-sm text-on-surface-variant tabular-nums">1 company</span>
+<div class="flex items-center gap-1">
+<span class="w-2 h-2 rounded-full bg-tertiary-fixed-dim"></span>
+</div>
+</div>
+</div>
+</article>
+</div>
+</main>
+<nav aria-label="Primary Navigation" class="bg-surface-container-lowest shadow-md w-full z-50 flex justify-around items-center px-2 py-2 sticky bottom-0">
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 rounded-full hover:bg-surface-container-low hover:text-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[22px]">inventory_2</span>
+<span class="font-label-sm text-label-sm mt-0.5">Packages</span>
+</a>
+<a aria-current="page" class="flex flex-col items-center justify-center bg-gradient-to-r from-primary to-secondary text-on-primary rounded-full px-3 py-1.5 transition-all duration-200 active:scale-95 shadow-sm" href="#">
+<span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;">tune</span>
+<span class="font-label-sm text-label-sm mt-0.5">Features</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 rounded-full hover:bg-surface-container-low hover:text-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[22px]">business</span>
+<span class="font-label-sm text-label-sm mt-0.5">Companies</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 rounded-full hover:bg-surface-container-low hover:text-on-surface transition-all duration-200 active:scale-95" href="#">
+<span class="material-symbols-outlined text-[22px]">notifications</span>
+<span class="font-label-sm text-label-sm mt-0.5">Requests</span>
+</a>
+</nav>
+</div>
+</body></html>

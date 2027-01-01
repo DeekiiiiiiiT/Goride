@@ -10,7 +10,7 @@ import type { CatalogMaintenanceTaskOption } from '../../../types/maintenance';
 import { In15VehicleKitCard } from '../../inventory/screens/In15VehicleKitCard';
 import { useInventoryPhase3Enabled } from '../../../hooks/useInventoryPhase2Flag';
 import { MaintenanceManager, MaintenanceLog } from '../MaintenanceManager';
-import {
+import { VEHICLE_LINE_LABEL,
   vehicleServiceLines,
   type VehicleServiceLine,
 } from '../../../utils/vehicleServiceLines';
@@ -61,6 +61,7 @@ export interface VehicleDetailProfileTabProps {
 const PLATFORM_OPTIONS: { id: VehicleServiceLine; label: string }[] = [
   { id: 'rideshare', label: 'Rideshare' },
   { id: 'rush_delivery', label: 'Delivery (Roam Rush)' },
+  { id: 'rental', label: 'Rental' },
 ];
 
 export function VehicleDetailProfileTab({
@@ -242,7 +243,7 @@ export function VehicleDetailProfileTab({
                                   <div className="flex flex-wrap gap-1.5 mt-1.5">
                                     {vehicleServiceLines(vehicle).map((line) => (
                                       <Badge key={line} variant="secondary" className="font-normal">
-                                        {line === 'rush_delivery' ? 'Delivery (Roam Rush)' : 'Rideshare'}
+                                        {VEHICLE_LINE_LABEL[line]}
                                       </Badge>
                                     ))}
                                   </div>

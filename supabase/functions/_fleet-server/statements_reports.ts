@@ -16,6 +16,7 @@ import { buildOwedToOwner } from "./fuel_owed_to_owner.ts";
 import { C, Doc, money } from "./reports_render.ts";
 import { buildProfitLossReport, loadSetup, periodFromQuery, toInput } from "./statements_routes.ts";
 import { dayLabel, jamaicaDay, periodTitle, rangeLabel, YMD_RE, type ReportPeriod } from "../../../packages/finance-core/src/reportPeriods.ts";
+import { profitLine } from "../../../packages/finance-core/src/profitWords.ts";
 import { buildProfitLoss } from "../../../packages/finance-core/src/statements/profitLoss.ts";
 import { buildOwnerMoneyElsewhere, buildSetupView, type OwnerMoneyElsewhere } from "../../../packages/finance-core/src/statements/setup.ts";
 import {
@@ -187,6 +188,15 @@ async function balanceExtras(orgId: string, asAt: string): Promise<BalanceExtras
   };
 }
 
+/** Rental money from the books' start: not banked, owed by renters, deposits held, paid ahead. */
+async function rentalExtras(orgId: string, from: string, asAt: string) {
+  const { data, error } = await getServiceClient().rpc("svc_fs_rental_extras", { p_org: orgId, p_from: from, p_as_at: asAt });
+  // A sheet without these lines would look right and be wrong, so a failed read stops it.
+  if (error) throw new Error(`rental money: ${error.message}`);
+  const d = (data || {}) as Row;
+  return { notBanked: n(d.notBanked), owedByRenters: n(d.owedByRenters), deposits: n(d.deposits), paidAhead: n(d.paidAhead) };
+}
+
 /** Prepaid fuel left on the company's Roam gas cards on a day; null = no Roam gas cards, or not counted yet that day. */
 async function gasCardBalanceOn(orgId: string, asAt: string, today: string): Promise<number | null> {
   try {
@@ -262,7 +272,7 @@ export async function buildBalanceSheetReport(orgId: string, asAt: string, today
   const dayBeforeStart = new Date(Date.parse(`${booksStart}T00:00:00Z`) - 86400000).toISOString().slice(0, 10);
   // Profit since the books started, added up a year at a time so old books never hit the
   // 400-day limit of the totals read (FS-05).
-  const [slices, recent, bank, tags, owed, fleetName, extras, gas, startExtras, ownExpenses] = await Promise.all([
+  const [slices, recent, bank, tags, owed, fleetName, extras, gas, startExtras, ownExpenses, rental] = await Promise.all([
     Promise.all(yearChunks(start, asAt).map((ch) => loadBusinessSlice(orgId, ch.from, ch.to, null))),
     loadBusinessSlice(orgId, monthStart, asAt, null),
     loadBank(orgId, start, asAt),
@@ -273,6 +283,7 @@ export async function buildBalanceSheetReport(orgId: string, asAt: string, today
     gasCardBalanceOn(orgId, asAt, today),
     setup.books ? balanceExtras(orgId, dayBeforeStart) : Promise.resolve(null),
     expensesPaidByYou(orgId, start, asAt),
+    rentalExtras(orgId, start, asAt),
   ]);
   const profitSinceStartSum = slices.reduce(
     (s, sl) => s + buildProfitLoss(toInput(sl, setup), null).profitBeforeTax,
@@ -304,6 +315,7 @@ export async function buildBalanceSheetReport(orgId: string, asAt: string, today
     unpaidBills: extras.unpaidBills,
     billsPaidAhead: extras.billsPaidAhead,
     billsPaidAheadAtStart: startExtras ? startExtras.billsPaidAhead : 0,
+    rental,
     profitSinceStart: booksStart <= asAt ? Math.round(profitSinceStartSum * 100) / 100 : 0,
     expensesPaidByYou: ownExpenses.total,
     unsortedLines: since.filter((l) => !SORTED_BANK_STATUSES.has(l.status)).reduce((s, l) => s + lineCount(l), 0),
@@ -581,8 +593,8 @@ export async function buildStatementsPdf(b: Bundle): Promise<Uint8Array> {
     d.kpis([
       { label: "Revenue", value: money(st.revenue) },
       { label: "Gross profit", value: money(st.grossProfit) },
-      { label: "Profit before depreciation", value: money(st.beforeDepreciation) },
-      { label: "Profit before tax", value: money(st.profitBeforeTax), color: st.profitBeforeTax >= 0 ? C.green : C.red },
+      { label: profitLine("Profit before depreciation", b.pl.words), value: money(st.beforeDepreciation) },
+      { label: profitLine("Profit before tax", b.pl.words), value: money(st.profitBeforeTax), color: st.profitBeforeTax >= 0 ? C.green : C.red },
     ]);
     const pnlRows: string[][] = [];
     for (const s of st.sections) {

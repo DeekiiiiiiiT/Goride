@@ -1,4 +1,5 @@
 // cache-bust: force recompile — 2026-02-10
+import { useFleetPlan } from '../../hooks/useFleetPlan';
 import React, { useState, useEffect, useRef } from 'react';
 import {
   Loader2,
@@ -156,6 +157,7 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
   // G3-15: Maintenance and Other are typed expenses with no offline path: online only.
   const needsSignal = useNeedsSignal();
   const onlineOnlyCategory = (c: string) => c === 'Maintenance' || c === 'Other Expenses';
+  const plan = useFleetPlan();
   const { enabled: fuelSplitEnabled, loading: fuelSplitLoading, known: fuelSplitKnown } = useFuelSplitPaymentEnabled();
   const isLogMode = mode === 'log' || (mode == null && defaultOpen);
   const cameraBoot = initialViewForCameraResume(cameraResume);
@@ -1388,7 +1390,7 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
                 { id: 'Tolls', label: 'Tolls', icon: Ticket },
                 { id: 'Maintenance', label: 'Maintenance', icon: Wrench },
                 { id: 'Other Expenses', label: 'Other', icon: Receipt },
-              ].map((item) => {
+              ].filter((item) => plan.on({ Fuel: 'fuel', Tolls: 'tolls', Maintenance: 'maintenance' }[item.id] ?? '')).map((item) => {
                 const blocked = needsSignal && onlineOnlyCategory(item.id);
                 return (
                   <button

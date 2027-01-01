@@ -3,7 +3,7 @@
  * deno test --no-check supabase/functions/_fleet-server/maintenance_manual_draft.test.ts
  */
 import { assertEquals } from "jsr:@std/assert@1";
-import { buildDraftRows, draftTaskCode } from "./maintenance_manual_draft.ts";
+import { buildDraftRows, draftTaskCode, isCarRemark } from "./maintenance_manual_draft.ts";
 import { matchPartType, type CategoryRow } from "./maintenance_manual_match.ts";
 import type { ParsedManualRow } from "./maintenance_manual_prompt.ts";
 
@@ -231,4 +231,37 @@ Deno.test("reading the same page twice writes the same task code, so re-reading 
   const second = buildDraftRows({ manualId, pageNo: 214, parsed: [row()], categories: CATEGORIES });
   assertEquals(first.rows[0].task_code, second.rows[0].task_code);
   assertEquals(draftTaskCode(manualId, 215, "Engine oil") === first.rows[0].task_code, false);
+});
+
+Deno.test("Honda's gearbox and oil-monitor rows are each for their own cars, never a choice for the owner", () => {
+  const built = buildDraftRows({
+    manualId: "0f0f0f0f-1111-4222-8333-444455556666",
+    pageNo: 26,
+    parsed: [
+      row({ appliesTo: "Without oil monitor system" }),
+      row({ appliesTo: "With oil monitor system", normalKm: null }),
+    ],
+    categories: CATEGORIES,
+  });
+  assertEquals(built.rows.map((r) => r.confidence), ["likely", "likely"]);
+  assertEquals(built.rows.map((r) => r.draft_note), [null, null]);
+
+  assertEquals(isCarRemark("Automatic transmission vehicle"), true);
+  assertEquals(isCarRemark("Honda Multi Matic or CVT vehicle"), true);
+  assertEquals(isCarRemark("Timing belt equipped vehicles"), true);
+  assertEquals(isCarRemark("M/T"), true);
+  assertEquals(isCarRemark(null, "Manual transmission oil"), true);
+  assertEquals(isCarRemark(null, "Engine oil"), false);
+  // What the words mean is worked out in one place, the database. Here any printed remark tells two lines apart.
+  assertEquals(isCarRemark("when replacing the timing belt", "Water pump"), true);
+
+  // Printed twice with nothing to tell them apart: still a choice for the owner.
+  const same = buildDraftRows({
+    manualId: "0f0f0f0f-1111-4222-8333-444455556666",
+    pageNo: 26,
+    parsed: [row({ appliesTo: null }), row({ appliesTo: "Without oil monitor system", normalKm: 9000 })],
+    categories: CATEGORIES,
+  });
+  assertEquals(same.rows.map((r) => r.confidence), ["uncertain", "uncertain"]);
+  assertEquals(isCarRemark("platinum plug, iridium plug", "Spark plug"), true);
 });

@@ -4,11 +4,13 @@
 
 This document describes how to safely deploy and gradually enable the Fleet Data Isolation features.
 
+Only the platform owner and platform support can change feature switches, after a two-step sign-in. A change can take up to 30 seconds to reach every server.
+
 ## Pre-Deployment Checklist
 
 - [ ] All code changes from Phases 0-6 are deployed
 - [ ] Database migration `20260614120000_organizations.sql` has been applied
-- [ ] Feature flags are initialized (all set to `false`)
+- [ ] Feature flags are off or not saved yet (see Step 7.1)
 - [ ] Monitoring dashboards are configured
 - [ ] Rollback procedures are documented and tested
 
@@ -33,11 +35,15 @@ Expected response:
 }
 ```
 
-If flags don't exist, initialize them:
+If a flag is missing from the answer, nothing needs doing: a flag that was never saved counts as off (`strict_auth` counts as on). To save one as off, set it by name:
 ```bash
-curl -X POST "https://your-api-url/make-server-37f42386/admin/feature-flags/initialize" \
-  -H "Authorization: Bearer YOUR_ADMIN_JWT"
+curl -X POST "https://your-api-url/make-server-37f42386/admin/feature-flags/strict_org_filter" \
+  -H "Authorization: Bearer YOUR_ADMIN_JWT" \
+  -H "Content-Type: application/json" \
+  -d '{"enabled": false}'
 ```
+
+Don't use `/admin/feature-flags/initialize`: that address never runs, because `/admin/feature-flags/:name` answers first.
 
 ## Step 7.2: Enable Logging and Monitor
 
@@ -88,12 +94,14 @@ curl -X POST "https://your-api-url/make-server-37f42386/admin/organizations/back
 Choose a test fleet owner who has agreed to test the changes.
 
 ```bash
-# Enable for a specific organization
-curl -X POST "https://your-api-url/make-server-37f42386/admin/feature-flags/strict_org_filter/enable-for-org" \
+# Off for everyone, on for the organizations listed
+curl -X POST "https://your-api-url/make-server-37f42386/admin/feature-flags/strict_org_filter" \
   -H "Authorization: Bearer YOUR_ADMIN_JWT" \
   -H "Content-Type: application/json" \
-  -d '{"orgId": "TEST_ORG_UUID"}'
+  -d '{"enabled": false, "enabledForOrgs": ["TEST_ORG_UUID"]}'
 ```
+
+The list replaces the saved one, so send every organization that should stay on. To undo, send `"enabledForOrgs": []`.
 
 ### Test Checklist for Test Fleet
 
@@ -154,16 +162,10 @@ Also set `AUDIT_HMAC_SECRET` on the Fleet edge function (required for tamper-evi
 - All logged-in users should be unaffected
 - Monitor for increased 401 error rates
 
-### Emergency disable (if Fleet breaks)
+### If Fleet breaks
 
-```bash
-curl -X POST "https://your-api-url/make-server-37f42386/admin/feature-flags/strict_auth" \
-  -H "Authorization: Bearer YOUR_ADMIN_JWT" \
-  -H "Content-Type: application/json" \
-  -d '{"enabled": false}'
-```
+Turning `strict_auth` off changes nothing: the server always asks for a real sign-in and no longer reads this flag. Put the previous version of the server code back instead.
 
-Note: routes that hard-code `requireAuth({ strict: true })` will still reject anon keys until that code is redeployed with `strict: false` or the flag-only path.
 ## Step 7.7: Enable product_line_filter
 
 Once auth and org filtering are stable:
@@ -183,18 +185,20 @@ curl -X POST "https://your-api-url/make-server-37f42386/admin/feature-flags/prod
 
 ## Emergency Rollback
 
-If critical issues occur, disable all strict flags immediately:
+There is no address that turns everything off at once. Turn off only the switch that is causing trouble, by name:
 
 ```bash
-curl -X POST "https://your-api-url/make-server-37f42386/admin/feature-flags/emergency-disable" \
-  -H "Authorization: Bearer YOUR_ADMIN_JWT"
+# strict_org_filter or product_line_filter
+curl -X POST "https://your-api-url/make-server-37f42386/admin/feature-flags/strict_org_filter" \
+  -H "Authorization: Bearer YOUR_ADMIN_JWT" \
+  -H "Content-Type: application/json" \
+  -d '{"enabled": false, "enabledForOrgs": []}'
 ```
 
-This will:
-1. Set `strict_auth` to false
-2. Set `strict_org_filter` to false
-3. Set `product_line_filter` to false
-4. Log the emergency action
+Then check it with `GET /admin/feature-flags`.
+
+- Leave `strict_org_isolation` on: it keeps companies' data apart. While it is on, `strict_org_filter` only affects trip search, trip export and trip totals.
+- If that doesn't fix it, put the previous version of the server code back.
 
 ## Success Criteria
 
@@ -212,7 +216,7 @@ The rollout is successful when:
 
 | Phase | Duration | Action |
 |-------|----------|--------|
-| Day 1 | Deploy | Deploy code, initialize flags |
+| Day 1 | Deploy | Deploy code, check flags are off |
 | Days 2-3 | Monitor | Establish baseline metrics |
 | Day 4 | Backfill | Run organization backfill |
 | Day 5 | Test | Enable for single test fleet |

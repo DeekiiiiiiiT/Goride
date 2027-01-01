@@ -1,0 +1,400 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — New Booking: Step 4 (Check)</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "secondary-fixed": "#c9e6ff",
+            "on-secondary-fixed": "#001e2f",
+            "surface": "#f8f9fd",
+            "on-surface-variant": "#464555",
+            "surface-container-highest": "#e1e2e6",
+            "on-error": "#ffffff",
+            "secondary-container": "#39b8fd",
+            "inverse-primary": "#c3c0ff",
+            "background": "#f8f9fd",
+            "primary": "#3525cd",
+            "on-secondary": "#ffffff",
+            "on-secondary-container": "#004666",
+            "tertiary": "#571ac0",
+            "primary-fixed": "#e2dfff",
+            "primary-container": "#4f46e5",
+            "on-error-container": "#93000a",
+            "secondary-fixed-dim": "#89ceff",
+            "surface-container-high": "#e7e8ec",
+            "surface-variant": "#e1e2e6",
+            "on-tertiary-fixed-variant": "#5516be",
+            "error": "#ba1a1a",
+            "inverse-on-surface": "#eff1f5",
+            "inverse-surface": "#2e3134",
+            "surface-container-low": "#f2f3f7",
+            "outline": "#777587",
+            "outline-variant": "#c7c4d8",
+            "on-tertiary": "#ffffff",
+            "on-primary-fixed-variant": "#3323cc",
+            "primary-fixed-dim": "#c3c0ff",
+            "on-primary-container": "#dad7ff",
+            "on-primary": "#ffffff",
+            "on-secondary-fixed-variant": "#004c6e",
+            "on-background": "#191c1f",
+            "on-tertiary-container": "#e3d5ff",
+            "on-surface": "#191c1f",
+            "surface-container": "#edeef2",
+            "on-primary-fixed": "#0f0069",
+            "tertiary-container": "#6f3dd9",
+            "tertiary-fixed": "#e9ddff",
+            "surface-tint": "#4d44e3",
+            "secondary": "#006591",
+            "surface-dim": "#d9dade",
+            "error-container": "#ffdad6",
+            "on-tertiary-fixed": "#23005c",
+            "tertiary-fixed-dim": "#d0bcff",
+            "surface-bright": "#f8f9fd",
+            "surface-container-lowest": "#ffffff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xl": "1.75rem",
+            "space-sm": "0.5rem",
+            "margin": "2rem",
+            "gutter": "1.5rem",
+            "space-lg": "1.5rem",
+            "space-xs": "0.25rem",
+            "space-md": "1rem"
+          },
+          "fontFamily": {
+            "numeric-lg": ["Plus Jakarta Sans"],
+            "page-title-mobile": ["Plus Jakarta Sans"],
+            "numeric-md": ["Plus Jakarta Sans"],
+            "numeric-sm": ["Plus Jakarta Sans"],
+            "body-md-semibold": ["Inter"],
+            "body-md": ["Inter"],
+            "card-title": ["Plus Jakarta Sans"],
+            "section-title": ["Plus Jakarta Sans"],
+            "small-print": ["Inter"],
+            "page-title": ["Plus Jakarta Sans"],
+            "label-pill": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "numeric-lg": ["22px", { "lineHeight": "28px", "fontWeight": "700" }],
+            "page-title-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "numeric-md": ["15px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "numeric-sm": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "body-md-semibold": ["15px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "card-title": ["17px", { "lineHeight": "24px", "fontWeight": "700" }],
+            "section-title": ["22px", { "lineHeight": "30px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "small-print": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "page-title": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "label-pill": ["13px", { "lineHeight": "16px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+      vertical-align: middle;
+    }
+    .canvas-wash {
+      background-color: #f7f8fc;
+      background-image:
+        radial-gradient(circle at 12% 0%, rgba(195, 192, 255, 0.36) 0%, rgba(247, 248, 252, 0) 42%),
+        radial-gradient(circle at 52% 0%, rgba(137, 206, 255, 0.28) 0%, rgba(247, 248, 252, 0) 45%),
+        radial-gradient(circle at 88% 4%, rgba(255, 218, 214, 0.26) 0%, rgba(247, 248, 252, 0) 38%);
+      background-repeat: no-repeat;
+      background-size: 100% 420px;
+    }
+    .roam-dusk {
+      background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
+    }
+    .roam-dusk-underline {
+      position: relative;
+    }
+    .roam-dusk-underline::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -17px;
+      height: 3px;
+      border-radius: 9999px;
+      background: linear-gradient(90deg, #4f46e5 0%, #0ea5e9 100%);
+    }
+    .card-ambient {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+      border: 1px solid #eef0f6;
+    }
+    .btn-dusk-glow {
+      box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="canvas-wash text-on-surface min-h-screen antialiased selection:bg-primary-fixed selection:text-on-primary-fixed">
+<!-- Top Navigation Bar -->
+<header class="sticky top-0 z-30 w-full bg-surface-container-lowest h-14">
+<div class="flex justify-between items-center w-full max-w-[1440px] mx-auto px-8 h-14">
+<div class="flex items-center gap-10">
+<!-- Brand Logo -->
+<a class="flex items-center gap-2.5 focus:outline-none" href="#">
+<span class="roam-dusk w-8 h-8 rounded-xl flex items-center justify-center text-on-primary shadow-sm">
+<span class="material-symbols-outlined text-[18px]">directions_car</span>
+</span>
+<span class="font-section-title text-section-title text-on-surface tracking-tight">Roam Fleet</span>
+</a>
+<!-- Navigation Links -->
+<nav aria-label="Primary Navigation" class="hidden md:flex items-center gap-7">
+<a class="text-on-surface-variant font-body-md text-body-md hover:text-on-surface transition-colors py-1" href="#">Dashboard</a>
+<a class="text-primary font-body-md-semibold text-body-md-semibold roam-dusk-underline py-1" href="#">Fleet Operations</a>
+<a class="text-on-surface-variant font-body-md text-body-md hover:text-on-surface transition-colors py-1" href="#">Driver Operations</a>
+<a class="text-on-surface-variant font-body-md text-body-md hover:text-on-surface transition-colors py-1" href="#">Money</a>
+<a class="text-on-surface-variant font-body-md text-body-md hover:text-on-surface transition-colors py-1" href="#">Vehicle Operations</a>
+<a class="text-on-surface-variant font-body-md text-body-md hover:text-on-surface transition-colors py-1" href="#">Analytics</a>
+</nav>
+</div>
+<!-- Trailing Actions -->
+<div class="flex items-center gap-4">
+<button aria-label="Notifications" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all active:scale-95" type="button">
+<span class="material-symbols-outlined text-[22px]">notifications</span>
+</button>
+<div class="w-9 h-9 rounded-full bg-gradient-to-br from-primary-fixed to-secondary-fixed flex items-center justify-center font-label-pill text-label-pill text-on-primary-fixed select-none">
+          MB
+        </div>
+</div>
+</div>
+</header>
+<!-- Main Content Container (1440px desktop-first) -->
+<main class="w-full max-w-[1440px] mx-auto px-8 pt-8 pb-16">
+<!-- Page Header -->
+<div class="flex items-center gap-4 mb-8">
+<button aria-label="Close new booking" class="w-11 h-11 rounded-full bg-surface-container-lowest card-ambient flex items-center justify-center text-on-surface hover:bg-surface-container-low transition-all active:scale-95" type="button">
+<span class="material-symbols-outlined text-[22px]">close</span>
+</button>
+<h1 class="font-page-title text-page-title text-on-surface">New booking</h1>
+</div>
+<!-- 3-Column Step Layout -->
+<div class="flex flex-col lg:flex-row items-start gap-6">
+<!-- Left Column: 280px Stepper Card -->
+<aside class="w-full lg:w-[280px] shrink-0 bg-surface-container-lowest rounded-[24px] card-ambient p-5">
+<nav aria-label="Booking steps" class="flex flex-col gap-2">
+<!-- Step 1: Complete -->
+<div class="flex items-center justify-between px-4 py-3 rounded-2xl bg-surface-container-low/60">
+<div class="flex items-center gap-3">
+<span class="w-6 h-6 rounded-full bg-primary-fixed text-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-[16px]">check</span>
+</span>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">1 Dates</span>
+</div>
+</div>
+<!-- Step 2: Complete -->
+<div class="flex items-center justify-between px-4 py-3 rounded-2xl bg-surface-container-low/60">
+<div class="flex items-center gap-3">
+<span class="w-6 h-6 rounded-full bg-primary-fixed text-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-[16px]">check</span>
+</span>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">2 Car</span>
+</div>
+</div>
+<!-- Step 3: Complete -->
+<div class="flex items-center justify-between px-4 py-3 rounded-2xl bg-surface-container-low/60">
+<div class="flex items-center gap-3">
+<span class="w-6 h-6 rounded-full bg-primary-fixed text-primary flex items-center justify-center">
+<span class="material-symbols-outlined text-[16px]">check</span>
+</span>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">3 Renter</span>
+</div>
+</div>
+<!-- Step 4: Current -->
+<div class="flex items-center justify-between px-4 py-3.5 rounded-full roam-dusk text-on-primary btn-dusk-glow">
+<div class="flex items-center gap-3">
+<span class="w-6 h-6 rounded-full bg-surface-container-lowest/20 text-on-primary flex items-center justify-center font-numeric-sm text-numeric-sm tabular-nums">4</span>
+<span class="font-body-md-semibold text-body-md-semibold text-on-primary">4 Check</span>
+</div>
+<span class="material-symbols-outlined text-[18px] text-on-primary">arrow_forward</span>
+</div>
+</nav>
+</aside>
+<!-- Middle Column: Check & Pricing Card -->
+<section class="flex-1 w-full bg-surface-container-lowest rounded-[24px] card-ambient p-7">
+<!-- 1. Price Panel -->
+<div class="bg-surface-container-low rounded-[16px] p-6 mb-6">
+<div class="space-y-3.5">
+<div class="flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface-variant">1 week</span>
+<span class="font-numeric-md text-numeric-md text-on-surface tabular-nums">J$35,000</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface-variant">3 days at J$6,000</span>
+<span class="font-numeric-md text-numeric-md text-on-surface tabular-nums">J$18,000</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface-variant">Discount, long rental</span>
+<div class="flex items-center gap-2">
+<span class="font-numeric-md text-numeric-md text-on-surface tabular-nums">−J$3,000</span>
+<button aria-label="Edit discount" class="w-7 h-7 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-lowest hover:text-primary transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">edit</span>
+</button>
+</div>
+</div>
+</div>
+<hr class="my-4 border-outline-variant/60"/>
+<div class="space-y-3">
+<div class="flex items-center justify-between">
+<span class="font-card-title text-card-title text-on-surface">Total</span>
+<span class="font-numeric-lg text-numeric-lg text-on-surface tabular-nums" style="font-size: 24px; line-height: 30px; font-weight: 800;">J$50,000</span>
+</div>
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2 text-tertiary">
+<span class="material-symbols-outlined text-[18px]">shield</span>
+<span class="font-body-md-semibold text-body-md-semibold">Deposit, given back after</span>
+</div>
+<span class="font-numeric-md text-numeric-md text-tertiary tabular-nums">J$25,000</span>
+</div>
+</div>
+</div>
+<!-- 2. Two Small Fee Rows -->
+<div class="divide-y divide-outline-variant/50 mb-7">
+<div class="flex items-center justify-between py-3.5">
+<span class="font-body-md text-body-md text-on-surface-variant">Fee if cancelled</span>
+<div class="flex items-center gap-2">
+<span class="font-numeric-md text-numeric-md text-on-surface tabular-nums">J$3,000</span>
+<button aria-label="Edit cancellation fee" class="w-7 h-7 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-primary transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">edit</span>
+</button>
+</div>
+</div>
+<div class="flex items-center justify-between py-3.5">
+<span class="font-body-md text-body-md text-on-surface-variant">Fee if not picked up</span>
+<div class="flex items-center gap-2">
+<span class="font-numeric-md text-numeric-md text-on-surface tabular-nums">J$3,000</span>
+<button aria-label="Edit no-show fee" class="w-7 h-7 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-primary transition-colors" type="button">
+<span class="material-symbols-outlined text-[16px]">edit</span>
+</button>
+</div>
+</div>
+</div>
+<!-- 3. Form Fields -->
+<div class="space-y-5 mb-8">
+<div>
+<label class="block font-body-md-semibold text-body-md-semibold text-on-surface mb-2" for="pickup-place" style="font-size: 14px;">Pickup place</label>
+<input class="w-full h-12 px-4 rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant text-on-surface font-body-md text-body-md focus:border-primary-container focus:ring-0 focus:outline-none transition-colors" id="pickup-place" type="text" value="Office, 22 Half Way Tree Road"/>
+</div>
+<div>
+<label class="block font-body-md-semibold text-body-md-semibold text-on-surface mb-2" for="booking-note" style="font-size: 14px;">Note</label>
+<input class="w-full h-12 px-4 rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant text-on-surface placeholder:text-outline font-body-md text-body-md focus:border-primary-container focus:ring-0 focus:outline-none transition-colors" id="booking-note" placeholder="Anything staff should know" type="text"/>
+</div>
+</div>
+<!-- 4. Bottom Right Actions -->
+<div class="flex items-center justify-end gap-3 pt-2">
+<button class="h-12 px-6 rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant text-on-surface font-body-md-semibold text-body-md-semibold hover:bg-surface-container-low transition-all active:scale-95" type="button">
+            Back
+          </button>
+<button class="h-12 px-6 rounded-[14px] roam-dusk text-on-primary font-body-md-semibold text-body-md-semibold btn-dusk-glow hover:opacity-95 transition-all active:scale-95" type="button">
+            Save booking
+          </button>
+</div>
+</section>
+<!-- Right Column: 320px Boarding Pass Card -->
+<aside class="w-full lg:w-[320px] shrink-0 bg-surface-container-lowest rounded-[28px] card-ambient overflow-hidden">
+<!-- Roam Dusk Top Band -->
+<div class="roam-dusk p-6 text-on-primary">
+<div class="flex items-center justify-between mb-4">
+<span class="px-2.5 py-1 rounded-lg bg-surface-container-lowest border border-outline-variant text-on-surface font-numeric-sm text-numeric-sm tabular-nums tracking-wide">
+              5138KT
+            </span>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container-lowest text-primary font-label-pill text-label-pill">
+<span class="material-symbols-outlined text-[15px]">schedule</span>
+              Pending
+            </span>
+</div>
+<h2 class="font-section-title text-section-title text-on-primary">Toyota Roomy 2019</h2>
+</div>
+<!-- Out / Back Timeline -->
+<div class="p-6">
+<div class="flex items-start justify-between gap-2">
+<div>
+<p class="font-label-pill text-label-pill text-on-surface-variant mb-1">Out</p>
+<p class="font-card-title text-card-title text-on-surface">Fri 15 Jan</p>
+<p class="font-numeric-sm text-numeric-sm text-on-surface-variant tabular-nums">10:00 AM</p>
+</div>
+<div class="flex-1 flex flex-col items-center justify-center pt-2 px-1">
+<span class="font-label-pill text-label-pill text-primary mb-1.5 tabular-nums">10 days</span>
+<div class="w-full flex items-center gap-1">
+<div class="flex-1 border-b-2 border-dotted border-outline-variant"></div>
+<span class="material-symbols-outlined text-[18px] text-primary">directions_car</span>
+<div class="flex-1 border-b-2 border-dotted border-outline-variant"></div>
+</div>
+</div>
+<div class="text-right">
+<p class="font-label-pill text-label-pill text-on-surface-variant mb-1">Back</p>
+<p class="font-card-title text-card-title text-on-surface">Mon 25 Jan</p>
+<p class="font-numeric-sm text-numeric-sm text-on-surface-variant tabular-nums">10:00 AM</p>
+</div>
+</div>
+</div>
+<!-- Perforated Edge with Side Notches -->
+<div class="relative flex items-center my-1">
+<div class="w-4 h-7 rounded-r-full bg-surface -ml-px border-y border-r border-outline-variant/40"></div>
+<div class="flex-1 border-t-2 border-dashed border-outline-variant/70 mx-2"></div>
+<div class="w-4 h-7 rounded-l-full bg-surface -mr-px border-y border-l border-outline-variant/40"></div>
+</div>
+<!-- Below Perforation: Renter, Second Driver, Totals -->
+<div class="p-6 space-y-5">
+<!-- Renter -->
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-gradient-to-br from-primary-fixed to-secondary-fixed flex items-center justify-center font-label-pill text-label-pill text-on-primary-fixed shrink-0">
+              NB
+            </div>
+<div>
+<p class="font-small-print text-small-print text-on-surface-variant">Renter</p>
+<p class="font-body-md-semibold text-body-md-semibold text-on-surface">Natalie Brooks</p>
+</div>
+</div>
+<!-- Second Driver -->
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-gradient-to-br from-tertiary-fixed to-primary-fixed flex items-center justify-center font-label-pill text-label-pill text-on-tertiary-fixed shrink-0">
+              CB
+            </div>
+<div>
+<p class="font-small-print text-small-print text-on-surface-variant">Second driver</p>
+<p class="font-body-md-semibold text-body-md-semibold text-on-surface">Craig Brooks</p>
+</div>
+</div>
+<hr class="border-outline-variant/50"/>
+<!-- Totals -->
+<div class="space-y-2">
+<div class="flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface-variant">Total</span>
+<span class="font-numeric-lg text-numeric-lg text-on-surface tabular-nums">J$50,000</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="font-small-print text-small-print text-tertiary">Deposit</span>
+<span class="font-numeric-md text-numeric-md text-tertiary tabular-nums">J$25,000</span>
+</div>
+</div>
+</div>
+</aside>
+</div>
+</main>
+</body></html>

@@ -18,6 +18,7 @@ import {
   readBookFacts,
   specificationPages,
   petrolCarSplitPages,
+  valueTablePages,
   type BookEdition,
   type BookFacts,
   type BookFactsNotAManual,
@@ -373,10 +374,13 @@ export async function identifyPdf(
   const withEdition = withBookEdition(filled, edition);
   // BU-ENG-36: the book's own specifications page is always read for the row. The reader usually names it, but when
   // it does not, the page the browser proved is still added — the engine on the Pixis Van lives on that page.
+  // The same for every page of that chapter that prints a table of values: the reader picks from the headings alone and
+  // left tyre, bulb and oil tables out (1 Jan 2027, `valueTablePages`).
   const havePage = new Set(withEdition.pages.map((page) => page.pdf_page));
+  const provedPages = new Map([...readSpecs, ...valueTablePages(everyPage)].map((page) => [page.pdf_page, page]));
   const pagesWithSpecs = [
     ...withEdition.pages,
-    ...readSpecs
+    ...[...provedPages.values()]
       .filter((page) => !havePage.has(page.pdf_page))
       .map((page) => ({ pdf_page: page.pdf_page, printed_page: printedPageOf(String(page.text ?? "").normalize("NFKC"), page.pdf_page), reason: "specifications" })),
   ].sort((a, b) => a.pdf_page - b.pdf_page);

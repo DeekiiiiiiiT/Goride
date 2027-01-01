@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Car price - Roam Fleet</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-primary-fixed": "#0f0069",
+            "secondary-fixed-dim": "#89ceff",
+            "surface-tint": "#4d44e3",
+            "surface-variant": "#dde1ff",
+            "surface": "#fbf8ff",
+            "on-tertiary-fixed": "#23005c",
+            "secondary-fixed": "#c9e6ff",
+            "surface-container-lowest": "#ffffff",
+            "inverse-surface": "#2a2f47",
+            "primary-container": "#4f46e5",
+            "surface-container-low": "#f3f2ff",
+            "on-primary": "#ffffff",
+            "on-tertiary": "#ffffff",
+            "background": "#fbf8ff",
+            "on-secondary": "#ffffff",
+            "on-tertiary-container": "#e3d5ff",
+            "tertiary-container": "#6f3dd9",
+            "primary": "#3525cd",
+            "tertiary": "#571ac0",
+            "on-error-container": "#93000a",
+            "primary-fixed": "#e2dfff",
+            "primary-fixed-dim": "#c3c0ff",
+            "error-container": "#ffdad6",
+            "surface-dim": "#d4d8f7",
+            "on-secondary-fixed-variant": "#004c6e",
+            "surface-container-high": "#e5e7ff",
+            "on-primary-fixed-variant": "#3323cc",
+            "on-surface-variant": "#464555",
+            "outline": "#777587",
+            "on-background": "#151a31",
+            "secondary-container": "#39b8fd",
+            "on-secondary-container": "#004666",
+            "outline-variant": "#c7c4d8",
+            "surface-container-highest": "#dde1ff",
+            "secondary": "#006591",
+            "on-error": "#ffffff",
+            "on-tertiary-fixed-variant": "#5516be",
+            "tertiary-fixed": "#e9ddff",
+            "surface-bright": "#fbf8ff",
+            "on-secondary-fixed": "#001e2f",
+            "inverse-primary": "#c3c0ff",
+            "surface-container": "#ececff",
+            "inverse-on-surface": "#f0efff",
+            "tertiary-fixed-dim": "#d0bcff",
+            "on-surface": "#151a31",
+            "on-primary-container": "#dad7ff",
+            "error": "#ba1a1a"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-lg": "1.25rem",
+            "gutter": "1rem",
+            "space-xl": "1.5rem",
+            "space-xs": "0.25rem",
+            "margin": "1.25rem",
+            "space-md": "1rem",
+            "space-sm": "0.5rem"
+          },
+          "fontFamily": {
+            "display-lg": ["Plus Jakarta Sans"],
+            "card-title": ["Plus Jakarta Sans"],
+            "top-bar-title": ["Plus Jakarta Sans"],
+            "label-lg": ["Plus Jakarta Sans"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "small-print": ["Inter"],
+            "body-md": ["Inter"],
+            "body-sm": ["Inter"],
+            "label-chip": ["Plus Jakarta Sans"],
+            "title-sm": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "display-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "card-title": ["17px", { "lineHeight": "22px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "top-bar-title": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "headline-lg": ["24px", { "lineHeight": "30px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "small-print": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "label-chip": ["13px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "title-sm": ["15px", { "lineHeight": "20px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .roam-dusk-gradient {
+      background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
+    }
+    .card-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .btn-glow {
+      box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+    }
+    .toggle-active {
+      background-color: #10b981;
+    }
+    .badge-verified {
+      color: #10b981;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background min-h-screen flex justify-center antialiased">
+<div class="w-full max-w-[390px] min-h-screen bg-background flex flex-col relative pb-28">
+<!-- Top Bar -->
+<header class="sticky top-0 z-40 h-16 px-margin bg-surface-container-lowest/90 backdrop-blur-md flex items-center justify-between">
+<button aria-label="Close" class="w-10 h-10 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface hover:bg-surface-container transition-all active:scale-95" type="button">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+<h1 class="font-top-bar-title text-top-bar-title text-on-surface">Car price</h1>
+<div class="relative">
+<button aria-label="More options" class="w-10 h-10 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface hover:bg-surface-container transition-all active:scale-95" id="more-btn" type="button">
+<span class="material-symbols-outlined text-[20px]">more_horiz</span>
+</button>
+<div class="hidden absolute right-0 mt-2 w-48 bg-surface-container-lowest rounded-xl p-1.5 border border-outline-variant/50 card-shadow z-50" id="more-menu">
+<button class="w-full flex items-center gap-2.5 px-3 py-2.5 rounded-lg text-left font-body-sm text-body-sm text-on-surface hover:bg-surface-container-low transition-colors" id="copy-cars-btn" type="button">
+<span class="material-symbols-outlined text-[18px] text-primary-container">content_copy</span>
+<span>Copy to other cars</span>
+</button>
+</div>
+</div>
+</header>
+<!-- Main Content -->
+<main class="px-margin pt-3 flex flex-col gap-gutter">
+<!-- 1. Vehicle Header Card -->
+<section class="bg-surface-container-lowest rounded-[24px] p-space-lg border border-outline-variant/40 card-shadow flex items-center justify-between gap-3">
+<div class="flex flex-col items-start gap-1">
+<span class="inline-flex items-center px-2.5 py-0.5 rounded-lg bg-surface-container-low border border-outline-variant/50 font-label-chip text-label-chip text-on-surface-variant">
+            5138KT
+          </span>
+<h2 class="font-card-title text-card-title text-on-surface">Toyota Roomy 2019</h2>
+</div>
+<div class="flex items-center gap-2.5 shrink-0">
+<span class="font-label-chip text-label-chip text-on-surface" id="for-rent-label">For rent</span>
+<button aria-checked="true" class="w-12 h-7 rounded-full toggle-active p-1 transition-colors duration-200 flex items-center justify-end" id="for-rent-toggle" role="switch" type="button">
+<span class="w-5 h-5 rounded-full bg-surface-container-lowest shadow-sm transition-transform duration-200"></span>
+</button>
+</div>
+</section>
+<!-- 2. Prices Card -->
+<section class="bg-surface-container-lowest rounded-[24px] p-space-lg border border-outline-variant/40 card-shadow flex flex-col gap-space-md">
+<h2 class="font-card-title text-card-title text-on-surface">Prices</h2>
+<div class="grid grid-cols-2 gap-3">
+<label class="bg-surface-container-low rounded-[14px] px-3.5 py-2.5 border border-outline-variant/50 focus-within:border-primary-container focus-within:bg-surface-container-lowest transition-colors flex flex-col gap-0.5">
+<span class="font-small-print text-small-print text-on-surface-variant">Day</span>
+<input class="font-title-sm text-title-sm text-on-surface bg-transparent border-0 p-0 focus:ring-0 w-full" type="text" value="J$6,000"/>
+</label>
+<label class="bg-surface-container-low rounded-[14px] px-3.5 py-2.5 border border-outline-variant/50 focus-within:border-primary-container focus-within:bg-surface-container-lowest transition-colors flex flex-col gap-0.5">
+<span class="font-small-print text-small-print text-on-surface-variant">Week</span>
+<input class="font-title-sm text-title-sm text-on-surface bg-transparent border-0 p-0 focus:ring-0 w-full" type="text" value="J$35,000"/>
+</label>
+<label class="bg-surface-container-low rounded-[14px] px-3.5 py-2.5 border border-outline-variant/50 focus-within:border-primary-container focus-within:bg-surface-container-lowest transition-colors flex flex-col gap-0.5">
+<span class="font-small-print text-small-print text-on-surface-variant">30 days</span>
+<input class="font-title-sm text-title-sm text-on-surface bg-transparent border-0 p-0 focus:ring-0 w-full" type="text" value="J$130,000"/>
+</label>
+<label class="bg-surface-container-low rounded-[14px] px-3.5 py-2.5 border border-outline-variant/50 focus-within:border-primary-container focus-within:bg-surface-container-lowest transition-colors flex flex-col gap-0.5">
+<span class="font-small-print text-small-print text-on-surface-variant">Deposit</span>
+<input class="font-title-sm text-title-sm text-on-surface bg-transparent border-0 p-0 focus:ring-0 w-full" type="text" value="J$25,000"/>
+</label>
+</div>
+<!-- Soft lavender example strip -->
+<div class="bg-surface-container-low rounded-[16px] p-3 flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[18px] text-primary-container shrink-0">info</span>
+<div class="grid grid-cols-3 gap-2 w-full">
+<div class="bg-surface-container-lowest rounded-xl px-2.5 py-2 flex flex-col">
+<span class="font-small-print text-small-print text-on-surface-variant">3 days</span>
+<span class="font-label-chip text-label-chip text-on-surface">J$18,000</span>
+</div>
+<div class="bg-surface-container-lowest rounded-xl px-2.5 py-2 flex flex-col">
+<span class="font-small-print text-small-print text-on-surface-variant">10 days</span>
+<span class="font-label-chip text-label-chip text-on-surface">J$53,000</span>
+</div>
+<div class="bg-surface-container-lowest rounded-xl px-2.5 py-2 flex flex-col">
+<span class="font-small-print text-small-print text-on-surface-variant">28 days</span>
+<span class="font-label-chip text-label-chip text-on-surface">J$130,000</span>
+</div>
+</div>
+</div>
+</section>
+<!-- 3. Km Card -->
+<section class="bg-surface-container-lowest rounded-[24px] p-space-lg border border-outline-variant/40 card-shadow flex flex-col gap-space-md">
+<h2 class="font-card-title text-card-title text-on-surface">Km</h2>
+<div class="grid grid-cols-2 gap-3" id="km-selector">
+<button class="km-tile h-[48px] rounded-[14px] border-2 border-primary-container bg-primary-fixed/40 text-primary font-label-lg text-label-lg flex items-center justify-center transition-all" data-km="limit" type="button">
+            Limit
+          </button>
+<button class="km-tile h-[48px] rounded-[14px] border border-outline-variant/60 bg-surface-container-lowest text-on-surface-variant font-label-lg text-label-lg flex items-center justify-center transition-all" data-km="nolimit" type="button">
+            No limit
+          </button>
+</div>
+<div class="grid grid-cols-2 gap-3" id="km-fields">
+<label class="bg-surface-container-low rounded-[14px] px-3.5 py-2.5 border border-outline-variant/50 focus-within:border-primary-container focus-within:bg-surface-container-lowest transition-colors flex flex-col gap-0.5">
+<span class="font-small-print text-small-print text-on-surface-variant">Km a day</span>
+<input class="font-title-sm text-title-sm text-on-surface bg-transparent border-0 p-0 focus:ring-0 w-full" type="text" value="200"/>
+</label>
+<label class="bg-surface-container-low rounded-[14px] px-3.5 py-2.5 border border-outline-variant/50 focus-within:border-primary-container focus-within:bg-surface-container-lowest transition-colors flex flex-col gap-0.5">
+<span class="font-small-print text-small-print text-on-surface-variant">Each extra km</span>
+<input class="font-title-sm text-title-sm text-on-surface bg-transparent border-0 p-0 focus:ring-0 w-full" type="text" value="J$40"/>
+</label>
+<label class="col-span-2 bg-surface-container-low rounded-[14px] px-3.5 py-2.5 border border-outline-variant/50 focus-within:border-primary-container focus-within:bg-surface-container-lowest transition-colors flex flex-col gap-0.5">
+<span class="font-small-print text-small-print text-on-surface-variant">Fuel tank</span>
+<input class="font-title-sm text-title-sm text-on-surface bg-transparent border-0 p-0 focus:ring-0 w-full" type="text" value="36 litres"/>
+</label>
+</div>
+</section>
+<!-- 4. Insurance covers renting Card -->
+<section class="bg-surface-container-lowest rounded-[24px] p-space-lg border border-outline-variant/40 card-shadow flex flex-col gap-space-md">
+<h2 class="font-card-title text-card-title text-on-surface">Insurance covers renting</h2>
+<div class="grid grid-cols-2 gap-3" id="insurance-selector">
+<button class="ins-tile h-[48px] rounded-[14px] border-2 border-primary-container bg-primary-fixed/40 text-primary font-label-lg text-label-lg flex items-center justify-center transition-all" data-ins="yes" type="button">
+            Yes
+          </button>
+<button class="ins-tile h-[48px] rounded-[14px] border border-outline-variant/60 bg-surface-container-lowest text-on-surface-variant font-label-lg text-label-lg flex items-center justify-center transition-all" data-ins="no" type="button">
+            No
+          </button>
+</div>
+<div class="flex items-center gap-3.5 bg-surface-container-low rounded-[16px] p-3 border border-outline-variant/40">
+<div class="relative w-14 h-14 rounded-[14px] bg-surface-container flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[24px] text-on-surface-variant">description</span>
+<span class="material-symbols-outlined text-[18px] badge-verified bg-surface-container-lowest rounded-full absolute -top-1 -right-1" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</div>
+<div class="flex flex-col">
+<span class="font-title-sm text-title-sm text-on-surface">Insurance paper</span>
+<span class="font-small-print text-small-print text-on-surface-variant">Verified document</span>
+</div>
+</div>
+</section>
+</main>
+<!-- Fixed Bottom Bar -->
+<footer class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] px-margin py-4 bg-background/90 backdrop-blur-md z-40">
+<button class="w-full h-[52px] rounded-[14px] roam-dusk-gradient btn-glow text-on-primary font-label-lg text-label-lg flex items-center justify-center transition-all active:scale-[0.98]" id="save-btn" type="button">
+        Save
+      </button>
+</footer>
+</div>
+<script>
+    // More options menu
+    const moreBtn = document.getElementById('more-btn');
+    const moreMenu = document.getElementById('more-menu');
+    moreBtn.addEventListener('click', (e) => {
+      e.stopPropagation();
+      moreMenu.classList.toggle('hidden');
+    });
+    document.addEventListener('click', () => {
+      moreMenu.classList.add('hidden');
+    });
+
+    // For rent toggle
+    const rentToggle = document.getElementById('for-rent-toggle');
+    rentToggle.addEventListener('click', () => {
+      const isChecked = rentToggle.getAttribute('aria-checked') === 'true';
+      rentToggle.setAttribute('aria-checked', String(!isChecked));
+      if (!isChecked) {
+        rentToggle.classList.add('toggle-active', 'justify-end');
+        rentToggle.classList.remove('bg-outline-variant', 'justify-start');
+      } else {
+        rentToggle.classList.remove('toggle-active', 'justify-end');
+        rentToggle.classList.add('bg-outline-variant', 'justify-start');
+      }
+    });
+
+    // Km selector
+    const kmTiles = document.querySelectorAll('.km-tile');
+    kmTiles.forEach(tile => {
+      tile.addEventListener('click', () => {
+        kmTiles.forEach(t => {
+          t.classList.remove('border-2', 'border-primary-container', 'bg-primary-fixed/40', 'text-primary');
+          t.classList.add('border', 'border-outline-variant/60', 'bg-surface-container-lowest', 'text-on-surface-variant');
+        });
+        tile.classList.remove('border', 'border-outline-variant/60', 'bg-surface-container-lowest', 'text-on-surface-variant');
+        tile.classList.add('border-2', 'border-primary-container', 'bg-primary-fixed/40', 'text-primary');
+      });
+    });
+
+    // Insurance selector
+    const insTiles = document.querySelectorAll('.ins-tile');
+    insTiles.forEach(tile => {
+      tile.addEventListener('click', () => {
+        insTiles.forEach(t => {
+          t.classList.remove('border-2', 'border-primary-container', 'bg-primary-fixed/40', 'text-primary');
+          t.classList.add('border', 'border-outline-variant/60', 'bg-surface-container-lowest', 'text-on-surface-variant');
+        });
+        tile.classList.remove('border', 'border-outline-variant/60', 'bg-surface-container-lowest', 'text-on-surface-variant');
+        tile.classList.add('border-2', 'border-primary-container', 'bg-primary-fixed/40', 'text-primary');
+      });
+    });
+
+    // Save button feedback
+    const saveBtn = document.getElementById('save-btn');
+    saveBtn.addEventListener('click', () => {
+      const original = saveBtn.textContent;
+      saveBtn.textContent = 'Saved';
+      setTimeout(() => {
+        saveBtn.textContent = original;
+      }, 1500);
+    });
+  </script>
+</body></html>

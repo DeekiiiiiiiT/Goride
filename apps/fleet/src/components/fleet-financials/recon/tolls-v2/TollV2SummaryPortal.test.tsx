@@ -61,7 +61,7 @@ describe('TollV2SummaryPortal', () => {
     tagAccount: { openingMinor: -59500, topUpsMinor: 500000, usageMinor: 175500, closingMinor: 265000 },
   };
 
-  it("WRA-57: shows step 4's roll (opening 5,969 → closing 9,214), not the toll week result", () => {
+  it("WRA-57: shows step 4's roll (opening 6,240 → closing 9,485), not the toll week result", () => {
     const box = document.createElement('div');
     document.body.appendChild(box);
     render(
@@ -70,12 +70,12 @@ describe('TollV2SummaryPortal', () => {
         charges={[]}
         onGoToTagAccount={() => {}}
         result={week28SepResult}
-        roll={{ openingMinor: 596900, topUpsMinor: 500000, usageMinor: 175500, closingMinor: 921400 }}
+        roll={{ openingMinor: 624000, topUpsMinor: 500000, usageMinor: 175500, closingMinor: 948500 }}
       />,
     );
     const view = within(box);
-    expect(view.getByTestId('toll-tag-opening').textContent).toContain('5,969.00');
-    expect(view.getByTestId('toll-tag-closing').textContent).toContain('9,214.00');
+    expect(view.getByTestId('toll-tag-opening').textContent).toContain('6,240.00');
+    expect(view.getByTestId('toll-tag-closing').textContent).toContain('9,485.00');
     expect(view.queryByText(/2,650/)).toBeNull();
     document.body.removeChild(box);
   });

@@ -22,6 +22,7 @@ import {
   type ReportOpsPair,
   type ReportTrendPoint,
 } from "../../../packages/finance-core/src/reportModel.ts";
+import { type ProfitWords, profitWords } from "../../../packages/finance-core/src/profitWords.ts";
 import { dayLabel, rangeLabel, type ReportPeriod } from "../../../packages/finance-core/src/reportPeriods.ts";
 
 export const REPORT_TABS = ["business", "cars", "drivers", "fuel", "tolls", "maintenance", "year"] as const;
@@ -59,7 +60,11 @@ export type ReportBundle = {
   /** ops with each car's fuel set to its share of the business fuel cost (Cars tab). */
   carOps?: ReportOpsPair | null;
   year: ReportYear | null;
+  /** What this company's plan counts. Missing = everything. */
+  plan?: { profit: ProfitWords; has: (feature: string) => boolean };
 };
+const planOf = (b: ReportBundle) => b.plan ?? { profit: profitWords(() => true), has: () => true };
+const notCounted = (w: ProfitWords) => `Not counted here: ${w.notCounted.join(", ")}.`;
 
 // ── Words and numbers ───────────────────────────────────────────────────
 
@@ -79,7 +84,7 @@ function change(cur: number, prev: number): string {
 }
 
 /** Year-end statement lines: money in, each cost, profit. */
-export function yearStatement(y: ReportYear): Array<{ label: string; amount: number; bold?: boolean; section?: boolean }> {
+export function yearStatement(y: ReportYear, words: ProfitWords = profitWords(() => true)): Array<{ label: string; amount: number; bold?: boolean; section?: boolean }> {
   const t = y.total;
   const lines: Array<{ label: string; amount: number; bold?: boolean; section?: boolean }> = [];
   lines.push({ label: "Money in", amount: 0, section: true });
@@ -88,7 +93,7 @@ export function yearStatement(y: ReportYear): Array<{ label: string; amount: num
   lines.push({ label: "Money out", amount: 0, section: true });
   for (const l of moneyOutLines(t)) lines.push({ label: l.name, amount: l.amount });
   lines.push({ label: "Total money out", amount: t.moneyOut.total, bold: true });
-  lines.push({ label: "Profit", amount: t.profit.fleetProfit, bold: true });
+  if (words.show) lines.push({ label: words.name, amount: t.profit.fleetProfit, bold: true });
   return lines;
 }
 
@@ -106,6 +111,10 @@ export function buildReportCsv(b: ReportBundle): string {
   add("Roam Fleet report", b.fleetName);
   add("Period", b.title, b.period.from, b.period.to);
   add("Status", b.status.state === "draft" ? `DRAFT - ${b.status.openWeeks.length} week(s) not closed` : b.status.state);
+  const { profit: w, has } = planOf(b);
+  const pay = has("driver_pay");
+  const only = (on: boolean, ...cells: unknown[]) => (on ? cells : []);
+  if (!w.show) add("Not counted here", w.notCounted.join(", "));
   add();
   const ops = b.ops;
   for (const tab of b.tabs) {
@@ -116,26 +125,26 @@ export function buildReportCsv(b: ReportBundle): string {
       add("Item", "This period", "Period before", "Change");
       add("Money in", cur.moneyIn.total, prev.moneyIn.total, change(cur.moneyIn.total, prev.moneyIn.total));
       add("Money out", cur.moneyOut.total, prev.moneyOut.total, change(cur.moneyOut.total, prev.moneyOut.total));
-      add("Profit", cur.profit.fleetProfit, prev.profit.fleetProfit, change(cur.profit.fleetProfit, prev.profit.fleetProfit));
-      add("Driver pay", cur.moneyOut.driverPay ?? cur.profit.driverPay, prev.moneyOut.driverPay ?? prev.profit.driverPay);
-      add("Cash still with drivers", cur.driverCash.stillHeld, prev.driverCash.stillHeld);
+      if (w.show) add(w.name, cur.profit.fleetProfit, prev.profit.fleetProfit, change(cur.profit.fleetProfit, prev.profit.fleetProfit));
+      if (pay) add("Driver pay", cur.moneyOut.driverPay ?? cur.profit.driverPay, prev.moneyOut.driverPay ?? prev.profit.driverPay);
+      if (pay) add("Cash still with drivers", cur.driverCash.stillHeld, prev.driverCash.stillHeld);
       add();
       add("Money in by source", "Amount");
       for (const p of moneyInParts(cur)) add(p.name, p.amount);
       add("Money out by type", "Amount");
       for (const p of moneyOutParts(cur)) add(p.name, p.amount);
-      add("Profit trend", "From", "To", "Money in", "Money out", "Profit");
-      for (const t of b.business.trend) add(t.label, t.from, t.to, t.moneyIn, t.moneyOut, t.profit);
+      add(w.show ? `${w.name} trend` : "Money trend", "From", "To", "Money in", "Money out", ...only(w.show, w.name));
+      for (const t of b.business.trend) add(t.label, t.from, t.to, t.moneyIn, t.moneyOut, ...only(w.show, t.profit));
     } else if (tab === "cars" && (b.carOps || ops)) {
       const ops = b.carOps || b.ops!;
-      add("Plate", "Car", "Driver", "Trips", "Money in", "Fuel", "Tolls", "Maintenance", "Costs", "Profit", "Km", "Cost per km", "Days off the road");
+      add("Plate", "Car", "Driver", "Trips", "Money in", ...only(has("fuel"), "Fuel"), ...only(has("tolls"), "Tolls"), ...only(has("maintenance"), "Maintenance"), "Costs", ...only(w.show, "Profit"), "Km", "Cost per km", "Days off the road");
       for (const r of carRows(ops)) {
-        add(r.plate, r.name, r.driverName || "", r.trips, r.moneyIn, r.fuel, r.tolls, r.maintenance, r.costs, r.profit, r.km, r.costPerKm ?? "", r.offRoadDays);
+        add(r.plate, r.name, r.driverName || "", r.trips, r.moneyIn, ...only(has("fuel"), r.fuel), ...only(has("tolls"), r.tolls), ...only(has("maintenance"), r.maintenance), r.costs, ...only(w.show, r.profit), r.km, r.costPerKm ?? "", r.offRoadDays);
       }
     } else if (tab === "drivers" && ops) {
-      add("Driver", "Car", "Trips", "Money brought in", "Drivers' share", "Fuel", "Tolls", "Cash handed in", "Still owed");
+      add("Driver", "Car", "Trips", "Money brought in", ...only(pay, "Drivers' share"), ...only(has("fuel"), "Fuel"), ...only(has("tolls"), "Tolls"), ...only(pay, "Cash handed in", "Still owed"));
       for (const d of driverRows(ops)) {
-        add(d.name, d.plate || "", d.trips, d.moneyIn, d.driverShare, d.fuel, d.tolls, d.cashHandedIn, d.stillOwed);
+        add(d.name, d.plate || "", d.trips, d.moneyIn, ...only(pay, d.driverShare), ...only(has("fuel"), d.fuel), ...only(has("tolls"), d.tolls), ...only(pay, d.cashHandedIn, d.stillOwed));
       }
     } else if (tab === "fuel" && ops) {
       const t = fuelTotals(ops.current);
@@ -162,11 +171,11 @@ export function buildReportCsv(b: ReportBundle): string {
       add("Coming up", "Car", "Status", "Due");
       for (const d of m.due) add(d.name, d.vehicleId, d.status, d.nextDueDate || "");
     } else if (tab === "year" && b.year) {
-      add("Month", "Money in", "Money out", "Profit");
-      for (const m of b.year.months) add(m.label, m.moneyIn, m.moneyOut, m.profit);
+      add("Month", "Money in", "Money out", ...only(w.show, w.name));
+      for (const m of b.year.months) add(m.label, m.moneyIn, m.moneyOut, ...only(w.show, m.profit));
       add();
       add("Statement", "Amount");
-      for (const l of yearStatement(b.year)) if (!l.section) add(l.label, l.amount.toFixed(2));
+      for (const l of yearStatement(b.year, w)) if (!l.section) add(l.label, l.amount.toFixed(2));
     }
     add();
   }
@@ -391,29 +400,35 @@ export async function buildReportPdf(b: ReportBundle): Promise<Uint8Array> {
   await d.init();
   const ops = b.ops;
   const cmp = `vs ${b.compareTitle}`;
+  const { profit: w, has } = planOf(b);
+  const pay = has("driver_pay");
+  /** A column and its cells, left out together when the plan doesn't have them. */
+  const only = <T>(on: boolean, ...cells: T[]): T[] => (on ? cells : []);
   for (const tab of b.tabs) {
     if (tab === "business" && b.business) {
       const cur = b.business.current;
       const prev = b.business.compare;
-      d.title("Business", `Compared with ${b.compareTitle}`);
+      d.title("Business", `Compared with ${b.compareTitle}.${w.show ? "" : ` ${notCounted(w)}`}`);
       d.kpis([
         { label: "Money in", value: money(cur.moneyIn.total), sub: `${change(cur.moneyIn.total, prev.moneyIn.total)} ${cmp}`.trim() },
         { label: "Money out", value: money(cur.moneyOut.total), sub: `${change(cur.moneyOut.total, prev.moneyOut.total)} ${cmp}`.trim() },
-        {
-          label: "Profit",
+        ...only(w.show, {
+          label: w.name,
           value: money(cur.profit.fleetProfit),
-          sub: `${cur.profit.marginPercent ?? 0}% margin ${change(cur.profit.fleetProfit, prev.profit.fleetProfit)}`.trim(),
+          sub: `${w.full ? `${cur.profit.marginPercent ?? 0}% margin ` : ""}${change(cur.profit.fleetProfit, prev.profit.fleetProfit)}`.trim(),
           color: cur.profit.fleetProfit >= 0 ? C.green : C.red,
-        },
-        {
+        }),
+        ...only(pay, {
           label: "Cash still with drivers",
           value: money(cur.driverCash.stillHeld),
           sub: cur.driverCash.drivers === 1 ? "1 driver" : `${cur.driverCash.drivers} drivers`,
           color: C.blue,
-        },
+        }),
       ]);
-      d.title(`Profit over the last ${b.business.trend.length} periods`);
-      d.line(b.business.trend.map((t) => ({ label: t.label, value: t.profit })));
+      if (w.show) {
+        d.title(`${w.name} over the last ${b.business.trend.length} periods`);
+        d.line(b.business.trend.map((t) => ({ label: t.label, value: t.profit })));
+      }
       d.title("Where the money came from");
       const inParts = moneyInParts(cur);
       d.table(
@@ -427,8 +442,8 @@ export async function buildReportPdf(b: ReportBundle): Promise<Uint8Array> {
         [...moneyOutParts(cur).map((p) => [p.name, money(p.amount)]), ["Total", money(cur.moneyOut.total)]],
         true,
       );
-      d.title("Who earned the profit");
-      d.table(
+      if (w.show) d.title("Who earned the profit");
+      if (w.show) d.table(
         [{ label: "", width: 3 }, { label: "Amount", width: 1.4, align: "right" }],
         [["Fleet", money(cur.profit.fleetProfit)], ["Drivers", money(cur.profit.driverPay)]],
       );
@@ -436,9 +451,9 @@ export async function buildReportPdf(b: ReportBundle): Promise<Uint8Array> {
       const ops = b.carOps || b.ops!;
       const t = carTotals(ops.current);
       const pt = carTotals(ops.compare);
-      d.title("Cars", "Profit here is money in minus the car's own fuel, tolls and maintenance (before driver pay and fixed costs).");
+      d.title("Cars", !w.show ? notCounted(w) : "Profit here is money in minus the car's own fuel, tolls and maintenance (before driver pay and fixed costs).");
       d.kpis([
-        { label: "Profit per car (average)", value: money(t.profitPerCar), sub: `${change(t.profitPerCar, pt.profitPerCar)} ${cmp}`.trim() },
+        ...only(w.show, { label: "Profit per car (average)", value: money(t.profitPerCar), sub: `${change(t.profitPerCar, pt.profitPerCar)} ${cmp}`.trim() }),
         { label: "Cost per km", value: t.costPerKm === null ? "—" : money(t.costPerKm, true) },
         { label: "Km driven", value: `${t.km.toLocaleString("en-US")} km` },
         { label: "Days off the road", value: `${t.offRoadDays} days` },
@@ -449,7 +464,7 @@ export async function buildReportPdf(b: ReportBundle): Promise<Uint8Array> {
           { label: "Driver", width: 1.8 },
           { label: "Money in", width: 1.3, align: "right" },
           { label: "Costs", width: 1.3, align: "right" },
-          { label: "Profit", width: 1.3, align: "right" },
+          ...only(w.show, { label: "Profit", width: 1.3, align: "right" as const }),
           { label: "Km", width: 0.9, align: "right" },
           { label: "Per km", width: 0.9, align: "right" },
           { label: "Off road", width: 0.9, align: "right" },
@@ -459,7 +474,7 @@ export async function buildReportPdf(b: ReportBundle): Promise<Uint8Array> {
           r.driverName || "—",
           money(r.moneyIn),
           money(r.costs),
-          money(r.profit),
+          ...only(w.show, money(r.profit)),
           r.km.toLocaleString("en-US"),
           r.costPerKm === null ? "—" : money(r.costPerKm, true),
           String(r.offRoadDays),
@@ -471,29 +486,27 @@ export async function buildReportPdf(b: ReportBundle): Promise<Uint8Array> {
       d.kpis([
         { label: "Trips", value: t.trips.toLocaleString("en-US") },
         { label: "Money brought in", value: money(t.moneyIn) },
-        { label: "Drivers' share", value: money(t.driverShare), color: C.blue },
-        { label: "Cash still with drivers", value: money(t.stillOwed), color: C.blue, sub: `${t.owingDrivers} of ${t.drivers} drivers` },
+        ...only(pay, { label: "Drivers' share", value: money(t.driverShare), color: C.blue }),
+        ...only(pay, { label: "Cash still with drivers", value: money(t.stillOwed), color: C.blue, sub: `${t.owingDrivers} of ${t.drivers} drivers` }),
       ]);
       d.table(
         [
           { label: "Driver", width: 2.4 },
           { label: "Trips", width: 0.8, align: "right" },
           { label: "Brought in", width: 1.3, align: "right" },
-          { label: "Share", width: 1.2, align: "right" },
-          { label: "Fuel", width: 1.1, align: "right" },
-          { label: "Tolls", width: 1, align: "right" },
-          { label: "Handed in", width: 1.2, align: "right" },
-          { label: "Still owed", width: 1.2, align: "right" },
+          ...only(pay, { label: "Share", width: 1.2, align: "right" as const }),
+          ...only(has("fuel"), { label: "Fuel", width: 1.1, align: "right" as const }),
+          ...only(has("tolls"), { label: "Tolls", width: 1, align: "right" as const }),
+          ...only(pay, { label: "Handed in", width: 1.2, align: "right" as const }, { label: "Still owed", width: 1.2, align: "right" as const }),
         ],
         driverRows(ops).map((r) => [
           `${r.name}${r.plate ? ` (${r.plate})` : ""}`,
           String(r.trips),
           money(r.moneyIn),
-          money(r.driverShare),
-          money(r.fuel),
-          money(r.tolls),
-          money(r.cashHandedIn),
-          money(r.stillOwed),
+          ...only(pay, money(r.driverShare)),
+          ...only(has("fuel"), money(r.fuel)),
+          ...only(has("tolls"), money(r.tolls)),
+          ...only(pay, money(r.cashHandedIn), money(r.stillOwed)),
         ]),
       );
     } else if (tab === "fuel" && ops) {
@@ -582,21 +595,21 @@ export async function buildReportPdf(b: ReportBundle): Promise<Uint8Array> {
       }
     } else if (tab === "year" && b.year) {
       const y = b.year;
-      d.title(`Year end · ${y.year}${y.running ? " so far" : ""}`, rangeLabel(y.from, y.to));
+      d.title(`Year end · ${y.year}${y.running ? " so far" : ""}`, `${rangeLabel(y.from, y.to)}${w.show ? "" : `. ${notCounted(w)}`}`);
       d.kpis([
         { label: "Money in", value: money(y.total.moneyIn.total) },
         { label: "Money out", value: money(y.total.moneyOut.total) },
-        {
-          label: "Profit",
+        ...only(w.show, {
+          label: w.name,
           value: money(y.total.profit.fleetProfit),
           color: y.total.profit.fleetProfit >= 0 ? C.green : C.red,
-          sub: `${y.total.profit.marginPercent ?? 0}% margin`,
-        },
+          sub: w.full ? `${y.total.profit.marginPercent ?? 0}% margin` : undefined,
+        }),
       ]);
-      d.title("Profit by month");
-      d.bars(y.months.map((m) => ({ label: m.label, value: m.profit })));
+      if (w.show) d.title(`${w.name} by month`);
+      if (w.show) d.bars(y.months.map((m) => ({ label: m.label, value: m.profit })));
       d.title("Income and costs for the year");
-      const lines = yearStatement(y).filter((l) => !l.section);
+      const lines = yearStatement(y, w).filter((l) => !l.section);
       d.table(
         [{ label: "", width: 3 }, { label: "Amount", width: 1.4, align: "right" }],
         lines.map((l) => [l.label, money(l.amount, true)]),

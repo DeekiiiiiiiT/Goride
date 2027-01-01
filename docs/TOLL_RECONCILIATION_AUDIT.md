@@ -27,7 +27,7 @@ Original audit was read-only. Remediation landed on `fix/toll-recon-audit`.
 ### Localhost check before you merge
 1. Hard refresh `http://localhost:3000`
 2. Open Toll Reconciliation ? Aug 17?23
-3. Toll Spend should be **below $10180** if fake cash was in that week
+3. Toll Spend should be **below $•••** if fake cash was in that week
 4. Landing should load in seconds, not minutes
 5. If Reimbursed > 0, Net Toll Loss should be **below** Toll Spend when trip coverage exists in canonical
 

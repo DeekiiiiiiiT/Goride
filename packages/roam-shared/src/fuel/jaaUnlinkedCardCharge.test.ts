@@ -58,7 +58,7 @@ describe('jaaUnlinkedCardCharge', () => {
       unmatched,
       {
         id: 'stmt-matched',
-        amount: 5343.7,
+        amount: 4744.9,
         cardId: 'card-a',
         entrySource: 'fuel-card',
         metadata: {
@@ -70,15 +70,15 @@ describe('jaaUnlinkedCardCharge', () => {
       },
       {
         id: 'log-m',
-        amount: 5343.7,
+        amount: 4744.9,
         cardId: 'card-a',
         paymentSource: 'Gas_Card',
         entrySource: 'driver-portal',
         metadata: { countsInFuelSpend: true, jaaMatchedStatementId: 'stmt-matched' },
       },
     ] as any);
-    expect(summary.statementFuelTotal).toBeCloseTo(9343.7, 5);
-    expect(summary.opsGasCardTotal).toBeCloseTo(5343.7, 5);
+    expect(summary.statementFuelTotal).toBeCloseTo(8744.9, 5);
+    expect(summary.opsGasCardTotal).toBeCloseTo(4744.9, 5);
     expect(summary.unlinkedTotal).toBeCloseTo(4000, 5);
     expect(summary.drift).toBeCloseTo(4000, 5);
     expect(summary.unlinkedCount).toBe(1);

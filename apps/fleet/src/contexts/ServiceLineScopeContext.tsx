@@ -34,6 +34,7 @@ export function ServiceLineScopeProvider({ children }: { children: React.ReactNo
   const scope = useMemo(() => scopeForLines(serviceLines), [serviceLines]);
   const rushVisible = serviceLines.includes('rush_delivery');
   const rideshareVisible = serviceLines.includes('rideshare');
+  const rentalVisible = serviceLines.includes('rental');
 
   const value = useMemo(
     () => ({
@@ -43,8 +44,9 @@ export function ServiceLineScopeProvider({ children }: { children: React.ReactNo
       showScopeSwitcher: false,
       rushVisible,
       rideshareVisible,
+      rentalVisible,
     }),
-    [scope, serviceLines, rushVisible, rideshareVisible],
+    [scope, serviceLines, rushVisible, rideshareVisible, rentalVisible],
   );
 
   return (

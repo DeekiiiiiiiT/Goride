@@ -1,12 +1,14 @@
-import React from 'react';
-import { Car, Package } from 'lucide-react';
-import { Chip, IconCircle, Panel, SCard } from './settingsLook';
+import React, { useState } from 'react';
+import { Car, KeyRound, Package } from 'lucide-react';
+import { btn, Chip, IconCircle, Panel, SCard } from './settingsLook';
 import { SettingsHead } from './SettingsHead';
-import { useBusinessConfig } from '../auth/BusinessConfigContext';
+import { AddRental } from './AddRental';
+import { useAuth } from '../auth/AuthContext';
+import { AskPlan, askedFor } from '../../plan/AskPlan';
+import { useMine, usePlan } from '../../plan/PlanContext';
+import { useBusinessConfig, type ServiceLine } from '../auth/BusinessConfigContext';
 
-type ServiceLine = 'rideshare' | 'rush_delivery';
-
-const LINE_META: Record<ServiceLine, { label: string; icon: typeof Car; tone: 'indigo' | 'violet' }> = {
+const LINE_META: Record<ServiceLine, { label: string; icon: typeof Car; tone: 'indigo' | 'violet' | 'emerald' }> = {
   rideshare: {
     label: 'Rideshare',
     icon: Car,
@@ -17,11 +19,21 @@ const LINE_META: Record<ServiceLine, { label: string; icon: typeof Car; tone: 'i
     icon: Package,
     tone: 'violet',
   },
+  rental: {
+    label: 'Rental',
+    icon: KeyRound,
+    tone: 'emerald',
+  },
 };
 
-/** Read-only — Roam staff add/remove platforms via roamfleet.co/admin. */
+/** The owner can add Rental. Roam staff add or remove the rest via roamfleet.co/admin. */
 export function ServiceLinesSettingsCard() {
   const { serviceLines } = useBusinessConfig();
+  const { resolvedRole } = useAuth();
+  const [adding, setAdding] = useState(false);
+  const inPlan = usePlan().on('rental');
+  const { data: mine } = useMine(!inPlan);
+  const canAdd = resolvedRole === 'fleet_owner' && !serviceLines.includes('rental');
 
   return (
     <SCard>
@@ -29,7 +41,7 @@ export function ServiceLinesSettingsCard() {
         Contact Roam to add or remove one.
       </SettingsHead>
       <div className="space-y-3">
-        {(Object.keys(LINE_META) as ServiceLine[]).map((line) => {
+        {(Object.keys(LINE_META) as ServiceLine[]).filter((line) => line !== 'rental' || canAdd || serviceLines.includes('rental')).map((line) => {
           const meta = LINE_META[line];
           const Icon = meta.icon;
           const enabled = serviceLines.includes(line);
@@ -43,11 +55,13 @@ export function ServiceLinesSettingsCard() {
                   <p className="text-[15px] font-bold text-[#0b1026] dark:text-slate-100">{meta.label}</p>
                   <Chip tone={enabled ? 'emerald' : 'neutral'}>{enabled ? 'Enabled' : 'Not enabled'}</Chip>
                 </div>
+                {line === 'rental' && canAdd ? <button type="button" className={`${btn.secondary} mt-3`} onClick={() => setAdding(true)} disabled={!inPlan && askedFor(mine, 'rental')}>{inPlan ? 'Add Rental' : askedFor(mine, 'rental') ? 'Asked' : 'Ask for this'}</button> : null}
               </div>
             </Panel>
           );
         })}
       </div>
+      {adding && !inPlan ? <AskPlan ask={{ kind: 'feature', feature: 'rental' }} name="Rental" onClose={() => setAdding(false)} /> : adding ? <AddRental onClose={() => setAdding(false)} /> : null}
     </SCard>
   );
 }

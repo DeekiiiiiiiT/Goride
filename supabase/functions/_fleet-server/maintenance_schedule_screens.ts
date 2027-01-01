@@ -83,6 +83,12 @@ export type CarScheduleRow = {
   interval_months: number | null;
   hard_km: number | null;
   hard_months: number | null;
+  /** The later end when the book prints a range; the plain field is the earlier one, when it falls due. */
+  interval_km_max?: number | null;
+  interval_months_max?: number | null;
+  hard_km_max?: number | null;
+  hard_months_max?: number | null;
+  interval_is_guide?: boolean;
   /** sooner = its own hard use numbers · same = the normal ones · only = the book gives a hard use number only. */
   hard_use: "sooner" | "same" | "only" | null;
   source_type: string | null;
@@ -110,13 +116,14 @@ export function splitCarSchedule(rows: CarScheduleRow[]) {
 const SET_FOR: Record<string, string> = { global: "Every car", platform: "This model", engine_family: "This engine", variant: "This version" };
 const SOURCE: Record<string, string> = { maker_manual: "Car maker", part_maker: "Part maker", roam_policy: "Roam" };
 const SURE: Record<string, string> = { confirmed: "Checked", likely: "Likely", uncertain: "Not sure" };
+const bothEnds = (from: number | null, to: number | null | undefined) => (from != null && to != null ? `${from} to ${to}` : from);
 
 export function carScheduleCsvCells(r: CarScheduleRow, hard: boolean): Array<string | number | null> {
   return [
     r.component_name,
     r.area_name,
-    hard ? r.hard_km : r.interval_km,
-    hard ? r.hard_months : r.interval_months,
+    bothEnds(hard ? r.hard_km : r.interval_km, hard ? r.hard_km_max : r.interval_km_max),
+    bothEnds(hard ? r.hard_months : r.interval_months, hard ? r.hard_months_max : r.interval_months_max),
     r.only_for,
     SET_FOR[r.template_scope ?? ""] ?? "",
     SOURCE[r.source_type ?? ""] ?? "",

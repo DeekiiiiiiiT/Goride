@@ -20,6 +20,8 @@ import {
   type CompanyDriver,
 } from './adminApi';
 import { LINE_LABEL, STATUS_CHIP } from './CompaniesPage';
+import { CompanyPlanTab } from '../packages/CompanyPlanTab';
+import { useIsPhone, usePhoneBar } from './phoneBar';
 import { AuditDetails, AuditList, useAuditFeed } from './AuditLogPage';
 import type { AuditEntry } from './adminApi';
 import {
@@ -73,6 +75,10 @@ export function CompanyPage({ orgId, tab, go }: { orgId: string; tab: CompanyTab
   const [trackers, setTrackers] = useState<TrackerRow[]>([]);
   const [maint, setMaint] = useState<FleetMaintLedgerOrgDetail | null>(null);
   const [pop, setPop] = useState<Pop>(null);
+
+  const phone = useIsPhone();
+  const phoneTitle = company ? companyName(company) : 'Company';
+  usePhoneBar({ title: phoneTitle, onBack: () => go({ page: 'companies' }) }, [phoneTitle]);
 
   const load = useCallback(async () => {
     setDetail((s) => ({ ...s, loading: true, error: null }));
@@ -134,6 +140,8 @@ export function CompanyPage({ orgId, tab, go }: { orgId: string; tab: CompanyTab
 
   if (customers.loading && !company) return <LoadingRows rows={6} />;
   if (customers.error) return <ErrorState title={customers.error} onRetry={() => void reloadCustomers()} />;
+  // A company with no owner sign-in still has a plan.
+  if (!company && tab === 'plan') return <CompanyPlanTab key={orgId} token={token} orgId={orgId} showName onBack={() => go({ page: 'packages', tab: 'companies' })} />;
   if (!company) {
     return (
       <EmptyState
@@ -158,12 +166,14 @@ export function CompanyPage({ orgId, tab, go }: { orgId: string; tab: CompanyTab
 
   return (
     <div>
-      <Button kind="secondary" size="sm" icon="arrow_back" className="mb-5" onClick={() => go({ page: 'companies' })}>
-        Companies
-      </Button>
+      {phone ? null : (
+        <Button kind="secondary" size="sm" icon="arrow_back" className="mb-5" onClick={() => go({ page: 'companies' })}>
+          Companies
+        </Button>
+      )}
 
       {/* Header, in the company's own colour */}
-      <section className="fa-card relative mb-6 overflow-hidden">
+      <section className={phone && tab === 'plan' ? 'hidden' : 'fa-card relative mb-6 overflow-hidden'}>
         <div className="h-[96px]" style={{ background: g.css }} />
         <div className="px-6 pb-6">
           <div className="-mt-10 mb-4">
@@ -231,7 +241,7 @@ export function CompanyPage({ orgId, tab, go }: { orgId: string; tab: CompanyTab
         </div>
       </section>
 
-      <div className="mb-6">
+      <div className={phone ? 'mb-4 -mx-4 overflow-x-auto px-4 [scrollbar-width:none] [&>div]:flex-nowrap [&_button]:h-12 [&_button]:shrink-0' : 'mb-6'} ref={(el) => el?.querySelector('[aria-pressed="true"]')?.scrollIntoView({ block: 'nearest', inline: 'nearest' })}>
         <FilterPills<CompanyTab>
           value={tab}
           onChange={(t) => go({ page: 'company', orgId, tab: t })}
@@ -240,11 +250,14 @@ export function CompanyPage({ orgId, tab, go }: { orgId: string; tab: CompanyTab
             { id: 'people', label: 'People', count: detail.data ? people.length : undefined },
             { id: 'cars', label: 'Cars', count: detail.data ? cars.length : undefined },
             { id: 'activity', label: 'Activity' },
+            { id: 'plan', label: 'Plan' },
           ]}
         />
       </div>
 
-      {detail.error ? (
+      {tab === 'plan' ? (
+        <CompanyPlanTab key={orgId} token={token} orgId={orgId} />
+      ) : detail.error ? (
         <ErrorState title={detail.error} onRetry={() => void load()} />
       ) : detail.loading && !detail.data ? (
         <LoadingRows rows={5} />
@@ -327,12 +340,12 @@ function OverviewTab({
       <div className="grid grid-cols-2 gap-6">
         <Card title="Service lines" titleIcon={<IconCircle tone="teal" icon="layers" size={32} />}>
           <div className="space-y-3">
-            {(['rideshare', 'rush_delivery'] as const).map((l) => {
+            {(['rideshare', 'rush_delivery', 'rental'] as const).map((l) => {
               const on = lines.includes(l);
               return (
                 <div key={l} className="flex items-center justify-between rounded-[14px] border border-[#e2e8f0] px-4 py-3">
                   <span className="flex items-center gap-3 text-[15px] font-semibold text-[#0f172a]">
-                    <Icon name={l === 'rideshare' ? 'directions_car' : 'inventory_2'} className="text-[20px] text-[#0f766e]" />
+                    <Icon name={l === 'rideshare' ? 'directions_car' : l === 'rental' ? 'car_rental' : 'inventory_2'} className="text-[20px] text-[#0f766e]" />
                     {LINE_LABEL[l]}
                   </span>
                   <Chip tone={on ? 'emerald' : 'neutral'}>{on ? 'On' : 'Off'}</Chip>

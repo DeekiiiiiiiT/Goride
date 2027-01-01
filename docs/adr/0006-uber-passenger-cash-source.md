@@ -6,7 +6,7 @@
 
 ## Context
 
-Driver Settlements and Driver Overview disagree on Uber passenger cash for the same week (Keron Aug 3–9: $84,172.52 vs $55,147.05). Three sources exist: ledger `payout_cash`, CSV rollup, trip cash.
+Driver Settlements and Driver Overview disagree on Uber passenger cash for the same week (Keron Aug 3–9: $••• vs $•••). Three sources exist: ledger `payout_cash`, CSV rollup, trip cash.
 
 ## Decision
 

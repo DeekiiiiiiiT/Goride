@@ -85,7 +85,7 @@ Not included: topping up or changing limits from Roam, other card companies, the
 
 ## 9. Card fee (owner, 24 Dec 2026)
 - **The fleet pays Roam's own fee per card a month** (for example J$500). It is the only fee a fleet sees, as "Card charges".
-- **Roam pays JAA's fee** (J$404.80 today) out of it. JAA already takes it from the account by itself. Fleets never see this amount or what Roam keeps.
+- **Roam pays JAA's fee** (J$••• today) out of it. JAA already takes it from the account by itself. Fleets never see this amount or what Roam keeps.
 - The fee is a setting for staff with a start month. A change applies from that month on and never rewrites past months; today's code applies the current price to every past month, so this must be built.
 - One charge per card per month, on the 1st, for each month the card is active.
 - The difference between Roam's fee and JAA's is what Roam keeps; staff see it named that way.

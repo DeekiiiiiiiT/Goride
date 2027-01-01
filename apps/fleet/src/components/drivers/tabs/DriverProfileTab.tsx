@@ -1,6 +1,7 @@
 /**
  * Driver Profile tab — documents, personal info, notes, compliance verify, audit trail.
  */
+import { KeptNotes } from '../../../plan/WaitingWork';
 import { NoteAssignSelect, useNoteTeam } from '../AddDriverNoteDialog';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import React, { useEffect, useMemo, useState } from 'react';
@@ -665,6 +666,7 @@ export function DriverProfileTab({
             ) : (
               <ul className="space-y-2.5">{noteItems}</ul>
             )}
+            <KeptNotes driverIds={[driverId]} />
             {canEditDrivers ? (
               <PhoneFooter>
                 <button type="button" className={`${btn.primary} w-full`} onClick={() => setNoteOpen(true)}>
@@ -889,6 +891,7 @@ export function DriverProfileTab({
                 {noteItems}
               </ul>
             )}
+            <KeptNotes driverIds={[driverId]} />
           </section>
         </TabsContent>
       </Tabs>

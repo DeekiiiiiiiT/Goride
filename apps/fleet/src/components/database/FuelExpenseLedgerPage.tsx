@@ -45,6 +45,7 @@ import {
 import { SubmitExpenseModal } from '../fuel/SubmitExpenseModal';
 import type { FinancialTransaction } from '../../types/data';
 import { isFuelExpenseLedgerVisibleRow } from '../../utils/fuelExpenseLedgerFilter';
+import { saveFile } from '../../utils/saveFile';
 
 function txYmd(t: FinancialTransaction): string {
   const raw = String(t.date || '');
@@ -161,12 +162,7 @@ export function FuelExpenseLedgerPage() {
           String(row.description || '').replace(/,/g, ' '),
         ].join(','));
       }
-      const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
-      const a = document.createElement('a');
-      a.href = URL.createObjectURL(blob);
-      a.download = `fuel-expenses-${startDate}-${endDate}.csv`;
-      a.click();
-      URL.revokeObjectURL(a.href);
+      await saveFile(`fuel-expenses-${startDate}-${endDate}.csv`, lines.join('\n'), 'text/csv');
     } catch (err) {
       toast.error(err instanceof Error ? err.message : 'Export failed');
     } finally {

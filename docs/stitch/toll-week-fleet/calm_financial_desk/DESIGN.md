@@ -184,7 +184,7 @@ The palette is engineered around an architectural, off-white foundation (`#f8faf
 Typography relies entirely on Inter. To maintain absolute order across financial balances and transaction logs, all monetary values, account identifiers, vehicle plates, and timestamps must use tabular lining figures (`font-feature-settings: 'tnum' 1, 'cv05' 1`).
 
 ### Hierarchy & Editorial Rules
-- **Monetary Displays:** Always format with the explicit currency prefix (`J$`) followed by comma-separated tabular digits (e.g., `J$1,248,500.00`).
+- **Monetary Displays:** Always format with the explicit currency prefix (`J$`) followed by comma-separated tabular digits (e.g., `J$•••`).
 - **Dates & Temporal Context:** Avoid pure numeric strings. Render dates in clean, unambiguous plain language (e.g., "14 Oct 2024", "Yesterday at 4:15 pm").
 - **Explanatory Context:** Subtitles and row footnotes use `body-sm` in `#64748b` to explain balance updates or verification statuses without competing with headline totals.
 - **Section Headers:** Small section labels and ledger categories utilize `label-caps` in uppercase styling with gentle letter-spacing for structural anchoring.

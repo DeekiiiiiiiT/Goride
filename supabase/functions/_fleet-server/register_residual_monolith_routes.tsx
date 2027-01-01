@@ -89,7 +89,6 @@ import {
   getFeatureFlagStats,
   getAllFeatureFlagStats,
   initializeDefaultFlags,
-  emergencyDisableAll,
   FEATURE_FLAGS,
 } from "./feature_flags.ts";
 import {
@@ -277,6 +276,7 @@ import { registerFleetAdminMaintenanceLedgerRoutes } from "./fleet_admin_mainten
 import { registerReconWorkerSwitchRoutes } from "./recon_worker_switch_routes.ts";
 import { registerTollPlatformAdminRoutes } from "./toll_platform_admin_routes.ts";
 import { registerTtagPullAdminRoutes } from "./ttag_pull_admin_routes.ts";
+import { registerPlanRoutes } from "./plan_routes.ts";
 import { registerTrackerAdminRoutes } from "./tracker_admin_routes.ts";
 import { registerFleetAdminCompanyRoutes } from "./fleet_admin_company_routes.ts";
 import { registerFleetAdminStaffAuditRoutes } from "./fleet_admin_staff_audit_routes.ts";
@@ -330,6 +330,7 @@ import {
 import { registerRushSettlementRoutes } from "./rush_settlement_routes.ts";
 import { registerReconRoutes } from "./recon_routes.ts";
 import { ensureCustomerOrganization } from "./ensure_customer_org.ts";
+import { businessTypeForLines, isFleetBusinessType, knownServiceLines } from "../_shared/serviceLines.ts";
 import {
   extractEvidenceUrlsFromRecord,
   isEvidenceTtlEnabled,
@@ -657,6 +658,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
   registerReconWorkerSwitchRoutes(app, supabase);
   registerTollPlatformAdminRoutes(app, supabase);
   registerTtagPullAdminRoutes(app, supabase);
+  registerPlanRoutes(app as never);
   registerTrackerAdminRoutes(app, supabase);
   registerFleetAdminCompanyRoutes(app, supabase);
   registerFleetAdminStaffAuditRoutes(app, supabase);
@@ -1969,7 +1971,11 @@ export function registerResidualMonolithRoutes(app: Hono) {
         const ownDriver = await ownDriverOf(c);
         const vehicles = ownDriver ? companyVehicles.filter((v) => isOwnVehicle(v, ownDriver)) : companyVehicles;
         const withPictures = await enrichVehiclesWithPictures(supabase, vehicles);
-        return c.json(withPictures);
+        // Cars that left the fleet: kept on the car's own row, so an older screen saving the car can't bring it back.
+        const { data: left, error: leftError } = await supabase.from("fleet_vehicles").select("id, left_fleet_on, left_fleet_why").eq("organization_id", orgId).not("left_fleet_on", "is", null).limit(1000);
+        if (leftError) throw leftError;
+        const gone = new Map((left ?? []).map((v: any) => [String(v.id), v]));
+        return c.json((withPictures as any[]).map((v) => ({ ...v, leftFleetOn: gone.get(String(v.id))?.left_fleet_on ?? null, leftFleetWhy: gone.get(String(v.id))?.left_fleet_why ?? null })));
       }
 
       const { data, error } = await fromKvStore()
@@ -2067,12 +2073,15 @@ export function registerResidualMonolithRoutes(app: Hono) {
       {
         const raw = (vehicle as { serviceLines?: unknown; service_lines?: unknown }).serviceLines
           ?? (vehicle as { service_lines?: unknown }).service_lines;
-        const lines = Array.isArray(raw)
-          ? raw.filter((l: unknown) => l === "rideshare" || l === "rush_delivery")
-          : [];
-        (vehicle as { serviceLines: string[] }).serviceLines = lines.length
-          ? [...new Set(lines as string[])]
-          : ["rideshare"];
+        const lines = knownServiceLines(raw);
+        (vehicle as { serviceLines: string[] }).serviceLines = lines.length ? lines : ["rideshare"];
+      }
+      // A car that is out on a rental gets no driver. Checked before anything is saved; the database refuses it too.
+      const newDriver = String((vehicle as { currentDriverId?: unknown }).currentDriverId ?? "").trim();
+      if (orgId && previous && newDriver && newDriver !== String((previous as { currentDriverId?: unknown }).currentDriverId ?? "").trim()) {
+        const { data: rentalId, error: rentalErr } = await supabase.rpc("svc_rental_at", { p_org: orgId, p_vehicle: String(vehicle.id), p_at: new Date().toISOString() });
+        if (rentalErr) return c.json({ error: "Could not check the car's rentals. Try again." }, 503);
+        if (rentalId) return c.json({ error: "This car is out on a rental. Take it back before giving it to a driver.", code: "CAR_ON_RENTAL" }, 409);
       }
       const canBypass = rbacUserCanBypassCatalogGate(rbacUser);
 
@@ -2245,8 +2254,14 @@ export function registerResidualMonolithRoutes(app: Hono) {
       if (!existing || !belongsToOrg(existing as Record<string, unknown>, c)) {
         return c.json({ error: "Vehicle not found" }, 404);
       }
-      await kv.del(`vehicle:${id}`);
       const orgId = getOrgId(c);
+      if (orgId) {
+        // Ever rented: it stays. Otherwise its rental price and off-road marks go with it.
+        const { data: rented, error: rentedErr } = await supabase.rpc("svc_rental_forget_cars", { p_org: orgId, p_vehicles: [id] });
+        if (rentedErr) return c.json({ error: "Could not check the car's rentals. Try again." }, 503);
+        if ((rented as string[] | null)?.length) return c.json({ error: "This car has rentals, so it can't be deleted. Make it inactive instead.", code: "CAR_HAS_RENTALS" }, 409);
+      }
+      await kv.del(`vehicle:${id}`);
       // Its request to Roam goes with it. Dominion also closes one whose car is gone, so a miss here is only reported.
       if (orgId) await supersedePendingRequestsForVehicle(supabase, orgId, id).catch((err) => reportInBackground(err, { where: "fleet car request: close" }));
       return c.json({ success: true });
@@ -7251,7 +7266,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
           // Before the account is made, so a refusal leaves nothing behind.
           const picked = checkSignupKinds(serviceLines);
           if (!picked.ok) return c.json({ error: picked.error, code: picked.code }, picked.status);
-          businessType = 'rideshare';
+          businessType = businessTypeForLines(picked.lines);
         } else if (!businessType) {
           return c.json({ error: "businessType is required for enterprise signup" }, 400);
         } else {
@@ -7597,7 +7612,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
     }
   });
 
-  const FLEET_SUB_ROLES = ['fleet_manager', 'fleet_accountant', 'fleet_viewer', 'manager', 'viewer'];
+  const FLEET_SUB_ROLES = ['fleet_manager', 'fleet_accountant', 'fleet_rental_desk', 'fleet_viewer', 'manager', 'viewer'];
   function canonicalizeRole(role: string): string {
     if (role === 'manager') return 'fleet_manager';
     if (role === 'viewer') return 'fleet_viewer';
@@ -10996,9 +11011,9 @@ export function registerResidualMonolithRoutes(app: Hono) {
         (typeof meta.organization_id === "string" && meta.organization_id) ||
         u.id;
       const metaLines = Array.isArray(meta.serviceLines)
-        ? meta.serviceLines.filter((l: unknown) => l === "rideshare" || l === "rush_delivery")
+        ? knownServiceLines(meta.serviceLines)
         : Array.isArray(meta.service_lines)
-        ? meta.service_lines.filter((l: unknown) => l === "rideshare" || l === "rush_delivery")
+        ? knownServiceLines(meta.service_lines)
         : [];
       return {
         id: u.id,
@@ -11037,9 +11052,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
         );
         customers = customers.map((c: any) => {
           const org = byId.get(c.organizationId);
-          const lines = Array.isArray(org?.service_lines)
-            ? org!.service_lines!.filter((l) => l === "rideshare" || l === "rush_delivery")
-            : [];
+          const lines = knownServiceLines(org?.service_lines);
           const named = {
             ...c,
             companyName: org?.name || null,
@@ -11386,6 +11399,10 @@ export function registerResidualMonolithRoutes(app: Hono) {
       if (!auth.allowed) {
         return c.json({ error: auth.reason || "Forbidden" }, 403);
       }
+      // A removed address, not a switch: an old guide's call must not save one under this name.
+      if (flagName === "emergency-disable") {
+        return c.json({ error: "This address was removed. Turn off the one switch that is causing trouble instead." }, 410);
+      }
 
       const body = await c.req.json();
       const { enabled, enabledForOrgs, disabledForOrgs, description } = body;
@@ -11435,7 +11452,6 @@ export function registerResidualMonolithRoutes(app: Hono) {
 
 
   // POST /admin/feature-flags/initialize — Initialize default flags (one-time setup)
-  // NOTE: Also allows fleet_owner (admin) for initial setup by product owner
   // Uses strict: false to skip feature flag check during initialization (chicken-egg problem)
   app.post("/make-server-37f42386/admin/feature-flags/initialize", requireAuth({ strict: false }), async (c) => {
     try {
@@ -11445,8 +11461,9 @@ export function registerResidualMonolithRoutes(app: Hono) {
       }
       const mfaBlock = platformMfaRequiredResponse(c, rbacUser);
       if (mfaBlock) return mfaBlock;
-      if (!hasPlatformOwnerAccess(rbacUser) && rbacUser.resolvedRole !== 'fleet_owner') {
-        return c.json({ error: "Forbidden — platform owner or fleet owner required" }, 403);
+      const { canChangeFeatureSwitches } = await import("./rush_rollout_admin.ts");
+      if (!canChangeFeatureSwitches(rbacUser)) {
+        return c.json({ error: "Only the platform owner and support can change feature switches." }, 403);
       }
 
       await initializeDefaultFlags();
@@ -11464,37 +11481,6 @@ export function registerResidualMonolithRoutes(app: Hono) {
       return c.json({ success: true, flags });
     } catch (e: any) {
       console.error("[FeatureFlags] initialize error:", e);
-      return c.json({ error: e.message }, 500);
-    }
-  });
-
-  // POST /admin/feature-flags/emergency-disable — EMERGENCY: Disable all strict flags
-  app.post("/make-server-37f42386/admin/feature-flags/emergency-disable", requireAuth(), async (c) => {
-    try {
-      const rbacUser = c.get('rbacUser') as RbacUser;
-      const mfaBlock = platformMfaRequiredResponse(c, rbacUser);
-      if (mfaBlock) return mfaBlock;
-      if (!hasPlatformOwnerAccess(rbacUser) && rbacUser.resolvedRole !== 'fleet_owner') {
-        return c.json({ error: "Forbidden — platform owner or fleet owner required" }, 403);
-      }
-
-      console.warn(`[FeatureFlags] EMERGENCY DISABLE triggered by ${rbacUser.email || rbacUser.userId}`);
-
-      await emergencyDisableAll(rbacUser.email || rbacUser.userId);
-
-      await logAdminAction({
-        actorId: rbacUser.userId,
-        actorName: rbacUser.email || "Platform Admin",
-        action: "emergency_disable_feature_flags",
-        targetId: "all",
-        targetEmail: "",
-        details: "EMERGENCY: Disabled all strict feature flags",
-      });
-
-      const flags = await getAllFeatureFlags();
-      return c.json({ success: true, message: "All strict feature flags have been disabled", flags });
-    } catch (e: any) {
-      console.error("[FeatureFlags] emergency-disable error:", e);
       return c.json({ error: e.message }, 500);
     }
   });
@@ -11563,7 +11549,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
         // Filter by product line if specified
         if (productLineFilter) {
           const userProductLine = u.user_metadata?.productLine || 
-            (u.user_metadata?.businessType === 'rideshare' ? 'fleet' : 'enterprise');
+            (isFleetBusinessType(u.user_metadata?.businessType) ? 'fleet' : 'enterprise');
           return userProductLine === productLineFilter;
         }
         
@@ -11603,7 +11589,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
 
         // Determine organization details
         const productLine = user.user_metadata?.productLine || 
-          (user.user_metadata?.businessType === 'rideshare' ? 'fleet' : 'enterprise');
+          (isFleetBusinessType(user.user_metadata?.businessType) ? 'fleet' : 'enterprise');
         const orgName = user.user_metadata?.fleetName || 
           user.user_metadata?.companyName ||
           `${user.email?.split('@')[0]}'s Fleet`;
@@ -12269,7 +12255,7 @@ export function registerResidualMonolithRoutes(app: Hono) {
             continue;
           }
           const bt = u.user_metadata?.businessType || "rideshare";
-          const productLine: ProductLine = bt === "rideshare" ? "fleet" : "enterprise";
+          const productLine: ProductLine = isFleetBusinessType(bt) ? "fleet" : "enterprise";
           await supabase.auth.admin.updateUserById(u.id, {
             user_metadata: { ...u.user_metadata, productLine },
           });
@@ -13501,6 +13487,14 @@ export function registerResidualMonolithRoutes(app: Hono) {
       const { closedWeekRefusal, storedRecordWeeks } = await import("./trip_week_guard.ts");
       const closed = await closedWeekRefusal(await storedRecordWeeks(keys, values));
       if (closed) return c.json(closed, 409);
+      const cars = keys.filter((k: string) => k.startsWith("vehicle:")).map((k: string) => k.slice("vehicle:".length));
+      const carsOrg = getOrgId(c);
+      if (cars.length && carsOrg) {
+        const { data: rented, error: rentedErr } = await supabase.rpc("svc_rental_forget_cars", { p_org: carsOrg, p_vehicles: cars });
+        if (rentedErr) return c.json({ error: "Could not check the cars' rentals. Try again." }, 503);
+        const n = (rented as string[] | null)?.length ?? 0;
+        if (n) return c.json({ error: `${n === 1 ? "1 of these cars has" : `${n} of these cars have`} rentals, so nothing was deleted. Leave ${n === 1 ? "it" : "them"} out and try again.`, code: "CAR_HAS_RENTALS" }, 409);
+      }
 
       for (let i = 0; i < values.length; i++) {
         const item = values[i] as any;

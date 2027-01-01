@@ -18,7 +18,7 @@ import { Button, cx, Field, Icon, inputCls, Overlay } from './ui';
 
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e));
 
-type Line = 'rideshare' | 'rush_delivery';
+type Line = 'rideshare' | 'rush_delivery' | 'rental';
 
 export function ServiceLinesOverlay({
   token,
@@ -54,6 +54,7 @@ export function ServiceLinesOverlay({
   const rows: Array<{ id: Line; label: string; icon: string; body: string }> = [
     { id: 'rideshare', label: 'Rideshare', icon: 'directions_car', body: 'Drivers, trips, earnings and settlements' },
     { id: 'rush_delivery', label: 'Delivery', icon: 'inventory_2', body: 'Couriers, deliveries and cash handed in' },
+    { id: 'rental', label: 'Rental', icon: 'car_rental', body: 'Bookings, hand over, deposits and rental income' },
   ];
 
   return (

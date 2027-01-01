@@ -10,7 +10,7 @@
   - 9 Uber deposit rows each point to the week before them.
   - 7 carry-in rows carry `carriedFromWeek`.
   - Roam net is no longer set to gross.
-  - InDrive commission is recorded (243.80 on Oct 5).
+  - InDrive commission is recorded (••• on Oct 5).
 - **Server:** fleet-core v139 went live at 22:31:46 UTC, after the last edit (22:31:23).
 - **Checks:** finance-core 337/337, fleet `tsc` 464 (baseline).
 - **Uber totals match Uber to the cent:** `statement_week_rollup` returns Uber's figures for Oct 5 and Oct 12 on every line, with `other = 0`.
@@ -28,11 +28,11 @@
 
 | Check | Pass condition |
 |---|---|
-| Uber Oct 12 card | "Deposited 2026-10-19 · 33,757.62", Ties ✅ |
-| Uber Oct 5 card | Deposit 2026-10-12 · 67,384.03, Ties ✅ |
+| Uber Oct 12 card | "Deposited 2026-10-19 · •••", Ties ✅ |
+| Uber Oct 5 card | Deposit 2026-10-12 · •••, Ties ✅ |
 | Driver card with no driver bank row | "Not checked", not ✅ |
 | Statement → Cancellation, after visiting Trip Ledger | Trip Ledger filtered to the cancelled trips |
-| Oct 19 Uber card | "Carried from week" lists 7 weeks, net +5,516.62 (the Aug 10 row is −1,500) |
+| Oct 19 Uber card | "Carried from week" lists 7 weeks, net +••• (the Aug 10 row is −•••) |
 | Fuel Expenses for a period with more than 500 rows | Totals shown, not "truncated" |
 | Next Uber CSV import (Oct 19) | `fare_other = 0` on normal trips; Fare block matches the Uber app |
 

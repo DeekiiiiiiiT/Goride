@@ -15,28 +15,28 @@ const keronPreview = (): CarriedBalancePreview => ({
   lines: [
     {
       sourceWeek: '2026-02-02',
-      amount: -10_640.43,
-      sentence: 'Week of 2026-02-02: the rest of his balance, he owes $10640.43.',
+      amount: -10_425.30,
+      sentence: 'Week of 2026-02-02: the rest of his balance, he owes $10425.30.',
     },
     {
       sourceWeek: '2026-02-09',
-      amount: -17_961.09,
-      sentence: 'Week of 2026-02-09: the rest of his balance, he owes $17961.09.',
+      amount: -17_530.85,
+      sentence: 'Week of 2026-02-09: the rest of his balance, he owes $17530.85.',
     },
     {
       sourceWeek: '2026-02-23',
-      amount: -14_690.46,
-      sentence: 'Week of 2026-02-23: the rest of his balance, he owes $14690.46.',
+      amount: -14_980.20,
+      sentence: 'Week of 2026-02-23: the rest of his balance, he owes $14980.20.',
     },
     {
       sourceWeek: '2026-03-02',
-      amount: -12_029.67,
-      sentence: 'Week of 2026-03-02: the rest of his balance, he owes $12029.67.',
+      amount: -12_310.45,
+      sentence: 'Week of 2026-03-02: the rest of his balance, he owes $12310.45.',
     },
   ],
   drift: Array.from({ length: 8 }, (_, i) => ({ week: `2026-0${i + 2}-01` })),
-  currentLandingSettlement: 53_697.75,
-  expectedLandingSettlement: -1_623.9,
+  currentLandingSettlement: 53_405.40,
+  expectedLandingSettlement: -1_841.4,
   reason: '',
 });
 
@@ -83,8 +83,8 @@ describe('CarriedBalanceRepairBox (Keron preview)', () => {
     );
     expect(screen.getByText(/Some old weeks were moved to the week of 19 Oct/)).toBeTruthy();
     expect(screen.getByText(/Closed weeks put back to their signed amount: 8/)).toBeTruthy();
-    expect(screen.getByText(/Keron Gabriel Rowland owes J\$1,623.90/)).toBeTruthy();
-    expect(screen.getByText(/Fleet owes J\$53,697.75/)).toBeTruthy();
+    expect(screen.getByText(/Keron Gabriel Rowland owes J\$1,841.40/)).toBeTruthy();
+    expect(screen.getByText(/Fleet owes J\$53,405.40/)).toBeTruthy();
   });
 
   it('calls confirm on button', async () => {
@@ -143,7 +143,7 @@ describe('PastWeeksBanner carried apply flow', () => {
   }
 
   it('confirm then hides box when preview empties', async () => {
-    carriedMock.mockResolvedValue({ expectedLandingSettlement: -1_623.9 });
+    carriedMock.mockResolvedValue({ expectedLandingSettlement: -1_841.4 });
     const user = userEvent.setup();
     render(<Harness />);
     expect(screen.getByRole('button', { name: /Move the rest onto 19 Oct/ })).toBeTruthy();
@@ -170,7 +170,7 @@ describe('PastWeeksBanner carried apply flow', () => {
     );
     // It opens over the page from the header's alert button.
     await userEvent.click(await screen.findByTestId('page-alert'));
-    expect(await screen.findByText(/Keron Gabriel Rowland owes J\$1,623.90/)).toBeTruthy();
+    expect(await screen.findByText(/Keron Gabriel Rowland owes J\$1,841.40/)).toBeTruthy();
     expect(carriedMock).toHaveBeenCalledWith({ confirm: false, driverId: DRIVER_ID });
   });
 });

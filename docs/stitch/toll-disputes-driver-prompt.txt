@@ -52,7 +52,7 @@ BRAND IDENTITY:
   - "9 Nov, 12:24 PM · Portmore toll · Toll J$390.00 · Uber paid back J$370.00 · J$20.00 still owed · Uber trip 12:05 PM–12:45 PM"
   - "10 Nov, 12:55 PM · Spanish Town toll · Toll J$280.00 · Uber paid back J$260.00 · J$20.00 still owed · Uber trip 12:30 PM–1:15 PM"
   - "11 Nov, 7:11 AM · Portmore toll · Toll J$390.00 · Uber paid back J$370.00 · J$20.00 still owed"
-  - 12 tolls like this in all, J$240.00 still owed. Uber gives 9 days from the trip.
+  - 12 tolls like this in all, J$••• still owed. Uber gives 9 days from the trip.
 
 
 DESIGN PRINCIPLES:
@@ -68,7 +68,7 @@ SCREEN 1: HOME — TOLLS TO DISPUTE CARD
 - The existing Roam Driver Home screen (keep its earnings card and its other cards as they are).
 - Near the top, a new white card with an amber left edge:
   - Title "12 tolls to dispute with Uber"
-  - Line: "Uber still owes J$240.00 on tolls from your trips. It takes about a minute each."
+  - Line: "Uber still owes J$••• on tolls from your trips. It takes about a minute each."
   - Small red chip on the right: "1 day left on the oldest"
   - Primary emerald button "Start" (full width)
 - The bell in the top bar shows a small red dot.
@@ -76,7 +76,7 @@ SCREEN 1: HOME — TOLLS TO DISPUTE CARD
 
 SCREEN 2: TOLLS TO DISPUTE — LIST
 - Top bar: back arrow, title "Tolls to dispute".
-- A short summary card at the top: "12 to send · J$240.00 still owed" and under it, muted, "Sent and waiting on Uber: 0".
+- A short summary card at the top: "12 to send · J$••• still owed" and under it, muted, "Sent and waiting on Uber: 0".
 - One-line tip under it, muted: "Uber only accepts these within 9 days of the trip."
 - Five toll cards, oldest first:
   - "9 Nov, 7:15 AM · Portmore", plate box "5138KT", amber "J$20.00 still owed", amber chip "Not sent yet", "8 of 9 days left"
@@ -169,7 +169,7 @@ SCREEN 10: TOLLS TO DISPUTE — NOTHING TO SEND
 Same Roam Driver app, colours, cards and style as the earlier screens in this project. Driver Keron Gabriel Rowland. Phone, 390px.
 - Top bar: back arrow, title "Tolls to dispute".
 - In the middle, a friendly empty state: an emerald tick in a soft green circle, title "No tolls to dispute", line "When Uber pays back less than a toll on one of your trips, it shows up here."
-- Under it, a small white card: "Sent and waiting on Uber: 3 · J$60.00" with a white bordered button "See sent tolls".
+- Under it, a small white card: "Sent and waiting on Uber: 3 · J$•••" with a white bordered button "See sent tolls".
 - Bottom tab bar as in the app.
 
 

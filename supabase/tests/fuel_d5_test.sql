@@ -89,7 +89,7 @@ BEGIN
     total_spend, company_share, driver_share
   ) VALUES (
     'period-d5-old', v_org_uuid, '2026-11-09', '2026-11-15', 'locked', now() - interval '1 day',
-    28800, 27430.70, 4081.36
+    28800, 27120.40, 4271.60
   );
   INSERT INTO public.fuel_week_snapshot (
     org_id, period_id, week_start, version, inputs_hash, money, provenance, created_at

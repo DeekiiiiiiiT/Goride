@@ -9,7 +9,7 @@ Evidence row (production, project `csfllzzastacofsvcdsc`):
 | Card anchor | `fleet.fuel_entries` | `8e4584ba-7d67-4f77-9bab-1b6dbc12cff2` | 2026-09-26 | `73e5b1dc-…9841` (Keron Gabriel Rowland) |
 | Cash half | `fleet.transactions` | `535a73c7-0958-412a-b8b4-e32092bdeb23` | 2026-09-26 | same |
 
-`fillGroupId = 5b784523-1a73-48b7-9c7f-debc0063c4d6`, pump total $6,000.00.
+`fillGroupId = 5b784523-1a73-48b7-9c7f-debc0063c4d6`, pump total $•••.
 
 ---
 

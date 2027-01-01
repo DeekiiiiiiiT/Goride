@@ -10,7 +10,7 @@ describe('FuelDistanceTabs (owner 23 Nov: Distance and who pays in tabs)', () =>
   it('opens on Who pays; each tab shows only its part; Mark reviewed jumps to Odometer checks', () => {
     render(
       <FuelDistanceTabs
-        whoPaysSub="Driver pays J$3,573.99"
+        whoPaysSub="Driver pays J$2,953.65"
         checksSub="To fix"
         checksNeedAttention
         whoPays={(openChecks) => (
@@ -22,7 +22,7 @@ describe('FuelDistanceTabs (owner 23 Nov: Distance and who pays in tabs)', () =>
         more={<p>leftover split here</p>}
       />,
     );
-    expect(screen.getByTestId('fuel-distance-tab-who').textContent).toContain('Driver pays J$3,573.99');
+    expect(screen.getByTestId('fuel-distance-tab-who').textContent).toContain('Driver pays J$2,953.65');
     expect(screen.getByTestId('fuel-distance-tab-checks').textContent).toContain('To fix');
     expect(screen.queryByText('fill windows here')).toBeNull();
 

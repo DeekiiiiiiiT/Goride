@@ -10,7 +10,7 @@ function cycle(partial: Partial<FuelCycle> & { id: string }): FuelCycle {
     vehicleId: '5138KT',
     startDate: '2026-08-19',
     endDate: '2026-09-01',
-    totalLiters: 242.7,
+    totalLiters: 211.35,
     totalCost: 55496,
     avgPricePerLiter: 200,
     transactions: [],

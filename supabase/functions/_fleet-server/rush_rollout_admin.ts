@@ -2,7 +2,8 @@
  * RoamFleet × Rush — platform admin helpers for org service lines and rollout flags.
  */
 
-import type { SupabaseClient } from "https://esm.sh/@supabase/supabase-js@2.49.1";
+import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
+import { businessTypeForLines, knownServiceLines } from "../_shared/serviceLines.ts";
 import {
   FEATURE_FLAGS,
   type FeatureFlagValue,
@@ -71,38 +72,23 @@ export function isRushRolloutFlag(flagName: string): flagName is RushRolloutFlag
   return (RUSH_ROLLOUT_FLAG_NAMES as readonly string[]).includes(flagName);
 }
 
-/** Rush rollout flags: platform staff only. Other flags: owner/staff or fleet_owner scoped to own org. */
-export function canMutateFeatureFlag(
-  user: RbacUser,
-  flagName: string,
-  targetOrgId?: string | null,
-): { allowed: boolean; reason?: string } {
-  if (flagName === FEATURE_FLAGS.STRICT_ORG_ISOLATION) {
-    if (!hasPlatformStaffAccess(user) && !hasPlatformOwnerAccess(user)) {
-      return { allowed: false, reason: "The strict org isolation switch requires platform staff" };
-    }
-    return { allowed: true };
-  }
-  if (isRushRolloutFlag(flagName)) {
-    if (!hasPlatformOwnerAccess(user)) {
-      return { allowed: false, reason: "Rush rollout flags require platform owner" };
-    }
-    return { allowed: true };
-  }
+/**
+ * Who may change feature switches: the platform owner and support. A switch acts on every company,
+ * so nobody from a company may, not even for their own; an analyst only looks.
+ */
+export function canChangeFeatureSwitches(user: RbacUser): boolean {
+  return hasPlatformOwnerAccess(user) || user.resolvedRole === "platform_support";
+}
 
-  if (hasPlatformOwnerAccess(user) || hasPlatformStaffAccess(user)) {
-    return { allowed: true };
+/** One named switch. The Rush rollout ones stay with the platform owner. */
+export function canMutateFeatureFlag(user: RbacUser, flagName: string): { allowed: boolean; reason?: string } {
+  if (!canChangeFeatureSwitches(user)) {
+    return { allowed: false, reason: "Only the platform owner and support can change feature switches." };
   }
-
-  if (user.resolvedRole === "fleet_owner") {
-    const ownOrg = user.organizationId || user.userId;
-    if (targetOrgId && targetOrgId !== ownOrg) {
-      return { allowed: false, reason: "Fleet owners can only mutate flags for their own org" };
-    }
-    return { allowed: true };
+  if (isRushRolloutFlag(flagName) && !hasPlatformOwnerAccess(user)) {
+    return { allowed: false, reason: "Rush rollout flags require platform owner" };
   }
-
-  return { allowed: false, reason: "Forbidden" };
+  return { allowed: true };
 }
 
 export function canViewPlatformOrgAdmin(user: RbacUser): boolean {
@@ -114,15 +100,12 @@ export function canEditOrgServiceLines(user: RbacUser): boolean {
 }
 
 export function parseServiceLinesInput(raw: unknown): string[] | null {
-  if (!Array.isArray(raw)) return null;
-  const lines = raw.filter((s) => s === "rideshare" || s === "rush_delivery");
+  const lines = knownServiceLines(raw);
   return lines.length ? lines : null;
 }
 
 export function primaryBusinessTypeFromServiceLines(lines: string[]): string {
-  return lines.includes("rush_delivery") && !lines.includes("rideshare")
-    ? "delivery"
-    : "rideshare";
+  return businessTypeForLines(lines);
 }
 
 export async function applyOrgServiceLines(

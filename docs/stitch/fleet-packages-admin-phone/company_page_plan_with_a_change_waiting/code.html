@@ -1,0 +1,423 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Blue Mountain Fleet — Plan</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-tertiary-fixed-variant": "#005048",
+            "tertiary-fixed": "#71f8e4",
+            "surface-tint": "#006a61",
+            "tertiary-fixed-dim": "#4fdbc8",
+            "on-tertiary": "#ffffff",
+            "on-secondary-container": "#004666",
+            "secondary": "#006591",
+            "surface-variant": "#e0e3e6",
+            "surface": "#f7f9fc",
+            "inverse-surface": "#2d3133",
+            "background": "#f7f9fc",
+            "inverse-primary": "#6bd8cb",
+            "surface-container-highest": "#e0e3e6",
+            "secondary-fixed": "#c9e6ff",
+            "secondary-fixed-dim": "#89ceff",
+            "on-primary-fixed": "#00201d",
+            "on-tertiary-container": "#f4fffb",
+            "on-primary": "#ffffff",
+            "error-container": "#ffdad6",
+            "tertiary-container": "#008376",
+            "primary-container": "#008378",
+            "on-tertiary-fixed": "#00201c",
+            "on-error": "#ffffff",
+            "primary-fixed-dim": "#6bd8cb",
+            "on-surface-variant": "#3d4947",
+            "primary-fixed": "#89f5e7",
+            "on-background": "#191c1e",
+            "on-primary-fixed-variant": "#005049",
+            "primary": "#00685f",
+            "on-primary-container": "#f4fffc",
+            "surface-container-lowest": "#ffffff",
+            "error": "#ba1a1a",
+            "on-secondary-fixed": "#001e2f",
+            "on-secondary": "#ffffff",
+            "outline": "#6d7a77",
+            "surface-container-low": "#f2f4f7",
+            "surface-container-high": "#e6e8eb",
+            "on-secondary-fixed-variant": "#004c6e",
+            "surface-dim": "#d8dadd",
+            "inverse-on-surface": "#eff1f4",
+            "outline-variant": "#bcc9c6",
+            "on-surface": "#191c1e",
+            "on-error-container": "#93000a",
+            "surface-bright": "#f7f9fc",
+            "surface-container": "#eceef1",
+            "tertiary": "#00685d",
+            "secondary-container": "#39b8fd"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "gutter": "0.75rem",
+            "space-md": "1rem",
+            "margin": "1rem",
+            "space-xs": "0.25rem",
+            "space-xl": "1.5rem",
+            "space-lg": "1.25rem",
+            "space-sm": "0.5rem"
+          },
+          "fontFamily": {
+            "headline-sm": [
+              "Manrope"
+            ],
+            "headline-md": [
+              "Manrope"
+            ],
+            "label-md": [
+              "Inter"
+            ],
+            "body-sm": [
+              "Inter"
+            ],
+            "metric-lg": [
+              "Manrope"
+            ],
+            "body-md": [
+              "Inter"
+            ],
+            "headline-lg": [
+              "Manrope"
+            ],
+            "body-md-medium": [
+              "Inter"
+            ],
+            "title-md": [
+              "Manrope"
+            ],
+            "metric-md": [
+              "Manrope"
+            ],
+            "label-sm": [
+              "Inter"
+            ]
+          },
+          "fontSize": {
+            "headline-sm": [
+              "18px",
+              {
+                "lineHeight": "24px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "600"
+              }
+            ],
+            "headline-md": [
+              "22px",
+              {
+                "lineHeight": "28px",
+                "letterSpacing": "-0.015em",
+                "fontWeight": "700"
+              }
+            ],
+            "label-md": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "fontWeight": "600"
+              }
+            ],
+            "body-sm": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "fontWeight": "400"
+              }
+            ],
+            "metric-lg": [
+              "32px",
+              {
+                "lineHeight": "38px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "700"
+              }
+            ],
+            "body-md": [
+              "15px",
+              {
+                "lineHeight": "22px",
+                "fontWeight": "400"
+              }
+            ],
+            "headline-lg": [
+              "28px",
+              {
+                "lineHeight": "34px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "700"
+              }
+            ],
+            "body-md-medium": [
+              "15px",
+              {
+                "lineHeight": "22px",
+                "fontWeight": "500"
+              }
+            ],
+            "title-md": [
+              "16px",
+              {
+                "lineHeight": "22px",
+                "fontWeight": "600"
+              }
+            ],
+            "metric-md": [
+              "20px",
+              {
+                "lineHeight": "26px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "700"
+              }
+            ],
+            "label-sm": [
+              "11px",
+              {
+                "lineHeight": "14px",
+                "letterSpacing": "0.02em",
+                "fontWeight": "600"
+              }
+            ]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+      user-select: none;
+    }
+    .harbour-shadow {
+      box-shadow: 0 16px 36px -16px rgba(13, 148, 136, 0.22);
+    }
+    .amber-card {
+      background-color: #fffdf7;
+      border: 1px solid #f59e0b;
+      box-shadow: 0 12px 28px -14px rgba(245, 158, 11, 0.18);
+    }
+    .amber-badge {
+      background-color: #fef3c7;
+      color: #b45309;
+      border: 1px solid #fcd34d;
+    }
+    .amber-clock-dot {
+      background-color: #fef3c7;
+      color: #d97706;
+      border: 1px solid #fcd34d;
+    }
+    .sky-card {
+      background-color: #f8fcff;
+      border: 1px solid #38bdf8;
+      box-shadow: 0 12px 28px -14px rgba(14, 165, 233, 0.16);
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background antialiased flex justify-center min-h-screen">
+<div class="w-full max-w-[390px] bg-background min-h-screen flex flex-col relative">
+<!-- TopAppBar (64px solid white, no bottom border) -->
+<header class="bg-surface-container-lowest h-16 px-4 flex items-center justify-between shadow-sm sticky top-0 z-30">
+<button aria-label="Back" class="w-10 h-10 -ml-2 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[22px]">arrow_back</span>
+</button>
+<h1 class="font-title-md text-title-md font-bold text-on-surface tracking-tight truncate px-2">Blue Mountain Fleet</h1>
+<button aria-label="More options" class="w-10 h-10 -mr-2 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[22px]">more_horiz</span>
+</button>
+</header>
+<!-- Horizontal Tabs Row -->
+<nav aria-label="Fleet sections" class="bg-surface-container-lowest px-4 pb-3 pt-1 flex items-center gap-2 overflow-x-auto no-scrollbar shadow-sm z-20">
+<a class="shrink-0 px-3.5 py-1.5 rounded-full font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-low transition-colors" href="#overview">Overview</a>
+<a class="shrink-0 px-3.5 py-1.5 rounded-full font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-low transition-colors" href="#people">People</a>
+<a class="shrink-0 px-3.5 py-1.5 rounded-full font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-low transition-colors" href="#cars">Cars</a>
+<a class="shrink-0 px-3.5 py-1.5 rounded-full font-label-md text-label-md text-on-surface-variant hover:bg-surface-container-low transition-colors" href="#activity">Activity</a>
+<a aria-current="page" class="shrink-0 px-4 py-1.5 rounded-full font-label-md text-label-md bg-gradient-to-r from-primary to-secondary text-on-primary shadow-sm" href="#plan">Plan</a>
+</nav>
+<!-- Main Content -->
+<main class="px-4 py-5 flex flex-col gap-4">
+<!-- 1. Amber-edged Card: Scheduled Package Change -->
+<section class="amber-card rounded-[20px] p-4 flex flex-col gap-3.5">
+<!-- Top Row: Complete -> Standard -->
+<div class="flex items-center gap-2.5">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-gradient-to-r from-primary to-secondary text-on-primary font-label-md text-label-md">
+<span class="w-1.5 h-1.5 rounded-full bg-on-primary"></span>
+            Complete
+          </span>
+<div class="flex-1 flex items-center">
+<div class="w-full border-t-2 border-dotted border-outline-variant"></div>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant -ml-1.5">arrow_forward</span>
+</div>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container-low border border-outline-variant text-on-surface font-label-md text-label-md">
+            Standard
+          </span>
+</div>
+<!-- Heading -->
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Waiting for 2 weeks to close</h2>
+<!-- Two compact rows -->
+<div class="flex flex-col gap-2">
+<div class="flex items-center justify-between bg-surface-container-lowest border border-outline-variant/60 rounded-xl px-3.5 py-2.5">
+<span class="font-body-md-medium text-body-md-medium text-on-surface tabular-nums">28 Dec to 3 Jan</span>
+<span class="amber-badge px-2.5 py-0.5 rounded-full font-label-sm text-label-sm">Open</span>
+</div>
+<div class="flex items-center justify-between bg-surface-container-lowest border border-outline-variant/60 rounded-xl px-3.5 py-2.5">
+<span class="font-body-md-medium text-body-md-medium text-on-surface tabular-nums">4 to 10 Jan</span>
+<span class="amber-badge px-2.5 py-0.5 rounded-full font-label-sm text-label-sm">Open</span>
+</div>
+</div>
+<!-- Helper text -->
+<p class="font-body-sm text-body-sm text-on-surface-variant">Old price stays until then</p>
+<!-- Full-width secondary button -->
+<button class="w-full h-[48px] rounded-[14px] bg-surface-container-lowest border border-outline-variant text-on-surface font-title-md text-title-md hover:bg-surface-container-low active:scale-[0.98] transition-all" type="button">
+          Cancel this change
+        </button>
+</section>
+<!-- 2. Smaller Amber-edged Card: Free Tracking -->
+<section class="amber-card rounded-[20px] p-4 flex items-center justify-between gap-3">
+<div class="flex items-center gap-3 min-w-0">
+<div class="shrink-0 flex flex-col items-center justify-center w-[60px] h-[54px] rounded-xl bg-surface-container-lowest border border-outline-variant/70">
+<span class="material-symbols-outlined text-[20px] text-primary">location_on</span>
+<span class="font-label-sm text-label-sm text-on-surface mt-0.5">Tracking</span>
+</div>
+<p class="font-body-md-medium text-body-md-medium text-on-surface leading-snug">Free Tracking ends Sun 31 Jan</p>
+</div>
+<button class="shrink-0 h-10 px-4 rounded-[12px] bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md hover:bg-surface-container-low active:scale-[0.98] transition-all" type="button">
+          Cancel
+        </button>
+</section>
+<!-- 3. Sky-edged Card: Old Week Balance -->
+<section class="sky-card rounded-[20px] p-4 flex items-center justify-between gap-3">
+<div class="flex flex-col gap-0.5">
+<p class="font-title-md text-title-md text-on-surface">1 old week still to be paid</p>
+<p class="font-body-sm text-body-sm text-on-secondary-container tabular-nums">Andre Campbell is owed J$8,400</p>
+</div>
+<span class="material-symbols-outlined text-[20px] text-secondary shrink-0">chevron_right</span>
+</section>
+<!-- 4. Complete Toolbox Card -->
+<section class="bg-surface-container-lowest rounded-[24px] border border-outline-variant/60 harbour-shadow overflow-hidden">
+<!-- 72px Harbour-Teal Header Lid -->
+<div class="h-[72px] bg-gradient-to-r from-primary to-secondary px-5 pt-2.5 pb-3 flex flex-col justify-between">
+<div class="w-10 h-1 rounded-full bg-on-primary/50 mx-auto"></div>
+<div class="flex items-center justify-between">
+<h2 class="font-headline-md text-headline-md text-on-primary">Complete</h2>
+</div>
+</div>
+<!-- Tool Tiles Grid -->
+<div class="p-4 flex flex-col gap-4">
+<div class="grid grid-cols-3 gap-2.5">
+<!-- Base -->
+<div class="bg-surface-container-low rounded-xl p-2.5 flex flex-col items-center justify-center text-center gap-1.5 min-h-[72px]">
+<span class="material-symbols-outlined text-[20px] text-primary">directions_car</span>
+<span class="font-label-sm text-label-sm text-on-surface leading-tight">Base</span>
+</div>
+<!-- Fuel -->
+<div class="bg-surface-container-low rounded-xl p-2.5 flex flex-col items-center justify-center text-center gap-1.5 min-h-[72px]">
+<span class="material-symbols-outlined text-[20px] text-primary">local_gas_station</span>
+<span class="font-label-sm text-label-sm text-on-surface leading-tight">Fuel</span>
+</div>
+<!-- Tolls -->
+<div class="bg-surface-container-low rounded-xl p-2.5 flex flex-col items-center justify-center text-center gap-1.5 min-h-[72px]">
+<span class="material-symbols-outlined text-[20px] text-primary">toll</span>
+<span class="font-label-sm text-label-sm text-on-surface leading-tight">Tolls</span>
+</div>
+<!-- Driver pay -->
+<div class="bg-surface-container-low rounded-xl p-2.5 flex flex-col items-center justify-center text-center gap-1.5 min-h-[72px]">
+<span class="material-symbols-outlined text-[20px] text-primary">payments</span>
+<span class="font-label-sm text-label-sm text-on-surface leading-tight">Driver pay</span>
+</div>
+<!-- Expenses -->
+<div class="bg-surface-container-low rounded-xl p-2.5 flex flex-col items-center justify-center text-center gap-1.5 min-h-[72px]">
+<span class="material-symbols-outlined text-[20px] text-primary">receipt_long</span>
+<span class="font-label-sm text-label-sm text-on-surface leading-tight">Expenses</span>
+</div>
+<!-- Maintenance (amber clock badge) -->
+<div class="relative bg-surface-container-low rounded-xl p-2.5 flex flex-col items-center justify-center text-center gap-1.5 min-h-[72px]">
+<span class="amber-clock-dot absolute top-1.5 right-1.5 w-4 h-4 rounded-full flex items-center justify-center">
+<span class="material-symbols-outlined text-[11px]">schedule</span>
+</span>
+<span class="material-symbols-outlined text-[20px] text-primary">build</span>
+<span class="font-label-sm text-label-sm text-on-surface leading-tight">Maintenance</span>
+</div>
+<!-- Inventory (amber clock badge) -->
+<div class="relative bg-surface-container-low rounded-xl p-2.5 flex flex-col items-center justify-center text-center gap-1.5 min-h-[72px]">
+<span class="amber-clock-dot absolute top-1.5 right-1.5 w-4 h-4 rounded-full flex items-center justify-center">
+<span class="material-symbols-outlined text-[11px]">schedule</span>
+</span>
+<span class="material-symbols-outlined text-[20px] text-primary">inventory_2</span>
+<span class="font-label-sm text-label-sm text-on-surface leading-tight">Inventory</span>
+</div>
+<!-- Bank & Cards (amber clock badge) -->
+<div class="relative bg-surface-container-low rounded-xl p-2.5 flex flex-col items-center justify-center text-center gap-1.5 min-h-[72px]">
+<span class="amber-clock-dot absolute top-1.5 right-1.5 w-4 h-4 rounded-full flex items-center justify-center">
+<span class="material-symbols-outlined text-[11px]">schedule</span>
+</span>
+<span class="material-symbols-outlined text-[20px] text-primary">credit_card</span>
+<span class="font-label-sm text-label-sm text-on-surface leading-tight">Bank &amp; Cards</span>
+</div>
+<!-- Statements (amber clock badge) -->
+<div class="relative bg-surface-container-low rounded-xl p-2.5 flex flex-col items-center justify-center text-center gap-1.5 min-h-[72px]">
+<span class="amber-clock-dot absolute top-1.5 right-1.5 w-4 h-4 rounded-full flex items-center justify-center">
+<span class="material-symbols-outlined text-[11px]">schedule</span>
+</span>
+<span class="material-symbols-outlined text-[20px] text-primary">description</span>
+<span class="font-label-sm text-label-sm text-on-surface leading-tight">Statements</span>
+</div>
+<!-- Emailed reports (amber clock badge) -->
+<div class="relative bg-surface-container-low rounded-xl p-2.5 flex flex-col items-center justify-center text-center gap-1.5 min-h-[72px]">
+<span class="amber-clock-dot absolute top-1.5 right-1.5 w-4 h-4 rounded-full flex items-center justify-center">
+<span class="material-symbols-outlined text-[11px]">schedule</span>
+</span>
+<span class="material-symbols-outlined text-[20px] text-primary">mail</span>
+<span class="font-label-sm text-label-sm text-on-surface leading-tight">Emailed reports</span>
+</div>
+</div>
+<!-- Divider & Extras Tray -->
+<div class="border-t border-outline-variant/60 pt-3.5 flex flex-col gap-2.5">
+<span class="font-label-sm text-label-sm text-on-surface-variant">Extras</span>
+<div class="flex items-center justify-between bg-surface-container-low rounded-xl px-3 py-2.5">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[20px] text-primary">location_on</span>
+<span class="font-label-md text-label-md text-on-surface">Tracking</span>
+</div>
+<span class="px-2.5 py-1 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm">Given free</span>
+</div>
+</div>
+<!-- Bottom Pricing -->
+<div class="border-t border-outline-variant/60 pt-3.5 flex items-baseline justify-between gap-2">
+<span class="font-metric-lg text-metric-lg font-extrabold text-on-surface tabular-nums">J$27,000</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant tabular-nums">Then J$18,000</span>
+</div>
+</div>
+</section>
+</main>
+</div>
+</body></html>

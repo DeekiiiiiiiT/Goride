@@ -18,6 +18,7 @@ import { Initials, PhoneSelect, SoftChip, deskCard, phoneCard, softPanel, useLed
 import { PhoneHelp, usePhoneFrame } from '../../phone/PhoneFrame';
 import { PhoneFilters } from '../../phone/PhoneStats';
 import { PhoneRow, PhoneRowCard } from '../../business-finance/PhoneRow';
+import { printPage, saveFile } from '../../../utils/saveFile';
 
 /** Phone: one half of the page at a time, picked in the page's row of tabs. */
 export type StatementPart = 'apps' | 'drivers';
@@ -396,19 +397,15 @@ export function StatementSummaryView({
       lines.push(`${row.platform},Cash collected,${row.cashCollected}`);
       lines.push(`${row.platform},Net earnings,${netOf(row)}`);
     }
-    const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
-    const a = document.createElement('a');
-    a.href = URL.createObjectURL(blob);
-    a.download = `statement-${startDate}-${endDate}.csv`;
-    a.click();
-    URL.revokeObjectURL(a.href);
+    void saveFile(`statement-${startDate}-${endDate}.csv`, lines.join('\n'), 'text/csv');
   }
+  const printStatement = () => void printPage(`statement-${startDate}-${endDate}`);
 
   // Phone: downloads and Refresh sit in the page's ⋯ sheet.
   useLedgerMore('statement', {
     actions: [
       { id: 'csv', label: 'Download CSV', icon: <Download />, onClick: downloadCsv, disabled: !active.length },
-      { id: 'pdf', label: 'Download PDF', icon: <Printer />, onClick: () => window.print(), disabled: !active.length },
+      { id: 'pdf', label: 'Download PDF', icon: <Printer />, onClick: printStatement, disabled: !active.length },
       {
         id: 'refresh',
         label: 'Refresh',
@@ -452,7 +449,7 @@ export function StatementSummaryView({
           <button type="button" className={r.btn} onClick={downloadCsv} disabled={!active.length}>
             <Download className="w-4 h-4" /> Download CSV
           </button>
-          <button type="button" className={r.btn} onClick={() => window.print()} disabled={!active.length}>
+          <button type="button" className={r.btn} onClick={printStatement} disabled={!active.length}>
             <Printer className="w-4 h-4" /> Download PDF
           </button>
         </div>

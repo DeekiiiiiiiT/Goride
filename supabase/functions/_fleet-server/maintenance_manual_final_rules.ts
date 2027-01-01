@@ -31,6 +31,10 @@ export const RULE_FIELDS = [
   "severe_interval_months",
   "first_interval_km",
   "first_interval_months",
+  "interval_km_max",
+  "interval_months_max",
+  "severe_interval_km_max",
+  "severe_interval_months_max",
 ] as const;
 export type RuleField = typeof RULE_FIELDS[number];
 
@@ -44,6 +48,7 @@ export type FinalRule = {
   draft_note: string | null;
   evidence_page: number | null;
   final_tries: number;
+  interval_is_guide?: boolean;
 } & Record<RuleField, number | null>;
 
 export type FinalPart = { id: string; name: string };
@@ -54,7 +59,7 @@ export type RuleAnswer =
   | { id: string; action: "close"; kind: "no_car" | "duplicate" | "other"; reason: string };
 
 const RULE_COLUMNS =
-  "id, manual_id, task_name, applies_to, component_id, confidence, draft_note, evidence_page, final_tries, interval_km, interval_months, severe_interval_km, severe_interval_months, first_interval_km, first_interval_months";
+  "id, manual_id, task_name, applies_to, component_id, confidence, draft_note, evidence_page, final_tries, interval_km, interval_months, severe_interval_km, severe_interval_months, first_interval_km, first_interval_months, interval_km_max, interval_months_max, severe_interval_km_max, severe_interval_months_max, interval_is_guide";
 
 function num(v: unknown): number | null {
   if (v == null || v === "") return null;
@@ -73,13 +78,15 @@ export function toRule(r: Record<string, unknown>): FinalRule {
     draft_note: r.draft_note == null ? null : String(r.draft_note),
     evidence_page: r.evidence_page == null ? null : Number(r.evidence_page),
     final_tries: Number(r.final_tries ?? 0) || 0,
+    interval_is_guide: r.interval_is_guide === true,
   } as FinalRule;
   for (const f of RULE_FIELDS) out[f] = num(r[f]);
   return out;
 }
 
-function intervalText(km: number | null, months: number | null): string {
-  const parts = [km != null ? `${km} km` : null, months != null ? `${months} months` : null].filter(Boolean);
+function intervalText(km: number | null, months: number | null, kmMax: number | null = null, monthsMax: number | null = null): string {
+  const both = (from: number, to: number | null) => (to != null ? `${from} to ${to}` : String(from));
+  const parts = [km != null ? `${both(km, kmMax)} km` : null, months != null ? `${both(months, monthsMax)} months` : null].filter(Boolean);
   return parts.length ? parts.join(" / ") : "-";
 }
 
@@ -97,8 +104,8 @@ export function buildRulePrompt(args: {
     [
       `R${i + 1}: job "${r.task_name}"`,
       r.applies_to ? `for "${r.applies_to}"` : null,
-      `normal ${intervalText(r.interval_km, r.interval_months)}`,
-      `harder driving ${intervalText(r.severe_interval_km, r.severe_interval_months)}`,
+      `normal ${intervalText(r.interval_km, r.interval_months, r.interval_km_max, r.interval_months_max)}${r.interval_is_guide ? " as a guide" : ""}`,
+      `harder driving ${intervalText(r.severe_interval_km, r.severe_interval_months, r.severe_interval_km_max, r.severe_interval_months_max)}`,
       `first time ${intervalText(r.first_interval_km, r.first_interval_months)}`,
       `Roam part type: ${args.partName(r.component_id) ?? "none"}`,
     ].filter(Boolean).join("; ")
@@ -111,6 +118,9 @@ export function buildRulePrompt(args: {
     '- "approve": the page prints this job with these intervals ("-" = the page prints none for it).',
     '- "fix": the page prints this job with other intervals. Give "fields" with every interval the page prints for it:',
     '  interval_km, interval_months, severe_interval_km, severe_interval_months, first_interval_km, first_interval_months',
+    '  and, only when the page prints a range ("5 to 7 years"), its later end in interval_km_max, interval_months_max,',
+    '  severe_interval_km_max or severe_interval_months_max, with the earlier end in the plain field. A printed range is',
+    '  a real interval: never close a rule because its interval is a range or is called a guide.',
     "  (whole km, whole months; null when the page prints none). Never guess a number the page does not print.",
     '- "close": the page does not print this job at all, or the rule repeats another rule of this list for the same cars,',
     '  or it is for cars this book is not about. Give "kind" ("other", "duplicate" or "no_car") and a short English "reason".',
@@ -170,7 +180,7 @@ export function parseRuleAnswer(raw: unknown, rules: FinalRule[], parts: FinalPa
           continue;
         }
         const n = Number(v);
-        const isKm = f.endsWith("_km");
+        const isKm = f.includes("_km");
         if (!Number.isInteger(n) || n <= 0 || (isKm ? n < KM_MIN || n > KM_MAX : n > MONTHS_MAX)) {
           ok = false;
           break;
@@ -185,6 +195,12 @@ export function parseRuleAnswer(raw: unknown, rules: FinalRule[], parts: FinalPa
       // A fix that would leave the rule with no interval at all is not a schedule.
       const after = { ...Object.fromEntries(RULE_FIELDS.map((f) => [f, rule[f]])), ...changed } as Record<RuleField, number | null>;
       if (after.interval_km == null && after.interval_months == null) continue;
+      // A later end with no earlier one, or not later than it, is not a range: that field is emptied.
+      for (const [from, to] of [["interval_km", "interval_km_max"], ["interval_months", "interval_months_max"], ["severe_interval_km", "severe_interval_km_max"], ["severe_interval_months", "severe_interval_months_max"]] as Array<[RuleField, RuleField]>) {
+        if (after[to] == null || (after[from] != null && after[to]! > after[from]!)) continue;
+        if (rule[to] == null) delete changed[to];
+        else changed[to] = null;
+      }
       seen.add(rule.id);
       out.push(Object.keys(changed).length ? { id: rule.id, action: "fix", fields: changed, part } : { id: rule.id, action: "approve", part });
     }

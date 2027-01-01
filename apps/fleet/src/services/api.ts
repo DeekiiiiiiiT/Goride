@@ -50,6 +50,7 @@ import {
 } from './preferencesClient';
 import { unwrapFuelEntriesPayload } from '@roam/fuel-core';
 import { normalizeLedgerNextCursor } from '../utils/ledgerCursor';
+import { saveFile } from '../utils/saveFile';
 
 /** Fresh Idempotency-Key for toll money POSTs (retries / double-clicks). */
 function newTollIdempotencyKey(prefix = 'toll'): string {
@@ -1314,7 +1315,11 @@ export const api = {
         method: 'DELETE',
         headers: await getHeaders(null),
     });
-    if (!response.ok) throw new Error("Failed to delete vehicle");
+    if (!response.ok) {
+      // A car with rentals stays: the server says why and what to do instead.
+      const said = await response.text();
+      throw new Error(said.includes("CAR_HAS_RENTALS") ? JSON.parse(said).error : "Failed to delete vehicle");
+    }
     return response.json();
   },
 
@@ -1368,7 +1373,7 @@ export const api = {
       avatarUrl?: string;
       organizationId?: string;
       tier?: string;
-      serviceLines?: Array<'rideshare' | 'rush_delivery'>;
+      serviceLines?: Array<'rideshare' | 'rush_delivery' | 'rental'>;
       dispatchBlocked?: boolean;
       dispatchBlockReason?: string;
       overdueFollowUpCount?: number;
@@ -1703,14 +1708,7 @@ export const api = {
       throw new Error(err.error || err.message || 'Failed to export activity');
     }
     const blob = await response.blob();
-    const objectUrl = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = objectUrl;
-    a.download = `driver-activity-${driverId}.csv`;
-    document.body.appendChild(a);
-    a.click();
-    a.remove();
-    URL.revokeObjectURL(objectUrl);
+    await saveFile(`driver-activity-${driverId}.csv`, blob);
   },
 
   /** Append an ops audit event (write-off, payout, delete tx, compliance verify, etc.). */
@@ -2133,7 +2131,7 @@ export const api = {
     return result;
   },
 
-  async updateOrgServiceLines(serviceLines: Array<'rideshare' | 'rush_delivery'>) {
+  async updateOrgServiceLines(serviceLines: Array<'rideshare' | 'rush_delivery' | 'rental'>) {
     const response = await fetchWithRetry(`${API_ENDPOINTS.fleetCore}/org/service-lines`, {
       method: 'PATCH',
       headers: await requireAuthHeaders(),
@@ -3901,12 +3899,7 @@ export const api = {
       );
       if (!response.ok) throw new Error("Could not download fitment report");
       const blob = await response.blob();
-      const url = URL.createObjectURL(blob);
-      const anchor = document.createElement("a");
-      anchor.href = url;
-      anchor.download = "fitment-report.csv";
-      anchor.click();
-      URL.revokeObjectURL(url);
+      await saveFile("fitment-report.csv", blob);
   },
 
   async requestPartQuote(body: Record<string, unknown>) {
@@ -4093,8 +4086,8 @@ export const api = {
 
   /** Driver offline P1.1: phone cash tolls held for Fleet (closed week, car not his, tolls off). */
   /** P1.2: hand-overs and kit checks from drivers' phones that wait for a Fleet decision. */
-  async listHeldDriverWork(): Promise<HeldDriverWork[]> {
-    const response = await fetchWithRetry(`${API_ENDPOINTS.fleetCore}/driver-work-review`, {
+  async listHeldDriverWork(status: 'needs_review' | 'resolved' = 'needs_review'): Promise<HeldDriverWork[]> {
+    const response = await fetchWithRetry(`${API_ENDPOINTS.fleetCore}/driver-work-review${status === 'resolved' ? '?status=resolved' : ''}`, {
       headers: await requireAuthHeaders(null),
     });
     if (!response.ok) throw new Error('Could not load driver work needing review');
@@ -4102,11 +4095,29 @@ export const api = {
     return data.items ?? [];
   },
 
-  async decideHeldDriverWork(id: string, action: string, reason: string | null, key: string): Promise<void> {
+  /** Driver work still waiting in one week (Monday), before it closes. */
+  async waitingDriverWork(week: string): Promise<Pick<HeldDriverWork, 'id' | 'driverId' | 'driverName' | 'workType' | 'capturedAt' | 'summary'>[]> {
+    const response = await fetchWithRetry(`${API_ENDPOINTS.fleetCore}/driver-work-review/waiting?week=${week}`, { headers: await requireAuthHeaders(null) });
+    if (!response.ok) throw new Error('Could not load the driver work waiting in this week');
+    return ((await response.json().catch(() => ({}))) as { items?: HeldDriverWork[] }).items ?? [];
+  },
+
+  async moveHeldDriverWork(id: string, week: string): Promise<void> {
+    const response = await fetch(`${API_ENDPOINTS.fleetCore}/driver-work-review/${encodeURIComponent(id)}/next-week`, { method: 'POST', headers: await requireAuthHeaders(), body: JSON.stringify({ week }) });
+    if (!response.ok) throw new Error(((await response.json().catch(() => ({}))) as { error?: string }).error || 'That didn’t work. Try again.');
+  },
+
+  /** A car that left keeps its records and stops counting. No day = it is back. */
+  async carLeftFleet(vehicleId: string, on: string | null, why: string): Promise<void> {
+    const response = await fetch(`${API_ENDPOINTS.fleetCore}/vehicles/${encodeURIComponent(vehicleId)}/left-fleet`, { method: 'POST', headers: await requireAuthHeaders(), body: JSON.stringify({ on, why }) });
+    if (!response.ok) throw new Error(((await response.json().catch(() => ({}))) as { error?: string }).error || 'That didn’t work. Try again.');
+  },
+
+  async decideHeldDriverWork(id: string, action: string, reason: string | null, key: string, typed?: { amount?: number; litres?: number; odometer?: number }): Promise<void> {
     const response = await fetch(`${API_ENDPOINTS.fleetCore}/driver-work-review/${encodeURIComponent(id)}/actions`, {
       method: 'POST',
       headers: { ...(await requireAuthHeaders()), 'Idempotency-Key': key },
-      body: JSON.stringify({ action, reason }),
+      body: JSON.stringify({ action, reason, ...(typed ? { typed } : {}) }),
     });
     if (!response.ok) {
       const data = (await response.json().catch(() => ({}))) as { code?: string };
@@ -7588,15 +7599,20 @@ export interface WeeklyCheckInRow {
 export interface HeldDriverWork {
   id: string;
   workType: 'handover' | 'kit_check' | 'manual_trip' | string;
+  /** Set when it was kept because its feature was off or paused. */
+  feature?: string | null;
   driverId: string;
   driverName: string | null;
   vehicleId: string | null;
   vehiclePlate: string | null;
   vehicleInCompany: boolean;
   capturedAt: string | null;
-  reason: 'CLOSED_WEEK' | 'VEHICLE_NOT_YOURS_AT_CAPTURE' | 'MODULE_DISABLED' | 'REPORT_CLOSED';
+  /** The Monday staff moved it to: it waits in that week now. */
+  laterWeek?: string | null;
+  reason: 'CLOSED_WEEK' | 'VEHICLE_NOT_YOURS_AT_CAPTURE' | 'MODULE_DISABLED' | 'REPORT_CLOSED' | 'PAUSED' | 'AMOUNT_NOT_READ';
   allowed: string[];
   status: string;
+  decisionReason?: string | null;
   summary: {
     odometer?: number | null;
     odometerPending?: boolean;
@@ -7613,6 +7629,8 @@ export interface HeldDriverWork {
     allPresent?: boolean;
     missingItemIds?: string[];
     note?: string | null;
+    litres?: number | null;
+    photos?: string[];
   };
 }
 

@@ -9,6 +9,7 @@ import { failReason } from '../bfLook';
 const opt = 'rounded-2xl border-[1.5px] border-[#e2e8f0] bg-white px-4 py-3 text-left min-h-[52px] transition-colors hover:bg-[#f8f9fe] dark:border-slate-700 dark:bg-slate-900 dark:hover:bg-slate-800';
 const optOn = '!border-[#4f46e5] !bg-[#f5f6fe] dark:!bg-indigo-950/40';
 import { downloadStatements, type ExportCompare } from './statementsApi';
+import { wentOut } from '../../../utils/saveFile';
 
 type Part = 'pl' | 'bs' | 'cf' | 'notes' | 'proj' | 'acct';
 
@@ -30,8 +31,7 @@ export function ExportDialog({ period, today, onClose }: { period: ReportPeriod;
     setBusy(true);
     setError(null);
     try {
-      await downloadStatements(period, format, compare, parts);
-      onClose();
+      if (wentOut(await downloadStatements(period, format, compare, parts))) onClose();
     } catch (e) {
       setError(failReason(e) ?? 'The file could not be made. Check your connection and try again.');
     } finally {

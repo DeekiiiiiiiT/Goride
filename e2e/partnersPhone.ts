@@ -21,7 +21,7 @@ type Call = { part: string; method: string; o: any };
 export type Phone = {
   calls: Call[]; of: (part: string, method: string) => any[];
   /** Android's answer now, and what the person will say when asked. */
-  allowed: "prompt" | "granted" | "denied" | "prompt-with-rationale"; says: "granted" | "denied" | "prompt-with-rationale"; /** The switch in the phone's settings. */ on: boolean;
+  allowed: "prompt" | "granted" | "denied" | "prompt-with-rationale"; says: "granted" | "denied" | "prompt-with-rationale"; /** The switch for "Reorder alerts" in the phone's settings. */ on: boolean; /** The one for "New orders". */ jobsOn: boolean;
   /** Null: Google gives this phone nothing. */ token: string | null; launch: string | null; build: string; share: "ok" | "cancel"; full: boolean;
   tell: (event: string, data?: unknown, part?: string) => Promise<void>;
   /** Away to another app (Android's settings) and back. */ away: () => Promise<void>;
@@ -30,7 +30,7 @@ export async function phoneApp(page: Page, o: Partial<Phone> = {}, app = PARTNER
   const FILES = app.files;
   if (!existsSync(join(FILES, "roam-testcopy-build.txt"))) throw new Error(`Build the phone app's files first: ${app.build}`);
   const phone: Phone = {
-    calls: [], of: (p, m) => phone.calls.filter((c) => c.part === p && c.method === m).map((c) => c.o), allowed: "prompt", says: "granted", on: true, token: `phone-${Math.random().toString(36).slice(2)}-${"t".repeat(30)}`, launch: null, build: "5", share: "ok", full: false,
+    calls: [], of: (p, m) => phone.calls.filter((c) => c.part === p && c.method === m).map((c) => c.o), allowed: "prompt", says: "granted", on: true, jobsOn: true, token: `phone-${Math.random().toString(36).slice(2)}-${"t".repeat(30)}`, launch: null, build: "5", share: "ok", full: false,
     // Android keeps an event until the app listens.
     tell: async (event, data = {}, part = "App") => { await page.waitForFunction((k) => !!(window as any).__heard?.[k]?.length, `${part}:${event}`); await page.evaluate(([k, d]) => { for (const f of (window as any).__heard[k as string] ?? []) f(d); }, [`${part}:${event}`, data] as const); },
     away: () => phone.tell("appStateChange", { isActive: true }), ...o,
@@ -48,7 +48,7 @@ export async function phoneApp(page: Page, o: Partial<Phone> = {}, app = PARTNER
       case "PushNotifications.requestPermissions": if (phone.allowed === "prompt") phone.allowed = phone.says; return asked();
       case "PushNotifications.register": setTimeout(() => void (phone.token ? phone.tell("registration", { value: phone.token }, part) : phone.tell("registrationError", { error: "x" }, part)).catch(() => undefined), 20); return {};
       case "PhoneBars.locationAllowed": return { on: false };
-      case "PhoneBars.alertsOn": return { on: phone.on };
+      case "PhoneBars.alertsOn": return { on: (opts as { channel?: string })?.channel === "jobs" ? phone.jobsOn : (opts as { channel?: string })?.channel === "reorder" ? phone.on : true };
       case "Filesystem.writeFile": if (phone.full) throw new Error("ENOSPC"); return { uri: `file:///cache/${opts.path}` };
       case "Share.share": if (phone.share === "cancel") throw new Error("Share canceled"); return { activityType: "x" };
       default: return {};

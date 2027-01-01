@@ -1,3 +1,4 @@
+import { useFleetPlan } from '../../hooks/useFleetPlan';
 import { useCallback, useEffect, useState } from 'react';
 import { CircleCheck, ClipboardCheck, ClipboardList, TriangleAlert } from 'lucide-react';
 import { BarIcon, Screen, ScreenTabs, TabPanel } from '../frame/Screen';
@@ -138,7 +139,10 @@ export function CarKitPage({
   const [chosenTab, setTab] = useState<'kit' | 'service' | null>(null);
   const stopped = service?.doNotDrive === true;
   // A stopped car opens on Service, where the reason stays.
-  const tab = chosenTab ?? (stopped ? 'service' : 'kit');
+  const plan = useFleetPlan();
+  const hasKit = plan.has('driver_car_kit');
+  const hasService = plan.has('maintenance');
+  const tab = !hasKit ? 'service' : !hasService ? 'kit' : chosenTab ?? (stopped ? 'service' : 'kit');
   const stopKey = stopped ? `${serviceVehicleId}:${service?.doNotDriveSetAt ?? ''}` : null;
   const [stopOpen, setStopOpen] = useState(false);
   useEffect(() => {
@@ -283,9 +287,9 @@ export function CarKitPage({
     />
   ) : (
     <Screen
-      title="My car kit"
+      title={hasKit ? 'My car kit' : 'Car service'}
       onBack={onBack}
-      actions={
+      actions={!hasKit ? undefined :
         <BarIcon
           label="My reports"
           icon={ClipboardList}
@@ -301,15 +305,15 @@ export function CarKitPage({
           label="My car kit"
           idBase="car-kit"
           tabs={[
-            { id: 'kit', label: 'Kit' },
-            { id: 'service', label: 'Service' },
+            ...(hasKit ? [{ id: 'kit' as const, label: 'Kit' }] : []),
+            ...(hasService ? [{ id: 'service' as const, label: 'Service' }] : []),
           ]}
           value={tab}
           onChange={setTab}
         />
       }
       footer={
-        tab === 'service' ? (
+        tab === 'service' && !plan.on('inspections') ? null : tab === 'service' ? (
           <button type="button" onClick={() => setReportOpen(true)} className="ck-btn ck-btn-primary w-full gap-2" data-testid="report-problem">
             <TriangleAlert className="h-5 w-5" aria-hidden />
             Report a car problem
@@ -336,7 +340,7 @@ export function CarKitPage({
             loading={serviceBlock.state === 'loading' || woBlock.state === 'loading'}
             unknown={!hasFigures(serviceBlock) || !hasFigures(woBlock)}
             fleetSupportPhone={flow.kit?.fleetSupportPhone}
-            onScanPapers={() => setPapersView('scan')}
+            onScanPapers={plan.on('service_papers') ? () => setPapersView('scan') : undefined}
             onOpenPapers={() => setPapersView('mine')}
             latestPaper={newestPaper}
             workOrder={workOrder}

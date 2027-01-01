@@ -48,7 +48,7 @@ describe('isOverExplainedFuelWeek', () => {
   });
 
   it('flags large negative misc (fleet owes driver) — the audit debit week', () => {
-    expect(isOverExplainedFuelWeek(30000, -27898.73)).toBe(true);
+    expect(isOverExplainedFuelWeek(30000, -30449.72)).toBe(true);
   });
 
   it('treats any nonzero misc with zero spend as residual (legacy abs)', () => {
@@ -71,9 +71,9 @@ describe('floorMiscForSplit', () => {
   });
 
   it('floors a negative misc to 0 and reports it as over-explained', () => {
-    expect(floorMiscForSplit(-27898.73)).toEqual({
+    expect(floorMiscForSplit(-30449.72)).toEqual({
       miscForSplit: 0,
-      overExplainedCost: 27898.73,
+      overExplainedCost: 30449.72,
     });
   });
 

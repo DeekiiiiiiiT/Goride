@@ -24,6 +24,11 @@ export type DraftRuleRow = {
   severe_same_as_normal: boolean;
   first_interval_km: number | null;
   first_interval_months: number | null;
+  interval_km_max?: number | null;
+  interval_months_max?: number | null;
+  severe_interval_km_max?: number | null;
+  severe_interval_months_max?: number | null;
+  interval_is_guide?: boolean;
   confidence: "likely" | "uncertain";
   draft_note: string | null;
   /** The remark the page printed ("4WD"), kept in its own column so it is never parsed out of the name (10.6). */
@@ -79,13 +84,12 @@ export function draftTaskName(parsed: ParsedManualRow): string {
 }
 
 /**
- * A remark that names which cars a line is for (turbo / except turbo, 2WD / 4WD, CVT, an engine code). Since 28 Nov
- * 2026 each rule only applies to the cars its remark names (maintenance_rule_fits_car), so a part printed once per
- * kind of car is not a choice for the owner any more: each line goes to its own cars.
+ * A line that says what it depends on: any printed remark, or a gearbox in its own name ("Manual transmission oil").
+ * What the words mean is not decided here: the database compares each line with each car (private.mm_rule_verdict), and
+ * a line whose words or car are not known waits there. So no wording needs a rule in this file.
  */
-export function isCarRemark(remark: string | null | undefined): boolean {
-  const r = String(remark ?? "").toLowerCase();
-  return /\bturbo\b|\b(2wd|4wd|awd|fwd|ff)\b|\bcvt\b|manual transmission|\b\d[a-z]{1,3}-[a-z]{2,4}\b/.test(r);
+export function isCarRemark(remark: string | null | undefined, printed = ""): boolean {
+  return Boolean(String(remark ?? "").trim()) || /\bcvt\b|(manual|automatic) (transmission|gearbox)/i.test(printed);
 }
 
 /**
@@ -93,7 +97,11 @@ export function isCarRemark(remark: string | null | undefined): boolean {
  * line applies only to the cars its remark names, so none of them is a choice for the owner.
  */
 function splitByCar(parsed: ParsedManualRow, others: Array<{ label: string; printed: string; remark?: string | null }>): boolean {
-  return others.length > 0 && isCarRemark(parsed.appliesTo) && others.every((o) => isCarRemark(o.remark ?? null));
+  // A name tells lines apart only when one line has it: two "Automatic transmission oil" lines need their remarks.
+  const names = [parsed.partAsPrinted, ...others.map((o) => o.printed)];
+  const ownName = (name: string) => names.filter((n) => n === name).length === 1 ? name : "";
+  return others.length > 0 && isCarRemark(parsed.appliesTo, ownName(parsed.partAsPrinted)) &&
+    others.every((o) => isCarRemark(o.remark ?? null, ownName(o.printed)));
 }
 
 function noteFor(
@@ -256,6 +264,11 @@ export function buildDraftRows(args: {
       severe_same_as_normal: row.parsed.oneFigure,
       first_interval_km: row.parsed.firstKm,
       first_interval_months: row.parsed.firstMonths,
+      ...(row.parsed.normalKmMax != null ? { interval_km_max: row.parsed.normalKmMax } : {}),
+      ...(row.parsed.normalMonthsMax != null ? { interval_months_max: row.parsed.normalMonthsMax } : {}),
+      ...(!row.parsed.oneFigure && row.parsed.severeKmMax != null ? { severe_interval_km_max: row.parsed.severeKmMax } : {}),
+      ...(!row.parsed.oneFigure && row.parsed.severeMonthsMax != null ? { severe_interval_months_max: row.parsed.severeMonthsMax } : {}),
+      ...(row.parsed.isGuide ? { interval_is_guide: true } : {}),
       confidence,
       draft_note: noteFor(row.parsed, row.match, row.hasNormal, others),
       applies_to: String(row.parsed.appliesTo ?? "").trim() || null,

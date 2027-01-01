@@ -23,6 +23,7 @@ import {
 } from '../ui/responsive-dialog';
 import { PhoneAlert, PhoneTitle, usePhoneFrame } from '../phone/PhoneFrame';
 import { MoneyPopup } from '../money/moneyLook';
+import { isKept, KeptWorkCard } from '../../plan/WaitingWork';
 
 
 const REASON_TEXT: Record<string, string> = {
@@ -30,6 +31,8 @@ const REASON_TEXT: Record<string, string> = {
   VEHICLE_NOT_YOURS_AT_CAPTURE: "The car wasn't his at that time",
   MODULE_DISABLED: 'This feature was turned off',
   REPORT_CLOSED: 'The report was closed',
+  PAUSED: 'Waiting',
+  AMOUNT_NOT_READ: 'The amount needs typing',
 };
 
 const ACTION_TEXT: Record<string, string> = {
@@ -346,7 +349,8 @@ export function HeldDriverWorkCard({ nameFor, reviewing = false, onReview }: { n
             onDone={() => void qc.invalidateQueries({ queryKey: ['expenses-needing-amount'] })}
           />
         ))}
-        {items.map((w) => (
+        {items.filter(isKept).map((w) => <KeptWorkCard key={w.id} w={{ ...w, driverName: w.driverName || nameFor?.(w.driverId) || null }} />)}
+        {items.filter((w) => !isKept(w)).map((w) => (
           <li key={w.id} className="flex flex-col gap-3 rounded-2xl bg-[#f8f9ff] p-4 max-md:rounded-[20px] max-md:border max-md:border-[#eef0f6] max-md:bg-white max-md:shadow-[0_12px_28px_-20px_rgba(79,70,229,0.3)] dark:bg-zinc-800/60 lg:flex-row lg:items-center lg:justify-between">
             <button type="button" onClick={() => setOpen(w)} className="flex min-w-0 gap-3 text-left" aria-label={`Open ${TITLE[w.workType] || 'item'} details`}>
               {w.summary?.photoUrl ? <img src={w.summary.photoUrl} alt="" className="h-14 w-14 shrink-0 rounded-xl object-cover max-md:bg-indigo-50" /> : null}

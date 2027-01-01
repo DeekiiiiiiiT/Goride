@@ -1,3 +1,4 @@
+import { usePlan } from '../../plan/PlanContext';
 import React, { useMemo, useState, useEffect, useCallback, useRef } from 'react';
 import { useQuery, useQueryClient } from '@tanstack/react-query';
 import { 
@@ -75,10 +76,13 @@ import { VehicleDetailPerformanceTab } from './detail/VehicleDetailPerformanceTa
 import { VehicleDetailOdometerTab } from './detail/VehicleDetailOdometerTab';
 import { VehicleDetailKmTrackingTab } from './detail/VehicleDetailKmTrackingTab';
 import { VehicleDetailProfileTab } from './detail/VehicleDetailProfileTab';
+import { VehicleDetailRentalTab } from './detail/VehicleDetailRentalTab';
+import { usePermissions } from '../../hooks/usePermissions';
 import { useIsMobile } from '../ui/use-mobile';
 import { useActiveTabInView } from '../drivers/look/useActiveTabInView';
 import { PhoneActions, PhoneFixed, PhoneTitle } from '../phone/PhoneFrame';
 import { cn } from '../ui/utils';
+import { wentOut } from '../../utils/saveFile';
 
 interface VehicleDetailProps {
   vehicle: Vehicle;
@@ -109,7 +113,10 @@ export function VehicleDetail({ vehicle, trips, onBack, onAssignDriver, onUpdate
     window.scrollTo(0, 0);
   }, [vehicle.id]);
   const queryClient = useQueryClient();
-  const { serviceLines: orgServiceLines } = useServiceLineScope();
+  const { serviceLines: orgServiceLines, rentalVisible } = useServiceLineScope();
+  const { can: canDo } = usePermissions();
+  const plan = usePlan();
+  const showRental = rentalVisible && canDo('rentals.view') && plan.has('rental');
   // Centralised hook handles window-focus refetch + conditional polling.
   const { data: myPendingCatalog, isSuccess: requestsKnown } = useMyPendingCatalogRequests();
 
@@ -470,8 +477,8 @@ export function VehicleDetail({ vehicle, trips, onBack, onAssignDriver, onUpdate
         const { downloadCSV } = await import('../../utils/export');
         const exportRows = formatMasterLogExport(data as any[]);
         const filename = `master_odometer_log_${vId}_${new Date().toISOString().split('T')[0]}`;
-        await downloadCSV(exportRows, filename, { checksum: true });
-        toast.success(`Exported ${exportRows.length} records successfully.`);
+        const out = await downloadCSV(exportRows, filename, { checksum: true });
+        if (wentOut(out)) toast.success(`Exported ${exportRows.length} records successfully.`);
     } catch (error) {
         toast.error("Failed to export master log");
     }
@@ -490,8 +497,8 @@ export function VehicleDetail({ vehicle, trips, onBack, onAssignDriver, onUpdate
         const checkinsOnly = data.filter(d => d.source === 'checkin');
         const exportRows = formatCheckInExport(checkinsOnly as any[]);
         const filename = `checkin_export_${vId}_${new Date().toISOString().split('T')[0]}`;
-        await downloadCSV(exportRows, filename, { checksum: true });
-        toast.success(`Exported ${exportRows.length} check-in records.`);
+        const out = await downloadCSV(exportRows, filename, { checksum: true });
+        if (wentOut(out)) toast.success(`Exported ${exportRows.length} check-in records.`);
     } catch (error) {
         toast.error("Failed to export check-ins");
     }
@@ -1179,10 +1186,11 @@ export function VehicleDetail({ vehicle, trips, onBack, onAssignDriver, onUpdate
           <TabsList>
               {phone ? <TabsTrigger value="car">Car</TabsTrigger> : null}
               <TabsTrigger value="performance">Performance</TabsTrigger>
-              <TabsTrigger value="where-now">Where is it now</TabsTrigger>
+              {plan.has('tracking') ? <TabsTrigger value="where-now">Where is it now</TabsTrigger> : null}
               <TabsTrigger value="odometer">Odometer</TabsTrigger>
               <TabsTrigger value="km-tracking">Km tracking</TabsTrigger>
               <TabsTrigger value="profile">Profile</TabsTrigger>
+              {showRental ? <TabsTrigger value="rental">Rental</TabsTrigger> : null}
           </TabsList>
           </div>
           </PhoneFixed>
@@ -1212,6 +1220,8 @@ export function VehicleDetail({ vehicle, trips, onBack, onAssignDriver, onUpdate
           />
 
           <VehicleDetailKmTrackingTab analytics={analytics} vehicle={vehicle} period={phone ? periodRow : null} />
+
+          {showRental ? <VehicleDetailRentalTab vehicleId={vehicle.id} /> : null}
 
           <VehicleDetailProfileTab
             generalInfoFields={generalInfoFields}

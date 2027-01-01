@@ -9,8 +9,8 @@ import React, { createContext, useContext, useMemo } from 'react';
  * Defaults keep Dominion silent-attach working without Fleet shell providers.
  * Fleet mounts ServiceLineScopeProvider with org-derived values (same context).
  */
-export type ServiceLine = 'rideshare' | 'rush_delivery';
-export type ServiceLineScope = 'all' | 'rideshare' | 'rush_delivery';
+export type ServiceLine = 'rideshare' | 'rush_delivery' | 'rental';
+export type ServiceLineScope = 'all' | ServiceLine;
 
 export interface ServiceLineScopeContextValue {
   scope: ServiceLineScope;
@@ -21,6 +21,7 @@ export interface ServiceLineScopeContextValue {
   showScopeSwitcher: boolean;
   rushVisible: boolean;
   rideshareVisible: boolean;
+  rentalVisible: boolean;
 }
 
 const DEFAULT_VALUE: ServiceLineScopeContextValue = {
@@ -30,6 +31,7 @@ const DEFAULT_VALUE: ServiceLineScopeContextValue = {
   showScopeSwitcher: false,
   rushVisible: false,
   rideshareVisible: true,
+  rentalVisible: false,
 };
 
 export const ServiceLineScopeContext =
@@ -41,9 +43,7 @@ function mergeServiceLines(a: ServiceLine[], b: ServiceLine[]): ServiceLine[] {
 }
 
 export function scopeForLines(lines: ServiceLine[]): ServiceLineScope {
-  if (lines.includes('rideshare') && lines.includes('rush_delivery')) return 'all';
-  if (lines.includes('rush_delivery')) return 'rush_delivery';
-  return 'rideshare';
+  return lines.length > 1 ? 'all' : lines[0] ?? 'rideshare';
 }
 
 export function mergeOrgServiceLines(a: ServiceLine[], b: ServiceLine[]): ServiceLine[] {
@@ -71,6 +71,7 @@ export function ServiceLineScopeProvider({
       showScopeSwitcher: value.showScopeSwitcher ?? false,
       rushVisible: value.rushVisible ?? serviceLines.includes('rush_delivery'),
       rideshareVisible: value.rideshareVisible ?? serviceLines.includes('rideshare'),
+      rentalVisible: value.rentalVisible ?? serviceLines.includes('rental'),
     };
   }, [value]);
 

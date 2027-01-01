@@ -64,6 +64,7 @@ import { cn } from "../ui/utils";
 import { btn, PageHeader, PhoneBackHeader, PhoneNavRow, StateEmpty, TabCount } from "./maintenance-logging/maintLook";
 import { BarIcon, PhoneActions, PhoneAlert, PhoneFooter, PhonePartsOff } from "../phone/PhoneFrame";
 import { PhoneStats } from "../phone/PhoneStats";
+import { Changes, useCanChange } from '../../plan/PlanContext';
 
 type HubTab =
   | "by-vehicle"
@@ -179,6 +180,7 @@ function fleetOrgDisplayName(): string | undefined {
 export function FleetMaintenanceHub({ onNavigate }: FleetMaintenanceHubProps) {
   const { user } = useAuth();
   const { can, canAny } = usePermissions();
+  const canChange = useCanChange();
   const canViewParts = can("vehicles.view");
   const canClearDoNotDrive = canAny("vehicles.edit", "maintenance.approve");
   const canEditMaintenance = can("vehicles.edit");
@@ -668,7 +670,7 @@ export function FleetMaintenanceHub({ onNavigate }: FleetMaintenanceHubProps) {
         {loading ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden /> : <Sym name="sync" />}
         Refresh
       </button>
-      <button
+      <Changes><button
         type="button"
         onClick={handleOpenVehiclePicker}
         disabled={loading || items.length === 0}
@@ -676,7 +678,7 @@ export function FleetMaintenanceHub({ onNavigate }: FleetMaintenanceHubProps) {
       >
         <Sym name="add" />
         Log service
-      </button>
+      </button></Changes>
     </>
   );
 
@@ -716,12 +718,12 @@ export function FleetMaintenanceHub({ onNavigate }: FleetMaintenanceHubProps) {
           <PhoneActions>
             <BarIcon label="Refresh" icon={RefreshCw} onClick={() => void load()} disabled={loading} />
           </PhoneActions>
-          <PhoneFooter>
+          <Changes><PhoneFooter>
             <button type="button" onClick={handleOpenVehiclePicker} disabled={loading || items.length === 0} className={cn(btn.primary, "w-full")}>
               <Sym name="add" />
               Log service
             </button>
-          </PhoneFooter>
+          </PhoneFooter></Changes>
           {!loading && error ? <MaintenanceHubErrorState message={error} onRetry={() => void load()} /> : null}
           {loading ? <KpiRowSkeleton count={3} /> : null}
           {!loading && !error ? (
@@ -821,7 +823,7 @@ export function FleetMaintenanceHub({ onNavigate }: FleetMaintenanceHubProps) {
 
         <TabsContent value="service-ledger" className="mt-0 space-y-4" {...keepAliveProps("service-ledger")}>
           <PhonePartsOff off={hubTab !== "service-ledger"}>
-            {loading ? <MaintenanceHubLoadingState /> : <MaintenanceServiceHistoryPanel vehicles={items} onAddToInspection={openAddToInspection} onEditService={(id) => void openEditService(id)} />}
+            {loading ? <MaintenanceHubLoadingState /> : <MaintenanceServiceHistoryPanel vehicles={items} onAddToInspection={canChange ? openAddToInspection : undefined} onEditService={canChange ? (id) => void openEditService(id) : undefined} />}
           </PhonePartsOff>
         </TabsContent>
 

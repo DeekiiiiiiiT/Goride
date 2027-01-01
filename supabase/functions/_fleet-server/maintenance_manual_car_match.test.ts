@@ -23,6 +23,7 @@ import {
   fuelToEngineType,
   marketProofs,
   planMissingBuilds,
+  rowEngineType,
   type BookFacts,
   type ProofCar,
 } from "./maintenance_manual_cars.ts";
@@ -639,4 +640,15 @@ Deno.test("Batch C2: on the super-long Coaster, short- and long-frame figures co
   // A car with no words from its book is never taken off by words.
   const bare = cars.map((c) => ({ ...c, bookDetails: null }));
   assertEquals(planCarMatch(specs, bare, book, "gdb120").remove, []);
+});
+
+Deno.test("ガソリン beside a hybrid engine is what it burns, not what kind of car it is", () => {
+  const row = (engine: string, fuel: string) => ({ engine, fuel });
+  assertEquals(rowEngineType(row("2AR-FXE", "ガソリン"), "hev"), "Hybrid");
+  assertEquals(rowEngineType(row("A25A-FXS", "ガソリン"), "phev"), "Plug-in Hybrid");
+  // A book for petrol and hybrid cars together: the engine decides.
+  assertEquals(rowEngineType(row("M15A-FXE", "ガソリン"), null), "Hybrid");
+  assertEquals(rowEngineType(row("3ZR-FAE", "ガソリン"), null), "Petrol");
+  assertEquals(rowEngineType(row("3ZR-FAE", "ガソリン"), "ice"), "Petrol");
+  assertEquals(rowEngineType(row("N04C", "ディーゼル"), null), "Diesel");
 });

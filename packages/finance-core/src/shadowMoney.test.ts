@@ -14,15 +14,15 @@ describe('diffShadowMoney', () => {
 
   it('reports a money field that moved', () => {
     const deltas = diffShadowMoney(
-      { settlement_amount: 17183.53 },
+      { settlement_amount: 17166.40 },
       { settlement_amount: 17000 },
       DRIVER_SHADOW_MONEY_FIELDS,
     );
     expect(deltas).toEqual([{
       field: 'settlement_amount',
-      previous: 17183.53,
+      previous: 17166.40,
       next: 17000,
-      delta: 183.53,
+      delta: 166.40,
     }]);
   });
 });

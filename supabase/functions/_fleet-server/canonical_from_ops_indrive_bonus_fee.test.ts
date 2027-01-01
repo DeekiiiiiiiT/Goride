@@ -18,8 +18,8 @@ function trip(overrides: Record<string, unknown> = {}): Record<string, unknown> 
     paymentMethod: "Cash",
     status: "Completed",
     date: "2026-11-29T14:00:00.000Z",
-    amount: 2410,
-    cashCollected: 2410,
+    amount: 2430,
+    cashCollected: 2430,
     netPayout: 0,
     ...overrides,
   };
@@ -32,24 +32,24 @@ function fare(events: Record<string, unknown>[]) {
 Deno.test("bonus-paid trip — gross = net = fare, fee rides as metadata.bonusFee", () => {
   const ev = fare(buildCanonicalTripFareEventsFromTrip(trip({
     indriveFeePaidFrom: "bonus",
-    indriveNetIncome: 2410,
-    indriveServiceFee: 293.78,
+    indriveNetIncome: 2430,
+    indriveServiceFee: 296.22,
     indriveServiceFeePercent: 12.19,
   })));
-  assertEquals(ev.grossAmount, 2410);
-  assertEquals(ev.netAmount, 2410);
+  assertEquals(ev.grossAmount, 2430);
+  assertEquals(ev.netAmount, 2430);
   const meta = ev.metadata as Record<string, unknown>;
-  assertEquals(meta.bonusFee, 293.78);
+  assertEquals(meta.bonusFee, 296.22);
   assertEquals(meta.feePaidFrom, "bonus");
 });
 
 Deno.test("normal InDrive trip — fee is gross − net, no bonusFee", () => {
   const ev = fare(buildCanonicalTripFareEventsFromTrip(trip({
-    indriveNetIncome: 2116.22,
-    indriveServiceFee: 293.78,
+    indriveNetIncome: 2133.78,
+    indriveServiceFee: 296.22,
   })));
-  assertEquals(ev.grossAmount, 2410);
-  assertEquals(ev.netAmount, 2116.22);
+  assertEquals(ev.grossAmount, 2430);
+  assertEquals(ev.netAmount, 2133.78);
   const meta = ev.metadata as Record<string, unknown>;
   assertEquals(meta.bonusFee, undefined);
   assertEquals(meta.feePaidFrom, undefined);
@@ -63,18 +63,18 @@ Deno.test("isIndriveBonusPaidTrip — only 'bonus' counts", () => {
 });
 
 Deno.test("split fee — balance part is gross − net, bonus part rides as metadata.bonusFee", () => {
-  // InDrive app: fare 2,500, fee 12.19% = 304.75; "I paid" 100.99 from the balance, bonus paid 203.76.
+  // InDrive app: fare 2,500, fee 12.19% = 304.75; "I paid" 119.49 from the balance, bonus paid 185.26.
   const ev = fare(buildCanonicalTripFareEventsFromTrip(trip({
     amount: 2500,
     cashCollected: 2500,
-    indriveNetIncome: 2399.01,
+    indriveNetIncome: 2380.51,
     indriveServiceFee: 304.75,
     indriveServiceFeePercent: 12.19,
-    indriveBonusFee: 203.76,
+    indriveBonusFee: 185.26,
   })));
   assertEquals(ev.grossAmount, 2500);
-  assertEquals(ev.netAmount, 2399.01);
+  assertEquals(ev.netAmount, 2380.51);
   const meta = ev.metadata as Record<string, unknown>;
-  assertEquals(meta.bonusFee, 203.76);
+  assertEquals(meta.bonusFee, 185.26);
   assertEquals(meta.feePaidFrom, "split");
 });

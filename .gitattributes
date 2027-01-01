@@ -1,1 +1,5 @@
 .githooks/* text eol=lf
+# A file that looks for lines inside a stored function needs the same line endings everywhere, or the test copy cannot be rebuilt on Windows.
+supabase/migrations/*.sql text eol=lf
+supabase/tests/*.sql text eol=lf
+supabase/seeds/*.sql text eol=lf

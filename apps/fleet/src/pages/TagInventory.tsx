@@ -45,6 +45,8 @@ import { toast } from "sonner";
 import { FleetBusyProvider } from "../components/shared/FleetBusyLock";
 import { BarIcon, PageAlerts, PhoneActions, PhoneFooter, PhoneSearch } from '../components/phone/PhoneFrame';
 import { PhoneStats } from '../components/phone/PhoneStats';
+import { saveFile } from '../utils/saveFile';
+import { Changes, useCanChange } from '../plan/PlanContext';
 
 export function TagInventory({
   onNavigate,
@@ -119,7 +121,8 @@ function TagInventoryInner({
     },
   });
   const pulledById = new Map((ttag.status?.tags ?? []).map((t) => [t.id, t]));
-  const ttagButtonHidden = !ttag.status || ttag.status.buttonState.hidden;
+  const canChange = useCanChange();
+  const ttagButtonHidden = !canChange || !ttag.status || ttag.status.buttonState.hidden;
   const ttagCanPull = Boolean(ttag.status?.buttonState.canPull);
   const ttagReason = disabledReasonText(ttag.status);
   const openWeek = (weekKey: string | null) =>
@@ -282,13 +285,7 @@ function TagInventoryInner({
       ]),
     ];
     const csv = lines.map((row) => row.map((cell) => `"${String(cell).replace(/"/g, '""')}"`).join(',')).join('\n');
-    const blob = new Blob([csv], { type: 'text/csv' });
-    const url = URL.createObjectURL(blob);
-    const a = document.createElement('a');
-    a.href = url;
-    a.download = 'toll-tags.csv';
-    a.click();
-    URL.revokeObjectURL(url);
+    void saveFile('toll-tags.csv', csv, 'text/csv');
   };
 
   const openAdd = () => { setEditingTag(null); setAddPrefill(undefined); setIsAddModalOpen(true); };
@@ -361,7 +358,7 @@ function TagInventoryInner({
       emptyTitle={liveTags.length === 0 ? 'No tags yet' : 'No tags match'}
       emptyDescription={liveTags.length === 0 ? 'Add your first toll tag to start tracking it.' : 'Try a different search or provider.'}
       emptyAction={
-        liveTags.length === 0 ? (
+        liveTags.length === 0 ? (!canChange ? null :
           <button type="button" className={btn.primary} onClick={openAdd}><Plus className="h-4 w-4" aria-hidden />Add tag</button>
         ) : (
           <button type="button" className={btn.secondary} onClick={() => { setSearch(''); setProvider('all'); }}>Clear search</button>
@@ -398,10 +395,10 @@ function TagInventoryInner({
         <TollTagDetail
           tag={openTag}
           onBack={() => setSelectedTag(null)}
-          onRequestAssign={() => handleAssignClick(openTag)}
-          onUnassign={() => handleUnassignClick(openTag)}
-          onEdit={() => handleEditTag(openTag)}
-          onRetire={() => handleDeleteTag(openTag.id)}
+          onRequestAssign={canChange ? () => handleAssignClick(openTag) : undefined}
+          onUnassign={canChange ? () => handleUnassignClick(openTag) : undefined}
+          onEdit={canChange ? () => handleEditTag(openTag) : undefined}
+          onRetire={canChange ? () => handleDeleteTag(openTag.id) : undefined}
           pulled={pulledById.get(openTag.id) ?? null}
           pull={{
             show: !ttagButtonHidden,
@@ -424,12 +421,12 @@ function TagInventoryInner({
           <PhoneActions order={5}>
             <BarIcon label="More Tag Inventory actions" icon={MoreHorizontal} aria-haspopup="dialog" onClick={() => setPageMenuOpen(true)} />
           </PhoneActions>
-          <PhoneFooter>
+          <Changes><PhoneFooter>
             <button type="button" className={cn(btn.primary, 'w-full')} onClick={openAdd}>
               <Plus className="h-4 w-4" aria-hidden />
               Add tag
             </button>
-          </PhoneFooter>
+          </PhoneFooter></Changes>
           <TtagStatusStrip ctl={ttag} phone />
         </>
       ) : (
@@ -444,6 +441,7 @@ function TagInventoryInner({
               <Download className="h-4 w-4" aria-hidden />
               Export CSV
             </button>
+            <Changes>
             <button type="button" className={btn.secondary} onClick={() => setIsImportModalOpen(true)}>
               <Upload className="h-4 w-4" aria-hidden />
               Import tags
@@ -453,11 +451,12 @@ function TagInventoryInner({
               <Plus className="h-4 w-4" aria-hidden />
               Add tag
             </button>
+            </Changes>
           </div>
         </header>
       )}
 
-      {!phone ? (
+      {!phone && canChange ? (
         <SCard>
           <CardHead title="Alert settings" />
           <div className="grid gap-6 lg:grid-cols-2">{alertFields}</div>
@@ -536,7 +535,7 @@ function TagInventoryInner({
           { key: 'alerts', label: 'Alert settings', icon: <Settings2 className="h-5 w-5" />, tint: 'bg-amber-100 text-amber-700', onSelect: () => setAlertSheetOpen(true) },
           { key: 'import', label: 'Import tags', icon: <Upload className="h-5 w-5" />, tint: 'bg-indigo-100 text-indigo-600', onSelect: () => setIsImportModalOpen(true) },
           { key: 'export', label: 'Export CSV', icon: <Download className="h-5 w-5" />, tint: 'bg-sky-100 text-sky-700', disabled: !visibleTags.length, onSelect: exportCsv },
-        ]}
+        ].filter((a) => canChange || a.key === 'export')}
       />
 
       <TollPopup open={alertSheetOpen} onOpenChange={setAlertSheetOpen} title="Alert settings">

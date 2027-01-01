@@ -7,11 +7,14 @@ import { join } from "node:path";
 
 /** @typedef {{ secret: string, paths: string[], label: string, appDir: string }} AppHook */
 
-/** Fleet-core cutover front doors — must never soft-skip when in the fire set. */
+/** Apps in use: a changed one whose Deploy Hook secret is missing fails the job, never a silent skip. */
 export const CRITICAL_SECRETS = new Set([
   "VERCEL_DEPLOY_HOOK_FLEET",
   "VERCEL_DEPLOY_HOOK_DRIVER",
   "VERCEL_DEPLOY_HOOK_DOMINION",
+  "VERCEL_DEPLOY_HOOK_PLUG",
+  "VERCEL_DEPLOY_HOOK_PLUG_PARTNERS",
+  "VERCEL_DEPLOY_HOOK_NEXUS",
 ]);
 
 /** @type {AppHook[]} */
@@ -35,22 +38,21 @@ export const APPS = [
     paths: ["apps/admin/"],
   },
   {
-    // Roam Plug deploys from Vercel's Git link (apps/plug/vercel.json), not a hook; it is listed
-    // so its ignoreCommand skips pushes that don't touch it (an unlisted app always builds).
+    // Deploy Hook only since 1 Jan 2027: a Git-linked app makes a cancelled deployment on every
+    // push, and those count toward Vercel's 100 a day.
     label: "roam-plug",
     secret: "VERCEL_DEPLOY_HOOK_PLUG",
     appDir: "apps/plug",
     paths: ["apps/plug/"],
   },
   {
-    // Deploys from Vercel's Git link (apps/partners/vercel.json), like Roam Plug.
     label: "roam-plug-partners",
     secret: "VERCEL_DEPLOY_HOOK_PLUG_PARTNERS",
     appDir: "apps/partners",
     paths: ["apps/partners/"],
   },
   {
-    // The company website (roamnexus.app). Deploys from Vercel's Git link (apps/nexus/vercel.json), like Roam Plug.
+    // The company website (roamnexus.app).
     label: "roam-nexus",
     secret: "VERCEL_DEPLOY_HOOK_NEXUS",
     appDir: "apps/nexus",
@@ -254,6 +256,57 @@ export function selectSecretsToFire(files, opts) {
   }
 
   return { secrets: toFire, reasons };
+}
+
+/** @typedef {{ context: string, state: string, description?: string | null, createdAt: string }} CommitStatus */
+
+const PENDING_COUNTS_FOR_MS = 20 * 60_000;
+/** Vercel's clock and ours may differ a little. */
+const CLOCK_SLACK_MS = 5_000;
+
+/** @param {CommitStatus[]} statuses @param {string} label */
+const statusOf = (statuses, label) =>
+  statuses.find((s) => s.context === `Vercel – ${label}`);
+
+const isRateLimited = (status) => /rate limited/i.test(status.description ?? "");
+
+/**
+ * The newest commit whose version of the app is live, or is being built right now.
+ * "Canceled by Ignored Build Step" is also a success on GitHub, so the words are checked.
+ * @param {{ sha: string, statuses: CommitStatus[] }[]} commits newest first
+ * @param {string} label
+ * @param {number} now
+ * @returns {string | null}
+ */
+export function liveCommit(commits, label, now) {
+  for (const { sha, statuses } of commits) {
+    const status = statusOf(statuses, label);
+    if (!status) continue;
+    const state = status.state.toLowerCase();
+    if (state === "success" && /has completed/i.test(status.description ?? "")) return sha;
+    if (state === "pending" && now - Date.parse(status.createdAt) < PENDING_COUNTS_FOR_MS) return sha;
+  }
+  return null;
+}
+
+/** A build that broke would break again: the 3-hourly run only retries what Vercel held back. */
+export function skipOnSchedule(headStatuses, label) {
+  const status = statusOf(headStatuses, label);
+  return !!status && /^(failure|error)$/i.test(status.state) && !isRateLimited(status);
+}
+
+/**
+ * What Vercel said about an app since its hook was fired; null when it has not answered yet.
+ * @param {CommitStatus[]} statuses
+ * @param {string} label
+ * @param {number} firedAt
+ */
+export function hookResult(statuses, label, firedAt) {
+  const answer = statuses
+    .filter((s) => s.context === `Vercel – ${label}` && Date.parse(s.createdAt) >= firedAt - CLOCK_SLACK_MS)
+    .sort((a, b) => Date.parse(b.createdAt) - Date.parse(a.createdAt))[0];
+  if (!answer) return null;
+  return { ok: !/^(failure|error)$/i.test(answer.state), description: answer.description ?? "" };
 }
 
 /**

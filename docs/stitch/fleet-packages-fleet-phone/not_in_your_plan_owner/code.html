@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Maintenance — Roam Fleet</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "secondary-container": "#39b8fd",
+            "tertiary-fixed": "#f1dde9",
+            "surface": "#fbf8ff",
+            "inverse-surface": "#2a2f47",
+            "secondary-fixed": "#c9e6ff",
+            "on-secondary-fixed-variant": "#004c6e",
+            "tertiary": "#53454e",
+            "on-tertiary-container": "#ead6e2",
+            "on-secondary-container": "#004666",
+            "on-secondary-fixed": "#001e2f",
+            "on-error-container": "#93000a",
+            "on-primary": "#ffffff",
+            "on-primary-container": "#dad7ff",
+            "primary": "#3525cd",
+            "on-error": "#ffffff",
+            "on-surface": "#151a31",
+            "tertiary-fixed-dim": "#d5c1cd",
+            "surface-container-lowest": "#ffffff",
+            "primary-fixed-dim": "#c3c0ff",
+            "secondary-fixed-dim": "#89ceff",
+            "on-primary-fixed-variant": "#3323cc",
+            "on-background": "#151a31",
+            "surface-bright": "#fbf8ff",
+            "secondary": "#006591",
+            "inverse-primary": "#c3c0ff",
+            "surface-tint": "#4d44e3",
+            "surface-container": "#ececff",
+            "on-primary-fixed": "#0f0069",
+            "error-container": "#ffdad6",
+            "tertiary-container": "#6b5c66",
+            "primary-fixed": "#e2dfff",
+            "on-tertiary": "#ffffff",
+            "inverse-on-surface": "#f0efff",
+            "on-tertiary-fixed": "#231820",
+            "background": "#fbf8ff",
+            "on-surface-variant": "#464555",
+            "on-secondary": "#ffffff",
+            "outline": "#777587",
+            "surface-variant": "#dde1ff",
+            "surface-container-high": "#e5e7ff",
+            "surface-dim": "#d4d8f7",
+            "outline-variant": "#c7c4d8",
+            "surface-container-low": "#f3f2ff",
+            "on-tertiary-fixed-variant": "#51434c",
+            "error": "#ba1a1a",
+            "primary-container": "#4f46e5",
+            "surface-container-highest": "#dde1ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-md": "1rem",
+            "space-xs": "0.25rem",
+            "space-xl": "1.5rem",
+            "space-sm": "0.5rem",
+            "margin": "1rem",
+            "space-lg": "1.25rem",
+            "gutter": "0.75rem"
+          },
+          "fontFamily": {
+            "headline-sm": ["Plus Jakarta Sans"],
+            "label-lg": ["Inter"],
+            "body-sm": ["Inter"],
+            "label-sm": ["Inter"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "label-md": ["Inter"],
+            "title-lg": ["Plus Jakarta Sans"],
+            "body-lg": ["Inter"],
+            "title-md": ["Plus Jakarta Sans"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "body-md": ["Inter"]
+          },
+          "fontSize": {
+            "headline-sm": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "headline-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "label-md": ["13px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "title-lg": ["18px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "title-md": ["16px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "headline-md": ["24px", { "lineHeight": "30px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      background-color: #f7f8fc;
+      font-family: 'Inter', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .roam-canvas-wash {
+      background:
+        radial-gradient(circle at 12% 0%, rgba(224, 231, 255, 0.95) 0%, rgba(224, 231, 255, 0) 48%),
+        radial-gradient(circle at 52% 4%, rgba(224, 242, 254, 0.9) 0%, rgba(224, 242, 254, 0) 52%),
+        radial-gradient(circle at 90% 2%, rgba(252, 231, 243, 0.88) 0%, rgba(252, 231, 243, 0) 48%),
+        #f7f8fc;
+    }
+
+    .roam-card {
+      border-radius: 24px;
+      border: 1px solid #eef0f6;
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+
+    .roam-dusk-btn {
+      background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
+      border-radius: 14px;
+      height: 52px;
+      box-shadow: 0 12px 24px -10px rgba(79, 70, 229, 0.45);
+    }
+
+    .roam-secondary-btn {
+      border-radius: 14px;
+      height: 52px;
+      border: 1.5px solid #d7dbe8;
+      color: #0b1026;
+    }
+
+    .roam-heading-ink {
+      color: #0b1026;
+    }
+
+    .roam-tick {
+      color: #059669;
+    }
+
+    .maintenance-tile {
+      background-color: #fef3c7;
+      border-radius: 18px;
+      box-shadow: 0 12px 24px -8px rgba(217, 119, 6, 0.28), 0 0 0 1px rgba(251, 191, 36, 0.35);
+      animation: floatTile 3.2s ease-in-out infinite;
+    }
+
+    .maintenance-icon {
+      color: #d97706;
+    }
+
+    .glowing-slot {
+      box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.35), 0 0 22px 2px rgba(251, 191, 36, 0.35);
+    }
+
+    @keyframes floatTile {
+      0%, 100% {
+        transform: translateY(0px);
+      }
+      50% {
+        transform: translateY(-5px);
+      }
+    }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center bg-surface-container-low">
+<div class="w-full max-w-[390px] min-h-screen roam-canvas-wash flex flex-col justify-between relative">
+<!-- TopAppBar -->
+<header class="sticky top-0 z-20 docked full-width top-0 h-16 bg-surface-container-lowest flex items-center justify-between w-full px-4 shadow-sm">
+<div class="flex items-center gap-3">
+<button aria-label="Go back" class="w-10 h-10 rounded-full bg-surface-container-low hover:bg-surface-container flex items-center justify-center text-on-surface active:scale-95 transition-transform duration-150" type="button">
+<span class="material-symbols-outlined text-[22px]">arrow_back</span>
+</button>
+<h1 class="text-headline-sm font-headline-sm text-on-surface tracking-tight">Maintenance</h1>
+</div>
+<div class="w-10"></div>
+</header>
+<!-- Main Content -->
+<main class="flex-1 flex flex-col justify-center px-space-md py-space-xl">
+<section class="roam-card bg-surface-container-lowest p-space-xl flex flex-col items-center text-center">
+<!-- Open Toolbox Illustration with Floating Maintenance Tile -->
+<div class="relative w-full max-w-[260px] h-[168px] flex items-end justify-center mb-space-lg">
+<!-- Floating Maintenance Tile -->
+<div class="maintenance-tile absolute top-1 z-10 w-16 h-16 flex items-center justify-center">
+<span class="material-symbols-outlined maintenance-icon text-[34px]" style="font-variation-settings: 'FILL' 1, 'wght' 500;">build</span>
+</div>
+<!-- Open Toolbox Graphic -->
+<svg aria-hidden="true" class="w-full h-[120px] overflow-visible" fill="none" viewbox="0 0 260 120" xmlns="http://www.w3.org/2000/svg">
+<!-- Soft ground shadow -->
+<ellipse cx="130" cy="112" fill="#E2E8F0" fill-opacity="0.7" rx="92" ry="7"></ellipse>
+<!-- Toolbox back lid (open) -->
+<path d="M44 48C44 41.3726 49.3726 36 56 36H204C210.627 36 216 41.3726 216 48V56H44V48Z" fill="#E0E7FF"></path>
+<!-- Toolbox handle -->
+<path d="M104 36V29C104 25.6863 106.686 23 110 23H150C153.314 23 156 25.6863 156 29V36" stroke="#6366F1" stroke-linecap="round" stroke-width="4"></path>
+<!-- Toolbox interior tray -->
+<rect fill="#EEF2FF" height="56" rx="14" stroke="#C7D2FE" stroke-width="1.5" width="180" x="40" y="52"></rect>
+<!-- Left filled slot -->
+<rect fill="#E0F2FE" height="32" rx="9" width="42" x="54" y="64"></rect>
+<path d="M68 80H82M75 73V87" stroke="#0284C7" stroke-linecap="round" stroke-width="2.5"></path>
+<!-- Center glowing empty slot for Maintenance -->
+<rect fill="#FFFBEB" height="36" rx="11" stroke="#F59E0B" stroke-dasharray="4 3" stroke-width="1.75" width="44" x="108" y="62"></rect>
+<rect fill="#FEF3C7" fill-opacity="0.65" height="28" rx="8" width="36" x="112" y="66"></rect>
+<!-- Right filled slot -->
+<rect fill="#EDE9FE" height="32" rx="9" width="42" x="164" y="64"></rect>
+<circle cx="185" cy="80" r="6" stroke="#7C3AED" stroke-width="2.5"></circle>
+</svg>
+</div>
+<!-- Heading -->
+<h2 class="text-headline-sm font-headline-sm roam-heading-ink mb-space-md">
+          Maintenance isn't in your plan
+        </h2>
+<!-- Feature List -->
+<ul class="w-full space-y-3 text-left mb-space-xs">
+<li class="flex items-start gap-3">
+<span class="material-symbols-outlined roam-tick text-[20px] shrink-0 mt-0.5" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span class="text-body-md font-body-md text-on-surface-variant">Know what each car needs next</span>
+</li>
+<li class="flex items-start gap-3">
+<span class="material-symbols-outlined roam-tick text-[20px] shrink-0 mt-0.5" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span class="text-body-md font-body-md text-on-surface-variant">Service papers read from a photo</span>
+</li>
+<li class="flex items-start gap-3">
+<span class="material-symbols-outlined roam-tick text-[20px] shrink-0 mt-0.5" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span class="text-body-md font-body-md text-on-surface-variant">The right part for your exact car</span>
+</li>
+</ul>
+</section>
+</main>
+<!-- Bottom Action Area -->
+<div class="w-full flex flex-col">
+<!-- Secondary Button -->
+<div class="px-space-md pb-space-md">
+<button class="roam-secondary-btn w-full bg-surface-container-lowest text-label-lg font-label-lg flex items-center justify-center active:scale-95 transition-transform duration-150" type="button">
+          Back to dashboard
+        </button>
+</div>
+<!-- Fixed-style Solid White Bottom Bar -->
+<div class="w-full bg-surface-container-lowest px-space-md py-space-md shadow-[0_-8px_24px_-12px_rgba(21,26,49,0.12)]">
+<button class="roam-dusk-btn w-full text-on-primary text-label-lg font-label-lg flex items-center justify-center active:scale-95 transition-transform duration-150" type="button">
+          Ask for this
+        </button>
+</div>
+</div>
+</div>
+</body></html>

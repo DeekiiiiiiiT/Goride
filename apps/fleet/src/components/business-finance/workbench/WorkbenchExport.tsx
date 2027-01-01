@@ -6,15 +6,10 @@ import { Button } from '../../ui/button';
 import { Card, CardContent, CardHeader, CardTitle } from '../../ui/card';
 import type { BusinessFinanceBundle } from '../types';
 import { formatPeriodLabel } from '../periodRange';
+import { saveFile } from '../../../utils/saveFile';
 
 function downloadCsv(filename: string, lines: string[]) {
-  const blob = new Blob([lines.join('\n')], { type: 'text/csv' });
-  const url = URL.createObjectURL(blob);
-  const a = document.createElement('a');
-  a.href = url;
-  a.download = filename;
-  a.click();
-  URL.revokeObjectURL(url);
+  void saveFile(filename, lines.join('\n'), 'text/csv');
 }
 
 export function WorkbenchExport({

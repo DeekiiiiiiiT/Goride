@@ -15,14 +15,14 @@ const KERON_HIGH_PERFORMER_TIERS = [
 ];
 
 const OCT_WEEK_GROSS = {
-  '2026-10-05': 83765.76,
-  '2026-10-12': 54380.77,
-  '2026-10-19': 88407.8,
-  '2026-10-26': 96828.39,
+  '2026-10-05': 81200.40,
+  '2026-10-12': 57300.60,
+  '2026-10-19': 89100.25,
+  '2026-10-26': 95400.80,
 } as const;
 
 /** Sep 28 week fares on 1–4 Oct that must not count toward October tier MTD. */
-const SEP28_STRADDLE_OCT = 61674.55;
+const SEP28_STRADDLE_OCT = 60250.35;
 
 function midWeekDay(anchor: string): string {
   const [y, m, d] = anchor.split('-').map(Number);
@@ -72,11 +72,11 @@ describe('WRA-66 Keron October 2026 tier MTD (live grosses)', () => {
     expect(r.driverSharePercent).toBe(31);
   });
 
-  it('26 Oct → 33% and driver share 31,953.37 on 96,828.39 gross', () => {
+  it('26 Oct → 33% and driver share 31,482.26 on 95,400.80 gross', () => {
     const r = shareForWeek('2026-10-26', ledger);
-    expect(r.grossRevenue).toBe(96828.39);
+    expect(r.grossRevenue).toBe(95400.80);
     expect(r.driverSharePercent).toBe(33);
-    expect(r.driverShare).toBe(31953.37);
+    expect(r.driverShare).toBe(31482.26);
   });
 
   it('Sep 28 anchor week keeps September tier (straddle Oct 1–4 stays in Sep MTD)', () => {
@@ -94,7 +94,7 @@ describe('WRA-66 Keron October 2026 tier MTD (live grosses)', () => {
 describe('WRA-66 tier correction preview', () => {
   const ledger = buildKeronOctoberLedger();
 
-  it('12 Oct closed week: Keron overpaid 1,087.62 at 29% vs 27%', () => {
+  it('12 Oct closed week: Keron overpaid 1,146.01 at 29% vs 27%', () => {
     const anchor = '2026-10-12';
     const gross = OCT_WEEK_GROSS[anchor];
     const paidShare = gross * 0.29;
@@ -116,6 +116,6 @@ describe('WRA-66 tier correction preview', () => {
     expect(rows[0].periodAnchor).toBe(anchor);
     expect(rows[0].oldPercent).toBe(29);
     expect(rows[0].newPercent).toBe(27);
-    expect(rows[0].overUnderPaid).toBeCloseTo(1087.62, 1);
+    expect(rows[0].overUnderPaid).toBeCloseTo(1146.01, 1);
   });
 });

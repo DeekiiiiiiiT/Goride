@@ -82,6 +82,7 @@ test("10. a dashboard it can't read: another try, or type it", async ({ page }) 
   await page.unroute("**/explorer/odometer-scan"); await dash(page, 48_600); await give(page, "Scan the odometer"); await expect(box(page, "Odometer")).toHaveValue("48,600"); await expect(page.getByLabel("Scan the odometer again")).toBeAttached();
 });
 test("11. Back goes one step at a time and keeps the numbers; Close keeps them for later", async ({ page }) => {
+  await page.addInitScript(() => { if (location.protocol !== "about:" && !localStorage.getItem("plug-mine-home")) localStorage.setItem("plug-mine-home", JSON.stringify({ started: "drive", ids: ["fuel", "tolls", "mechanic"], trip: false, car: true, changed: true, at: Date.now() - 1000 })); });
   const { p } = await driver(); await signedIn(page, p, "/garage"); await btn(page, "Log fuel").click(); await toPump(page); await give(page, "Take a photo of the pump"); await expect(screen(page, 3)).toBeVisible(); await btn(page, "Go back").click(); await expect(screen(page, 2)).toBeVisible(); await btn(page, "Go back").click(); await expect(screen(page, 1)).toBeVisible();
   await toPump(page); await btn(page, "Type it instead").click(); await expect(page.getByLabel("You paid")).toHaveValue("6,244"); await btn(page, "Close").click(); await said(page, "Kept for later"); await expect(page).toHaveURL(/#\/home/); await page.goto("/#/fuel?step=3"); await expect(page.getByLabel("You paid")).toHaveValue("6,244");
 });

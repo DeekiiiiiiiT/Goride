@@ -14,8 +14,8 @@ function paymentOnlyMetric(overrides: Partial<DriverMetrics> = {}): DriverMetric
     driverId: "driver-1",
     periodStart: "2026-06-29T00:00:00.000Z",
     periodEnd: "2026-07-05T00:00:00.000Z",
-    cashCollected: 4863.83,
-    uberPaymentsTransactionCashColumnSum: 4863.83,
+    cashCollected: 5712.08,
+    uberPaymentsTransactionCashColumnSum: 5712.08,
     dataSources: ["payment", "payment_transaction_cash_sum"],
     onlineHours: 0,
     onTripHours: 0,
@@ -55,7 +55,7 @@ describe("resolveUberPeriodCashCollected", () => {
       ],
       isAllPlatforms: true,
     });
-    expect(result.magnitude).toBe(4863.83);
+    expect(result.magnitude).toBe(5712.08);
     expect(result.branch).toBe("payment_driver_cash");
   });
 
@@ -63,8 +63,8 @@ describe("resolveUberPeriodCashCollected", () => {
     const result = resolveUberPeriodCashCollected({
       csvMetrics: [
         paymentOnlyMetric({
-          cashCollected: 34051.85,
-          uberPaymentsTransactionCashColumnSum: 49246.85,
+          cashCollected: 39990.53,
+          uberPaymentsTransactionCashColumnSum: 57835.60,
         }),
       ],
       rangeFrom: weekStart,
@@ -81,7 +81,7 @@ describe("resolveUberPeriodCashCollected", () => {
       ],
       isAllPlatforms: true,
     });
-    expect(result.magnitude).toBeCloseTo(34051.85, 2);
+    expect(result.magnitude).toBeCloseTo(39990.53, 2);
     expect(result.branch).toBe("payment_driver_cash");
   });
 
@@ -103,7 +103,7 @@ describe("resolveUberPeriodCashCollected", () => {
       csvMetrics: [
         paymentOnlyMetric({
           dataSources: ["payment", "activity"],
-          onTripDistance: 246.58,
+          onTripDistance: 289.59,
           tripsCompleted: 38,
         }),
       ],

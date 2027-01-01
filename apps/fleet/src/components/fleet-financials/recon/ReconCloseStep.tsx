@@ -67,6 +67,9 @@ export type ReconCorrection = {
 
 type DialogKind = 'close' | 'reopen' | 'sign_restatement' | null;
 
+/** Driver work waiting in the week has its own list with its own buttons. */
+const OWN_LIST = 'DRIVER_WORK_WAITING';
+
 /** What Close shows and allows, from the saved desk only. Exported for tests. */
 export function closeStepState(input: {
   closeCheck: ReconRunPayload['closeCheck'];
@@ -418,12 +421,12 @@ export function ReconCloseStep({
               Close stays off. Reload the week.
             </StatusBox>
           ) : null}
-          {blocks.length > 0 ? (
+          {blocks.some((b) => b.code !== OWN_LIST) ? (
             <section className="space-y-3 rounded-[20px] border border-[#fecdd3] bg-[#fff1f2] p-4 md:p-5 dark:border-rose-900 dark:bg-rose-950/30" data-testid="recon-close-fix">
               <p className="flex items-center gap-2 text-[16px] font-semibold text-[#be123c] dark:text-rose-300">
                 <CircleAlert className="h-5 w-5" aria-hidden /> Fix before closing
               </p>
-              <ul className="space-y-3">{blocks.map(renderItem)}</ul>
+              <ul className="space-y-3">{blocks.filter((b) => b.code !== OWN_LIST).map(renderItem)}</ul>
             </section>
           ) : null}
           {warnings.length > 0 ? (

@@ -74,6 +74,7 @@ import { FuelEfficiencyTrend } from './logs/FuelEfficiencyTrend';
 import { useServiceLineScope } from '../../contexts/ServiceLineScopeContext';
 import { useFuelServiceLine } from '../../contexts/FuelServiceLineContext';
 import { useFeatureFlags } from '../auth/FeatureFlagContext';
+import { wentOut } from '../../utils/saveFile';
 
 const PAGE_SIZE = 50;
 
@@ -747,8 +748,7 @@ export function FuelLogTable({
     const bom = '\uFEFF';
     const csv = bom + jsonToCsv(mapped, cols);
     const name = `fuel_logs_${new Date().toISOString().split('T')[0]}.csv`;
-    downloadBlob(csv, name);
-    toast.success('Exporting fuel logs...');
+    void downloadBlob(csv, name).then((out) => wentOut(out) && toast.success('Exporting fuel logs...'));
   };
 
   const exportCycles = () => {
@@ -780,8 +780,7 @@ export function FuelLogTable({
     const bom = '\uFEFF';
     const csv = bom + jsonToCsv(mapped, cols);
     const name = `fuel_cycles_${new Date().toISOString().split('T')[0]}.csv`;
-    downloadBlob(csv, name);
-    toast.success('Exporting fuel cycles...');
+    void downloadBlob(csv, name).then((out) => wentOut(out) && toast.success('Exporting fuel cycles...'));
   };
 
   const handleExport = () => {

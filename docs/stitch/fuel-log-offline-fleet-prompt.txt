@@ -31,7 +31,7 @@ BRAND IDENTITY:
   - Page #1c1c1e, cards #2a2a2d, border #3a3a3d, text #fafafa, muted #a1a1aa, primary buttons white #fafafa with near-black text
   - Green #34d399 on #064e3b; amber #fbbf24 on #451a03; red #f87171 on #450a0a; slate #cbd5e1 on #334155
 - Shapes: cards 16px corner radius, buttons and inputs 12px, photo tiles 12px, chips fully rounded.
-- Typography: Inter. Page title 28px bold, card title 20px semibold, subtitle 15px muted, body 15px, helper text 13px. Money and numbers use tabular figures, right-aligned: "J$4,000.00", "18.70 L", "200,247 km".
+- Typography: Inter. Page title 28px bold, card title 20px semibold, subtitle 15px muted, body 15px, helper text 13px. Money and numbers use tabular figures, right-aligned: "J$•••", "18.70 L", "200,247 km".
 - Car plates are always in a small grey rounded box: "5138KT".
 - Dates in plain words: "Wed 25 Nov, 7:03 AM", "since 7:03 AM", "2 days ago". Never "2026-11-25", never codes, ids or internal words.
 - Buttons always look like buttons:
@@ -47,7 +47,7 @@ BRAND IDENTITY:
   - Read-values list: label left, value right; values that came from the photo have a small grey "From photo" tag; missing values say "Not read" in red.
 - No gradients, glassmorphism or 3D. No AI badges, no sparkles.
 - Sample data (REAL drivers and stations, Rideshare, Toyota Roomy):
-  - Keron Gabriel Rowland · 5138KT: fills "Wed 25 Nov, 7:03 AM · 200,412 km · Cash" (waiting on phone), "Tue 24 Nov, 7:42 PM · Blaize Old Harbour Road · J$4,000.00 · 18.70 L · 200,247 km" (read), "Mon 23 Nov, 6:20 PM · RUBIS Old Harbour Road · 200,243 km · pump photo blurry" (needs a look).
+  - Keron Gabriel Rowland · 5138KT: fills "Wed 25 Nov, 7:03 AM · 200,412 km · Cash" (waiting on phone), "Tue 24 Nov, 7:42 PM · Blaize Old Harbour Road · J$••• · 18.70 L · 200,247 km" (read), "Mon 23 Nov, 6:20 PM · RUBIS Old Harbour Road · 200,243 km · pump photo blurry" (needs a look).
   - Marlon Andre Sterling · 8421LA: 1 fill on his phone since Tue 24 Nov, 9:15 PM.
 
 
@@ -67,7 +67,7 @@ SCREEN 1: FUEL MANAGEMENT — WAITING ON PHONES CARD
   - "Keron Gabriel Rowland" · plate box 5138KT · "2 fills · since 7:03 AM" · muted "Phone last seen 7:10 AM" · grey chip "App 1.0.30"
   - "Marlon Andre Sterling" · plate box 8421LA · "1 fill · since Tue 9:15 PM" · muted "Phone last seen Tue 9:40 PM" · grey chip "App 1.0.30"
 - Muted line at the bottom of the card: "They send by themselves when the phone has signal."
-- Under it, the existing Overview cards (draw two simple placeholder summary cards: "This week · J$38,400.00 · 182.4 L" and "Review Queue · 1 needs a look").
+- Under it, the existing Overview cards (draw two simple placeholder summary cards: "This week · J$••• · 182.4 L" and "Review Queue · 1 needs a look").
 
 SCREEN 2: REVIEW QUEUE — FILL NEEDS A LOOK
 - Page title "Fuel Management", tabs with "Review Queue" active (red count "1").
@@ -90,7 +90,7 @@ Same Roam Fleet app frame, colours, cards and style as the earlier screens in th
   - One line in a soft red box: "The pump photo couldn't be read. Check the photos and type the total and litres."
   - Photo pair: "Odometer" (a clear digital odometer reading 200243) and "Pump" (a slightly blurry pump display), each with "View full size".
   - Read-values list: "Odometer — 200,243 km" with "From photo" tag; "Paid with — Cash"; "Station — RUBIS Old Harbour Road" with "From location" tag; "Total — Not read" (red); "Litres — Not read" (red); "Logged on phone — Mon 23 Nov, 6:20 PM"; "Arrived — Mon 23 Nov, 6:52 PM".
-  - Two inputs side by side: "Total (J$)" placeholder "1,000.00", "Litres" placeholder "4.59".
+  - Two inputs side by side: "Total (J$)" placeholder "•••", "Litres" placeholder "4.59".
   - Buttons at the bottom, right-aligned: danger "Reject", secondary "Save numbers", primary "Save and approve".
 
 SCREEN 4: ONE FILL — NEEDS A LOOK, NUMBERS TYPED
@@ -98,8 +98,8 @@ Same Roam Fleet app frame, colours, cards and style as the earlier screens in th
 - Same side panel as a fill that needs a look, for "Mon 23 Nov, 6:20 PM · Keron Gabriel Rowland · 5138KT".
 - Photo pair at the top: "Odometer" and "Pump".
 - Read-values list: "Odometer — 200,243 km" (From photo), "Paid with — Cash", "Station — RUBIS Old Harbour Road" (From location).
-- Inputs filled: "Total (J$)" = "1,000.00", "Litres" = "4.593", each with a small grey "Typed by you" tag under it.
-- A calm grey line under the inputs: "J$217.72 a litre".
+- Inputs filled: "Total (J$)" = "•••", "Litres" = "4.593", each with a small grey "Typed by you" tag under it.
+- A calm grey line under the inputs: "J$••• a litre".
 - Buttons at the bottom, right-aligned: danger "Reject", secondary "Save numbers", primary "Save and approve".
 
 SCREEN 5: REVIEW QUEUE — FILL WITH NO LOCATION
@@ -107,7 +107,7 @@ Same Roam Fleet app frame, colours, cards and style as the earlier screens in th
 - Page title "Fuel Management", tabs with "Review Queue" active.
 - One review row:
   - Line 1: "Wed 25 Nov, 7:03 AM", "Keron Gabriel Rowland", plate box 5138KT.
-  - Line 2: "J$3,000.00 · 14.02 L · 200,412 km", each with a small "From photo" tag.
+  - Line 2: "J$••• · 14.02 L · 200,412 km", each with a small "From photo" tag.
   - Line 3 chips: "Needs a look" (red), "No location from the phone" (slate, pin-off icon), "Cash" (slate).
   - Right side: two photo thumbnails and secondary "Open".
 - Opened under the row (expanded), a station picker card: title "Where was this fill?", a search box "Search stations…", three station rows with radio circles: "Blaize Old Harbour Road", "RUBIS Old Harbour Road", "TotalEnergies, Old Hope Road", and a primary button "Use this station".

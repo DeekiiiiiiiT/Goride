@@ -59,7 +59,7 @@ describe('buildDriverPayoutTx', () => {
   it('builds Payout Completed for Cash', () => {
     const tx = buildDriverPayoutTx(
       {
-        amount: 1043.65,
+        amount: 1120.35,
         date: '2026-07-28',
         paymentMethod: 'Cash',
         workPeriodStart: '2026-07-20',

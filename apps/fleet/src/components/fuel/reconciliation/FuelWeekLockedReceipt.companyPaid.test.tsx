@@ -10,8 +10,8 @@ const basePeriod = {
   id: 'p1',
   label: 'Nov 30 – Dec 6, 2026',
   lockedAt: '2026-12-15T09:46:48Z',
-  companyShare: 2376.1,
-  driverShare: 123.9,
+  companyShare: 2350.4,
+  driverShare: 149.6,
   netLeakage: 0,
 } as any;
 

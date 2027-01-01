@@ -6,6 +6,8 @@ import type { ReportCtx } from '../reportsContext';
 import { Bars, Card, CardError, cx, HeroCard, HeroSkeleton, IconCircle, jmd, QueryBody, r } from '../reportsUi';
 import { PhoneHelp, usePhoneFrame } from '../../phone/PhoneFrame';
 import { PhoneFacts, PhoneRowList, PhoneSheetRow } from '../../drivers/look/PhoneRows';
+import { useProfit } from '../../../plan/useProfit';
+import { NotCounted } from './BusinessTab';
 import { ReportNumbers } from '../phoneReport';
 
 const MONTHS = ['Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun', 'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'];
@@ -14,6 +16,7 @@ export function YearTab({ ctx, canExport }: { ctx: ReportCtx; canExport: boolean
   const phone = usePhoneFrame() !== null;
   const year = ctx.period.to.slice(0, 4);
   const q = useYearReport(year);
+  const profit = useProfit();
   const y = q.data;
 
   if (phone) {
@@ -27,14 +30,14 @@ export function YearTab({ ctx, canExport }: { ctx: ReportCtx; canExport: boolean
             items={[
               { label: 'Money in', value: jmd(y.total.moneyIn.total), tone: 'good' },
               { label: 'Money out', value: jmd(y.total.moneyOut.total), tone: 'bad' },
-              { label: 'Profit', value: jmd(y.total.profit.fleetProfit), tone: y.total.profit.fleetProfit >= 0 ? 'good' : 'bad' },
-              { label: 'Margin', value: y.total.profit.marginPercent !== null ? `${y.total.profit.marginPercent}%` : '—' },
+              ...(profit.show ? [{ label: profit.name, value: jmd(y.total.profit.fleetProfit), tone: y.total.profit.fleetProfit >= 0 ? 'good' as const : 'bad' as const }] : []),
+              ...(profit.show && profit.full ? [{ label: 'Margin', value: y.total.profit.marginPercent !== null ? `${y.total.profit.marginPercent}%` : '—' }] : []),
             ]}
           />
         ) : null}
-        {y ? (
+        {y && profit.show ? (
           <PhoneRowList label="More in this report">
-            <PhoneSheetRow title="Profit by month" sub={y.running ? `${year} so far` : year} sheetTitle="Profit by month">
+            <PhoneSheetRow title={`${profit.name} by month`} sub={y.running ? `${year} so far` : year} sheetTitle={`${profit.name} by month`}>
               <PhoneFacts
                 items={y.months.map((m, i) => ({
                   label: MONTHS[i],
@@ -100,22 +103,22 @@ export function YearTab({ ctx, canExport }: { ctx: ReportCtx; canExport: boolean
               spark={y.months.map((m) => m.moneyOut)}
               sparkColour="#ba1a1a"
             />
-            <HeroCard
-              label="Profit"
+            {profit.show ? <HeroCard
+              label={profit.name}
               tone="indigo"
               icon={<TrendingUp className="w-5 h-5" />}
               value={jmd(y.total.profit.fleetProfit)}
               valueClass={y.total.profit.fleetProfit >= 0 ? r.green : r.red}
-              note={y.total.profit.marginPercent !== null ? `${y.total.profit.marginPercent}% margin` : undefined}
+              note={profit.full && y.total.profit.marginPercent !== null ? `${y.total.profit.marginPercent}% margin` : undefined}
               showCompare={false}
               spark={y.months.map((m) => m.profit)}
-            />
+            /> : null}
           </>
         )}
       </section>
 
-      <Card title="Profit by month">
-        <QueryBody q={q} title="Profit by month" tall>
+      {profit.show ? <Card title={`${profit.name} by month`}>
+        <QueryBody q={q} title={`${profit.name} by month`} tall>
           {(d) => {
             const all = Array.from({ length: 12 }, (_, i) => {
               const label = MONTHS[i];
@@ -127,7 +130,7 @@ export function YearTab({ ctx, canExport }: { ctx: ReportCtx; canExport: boolean
             return <Bars points={all} height={260} format={(v) => (v ? jmd(Math.round(v / 100) * 100) : '')} />;
           }}
         </QueryBody>
-      </Card>
+      </Card> : null}
 
       <Card title="Income and costs for the year">
         <QueryBody q={q} title="The statement" lines={6}>
@@ -140,6 +143,7 @@ export function YearTab({ ctx, canExport }: { ctx: ReportCtx; canExport: boolean
 
 function Statement({ y }: { y: NonNullable<ReturnType<typeof useYearReport>['data']> }) {
   const t = y.total;
+  const profit = useProfit();
   const line = (label: string, amount: number, opts: { bold?: boolean; tone?: string } = {}) => (
     <div key={label} className={cx('flex items-center justify-between gap-4 py-2.5', opts.bold && 'font-semibold')}>
       <span className={cx(r.body, opts.bold && 'font-semibold')}>{label}</span>
@@ -162,9 +166,9 @@ function Statement({ y }: { y: NonNullable<ReturnType<typeof useYearReport>['dat
           {line('Total money out', t.moneyOut.total, { bold: true })}
         </div>
       </div>
-      <div className="rounded-2xl bg-[#f2f3ff] dark:bg-[#1f1f2a] px-4 divide-y divide-[#c7c4d8]/50 dark:divide-[#2a2a35]">
-        {line('Profit', t.profit.fleetProfit, { bold: true, tone: t.profit.fleetProfit >= 0 ? r.green : r.red })}
-      </div>
+      {profit.show ? <div className="rounded-2xl bg-[#f2f3ff] dark:bg-[#1f1f2a] px-4 divide-y divide-[#c7c4d8]/50 dark:divide-[#2a2a35]">
+        {line(profit.name, t.profit.fleetProfit, { bold: true, tone: t.profit.fleetProfit >= 0 ? r.green : r.red })}
+      </div> : <NotCounted words={profit.notCounted} />}
     </div>
   );
 }

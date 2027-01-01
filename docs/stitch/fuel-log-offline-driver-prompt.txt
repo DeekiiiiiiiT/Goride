@@ -33,7 +33,7 @@ BRAND IDENTITY:
   - Background #0b1220, surface #1e293b, border #334155, text #f8fafc, muted #cbd5e1, primary #10b981
   - Amber #fbbf24 on #451a03; blue #60a5fa on #172554; green #34d399 on #064e3b; red #f87171 on #450a0a
 - Shapes: cards 16px corner radius, buttons 12px, photo tiles 12px, chips fully rounded.
-- Typography: Inter. Page title 22px bold, card title 17px semibold, body 15px, helper text 13px. Money and km use tabular figures: "J$4,000.00", "18.70 L", "200,247 km".
+- Typography: Inter. Page title 22px bold, card title 17px semibold, body 15px, helper text 13px. Money and km use tabular figures: "J$•••", "18.70 L", "200,247 km".
 - The car plate is always shown in a small grey rounded box: "5138KT".
 - Dates and times in plain words: "Tue 24 Nov, 7:03 AM". Never "2026-11-24", never codes or ids.
 - Status chips (small, fully rounded, icon + words):
@@ -56,9 +56,9 @@ BRAND IDENTITY:
   - Toast: dark, rounded, bottom of the screen, a white tick, 2 seconds.
 - No gradients, glassmorphism or 3D. No AI badges, no sparkles.
 - Sample data (REAL, driver Keron Gabriel Rowland, car Toyota Roomy · 5138KT):
-  - "Tue 24 Nov, 7:42 PM · Blaize Old Harbour Road · Cash · J$4,000.00 · 18.70 L · 200,247 km" — Read
-  - "Tue 24 Nov, 10:15 PM · TotalEnergies, Old Hope Road · Cash · J$1,500.00 · 6.99 L · 200,558 km" — Read
-  - "Thu 19 Nov, 11:40 AM · FESCO Beechwood · Gas Card · J$5,000.00 · 23.69 L · 199,231 km" — Read
+  - "Tue 24 Nov, 7:42 PM · Blaize Old Harbour Road · Cash · J$••• · 18.70 L · 200,247 km" — Read
+  - "Tue 24 Nov, 10:15 PM · TotalEnergies, Old Hope Road · Cash · J$••• · 6.99 L · 200,558 km" — Read
+  - "Thu 19 Nov, 11:40 AM · FESCO Beechwood · Gas Card · J$••• · 23.69 L · 199,231 km" — Read
   - Today's fill: "Wed 25 Nov, 7:03 AM · 200,412 km" — On this phone
 
 
@@ -124,16 +124,16 @@ SCREEN 6: PUMP PHOTO — BEFORE THE PHOTO (CASH)
 Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Keron Gabriel Rowland, car Toyota Roomy · 5138KT. Phone, 390px, tall enough to show everything, no inner scrolling.
 - Page header: back arrow, title "Pump or receipt", step line "Step 3 of 3".
 - Big photo button: camera icon, "Take a photo", helper line "The pump screen or the receipt. Total and litres must show."
-- Two optional number boxes side by side: "Total (J$)" with the "Optional" tag (placeholder "4,000.00") and "Litres" with the "Optional" tag (placeholder "18.70").
+- Two optional number boxes side by side: "Total (J$)" with the "Optional" tag (placeholder "•••") and "Litres" with the "Optional" tag (placeholder "18.70").
 - Bottom: primary button "Save", drawn disabled because there's no photo yet.
 - Secondary danger button: "Cancel this fill".
 
 SCREEN 7: PUMP PHOTO — PHOTO TAKEN, READY TO SAVE
 Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Keron Gabriel Rowland, car Toyota Roomy · 5138KT. Phone, 390px, tall enough to show everything, no inner scrolling.
 - Page header: back arrow, title "Pump or receipt", step line "Step 3 of 3".
-- Photo tile showing a fuel pump display with "4000.00" and "18.70", with a "Retake" button.
-- Two optional number boxes side by side: "Total (J$)" value "4,000.00" and "Litres" value "18.70", each with a small green tick at the right end. Muted line under them: "Read from your photo. Change them if they're wrong."
-- A soft grey line under the boxes: "J$213.90 a litre".
+- Photo tile showing a fuel pump display with "•••" and "18.70", with a "Retake" button.
+- Two optional number boxes side by side: "Total (J$)" value "•••" and "Litres" value "18.70", each with a small green tick at the right end. Muted line under them: "Read from your photo. Change them if they're wrong."
+- A soft grey line under the boxes: "J$••• a litre".
 - Bottom: primary button "Save".
 - Secondary danger button: "Cancel this fill".
 
@@ -144,9 +144,9 @@ Same Roam Driver app frame, colours, cards and style as the earlier screens in t
 - A soft amber card under it: phone icon, "1 fill on this phone", "It sends by itself when you have signal.", and a secondary button on the right "Send now".
 - The list of fill cards, newest first:
   - "Wed 25 Nov, 7:03 AM" plate box 5138KT · "Amount coming" (muted) · chip "On this phone" (amber) · "Cash"
-  - "Tue 24 Nov, 10:15 PM" · "J$1,500.00 · 6.99 L" · chip "Read" (green) · "Cash"
-  - "Tue 24 Nov, 7:42 PM" · "J$4,000.00 · 18.70 L" · chip "Read" (green) · "Cash"
-  - "Thu 19 Nov, 11:40 AM" · "J$5,000.00 · 23.69 L" · chip "Read" (green) · "Gas Card"
+  - "Tue 24 Nov, 10:15 PM" · "J$••• · 6.99 L" · chip "Read" (green) · "Cash"
+  - "Tue 24 Nov, 7:42 PM" · "J$••• · 18.70 L" · chip "Read" (green) · "Cash"
+  - "Thu 19 Nov, 11:40 AM" · "J$••• · 23.69 L" · chip "Read" (green) · "Gas Card"
 - At the bottom, the toast: white tick, "Saved on this phone".
 
 SCREEN 9: ONE FILL — ON THIS PHONE
@@ -177,7 +177,7 @@ Same Roam Driver app frame, colours, cards and style as the earlier screens in t
   - Line "Next: how you paid and the pump photo."
   - Primary button "Continue"
   - Secondary danger button "Cancel this fill"
-- Under it, the normal fill list starting with "Tue 24 Nov, 10:15 PM · J$1,500.00 · 6.99 L · Read".
+- Under it, the normal fill list starting with "Tue 24 Nov, 10:15 PM · J$••• · 6.99 L · Read".
 
 SCREEN 12: WHERE DID YOU FUEL? (OPTIONAL, AFTER SAVE)
 Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Keron Gabriel Rowland, car Toyota Roomy · 5138KT. Phone, 390px, tall enough to show everything, no inner scrolling.
@@ -199,9 +199,9 @@ Same Roam Driver app frame, colours, cards and style as the earlier screens in t
 SCREEN 14: GAS CARD + CASH — PUMP PHOTO TAKEN
 Same Roam Driver app frame, colours, cards and style as the earlier screens in this project. Driver Keron Gabriel Rowland, car Toyota Roomy · 5138KT. Phone, 390px, tall enough to show everything, no inner scrolling.
 - Page header: back arrow, title "Pump or receipt", step line "Step 3 of 3".
-- Photo tile showing a pump display "6000.00" and "28.05", with a "Retake" button.
-- Optional boxes: "Total (J$)" value "6,000.00", "Litres" value "28.05", both with green ticks.
-- Optional box below: "Cash part (J$)" with the "Optional" tag, placeholder "e.g. 1,000.00", and the line "Leave it blank and we'll work it out from the card statement."
+- Photo tile showing a pump display "•••" and "28.05", with a "Retake" button.
+- Optional boxes: "Total (J$)" value "•••", "Litres" value "28.05", both with green ticks.
+- Optional box below: "Cash part (J$)" with the "Optional" tag, placeholder "e.g. •••", and the line "Leave it blank and we'll work it out from the card statement."
 - Bottom: primary button "Save".
 - Secondary danger button: "Cancel this fill".
 

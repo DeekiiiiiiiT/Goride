@@ -1,0 +1,335 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet Admin — Inside a Feature: Fuel</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-tertiary-fixed": "#00201c",
+            "background": "#f7f9fc",
+            "on-surface": "#191c1e",
+            "surface-dim": "#d8dadd",
+            "outline": "#6d7a77",
+            "surface-container": "#eceef1",
+            "error": "#ba1a1a",
+            "outline-variant": "#bcc9c6",
+            "on-secondary-fixed": "#001e2f",
+            "primary-fixed": "#89f5e7",
+            "on-tertiary-fixed-variant": "#005048",
+            "tertiary-container": "#008376",
+            "inverse-primary": "#6bd8cb",
+            "on-secondary-fixed-variant": "#004c6e",
+            "on-surface-variant": "#3d4947",
+            "on-secondary": "#ffffff",
+            "error-container": "#ffdad6",
+            "on-primary-fixed-variant": "#005049",
+            "surface-container-high": "#e6e8eb",
+            "on-primary": "#ffffff",
+            "on-secondary-container": "#004666",
+            "tertiary": "#00685d",
+            "on-background": "#191c1e",
+            "surface-variant": "#e0e3e6",
+            "secondary-container": "#39b8fd",
+            "on-error-container": "#93000a",
+            "inverse-surface": "#2d3133",
+            "surface-tint": "#006a61",
+            "surface-container-low": "#f2f4f7",
+            "on-primary-fixed": "#00201d",
+            "on-tertiary-container": "#f4fffb",
+            "on-error": "#ffffff",
+            "on-tertiary": "#ffffff",
+            "primary": "#00685f",
+            "on-primary-container": "#f4fffc",
+            "surface-container-lowest": "#ffffff",
+            "primary-fixed-dim": "#6bd8cb",
+            "surface": "#f7f9fc",
+            "primary-container": "#008378",
+            "inverse-on-surface": "#eff1f4",
+            "secondary-fixed-dim": "#89ceff",
+            "surface-container-highest": "#e0e3e6",
+            "secondary": "#006591",
+            "surface-bright": "#f7f9fc",
+            "tertiary-fixed": "#71f8e4",
+            "secondary-fixed": "#c9e6ff",
+            "tertiary-fixed-dim": "#4fdbc8"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "gutter": "0.75rem",
+            "space-xl": "1.5rem",
+            "space-lg": "1.25rem",
+            "space-sm": "0.5rem",
+            "margin": "1rem",
+            "space-xs": "0.25rem",
+            "space-md": "1rem"
+          },
+          "fontFamily": {
+            "body-sm": ["Inter"],
+            "headline-md": ["Manrope"],
+            "metric-lg": ["Manrope"],
+            "title-md": ["Manrope"],
+            "label-sm": ["Inter"],
+            "body-md": ["Inter"],
+            "body-md-medium": ["Inter"],
+            "metric-md": ["Manrope"],
+            "headline-sm": ["Manrope"],
+            "headline-lg": ["Manrope"],
+            "label-md": ["Inter"]
+          },
+          "fontSize": {
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "metric-lg": ["32px", { "lineHeight": "38px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "title-md": ["16px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "body-md-medium": ["15px", { "lineHeight": "22px", "fontWeight": "500" }],
+            "metric-md": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "headline-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "label-md": ["13px", { "lineHeight": "18px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+      user-select: none;
+    }
+    .ambient-card-shadow {
+      box-shadow: 0 16px 36px -16px rgba(13, 148, 136, 0.22);
+    }
+  </style>
+</head>
+<body class="bg-surface-container flex justify-center items-start min-h-screen p-0 sm:py-6">
+<!-- 390px Mobile Frame -->
+<div class="relative w-[390px] bg-background text-on-background overflow-hidden sm:rounded-[32px] sm:shadow-2xl border border-outline-variant/40">
+<!-- BACKGROUND SCREEN: "One Package: Standard" (Dimmed behind translucent backdrop) -->
+<div class="relative px-margin pt-4 pb-8 select-none pointer-events-none">
+<!-- Top Bar -->
+<header class="flex items-center justify-between h-12 mb-4">
+<div class="flex items-center gap-3">
+<button class="w-10 h-10 rounded-full bg-surface-container-lowest border border-outline-variant/50 flex items-center justify-center text-on-surface" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="arrow_back">arrow_back</span>
+</button>
+<div class="flex items-center gap-2">
+<h1 class="font-headline-md text-headline-md text-on-surface">Standard</h1>
+<span class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-sm text-label-sm">
+<span class="w-1.5 h-1.5 rounded-full bg-primary"></span>
+              Live
+            </span>
+</div>
+</div>
+<button class="w-10 h-10 rounded-full bg-surface-container-lowest border border-outline-variant/50 flex items-center justify-center text-on-surface" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="more_horiz">more_horiz</span>
+</button>
+</header>
+<!-- Segmented Switch: Tools (chosen) / Price -->
+<div class="bg-surface-container p-1 rounded-xl flex items-center mb-5 border border-outline-variant/40">
+<div class="flex-1 py-2 text-center rounded-lg bg-surface-container-lowest text-on-surface font-label-md text-label-md shadow-sm">
+          Tools
+        </div>
+<div class="flex-1 py-2 text-center rounded-lg text-on-surface-variant font-label-md text-label-md">
+          Price
+        </div>
+</div>
+<!-- Standard Toolbox Card -->
+<div class="rounded-[24px] bg-surface-container-lowest border border-outline-variant/60 ambient-card-shadow overflow-hidden mb-6">
+<!-- Teal-to-sky gradient lid -->
+<div class="h-[72px] bg-gradient-to-r from-primary to-secondary relative flex flex-col items-center justify-between pt-2.5 pb-3 px-4">
+<div class="w-10 h-1 rounded-full bg-on-primary/50"></div>
+<div class="w-full flex items-center justify-between text-on-primary">
+<span class="font-title-md text-title-md">Standard</span>
+<span class="font-label-sm text-label-sm opacity-90">5 tools</span>
+</div>
+</div>
+<!-- Included Tool Tiles -->
+<div class="p-4 grid grid-cols-3 gap-gutter">
+<!-- Base -->
+<div class="flex flex-col items-center gap-1.5 p-2.5 rounded-xl bg-surface-container-low border border-outline-variant/40">
+<div class="w-10 h-10 rounded-xl bg-secondary-fixed flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined text-[20px]" data-icon="layers">layers</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface">Base</span>
+</div>
+<!-- Fuel -->
+<div class="flex flex-col items-center gap-1.5 p-2.5 rounded-xl bg-surface-container-low border border-outline-variant/40">
+<div class="w-10 h-10 rounded-xl flex items-center justify-center" style="background-color: #ffedd5; color: #ea580c;">
+<span class="material-symbols-outlined text-[20px]" data-icon="local_gas_station">local_gas_station</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface">Fuel</span>
+</div>
+<!-- Tolls -->
+<div class="flex flex-col items-center gap-1.5 p-2.5 rounded-xl bg-surface-container-low border border-outline-variant/40">
+<div class="w-10 h-10 rounded-xl bg-primary-fixed flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[20px]" data-icon="toll">toll</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface">Tolls</span>
+</div>
+<!-- Driver pay -->
+<div class="flex flex-col items-center gap-1.5 p-2.5 rounded-xl bg-surface-container-low border border-outline-variant/40">
+<div class="w-10 h-10 rounded-xl bg-tertiary-fixed flex items-center justify-center text-tertiary">
+<span class="material-symbols-outlined text-[20px]" data-icon="payments">payments</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface">Driver pay</span>
+</div>
+<!-- Expenses -->
+<div class="flex flex-col items-center gap-1.5 p-2.5 rounded-xl bg-surface-container-low border border-outline-variant/40">
+<div class="w-10 h-10 rounded-xl bg-secondary-fixed flex items-center justify-center text-on-secondary-fixed-variant">
+<span class="material-symbols-outlined text-[20px]" data-icon="receipt_long">receipt_long</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface">Expenses</span>
+</div>
+</div>
+</div>
+<!-- Not in this package -->
+<div>
+<h2 class="font-label-md text-label-md text-on-surface-variant mb-3">Not in this package</h2>
+<div class="grid grid-cols-3 gap-gutter">
+<div class="flex flex-col items-center gap-1.5 p-2.5 rounded-xl bg-surface-container-lowest border border-outline-variant/50">
+<div class="w-10 h-10 rounded-xl bg-surface-container flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]" data-icon="build">build</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Maintenance</span>
+</div>
+<div class="flex flex-col items-center gap-1.5 p-2.5 rounded-xl bg-surface-container-lowest border border-outline-variant/50">
+<div class="w-10 h-10 rounded-xl bg-surface-container flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]" data-icon="shield">shield</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Safety</span>
+</div>
+<div class="flex flex-col items-center gap-1.5 p-2.5 rounded-xl bg-surface-container-lowest border border-outline-variant/50">
+<div class="w-10 h-10 rounded-xl bg-surface-container flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]" data-icon="route">route</span>
+</div>
+<span class="font-label-sm text-label-sm text-on-surface-variant">Dispatch</span>
+</div>
+</div>
+</div>
+</div>
+<!-- DARK TRANSLUCENT BACKDROP -->
+<div class="absolute inset-0 bg-on-surface/45 backdrop-blur-[1.5px] z-10"></div>
+<!-- FOREGROUND BOTTOM SHEET: "Inside a Feature: Fuel" -->
+<div class="relative z-20 -mt-20 bg-surface-container-lowest rounded-t-[28px] px-margin pt-3 pb-6 shadow-2xl border-t border-outline-variant/30">
+<!-- Centred grey grab handle -->
+<div class="flex justify-center mb-4">
+<div class="w-10 h-1.5 rounded-full bg-surface-dim"></div>
+</div>
+<!-- Header row: Large Fuel tool tile + "Fuel" title + 48px round X close button -->
+<div class="flex items-center justify-between mb-5">
+<div class="flex items-center gap-3.5">
+<div class="w-14 h-14 rounded-2xl flex items-center justify-center shrink-0" style="background-color: #ffedd5; color: #ea580c;">
+<span class="material-symbols-outlined text-[30px]" data-icon="local_gas_station" data-weight="fill" style="font-variation-settings: 'FILL' 1, 'wght' 500, 'GRAD' 0, 'opsz' 24;">local_gas_station</span>
+</div>
+<h2 class="font-metric-md text-metric-md text-on-surface">Fuel</h2>
+</div>
+<button aria-label="Close" class="w-12 h-12 rounded-full bg-surface-container-low hover:bg-surface-container border border-outline-variant/50 flex items-center justify-center text-on-surface transition-colors" type="button">
+<span class="material-symbols-outlined text-[22px]" data-icon="close">close</span>
+</button>
+</div>
+<!-- Wide switch row: "In Standard" -->
+<div class="flex items-center justify-between px-4 py-3.5 rounded-2xl bg-surface-container-low border border-outline-variant/50 mb-6">
+<span class="font-body-md-medium text-body-md-medium text-on-surface">In Standard</span>
+<button aria-checked="true" class="flex items-center gap-2.5 group focus:outline-none" data-switch="in-standard" role="switch" type="button">
+<span class="font-label-md text-label-md text-primary switch-label">On</span>
+<span class="relative inline-flex items-center w-[52px] h-8 rounded-full bg-gradient-to-r from-primary to-secondary p-1 transition-all duration-200 switch-track">
+<span class="w-6 h-6 rounded-full bg-surface-container-lowest shadow-sm transform translate-x-5 transition-transform duration-200 switch-thumb"></span>
+</span>
+</button>
+</div>
+<!-- Section heading: "Inside Fuel" -->
+<h3 class="font-title-md text-title-md text-on-surface mb-3 px-1">Inside Fuel</h3>
+<!-- Three switch rows inside a clean white card with #e2e8f0 / outline-variant dividers -->
+<div class="rounded-2xl bg-surface-container-lowest border border-outline-variant/60 divide-y divide-outline-variant/60 mb-4 overflow-hidden">
+<!-- 1. Split fill (Off) -->
+<div class="flex items-center justify-between px-4 py-3.5">
+<span class="font-body-md-medium text-body-md-medium text-on-surface">Split fill</span>
+<button aria-checked="false" class="flex items-center gap-2.5 group focus:outline-none" data-switch="split-fill" role="switch" type="button">
+<span class="font-label-md text-label-md text-on-surface-variant switch-label">Off</span>
+<span class="relative inline-flex items-center w-[52px] h-8 rounded-full bg-surface-container-high p-1 transition-all duration-200 switch-track">
+<span class="w-6 h-6 rounded-full bg-surface-container-lowest shadow-sm transform translate-x-0 transition-transform duration-200 switch-thumb"></span>
+</span>
+</button>
+</div>
+<!-- 2. Fuel Integrity (On) -->
+<div class="flex items-center justify-between px-4 py-3.5">
+<span class="font-body-md-medium text-body-md-medium text-on-surface">Fuel Integrity</span>
+<button aria-checked="true" class="flex items-center gap-2.5 group focus:outline-none" data-switch="fuel-integrity" role="switch" type="button">
+<span class="font-label-md text-label-md text-primary switch-label">On</span>
+<span class="relative inline-flex items-center w-[52px] h-8 rounded-full bg-gradient-to-r from-primary to-secondary p-1 transition-all duration-200 switch-track">
+<span class="w-6 h-6 rounded-full bg-surface-container-lowest shadow-sm transform translate-x-5 transition-transform duration-200 switch-thumb"></span>
+</span>
+</button>
+</div>
+<!-- 3. Fuel Analytics (On) -->
+<div class="flex items-center justify-between px-4 py-3.5">
+<span class="font-body-md-medium text-body-md-medium text-on-surface">Fuel Analytics</span>
+<button aria-checked="true" class="flex items-center gap-2.5 group focus:outline-none" data-switch="fuel-analytics" role="switch" type="button">
+<span class="font-label-md text-label-md text-primary switch-label">On</span>
+<span class="relative inline-flex items-center w-[52px] h-8 rounded-full bg-gradient-to-r from-primary to-secondary p-1 transition-all duration-200 switch-track">
+<span class="w-6 h-6 rounded-full bg-surface-container-lowest shadow-sm transform translate-x-5 transition-transform duration-200 switch-thumb"></span>
+</span>
+</button>
+</div>
+</div>
+<!-- Quiet row with coin icon -->
+<div class="flex items-center gap-2 px-1 mb-6 text-on-surface-variant">
+<span class="material-symbols-outlined text-[18px]" data-icon="monetization_on">monetization_on</span>
+<span class="font-body-sm text-body-sm">Costs us about US$0.006 a fill</span>
+</div>
+<!-- Bottom action: Full-width 52px tall, 14px rounded primary button -->
+<button class="w-full h-[52px] rounded-[14px] bg-gradient-to-r from-primary to-secondary text-on-primary font-title-md text-title-md ambient-card-shadow active:scale-[0.98] transition-transform duration-150" type="button">
+        Done
+      </button>
+</div>
+</div>
+<script>
+    document.querySelectorAll('[data-switch]').forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const isChecked = btn.getAttribute('aria-checked') === 'true';
+        const nextState = !isChecked;
+        btn.setAttribute('aria-checked', String(nextState));
+
+        const label = btn.querySelector('.switch-label');
+        const track = btn.querySelector('.switch-track');
+        const thumb = btn.querySelector('.switch-thumb');
+
+        if (nextState) {
+          label.textContent = 'On';
+          label.classList.remove('text-on-surface-variant');
+          label.classList.add('text-primary');
+          track.classList.remove('bg-surface-container-high');
+          track.classList.add('bg-gradient-to-r', 'from-primary', 'to-secondary');
+          thumb.classList.remove('translate-x-0');
+          thumb.classList.add('translate-x-5');
+        } else {
+          label.textContent = 'Off';
+          label.classList.remove('text-primary');
+          label.classList.add('text-on-surface-variant');
+          track.classList.remove('bg-gradient-to-r', 'from-primary', 'to-secondary');
+          track.classList.add('bg-surface-container-high');
+          thumb.classList.remove('translate-x-5');
+          thumb.classList.add('translate-x-0');
+        }
+      });
+    });
+  </script>
+</body></html>

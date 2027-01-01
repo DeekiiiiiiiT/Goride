@@ -44,6 +44,11 @@ test("a new shop needs its pin; the location arriving keeps what was typed", asy
   await page.goto("/shops/new"); await putPin(page);
 });
 
+test("Use my location from another country names no country, and the map still works", async ({ page }) => {
+  await page.addInitScript(() => { navigator.geolocation.getCurrentPosition = (ok) => ok({ coords: { latitude: 51.5, longitude: -0.12 } } as GeolocationPosition); });
+  const s = await store(); await open(page, s.owner, "/shops/new"); await btn(page, "Use my location").click(); await expect(page.getByText("Roam isn't where you are yet. Tap the map instead.")).toBeVisible(); await expect(page.locator("body")).not.toContainText("Jamaica"); await look(page, "shop-abroad"); await putPin(page);
+});
+
 test("moves up to a date, with no From", async ({ page }) => {
   const s = await store(); await s.item({ name: "Old part" }); await open(page, s.owner, "/moves"); await expect(page.getByText("Old part").first()).toBeVisible();
   const to = new Date(Date.now() + 86400000).toISOString().slice(0, 10); const asked: string[] = []; page.on("request", (r) => { if (r.url().includes("/moves?")) asked.push(r.url()); });

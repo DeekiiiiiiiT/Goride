@@ -43,6 +43,23 @@ const C_HR_ROWS = [
   row('Inverter coolant (LLC)', 'Inverter', 80000, 48, null, 200000, 180),
 ];
 
+// Honda's Maintenance Guide (Gasoline / Hybrid) names no car. Three rows of its replacement table, typed from the booklet.
+const HONDA_GUIDE_ROWS = [
+  row('Air cleaner element', null, 50000, null, 25000),
+  row('Brake fluid', null, null, 24, null, null, 36),
+  row('Coolant', null, 120000, 72, null, 200000, 132),
+];
+function hondaGuide(flat) {
+  const fuel = /MaintenanceGuide(Gasoline|Hybrid)/.exec(flat)?.[1];
+  const printed = /MLA-[GH]\d{3}.{0,40}?(20\d\d)\.(\d\d)/.exec(flat);
+  if (!fuel || !printed) return null;
+  return {
+    make: 'Honda', model: fuel, model_codes: [], printed_date: `${printed[1]}-${printed[2]}-01`, first_edition_date: null, model_year: null, country: 'Japan', market: 'JP',
+    engine_codes: [], engine: null, doc_type: 'schedule', title: `Honda Maintenance Guide ${fuel} ${printed[1]}`, page_offset: 1,
+    pages: [{ pdf_page: fuel === 'Gasoline' ? 27 : 26, reason: 'replacement intervals' }], fields: {},
+  };
+}
+
 /** The line a made-up check booklet prints so the stand-in knows its answer. */
 export const testcopyBook = (answer) => `TCREADER${Buffer.from(JSON.stringify(answer)).toString('hex')}END`;
 
@@ -52,8 +69,9 @@ function answerFor(prompt) {
   const flat = prompt.normalize('NFKC').replace(/\s+/g, '');
   const tankRoomy = flat.includes('タンク/ルーミー') && flat.includes('2020年6月1日');
   const cHr = flat.includes('C-HR(自家用乗用車)2020年6月1日');
-  if (prompt.startsWith('You are looking at')) return book ?? (tankRoomy ? TANK_ROOMY : cHr ? C_HR : null);
+  if (prompt.startsWith('You are looking at')) return book ?? (tankRoomy ? TANK_ROOMY : cHr ? C_HR : hondaGuide(flat));
   if (book) return { rows: book.rows ?? [] };
+  if (flat.includes('200,000kmまたは11年')) return { rows: HONDA_GUIDE_ROWS };
   if (!flat.includes('定期交換部品項目')) return { rows: [] };
   return { rows: tankRoomy ? TANK_ROOMY_ROWS : cHr && flat.includes('8NR原動機搭載車') ? C_HR_ROWS : [] };
 }

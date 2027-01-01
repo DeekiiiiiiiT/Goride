@@ -3,9 +3,11 @@ import { useState } from 'react';
 import { CheckCircle2, FileSpreadsheet, FileText, Loader2, TriangleAlert } from 'lucide-react';
 import { periodTitle, rangeLabel, type ReportPeriod } from '@roam/finance-core';
 import { downloadReport, type ReportStatus } from './reportsApi';
-import { TABS, type ReportTabKey } from './reportsContext';
+import { usePlan } from '../../plan/PlanContext';
+import { tabsIn, type ReportTabKey } from './reportsContext';
 import { Dialog, TickChip } from './Overlay';
 import { cx, r } from './reportsUi';
+import { wentOut } from '../../utils/saveFile';
 
 export function ExportDialog({
   period,
@@ -21,6 +23,7 @@ export function ExportDialog({
   onClose: () => void;
 }) {
   const [format, setFormat] = useState<'pdf' | 'csv'>('pdf');
+  const TABS = tabsIn(usePlan().has);
   const [tabs, setTabs] = useState<ReportTabKey[]>(
     initialTab === 'year' ? ['year'] : TABS.filter((t) => t.key !== 'year').map((t) => t.key),
   );
@@ -35,8 +38,7 @@ export function ExportDialog({
     setError('');
     setDone(false);
     try {
-      await downloadReport(period, format, TABS.map((t) => t.key).filter((k) => tabs.includes(k)), scope);
-      setDone(true);
+      setDone(wentOut(await downloadReport(period, format, TABS.map((t) => t.key).filter((k) => tabs.includes(k)), scope)));
     } catch (e) {
       setError(e instanceof Error ? e.message : 'The file could not be made.');
     } finally {

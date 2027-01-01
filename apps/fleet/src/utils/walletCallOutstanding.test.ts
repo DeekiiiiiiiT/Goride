@@ -24,12 +24,12 @@ describe('walletCallOutstandingFromPeriod', () => {
     const r = row({
       periodStart: new Date('2026-06-29T12:00:00'),
       isFinalized: true,
-      netPayout: 29673.38,
-      passengerCash: 62497.45,
-      cashOwed: 62497.45,
+      netPayout: 33324.53,
+      passengerCash: 70187.45,
+      cashOwed: 70187.45,
       cashPaid: 7500,
       cashTollWash: 1710,
-      fuelCredits: 21415.26,
+      fuelCredits: 24050.28,
       personalTollCharge: 0,
     });
     const o = walletCallOutstandingFromPeriod(r);
@@ -39,14 +39,14 @@ describe('walletCallOutstandingFromPeriod', () => {
     // Call amount = |settlement|, never passenger − returned (~$55k)
     expect(o.callAmount).toBeCloseTo(Math.abs(settlement), 2);
     expect(o.callAmount).toBeLessThan(20000);
-    expect(62497.45 - 7500).toBeGreaterThan(50000);
+    expect(70187.45 - 7500).toBeGreaterThan(50000);
     // Overlay arithmetic: passenger − returned − fuel − toll = still held; still held − net = owed
-    expect(o.breakdown.passengerCash).toBeCloseTo(62497.45, 2);
+    expect(o.breakdown.passengerCash).toBeCloseTo(70187.45, 2);
     expect(o.breakdown.cashReturned).toBeCloseTo(7500, 2);
-    expect(o.breakdown.fuelCredit).toBeCloseTo(21415.26, 2);
+    expect(o.breakdown.fuelCredit).toBeCloseTo(24050.28, 2);
     expect(o.breakdown.cashTollCredit).toBeCloseTo(1710, 2);
     expect(o.breakdown.stillHeld).toBeCloseTo(o.stillHeld, 2);
-    expect(o.breakdown.netPayoutApplied).toBeCloseTo(29673.38, 2);
+    expect(o.breakdown.netPayoutApplied).toBeCloseTo(33324.53, 2);
     expect(o.breakdown.stillHeld - o.breakdown.netPayoutApplied).toBeCloseTo(o.callAmount, 2);
   });
 
@@ -94,14 +94,14 @@ describe('walletCallOutstandingFromPeriod', () => {
         isFinalized: false,
         passengerCash: 7313,
         cashOwed: 7313,
-        settlementAmount: 37397.13,
-        postedAdjustments: 44710.13,
+        settlementAmount: 41998.67,
+        postedAdjustments: 49311.67,
       }),
     );
     expect(o.finalized).toBe(false);
     expect(o.callDirection).toBe('fleet_owes');
     expect(o.callLabel).toBe('Fleet owes driver');
-    expect(o.callAmount).toBeCloseTo(37397.13, 2);
+    expect(o.callAmount).toBeCloseTo(41998.67, 2);
   });
 
   it('a finished week shows the saved balance, including corrections', () => {
@@ -113,14 +113,14 @@ describe('walletCallOutstandingFromPeriod', () => {
         passengerCash: 7313,
         cashOwed: 7313,
         cashPaid: 0,
-        settlementAmount: 37397.13,
-        postedAdjustments: 44710.13,
+        settlementAmount: 41998.67,
+        postedAdjustments: 49311.67,
       }),
     );
     expect(o.callDirection).toBe('fleet_owes');
     expect(o.callLabel).toBe('Fleet owes driver');
-    expect(o.callAmount).toBeCloseTo(37397.13, 2);
-    expect(o.settlement).toBeCloseTo(37397.13, 2);
+    expect(o.callAmount).toBeCloseTo(41998.67, 2);
+    expect(o.settlement).toBeCloseTo(41998.67, 2);
   });
 
   it('finalized zero settlement → settled / reconciled', () => {

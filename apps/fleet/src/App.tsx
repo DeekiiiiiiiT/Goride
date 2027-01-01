@@ -40,8 +40,11 @@ import { withProductLineHeaders } from './config/productLine';
 
 import { PermissionGate } from './components/auth/PermissionGate';
 import { PAGE_PERMISSION_MAP } from './utils/permissions';
+import { PlanProvider, usePlan } from './plan/PlanContext';
+import { PlanGate } from './plan/PlanPages';
 import { usePermissions } from './hooks/usePermissions';
 import { useReconV2 } from './hooks/useReconV2';
+import { DRIVER_WEEK_PAGE_IDS } from './components/layout/fleetNavModel';
 import { useServiceLineScope } from './contexts/ServiceLineScopeContext';
 
 import { isPassengerOnlyMetadataRole, TestCopyBar } from '@roam/auth-client';
@@ -119,6 +122,8 @@ const TripAnalyticsPage = lazy(() =>
 const TransactionsPage = lazy(() =>
   import('./components/transactions/TransactionsPage').then((m) => ({ default: m.TransactionsPage })),
 );
+const RentalsPage = lazy(() => import('./components/rentals/RentalsPage').then((m) => ({ default: m.RentalsPage })));
+const RentalDashboard = lazy(() => import('./components/dashboard/RentalDashboard').then((m) => ({ default: m.RentalDashboard })));
 const TagInventory = lazy(() =>
   import('./pages/TagInventory').then((m) => ({ default: m.TagInventory })),
 );
@@ -167,7 +172,7 @@ function inferClientProductLine(
 ): 'fleet' | 'enterprise' {
   const pl = meta?.productLine ?? appMeta?.productLine;
   if (pl === 'fleet' || pl === 'enterprise') return pl;
-  if (meta?.businessType === 'rideshare' || meta?.businessType === 'delivery') return 'fleet';
+  if (meta?.businessType === 'rideshare' || meta?.businessType === 'delivery' || meta?.businessType === 'rental') return 'fleet';
   if (Array.isArray(meta?.serviceLines) && meta.serviceLines.length > 0) return 'fleet';
   return 'enterprise';
 }
@@ -185,7 +190,12 @@ function PlatformSessionFromAuth({ children }: { children: React.ReactNode }) {
 function AppContent() {
   const { user, role, resolvedRole, loading, needsProvision, signOut, teamAccess, refreshSession } = useAuth();
   const { canView, permissions } = usePermissions();
-  const { rideshareVisible } = useServiceLineScope();
+  const { rideshareVisible, rushVisible, rentalVisible } = useServiceLineScope();
+  const plan = usePlan();
+  /** A page that isn't in the plan says so itself, instead of opening a neighbour. */
+  const notInPlan = React.useCallback((page: string) => plan.pageOf(page)?.state === 'off', [plan]);
+  /** Rents cars out and nothing else: no drivers, no driver weeks. */
+  const rentalOnly = rentalVisible && !rideshareVisible && !rushVisible;
   /** Close Week / Restatements live on Driver Settlements when that desk is available. */
   const canUseSettlementsHub = canView('driver-settlements') && rideshareVisible;
   /**
@@ -195,7 +205,7 @@ function AppContent() {
    */
   const reconV2 = useReconV2(!!user);
   const canUseWeekReconHub =
-    reconV2 === true &&
+    reconV2 === true && !rentalOnly &&
     (canView('fuel-reconciliation') ||
       canView('toll-tags') ||
       permissions.some((p) => String(p) === 'recon.view' || String(p) === 'nav.recon'));
@@ -267,6 +277,13 @@ function AppContent() {
 
   const handleNavigate = (page: string, opts?: NavigateOpts) => {
     if (page === 'trips') page = 'trip-analytics';
+    if (notInPlan(page)) {
+      clearDriverDetail();
+      setCurrentPage(page);
+      const path = pathForPageId(page);
+      if (window.location.pathname !== path) window.history.pushState({ page }, '', path);
+      return;
+    }
     const periodHint =
       opts && 'startYmd' in opts && typeof opts.startYmd === 'string'
         ? {
@@ -486,6 +503,8 @@ function AppContent() {
       if (`${window.location.pathname}${window.location.search}` !== nextPath) {
         window.history.pushState({ page }, '', nextPath);
       }
+      // Already in Rentals with something open: the menu goes back to its first page.
+      if (page === 'rentals') window.dispatchEvent(new Event('roam:rentals-moved'));
       // Already on Settings inside a tab: go back to its start (phone list / General), not stay put.
       if (page === 'settings') {
         window.dispatchEvent(new CustomEvent(OPEN_SETTINGS_TAB_EVENT, { detail: 'home' }));
@@ -523,6 +542,13 @@ function AppContent() {
     window.addEventListener('popstate', onPopState);
     return () => window.removeEventListener('popstate', onPopState);
   }, []);
+
+  // A company that only rents cars out has no driver weeks: an old bookmark opens the Dashboard.
+  useEffect(() => {
+    if (!rentalOnly || !DRIVER_WEEK_PAGE_IDS.includes(currentPage)) return;
+    setCurrentPage('dashboard');
+    window.history.replaceState({ page: 'dashboard' }, '', '/');
+  }, [currentPage, rentalOnly]);
 
   // Trip Logs was removed — rewrite old /trips bookmarks to Trip Analytics.
   useEffect(() => {
@@ -584,6 +610,7 @@ function AppContent() {
 
   // /close-week and /restatement-queue bookmarks → Driver Settlements hub tabs
   useEffect(() => {
+    if (notInPlan(currentPage)) return;
     if (currentPage === 'close-week' && canUseWeekReconHub) {
       setWeekReconStepHint('close');
       if (closeWeekKeyHint) setWeekReconWeekHint(closeWeekKeyHint);
@@ -609,20 +636,20 @@ function AppContent() {
       setSettlementsHubTabHint((prev) => prev || 'restatements');
       setCurrentPage('driver-settlements');
     }
-  }, [currentPage, canUseSettlementsHub, canUseWeekReconHub, closeWeekKeyHint]);
+  }, [currentPage, canUseSettlementsHub, canUseWeekReconHub, closeWeekKeyHint, notInPlan]);
 
   // recon_v2 off: a /week-reconciliation bookmark opens the old close path instead.
   useEffect(() => {
-    if (reconV2 !== false || currentPage !== 'week-reconciliation') return;
+    if (reconV2 !== false || currentPage !== 'week-reconciliation' || notInPlan(currentPage)) return;
     const page = canUseSettlementsHub ? 'driver-settlements' : 'close-week';
     if (canUseSettlementsHub) setSettlementsHubTabHint('close-week');
     setCurrentPage(page);
     if (typeof window !== 'undefined') window.history.replaceState({ page }, '', `/${page}`);
-  }, [reconV2, currentPage, canUseSettlementsHub]);
+  }, [reconV2, currentPage, canUseSettlementsHub, notInPlan]);
 
   // /fuel-reconciliation and /toll-tags bookmarks → Week Reconciliation hub tabs
   useEffect(() => {
-    if (!canUseWeekReconHub) return;
+    if (!canUseWeekReconHub || notInPlan(currentPage)) return;
     if (currentPage === 'fuel-reconciliation') {
       setWeekReconHubTabHint((prev) => prev || 'fuel');
       setCurrentPage('week-reconciliation');
@@ -630,7 +657,7 @@ function AppContent() {
       setWeekReconHubTabHint((prev) => prev || 'tolls');
       setCurrentPage('week-reconciliation');
     }
-  }, [currentPage, canUseWeekReconHub]);
+  }, [currentPage, canUseWeekReconHub, notInPlan]);
 
   // ── Maintenance Mode Check ────────────────────────────────────────────
   // Check if the platform is in maintenance mode.
@@ -897,7 +924,16 @@ function AppContent() {
           setDriverDetailTab(undefined);
         }}
       >
-        {currentPage === 'dashboard' && (
+        <PlanGate page={currentPage} onHome={() => handleNavigate('dashboard')}>
+        {currentPage === 'dashboard' && rentalOnly && (
+          <Suspense fallback={<PageSkeleton />}><RentalDashboard onNavigate={handleNavigate} /></Suspense>
+        )}
+        {currentPage === 'rentals' && (
+          <PermissionGate permission="rentals.view" onNavigate={setCurrentPage}>
+            <Suspense fallback={<PageSkeleton />}><RentalsPage onNavigate={handleNavigate} /></Suspense>
+          </PermissionGate>
+        )}
+        {currentPage === 'dashboard' && !rentalOnly && (
           <Dashboard onSelectDriver={(driverId) => openDriverDetail(driverId)} onNavigate={handleNavigate} />
         )}
         {currentPage === 'imports' && (
@@ -1231,6 +1267,7 @@ function AppContent() {
             <SupplyHealthPage />
           </PermissionGate>
         )}
+        </PlanGate>
       </ErrorBoundary>
     </AppLayout>
   );
@@ -1280,10 +1317,12 @@ export default function App() {
                   <BusinessConfigProvider>
                     <PlatformConfigProvider>
                       <FeatureFlagProvider>
-                        <ServiceLineScopeProvider>
-                          <AppContent />
-                          <NoticeHost />
-                        </ServiceLineScopeProvider>
+                        <PlanProvider>
+                          <ServiceLineScopeProvider>
+                            <AppContent />
+                            <NoticeHost />
+                          </ServiceLineScopeProvider>
+                        </PlanProvider>
                       </FeatureFlagProvider>
                     </PlatformConfigProvider>
                   </BusinessConfigProvider>

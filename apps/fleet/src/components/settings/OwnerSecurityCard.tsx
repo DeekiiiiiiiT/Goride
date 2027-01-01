@@ -13,6 +13,7 @@ type StaffOption = { id: string; name: string; role: string; status: string; isO
 const ROLE_WORDS: Record<string, string> = {
   fleet_manager: 'Manager',
   fleet_accountant: 'Accountant',
+  fleet_rental_desk: 'Rental desk',
   fleet_viewer: 'Viewer',
   fleet_dispatcher: 'Dispatcher',
 };

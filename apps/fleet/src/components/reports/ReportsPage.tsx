@@ -19,7 +19,8 @@ import {
 import { usePermissions } from '../../hooks/usePermissions';
 import { useServiceLineScopeParam } from '../../hooks/useServiceLineScopeParam';
 import { useBusinessReport, useYearReport, type CompareMode } from './reportsApi';
-import { TABS, type ReportCtx, type ReportTabKey } from './reportsContext';
+import { usePlan } from '../../plan/PlanContext';
+import { tabsIn, type ReportCtx, type ReportTabKey } from './reportsContext';
 import { Chip, cx, r } from './reportsUi';
 import { PeriodPicker } from './PeriodPicker';
 import { phoneRangeLabel } from './PeriodButton';
@@ -48,7 +49,7 @@ function loadSaved(today: string): Saved {
     if (!raw) return fallback;
     const s = JSON.parse(raw) as Saved;
     if (!s?.period?.from || !s?.period?.to || s.period.from > today) return fallback;
-    const tab = TABS.some((t) => t.key === s.tab) ? s.tab : 'business';
+    const tab = s.tab && tabsIn(() => true).some((t) => t.key === s.tab) ? s.tab : 'business';
     const period = s.period.kind === 'custom' ? s.period : periodContaining(s.period.kind, s.period.from, today);
     return { tab, period, compare: s.compare === 'last_year' || s.compare === 'none' ? s.compare : 'before' };
   } catch {
@@ -63,6 +64,7 @@ export function ReportsPage({ onNavigate }: { onNavigate?: (page: string) => voi
   const [exporting, setExporting] = useState(false);
   const [schedules, setSchedules] = useState(false);
   const [carId, setCarId] = useState<string | null>(null);
+  const TABS = tabsIn(usePlan().has);
   const tabRow = useCurrentInView(state.tab, TABS.length);
   const { can } = usePermissions();
   const { serviceLineParam } = useServiceLineScopeParam();
@@ -76,7 +78,8 @@ export function ReportsPage({ onNavigate }: { onNavigate?: (page: string) => voi
     }
   }, [state]);
 
-  const { tab, compare } = state;
+  const { compare } = state;
+  const tab = TABS.some((t) => t.key === state.tab) ? state.tab : 'business';
   // Year end always shows the whole year of the chosen period.
   const period = tab === 'year' ? periodContaining('year', state.period.to, today) : state.period;
   // The Year end tab already gets its status from /year; don't load a second full-year report.

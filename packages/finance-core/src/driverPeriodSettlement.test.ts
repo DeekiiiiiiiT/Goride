@@ -126,21 +126,21 @@ describe('signed pass-through (C-7)', () => {
 
   it('Oct 12 fuel credit does not raise over-return; paying a real over-return does not hide it', () => {
     const fuelCreditWeek = computePeriodSettlement({
-      driverShare: 15770.42,
-      fuelDeduction: 1808.12,
-      baseCashOwed: 23970.65,
+      driverShare: 18436.26,
+      fuelDeduction: 2113.75,
+      baseCashOwed: 26332.26,
       baseCashPaid: 10000,
       tollCashWash: 0,
       tollPersonal: 0,
-      fuelCredits: 17191.88,
+      fuelCredits: 20098.01,
       settlementPaid: 0,
       tipsPaidToDriver: 0,
     });
-    expect(fuelCreditWeek.settlement).toBeCloseTo(17183.53, 2);
-    expect(fuelCreditWeek.adjCashBalance).toBeCloseTo(-3221.23, 2);
+    expect(fuelCreditWeek.settlement).toBeCloseTo(20088.26, 2);
+    expect(fuelCreditWeek.adjCashBalance).toBeCloseTo(-3765.75, 2);
     expect(cashHeldClampStamp(fuelCreditWeek.cashBalance)).toEqual({
       cashHeldClamped: false,
-      unclampedCashHeld: 13970.65,
+      unclampedCashHeld: 16332.26,
     });
 
     const overReturned = computePeriodSettlement({

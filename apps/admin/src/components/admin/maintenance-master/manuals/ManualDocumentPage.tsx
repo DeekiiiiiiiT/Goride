@@ -273,9 +273,20 @@ export function ManualDocumentPage({ token, model, docKey, canEdit, canApprove, 
             line: det?.manual.car_scope?.note ? det.manual.car_scope.note : monthsKnown ? "From the first edition to the end of this version in your catalogue" : "Years from the document",
           },
         ]
-      : []),
+      : det?.manual.car_scope?.note
+        ? [{ icon: "checklist", from: "#6d4aff", to: "#a855f7", value: `${det.manual.car_scope.confirmed?.length ?? 0} car version${det.manual.car_scope.confirmed?.length === 1 ? "" : "s"}`, line: det.manual.car_scope.note }]
+        : []),
     { icon: "public", from: "#8b5cf6", to: "#c084fc", value: `${country.flag} ${country.label}`, line: "Who the book was written for" },
     ...(det?.manual.printed_date ? [{ icon: "bookmark", from: "#ffb020", to: "#f59e0b", value: `Printed ${dayText(String(det.manual.printed_date))}`, line: "The date printed on the document" }] : []),
+    ...(det?.manual.oil_monitor === "every_car" || det?.manual.oil_monitor === "some_cars"
+      ? [{
+          icon: "oil_barrel",
+          from: "#0ea5e9",
+          to: "#22d3ee",
+          value: det.manual.oil_monitor === "every_car" ? "Has an oil monitor" : "Oil monitor on some versions only",
+          line: det.manual.oil_monitor_printed_page ? `Page ${det.manual.oil_monitor_printed_page}` : "",
+        }]
+      : []),
     { icon: "description", from: "#6366f1", to: "#3b82f6", value: `${doc.pageCount} pages`, line: `Roam reads ${doc.pagesToRead} of them` },
     ...(doc.uploadedAt ? [{ icon: "schedule", from: "#10b981", to: "#34d399", value: dateText(doc.uploadedAt), line: "Added to the library" }] : []),
   ];

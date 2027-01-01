@@ -19,7 +19,9 @@ import { hasPermission as catalogHasPermission } from "../../../packages/auth-cl
 import { runAsMasterActor } from "./master_actor.ts";
 import { requireServiceKey } from "../_shared/serviceKey.ts";
 import { refreshStrictOrgIsolationFlag } from "./org_scope_policy.ts";
-import { companyGate, opensWithoutLogin } from "./company_gate.ts";
+import { isFieldWorker, companyGate, opensWithoutLogin } from "./company_gate.ts";
+import { planGate } from "./plan_gate.ts";
+import { keptWorkBeingAdded } from "./plan_held.ts";
 
 // ---------------------------------------------------------------------------
 // 1. Types
@@ -33,6 +35,7 @@ export type Role =
   | 'fleet_owner'
   | 'fleet_manager'
   | 'fleet_accountant'
+  | 'fleet_rental_desk'
   | 'fleet_viewer'
   | 'driver'
   | 'unassigned';
@@ -72,7 +75,8 @@ export type Permission =
   | 'expenses.approve' | 'expenses.pay' | 'expenses.manage_vendors'
   | 'recon.view' | 'recon.prepare' | 'recon.approve' | 'recon.external_sources'
   | 'inventory.view' | 'inventory.move' | 'inventory.adjust' | 'inventory.approve'
-  | 'inventory.kits.manage' | 'inventory.purchasing' | 'inventory.report' | 'inventory.export';
+  | 'inventory.kits.manage' | 'inventory.purchasing' | 'inventory.report' | 'inventory.export'
+  | 'rentals.view' | 'rentals.manage' | 'rentals.money' | 'rentals.licence' | 'rentals.override' | 'rentals.settings';
 
 export interface RbacUser {
   userId: string;
@@ -93,7 +97,7 @@ export interface RbacUser {
 
 const VALID_ROLES = new Set<string>([
   'platform_owner', 'platform_support', 'platform_catalog_editor', 'platform_analyst',
-  'fleet_owner', 'fleet_manager', 'fleet_accountant', 'fleet_viewer',
+  'fleet_owner', 'fleet_manager', 'fleet_accountant', 'fleet_rental_desk', 'fleet_viewer',
   'driver', 'unassigned',
 ]);
 
@@ -342,6 +346,7 @@ const ROLE_LEVELS: Record<Role, number> = {
   fleet_owner:      900,
   fleet_manager:    700,
   fleet_accountant: 500,
+  fleet_rental_desk: 400,
   fleet_viewer:     300,
   unassigned:       0,
   driver:           100,
@@ -516,6 +521,18 @@ export function requireAuth(options?: RequireAuthOptions) {
       return;
     }
 
+    // A driver's kept work going in once the feature is on: the item names the driver, never the request.
+    const added = await keptWorkBeingAdded(c);
+    if (added) {
+      const { data } = await getSupabase().auth.admin.getUserById(added.userId);
+      const caller: RbacUser = { userId: added.userId, email: data?.user?.email || "", rawRole: "driver", resolvedRole: "driver", organizationId: added.orgId };
+      c.set("rbacUser", caller);
+      const no = await planGate(c, added.orgId, { userId: added.userId, driver: true, adding: true });
+      if (no) return no;
+      await runAsMasterActor(caller.email || caller.userId, () => next());
+      return;
+    }
+
     const authHeader = c.req.header('Authorization');
     const token = authHeader?.replace('Bearer ', '');
 
@@ -629,6 +646,10 @@ export function requireAuth(options?: RequireAuthOptions) {
           message: 'Your account is not associated with an organization. Please contact support.',
         }, 403);
       }
+
+      // Is this in the company's package? (plan_gate.ts)
+      const outsidePlan = await planGate(c, rbacUser.organizationId, { userId: rbacUser.userId, driver: isFieldWorker(rbacUser) });
+      if (outsidePlan) return outsidePlan;
 
       await runAsMasterActor(rbacUser.email || rbacUser.userId, () => next());
     } catch (err) {
@@ -749,6 +770,23 @@ export function requirePlatformStaff() {
     const mfaBlock = platformMfaRequiredResponse(c, user);
     if (mfaBlock) return mfaBlock;
 
+    await next();
+  };
+}
+
+/**
+ * For addresses that change something: platform staff with the two-step login done, but an
+ * analyst only looks (same rule as dominionPermissions.ts). Use requirePlatformStaff() for looking.
+ */
+export function requirePlatformStaffToChange() {
+  const staff = requirePlatformStaff();
+  return async (c: Context, next: Next) => {
+    let passed = false;
+    const refused = await staff(c, async () => { passed = true; });
+    if (!passed) return refused;
+    if ((c.get('rbacUser') as RbacUser).resolvedRole === 'platform_analyst') {
+      return c.json({ error: 'View only', message: 'Your access is look-only. Ask an owner to make this change.' }, 403);
+    }
     await next();
   };
 }

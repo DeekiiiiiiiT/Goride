@@ -31,6 +31,7 @@ import { usePhoneFrame } from '../phone/PhoneFrame';
 import { PhoneStats } from '../phone/PhoneStats';
 import { rowDates, PhoneFacts, PhoneRow, PhoneRowList, PhoneSheetRow } from './look/PhoneRows';
 import { PhoneListOptions } from './look/PhoneMoney';
+import { wentOut } from '../../utils/saveFile';
 
 interface DriverPayoutHistoryProps {
   driverId: string;
@@ -276,8 +277,7 @@ export function DriverPayoutHistory({
       };
     });
 
-    exportToCSV(csvData, `payout-history-${driverId}`);
-    toast.success('Payout history exported');
+    void exportToCSV(csvData, `payout-history-${driverId}`).then((out) => wentOut(out) && toast.success('Payout history exported'));
   };
 
   const [selectedRow, setSelectedRow] = useState<PayoutPeriodRow | null>(null);

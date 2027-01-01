@@ -1,7 +1,7 @@
-/** Roam's gas-card account with JAA: only owner staff (platform_owner, superadmin) with two-step sign-in. */
 import type { Context } from "npm:hono@4.3.11";
 import { hasPlatformOwnerAccess, requirePlatformStaff, type RbacUser } from "./rbac_middleware.ts";
 
+/** Roam's gas-card account with JAA: only owner staff (platform_owner, superadmin) with two-step sign-in. */
 export function jaaStaffOnly() {
   const platform = requirePlatformStaff();
   return async (c: Context, next: () => Promise<void>) => {

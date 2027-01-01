@@ -49,7 +49,7 @@ Then run live PNG capture and reverse all `TEST-R28-*` / test movements before i
 
 1. Supabase **Edge Functions → fleet-core** logs: filter authenticated `/make-server-*/inventory/` — expect 200s (not unsigned probes only).
 2. Live PNGs: `node scripts/capture-inventory-screen-live.mjs --base https://roamfleet.co --driver-base <driver-url> --storage playwright/.auth/fleet.json` then `node scripts/stitch-fidelity.mjs --report`.
-3. Cleanup: archive/delete all `TEST-R26-*` rows; re-check stock value baseline J$69,380.
+3. Cleanup: archive/delete all `TEST-R26-*` rows; re-check stock value baseline J$•••.
 
 ## Sign-off SQL
 

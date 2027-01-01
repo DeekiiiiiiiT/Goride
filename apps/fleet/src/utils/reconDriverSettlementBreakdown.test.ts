@@ -4,13 +4,13 @@ import { reconDriverSettlementBreakdown } from './reconDriverSettlementBreakdown
 describe('reconDriverSettlementBreakdown', () => {
   it('splits this week from posted corrections on the landing week', () => {
     const b = reconDriverSettlementBreakdown({
-      settlementAmount: 37_397.13,
+      settlementAmount: 32_879.43,
       metadata: {
         financeCore: {
-          postedAdjustments: 44_710.13,
+          postedAdjustments: 40_192.43,
           correctionLines: [
-            { sourceWeek: '2026-02-02', amount: 7_316.23, sentence: 'Fuel', kind: 'fuel_share' },
-            { sourceWeek: '2026-01-19', amount: 5_923.8, sentence: 'Fuel', kind: 'fuel_share' },
+            { sourceWeek: '2026-02-02', amount: 6_432.41, sentence: 'Fuel', kind: 'fuel_share' },
+            { sourceWeek: '2026-01-19', amount: 5_208.2, sentence: 'Fuel', kind: 'fuel_share' },
           ],
         },
       },
@@ -18,7 +18,7 @@ describe('reconDriverSettlementBreakdown', () => {
     expect(b).not.toBeNull();
     expect(b!.thisWeek).toBeCloseTo(-7_313, 1);
     expect(b!.correctionCount).toBe(2);
-    expect(b!.correctionTotal).toBeCloseTo(44_710.13, 2);
+    expect(b!.correctionTotal).toBeCloseTo(40_192.43, 2);
   });
 
   it('returns null when there are no correction lines', () => {
@@ -27,15 +27,15 @@ describe('reconDriverSettlementBreakdown', () => {
 
   it('splits driver-owes landing week (WRA-62 Keron after carry)', () => {
     const b = reconDriverSettlementBreakdown({
-      settlementAmount: -1_623.9,
+      settlementAmount: -1_427.74,
       metadata: {
         financeCore: {
-          postedAdjustments: -10_611.52,
+          postedAdjustments: -9_329.63,
           correctionLines: [
             {
               sourceWeek: '2026-02-02',
-              amount: -10_640.43,
-              sentence: 'Week of 2026-02-02: the rest of his balance, he owes $10640.43.',
+              amount: -9_355.13,
+              sentence: 'Week of 2026-02-02: the rest of his balance, he owes $9355.13.',
               kind: 'carried_balance',
             },
           ],
@@ -43,7 +43,7 @@ describe('reconDriverSettlementBreakdown', () => {
       },
     });
     expect(b).not.toBeNull();
-    expect(b!.thisWeek).toBeCloseTo(8_987.62, 2);
-    expect(b!.correctionTotal).toBeCloseTo(-10_611.52, 2);
+    expect(b!.thisWeek).toBeCloseTo(7_901.89, 2);
+    expect(b!.correctionTotal).toBeCloseTo(-9_329.63, 2);
   });
 });

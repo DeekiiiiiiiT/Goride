@@ -18,7 +18,7 @@ Deno.test("consolidateTripPayments merges wallet and card for same ride", () => 
       id: "j-wallet",
       kind: "journal",
       title: "Trip paid from wallet",
-      amount_minor: 37680,
+      amount_minor: 41550,
       currency: "JMD",
       date: "2026-06-16T19:32:00.000Z",
       is_credit: false,
@@ -40,7 +40,7 @@ Deno.test("consolidateTripPayments merges wallet and card for same ride", () => 
       id: "j-other",
       kind: "journal",
       title: "Change paid from digital wallet",
-      amount_minor: 37680,
+      amount_minor: 41550,
       currency: "JMD",
       date: "2026-06-16T17:24:00.000Z",
       is_credit: true,
@@ -54,7 +54,7 @@ Deno.test("consolidateTripPayments merges wallet and card for same ride", () => 
 
   const tripPayment = result.find((row) => row.entry_type === "trip_payment");
   assertEquals(tripPayment?.title, "Trip payment");
-  assertEquals(tripPayment?.amount_minor, 137878);
+  assertEquals(tripPayment?.amount_minor, 141748);
   assertEquals(tripPayment?.breakdown?.length, 2);
   assertEquals(tripPayment?.breakdown?.[0].label, "Wallet");
   assertEquals(tripPayment?.breakdown?.[1].label, "Card");

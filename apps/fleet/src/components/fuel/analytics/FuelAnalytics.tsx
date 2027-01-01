@@ -12,6 +12,7 @@ import { FuelAnalyticsTables } from './FuelAnalyticsTables';
 import { toast } from 'sonner';
 import { BarIcon, NotOnPhone, PhoneActions, PhoneAlert } from '../../phone/PhoneFrame';
 import { usePhoneSections } from '../../phone/PhoneSections';
+import { wentOut } from '../../../utils/saveFile';
 
 export function FuelAnalytics({ onNavigate }: { onNavigate?: (page: string) => void }) {
   const analytics = useFuelAnalytics();
@@ -140,8 +141,7 @@ export function FuelAnalytics({ onNavigate }: { onNavigate?: (page: string) => v
         onBodyType={setBodyTypeFilter}
         bodyTypeOptions={bodyTypeOptions}
         onExport={() => {
-          exportCsv();
-          toast.success('Fuel analytics CSV exported');
+          void exportCsv().then((out) => wentOut(out) && toast.success('Fuel analytics CSV exported'));
         }}
       />
 

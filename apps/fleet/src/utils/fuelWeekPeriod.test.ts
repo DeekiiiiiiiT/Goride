@@ -249,14 +249,14 @@ describe('enterprise fill attribution', () => {
     const entries = [
       baseEntry({
         id: 'gc',
-        amount: 34998.8,
+        amount: 40294.94,
         type: 'Manual_Entry',
         paymentSource: 'Gas_Card',
         metadata: { paymentSource: 'company_card', countsInFuelSpend: true },
       }),
     ];
     expect(sumPaidByDriverForReport(entries, report, [vehicle])).toBe(0);
-    expect(sumGasCardSpendForReport(entries, report, [vehicle])).toBe(34998.8);
+    expect(sumGasCardSpendForReport(entries, report, [vehicle])).toBe(40294.94);
   });
 
   it('does not double-count JAA statement ledger rows with ops gas-card fills', () => {

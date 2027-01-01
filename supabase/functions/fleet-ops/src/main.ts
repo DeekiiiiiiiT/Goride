@@ -16,6 +16,7 @@ import { registerStatementsRoutes } from "../../_fleet-server/statements_routes.
 import { registerStatementsReportRoutes } from "../../_fleet-server/statements_reports.ts";
 import { registerDriverPayInfoRoutes } from "../../_fleet-server/driver_pay_info_routes.ts";
 import { registerDriverBalancesRoutes } from "../../_fleet-server/driver_balances_routes.ts";
+import { registerRentalRoutes } from "../../_fleet-server/rental_routes.ts";
 import { requireServiceKey } from "../../_shared/serviceKey.ts";
 
 const supabase = createClient(
@@ -38,6 +39,7 @@ const app = createFleetFunction({
     registerStatementsReportRoutes(parent);
     registerDriverBalancesRoutes(parent);
     registerDriverPayInfoRoutes(parent);
+    registerRentalRoutes(parent);
   },
 });
 

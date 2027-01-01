@@ -13,7 +13,7 @@ BRAND IDENTITY:
   - Top: a white nav row with the black "Roam Fleet" app tile, then: Dashboard, Fleet Operations, Driver Operations, Money, Vehicle Operations, Delivery Operations, Analytics, Reports, Business Finance (active, underlined), a bell with a red count, the avatar.
   - Dark bar below it: a dark navy strip with a search box "Switch vehicle or search hub…" on the left, and on the right "03:36:56 PM EST", "America/Jamaica", "JM (JMD)" and an org chip "DE · Deeki T".
   - Breadcrumb: "Business Finance › Week Reconciliation".
-- Keep the existing Week Reconciliation desk layout: the "All weeks" button and the left step rail card "WEEK STEPS" with "Step 5 of 8" (1 Upload inputs Complete, 2 Assign service lines Complete, 3 Tolls "Tolls locked", 4 Tag account Complete, 5 Fuel "In progress" highlighted, 6 Trips & earnings, 7 Settlement preview, 8 Close week — the last three greyed with a padlock and "Waiting on Fuel"); the middle white card with "Week of 5 Oct 2026 · Rideshare · 5–11 Oct 2026", the green dot chip "Numbers updated 2 min ago", the title "Fuel", the question "Is every fuel fill matched and priced?", a "Refresh Data" button and a row "Critical fill flags not dispositioned." with a "Refresh fuel" button; and the right column "Money Check" card (Total fuel bought J$28,350.00, Driver charge J$3,930.38, Company keeps J$25,270.51, Payment Sources Breakdown: Gas card J$15,000.00, Cash from earnings J$13,350.00). These stay as they are. The new design goes inside the middle card, below the "Refresh fuel" row and above the footer button "Previous: Tag account".
+- Keep the existing Week Reconciliation desk layout: the "All weeks" button and the left step rail card "WEEK STEPS" with "Step 5 of 8" (1 Upload inputs Complete, 2 Assign service lines Complete, 3 Tolls "Tolls locked", 4 Tag account Complete, 5 Fuel "In progress" highlighted, 6 Trips & earnings, 7 Settlement preview, 8 Close week — the last three greyed with a padlock and "Waiting on Fuel"); the middle white card with "Week of 5 Oct 2026 · Rideshare · 5–11 Oct 2026", the green dot chip "Numbers updated 2 min ago", the title "Fuel", the question "Is every fuel fill matched and priced?", a "Refresh Data" button and a row "Critical fill flags not dispositioned." with a "Refresh fuel" button; and the right column "Money Check" card (Total fuel bought J$•••, Driver charge J$•••, Company keeps J$•••, Payment Sources Breakdown: Gas card J$•••, Cash from earnings J$•••). These stay as they are. The new design goes inside the middle card, below the "Refresh fuel" row and above the footer button "Previous: Tag account".
 - Theme: "Calm finance desk" — clear, trustworthy, quiet and modern. Not a spreadsheet, not a developer tool.
 - LIGHT MODE (default):
   - Primary: near-black #030213 — Next, Finalize fuel, the current part in the progress row
@@ -29,15 +29,15 @@ BRAND IDENTITY:
   - Text #fafafa, muted #a1a1aa, primary buttons white #fafafa with near-black text
   - Green #34d399 on #064e3b; amber #fbbf24 on #451a03; red #f87171 on #450a0a; blue #60a5fa on #172554
 - Shapes: cards 20px corner radius, buttons and inputs 12px, chips and the progress pills fully rounded.
-- Typography: Inter. Card title 22px semibold, card subtitle 15px muted, body 15px, helper text 13px. Money uses tabular figures, right-aligned, always "J$" with 2 decimals (J$5,000.00).
+- Typography: Inter. Card title 22px semibold, card subtitle 15px muted, body 15px, helper text 13px. Money uses tabular figures, right-aligned, always "J$" with 2 decimals (J$•••).
 - Dates and times in plain words: "5 Oct, 7:12 AM", "Week of 5 Oct 2026". Never "2026-10-05", never codes, ids or internal words.
 - Buttons always look like buttons:
   - Primary = solid near-black with white text ("Next", "Finalize fuel", "Resolve").
   - Secondary = white with a visible #cbd5e1 border and dark text ("Back", "Review details", "Add adjustment").
   - Never underlined text links, never grey text-only buttons. Every confirm is an in-app dialog, never a browser pop-up.
 - Sample data (REAL, from Roam's week of 5 Oct 2026, Rideshare, car Toyota Roomy · 5138KT, driver Keron Gabriel Rowland):
-  - Fuel bought J$28,350.00 (gas card J$15,000.00 + cash from earnings J$13,350.00). Driver pays J$3,930.38, company keeps J$25,270.51.
-  - 9 flagged fills on 5138KT; 1 fill blocks Finalize: "5 Oct · J$5,000.00 · RideShare Cash · Blaize, Old Harbour Road · High fuel consumption".
+  - Fuel bought J$••• (gas card J$••• + cash from earnings J$•••). Driver pays J$•••, company keeps J$•••.
+  - 9 flagged fills on 5138KT; 1 fill blocks Finalize: "5 Oct · J$••• · RideShare Cash · Blaize, Old Harbour Road · High fuel consumption".
   - Fuel policy for 5138KT: company pays 90% of rideshare driving, 65% of repositioning, 100% of company errands, 0% of personal driving, 50% of leftover fuel.
   - No open driver disputes this week.
 
@@ -58,8 +58,8 @@ SCREEN 1: PART 1 OF 5 — FUEL CHECKS (ONE FILL BLOCKS FINALIZE)
 - The full desk as described in Brand Identity, with the new area inside the middle card.
 - Progress row across the top of the area: five rounded pills joined by a thin line — "1 Fuel checks" (current: near-black pill, white text, small red dot and "1 to fix"), "2 Disputes" (slate "Nothing to do"), "3 Fuel policy" (slate "Check"), "4 Distance and who pays" (amber "Review"), "5 Finalize" (grey padlock "Not ready"). Under the pills a thin bar 1/5 filled.
 - The card: title "Fuel checks", subtitle "Fills that need a look before the week can lock.", status chip on the right "1 to fix" (red).
-- A red-tinted box "1 fill is blocking Finalize" with one row: "5 Oct · J$5,000.00 · RideShare Cash", second line "5138KT · Blaize, Old Harbour Road", third line in red "High fuel consumption", and a primary "Resolve" button on the right.
-- Below: "9 flagged fills · 1 car still needs a review". One row card: "5138KT · Keron Gabriel Rowland · 9 flagged fills need a look · J$28,350.00" with an amber chip "Needs a look", a secondary "Review details" button and a primary "Mark reviewed" button.
+- A red-tinted box "1 fill is blocking Finalize" with one row: "5 Oct · J$••• · RideShare Cash", second line "5138KT · Blaize, Old Harbour Road", third line in red "High fuel consumption", and a primary "Resolve" button on the right.
+- Below: "9 flagged fills · 1 car still needs a review". One row card: "5138KT · Keron Gabriel Rowland · 9 flagged fills need a look · J$•••" with an amber chip "Needs a look", a secondary "Review details" button and a primary "Mark reviewed" button.
 - A secondary button "Add adjustment" and a secondary button "Show full cost breakdown".
 - Card footer: on the left a disabled-looking secondary "Back" (first part), in the middle small muted text "Part 1 of 5", on the right a primary "Next: Disputes and adjustments →".
 
@@ -89,7 +89,7 @@ SCREEN 4: PART 4 OF 5 — DISTANCE AND WHO PAYS
 - Progress row with parts 1–3 done, "4 Distance and who pays" current (amber "Review"), bar 4/5.
 - The card: title "Distance and who pays", subtitle "How the car was driven this week, and how the fuel cost is split.", amber chip "Review".
 - A km summary row of four small tiles: "Rideshare trips 1,180 km", "Driving to pickups 96 km", "Personal 0 km", "Not explained 41 km" — and under them one stacked bar in the same four colours.
-- A "Who pays the fuel" box: "Company keeps J$25,270.51" and "Driver pays J$3,930.38" side by side, adding up to "J$28,350.00".
+- A "Who pays the fuel" box: "Company keeps J$•••" and "Driver pays J$•••" side by side, adding up to "J$•••".
 - A box "Stop-to-stop gaps" with one line "All fill windows on 5138KT add up." and a green check — or, when there are gaps, rows like "3 Oct → 4 Oct · trips 14 km more than the odometer" with secondary "Review trips" and primary "Accept this gap".
 - A collapsed secondary row "Change the leftover split for this week (optional)".
 - A primary button "Mark reviewed" at the bottom of the card content.
@@ -104,7 +104,7 @@ SCREEN 5: PART 5 OF 5 — FINALIZE (STILL BLOCKED)
   - amber dot "Distance and who pays not reviewed yet" — secondary button "Go to Distance and who pays"
 - A small "What this week used" list in muted text: "Trips: 77 loaded", "Distances: loaded", "Fuel policy: loaded", "Cards: loaded".
 - A checkbox row: "I checked the warnings for this week."
-- A summary line per car: "5138KT · Cash from earnings J$13,350.00 · Driver pays J$3,930.38 · Net J$9,419.62".
+- A summary line per car: "5138KT · Cash from earnings J$••• · Driver pays J$••• · Net J$•••".
 - At the bottom the Fuel seal bar: padlock icon, "Fuel seal", grey chip "Not ready", muted "2 things still open", and a disabled primary "Finalize fuel" button.
 - Footer: secondary "← Back", "Part 5 of 5", no Next button.
 
@@ -112,7 +112,7 @@ SCREEN 5: PART 5 OF 5 — FINALIZE (STILL BLOCKED)
 SCREEN 6: PART 5 OF 5 — FINALIZE (READY)
 - Same as Screen 5 when everything is clear: all five pills show green "Done", bar full.
 - The card: title "Finalize fuel", green chip "Ready".
-- A green box "Every part is done. Fuel is ready to lock." with the totals "Fuel bought J$28,350.00 · Driver pays J$3,930.38 · Company keeps J$25,270.51".
+- A green box "Every part is done. Fuel is ready to lock." with the totals "Fuel bought J$••• · Driver pays J$••• · Company keeps J$•••".
 - The checkbox "I checked the warnings for this week." ticked.
 - Fuel seal bar: "Fuel seal", green chip "Ready", and an enabled primary "Finalize fuel" button with a padlock icon.
 - Footer: secondary "← Back", "Part 5 of 5".
@@ -130,7 +130,7 @@ SCREEN 8: PHONE 390px — FUEL STEP, PART 1
 - The progress row becomes five small numbered circles with the current label under them ("1 · Fuel checks · 1 to fix").
 - The card fills the width; rows stack; buttons are full width.
 - A bar stuck to the bottom of the screen with "← Back" and "Next →".
-- The Money Check collapses into a single line above the card: "Fuel J$28,350.00 · Driver J$3,930.38" that opens the full breakdown.
+- The Money Check collapses into a single line above the card: "Fuel J$••• · Driver J$•••" that opens the full breakdown.
 
 
 ADDITIONAL UI COMPONENTS:
@@ -150,7 +150,7 @@ INTERACTIONS:
 - The step opens on the first part that still needs something; if everything is done it opens on "Finalize".
 - Fixing something inside a card (Resolve, Mark reviewed, Accept this gap) updates that card's chip, the matching pill and the Money Check at once, without leaving the card.
 - On the Finalize card, "Go to …" buttons slide to that part.
-- "Finalize fuel" opens an in-app dialog: "Lock fuel for the week of 5 Oct 2026? Fuel bought J$28,350.00 · Driver pays J$3,930.38." with a primary "Finalize fuel"; then Screen 7.
+- "Finalize fuel" opens an in-app dialog: "Lock fuel for the week of 5 Oct 2026? Fuel bought J$••• · Driver pays J$•••." with a primary "Finalize fuel"; then Screen 7.
 - The keyboard works too: left and right arrow keys move Back / Next when no text box is focused.
 - On the phone the Back / Next bar stays at the bottom of the screen.
 

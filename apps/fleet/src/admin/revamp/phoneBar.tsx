@@ -32,6 +32,7 @@ export const usePhoneBarValue = () => useContext(Ctx).bar;
 export function usePhoneBar(bar: PhoneBar, deps: React.DependencyList) {
   const { setBar } = useContext(Ctx);
   useEffect(() => {
+    if (!bar) return; // a page with nothing to say leaves the bar to the part inside it
     setBar(bar);
     return () => setBar(null);
     // eslint-disable-next-line react-hooks/exhaustive-deps

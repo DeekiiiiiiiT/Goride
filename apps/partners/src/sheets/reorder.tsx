@@ -154,7 +154,7 @@ function PickSupplier({ item, items, onClose }: P & { item?: string; items: Reor
 /** Turning the phone's switch on starts with Android: its question, then this phone's own details. */
 function usePhoneSwitch(done: (on: boolean) => void) {
   const { path } = useBusiness();
-  return useSave<boolean>(async (push, key) => { if (push && isApp) await readyPhone(); return api(path('/morning-alerts'), { method: 'PATCH', key, body: { push } }); }, (_r, on) => done(on));
+  return useSave<boolean>(async (push, key) => { if (push && isApp) await readyPhone('reorder'); return api(path('/morning-alerts'), { method: 'PATCH', key, body: { push } }); }, (_r, on) => done(on));
 }
 /** Sent to the phone's settings from here: back with it allowed, the switch goes on by itself. */
 function useWanted(allowed: string | null, turnOn: () => void) {
@@ -165,7 +165,7 @@ function useWanted(allowed: string | null, turnOn: () => void) {
 const OffHere = ({ onOpen }: { onOpen?: () => void }) => <Notice action={<Button onClick={() => { onOpen?.(); void openPhoneSettings('alerts'); }}>Open settings</Button>}>Notifications are off for this app.</Notice>;
 
 export function MorningAlertsSheet({ onClose }: P) {
-  const q = useMorningAlerts(); const { path } = useBusiness(); const online = useOnline(); const toast = useToast(); const [allowed, look] = useAllowed();
+  const q = useMorningAlerts(); const { path } = useBusiness(); const online = useOnline(); const toast = useToast(); const [allowed, look] = useAllowed('reorder');
   const mail = useSave<boolean>((on, key) => api(path('/morning-email'), { method: 'PATCH', key, body: { on } }), (_r, on) => toast(on ? 'Morning email is on' : 'Morning email is off'));
   const phone = usePhoneSwitch((on) => { void look(); toast(on ? 'Phone alerts are on' : 'Phone alerts are off'); });
   const test = useSave<void>(() => testPhone(), () => toast('Sent. It should arrive in a few seconds.'));
@@ -191,7 +191,7 @@ export function MorningAlertsSheet({ onClose }: P) {
 /** Shown once on a phone, over Reorder with something on the list. Android's own question comes only after Turn on (P1-105). */
 export function PhoneAlertsSheet({ onClose }: P) {
   const online = useOnline(); const toast = useToast(); useEffect(nowTold, []);
-  const save = usePhoneSwitch(() => { toast('Phone alerts are on'); onClose(); }); const [allowed, look] = useAllowed(); const wanted = useWanted(allowed, () => void save.run(true));
+  const save = usePhoneSwitch(() => { toast('Phone alerts are on'); onClose(); }); const [allowed, look] = useAllowed('reorder'); const wanted = useWanted(allowed, () => void save.run(true));
   return (
     <Sheet title="Alerts on your phone" icon="notifications" onClose={onClose} onSubmit={() => void save.run(true)}
       footer={<><Button onClick={onClose}>Not now</Button><Button look="primary" type="submit" busy={save.busy} disabled={!online}>Turn on</Button></>}>

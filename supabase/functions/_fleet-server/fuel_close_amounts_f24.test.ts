@@ -10,9 +10,9 @@ import {
 } from "./fuel_close_amounts.ts";
 
 const lines = [
-  // Keron, current: trips + pickups + personal (J$5,648.20 driver, as in the Stitch sample shape)
+  // Keron, current: trips + pickups + personal (J$6,063.18 driver, as in the Stitch sample shape)
   { driver_id: "keron", driver_amount_minor: 400000, company_amount_minor: 1600000, reversed_at: null },
-  { driver_id: "keron", driver_amount_minor: 124820, company_amount_minor: 124820, reversed_at: null },
+  { driver_id: "keron", driver_amount_minor: 166318, company_amount_minor: 166318, reversed_at: null },
   { driver_id: "keron", driver_amount_minor: 40000, company_amount_minor: 0, reversed_at: null },
   // Keron, reversed by a reopen: never counts.
   { driver_id: "keron", driver_amount_minor: 999900, company_amount_minor: 1, reversed_at: "2026-11-24T10:00:00Z" },
@@ -33,9 +33,9 @@ const period: FuelCloseAmounts = {
 Deno.test("F-24: statement = sum of the driver's current lines; reversed lines ignored", () => {
   const a = amountsFromFuelLines(lines, "keron");
   assertEquals(a.source, "fuel_week_lines");
-  assertEquals(Math.round(a.driverShare * 100), 564820);
-  assertEquals(Math.round(a.companyShare * 100), 1724820);
-  assertEquals(Math.round(a.totalSpend * 100), 564820 + 1724820);
+  assertEquals(Math.round(a.driverShare * 100), 606318);
+  assertEquals(Math.round(a.companyShare * 100), 1766318);
+  assertEquals(Math.round(a.totalSpend * 100), 606318 + 1766318);
   assertEquals(a.miscellaneousCost, 0);
 });
 
@@ -55,7 +55,7 @@ Deno.test("F-24: lines win over override, consumption strip, KV report, rebuild 
     periodFallback: period,
   });
   assertEquals(picked.source, "fuel_week_lines");
-  assertEquals(Math.round(picked.driverShare * 100), 564820);
+  assertEquals(Math.round(picked.driverShare * 100), 606318);
 });
 
 Deno.test("F-24: a v2.2 week (no lines) keeps the old chain exactly", () => {

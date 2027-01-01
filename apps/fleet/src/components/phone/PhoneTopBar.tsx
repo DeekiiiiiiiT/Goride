@@ -20,7 +20,7 @@ export function PhoneTopBar({ title, onNavigate, children }: { title: string; on
   return (
     <header className="z-40 shrink-0 border-b border-[#e9ecf5] bg-white pt-[var(--safe-t)] pl-[env(safe-area-inset-left,0px)] pr-[env(safe-area-inset-right,0px)]" data-frame="top">
       <div className={cn('flex h-14 items-center pr-1', shell.onBack ? 'pl-1' : 'pl-4')}>
-        {shell.onBack ? <BackIcon onClick={shell.onBack} /> : null}
+        {shell.onBack ? <BackIcon onClick={shell.onBack} cross={shell.cross} /> : null}
         <h1 ref={fit} className="min-w-0 flex-1 truncate font-extrabold tracking-tight text-slate-900" style={{ fontSize: size }}>
           {shell.place && !(shell.onBack && shell.place.pages) ? <TitleButton name={name} place={shell.place} /> : name}
         </h1>

@@ -1,0 +1,357 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Whose toll is this?</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-bright": "#f8f9fd",
+            "inverse-surface": "#2e3134",
+            "on-tertiary": "#ffffff",
+            "on-primary": "#ffffff",
+            "surface-dim": "#d9dade",
+            "on-error": "#ffffff",
+            "on-secondary-fixed-variant": "#004c6e",
+            "secondary": "#006591",
+            "outline": "#777587",
+            "error-container": "#ffdad6",
+            "surface": "#f8f9fd",
+            "surface-tint": "#4d44e3",
+            "background": "#f8f9fd",
+            "tertiary-fixed-dim": "#d0bcff",
+            "on-surface-variant": "#464555",
+            "surface-container-lowest": "#ffffff",
+            "secondary-container": "#39b8fd",
+            "surface-variant": "#e1e2e6",
+            "inverse-on-surface": "#eff1f5",
+            "inverse-primary": "#c3c0ff",
+            "on-secondary-fixed": "#001e2f",
+            "outline-variant": "#c7c4d8",
+            "on-primary-fixed-variant": "#3323cc",
+            "surface-container-low": "#f2f3f7",
+            "tertiary": "#571ac0",
+            "error": "#ba1a1a",
+            "on-error-container": "#93000a",
+            "on-surface": "#191c1f",
+            "surface-container-high": "#e7e8ec",
+            "primary-container": "#4f46e5",
+            "secondary-fixed-dim": "#89ceff",
+            "primary-fixed-dim": "#c3c0ff",
+            "on-tertiary-container": "#e3d5ff",
+            "tertiary-container": "#6f3dd9",
+            "surface-container-highest": "#e1e2e6",
+            "on-secondary": "#ffffff",
+            "on-background": "#191c1f",
+            "primary-fixed": "#e2dfff",
+            "secondary-fixed": "#c9e6ff",
+            "on-primary-fixed": "#0f0069",
+            "tertiary-fixed": "#e9ddff",
+            "surface-container": "#edeef2",
+            "on-tertiary-fixed-variant": "#5516be",
+            "on-tertiary-fixed": "#23005c",
+            "on-secondary-container": "#004666",
+            "on-primary-container": "#dad7ff",
+            "primary": "#3525cd"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin": "2rem",
+            "space-md": "1rem",
+            "space-sm": "0.5rem",
+            "gutter": "1.5rem",
+            "space-lg": "1.5rem",
+            "space-xs": "0.25rem",
+            "space-xl": "1.75rem"
+          },
+          "fontFamily": {
+            "numeric-sm": ["Plus Jakarta Sans"],
+            "card-title": ["Plus Jakarta Sans"],
+            "numeric-lg": ["Plus Jakarta Sans"],
+            "small-print": ["Inter"],
+            "page-title-mobile": ["Plus Jakarta Sans"],
+            "section-title": ["Plus Jakarta Sans"],
+            "body-md": ["Inter"],
+            "body-md-semibold": ["Inter"],
+            "numeric-md": ["Plus Jakarta Sans"],
+            "label-pill": ["Plus Jakarta Sans"],
+            "page-title": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "numeric-sm": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "card-title": ["17px", { "lineHeight": "24px", "fontWeight": "700" }],
+            "numeric-lg": ["22px", { "lineHeight": "28px", "fontWeight": "700" }],
+            "small-print": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "page-title-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "section-title": ["22px", { "lineHeight": "30px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "body-md-semibold": ["15px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "numeric-md": ["15px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "label-pill": ["13px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "page-title": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "800" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    .roam-canvas-wash {
+      background: linear-gradient(180deg, rgba(226, 223, 255, 0.45) 0%, rgba(201, 230, 255, 0.25) 180px, rgba(248, 249, 253, 1) 360px);
+    }
+    .roam-card-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .roam-dusk-glow {
+      box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+    }
+    .roam-modal-shadow {
+      box-shadow: 0 32px 64px -16px rgba(25, 28, 31, 0.22), 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body-md text-body-md antialiased min-h-screen relative overflow-x-hidden">
+<!-- Background Page (Blurred behind modal scrim) -->
+<div class="roam-canvas-wash min-h-screen w-full flex flex-col">
+<!-- TopNavBar -->
+<header class="bg-surface-container-lowest dark:bg-inverse-surface docked full-width top-0 h-14 z-10">
+<div class="flex justify-between items-center w-full max-w-7xl mx-auto px-8 h-14">
+<div class="flex items-center gap-10">
+<a class="font-section-title text-section-title text-on-surface dark:text-inverse-on-surface tracking-tight" href="#">Roam Fleet</a>
+<nav class="hidden md:flex items-center gap-7 h-14">
+<a class="text-on-surface-variant dark:text-surface-variant font-body-md text-body-md hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high px-2 py-1 rounded-lg transition-all duration-150" href="#">Dashboard</a>
+<a class="text-primary dark:text-inverse-primary font-body-md-semibold text-body-md-semibold border-b-2 border-primary dark:border-inverse-primary pb-1 pt-1" href="#">Fleet Operations</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-body-md text-body-md hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high px-2 py-1 rounded-lg transition-all duration-150" href="#">Driver Operations</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-body-md text-body-md hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high px-2 py-1 rounded-lg transition-all duration-150" href="#">Money</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-body-md text-body-md hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high px-2 py-1 rounded-lg transition-all duration-150" href="#">Vehicle Operations</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-body-md text-body-md hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high px-2 py-1 rounded-lg transition-all duration-150" href="#">Analytics</a>
+</nav>
+</div>
+<div class="flex items-center gap-4">
+<button class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[22px]">notifications</span>
+</button>
+<div class="w-9 h-9 rounded-full bg-gradient-to-br from-primary-fixed to-secondary-fixed flex items-center justify-center font-label-pill text-label-pill text-primary">
+            MB
+          </div>
+</div>
+</div>
+</header>
+<!-- Main Content (Rentals -> Bookings -> To check 4) -->
+<main class="w-full max-w-[1440px] mx-auto px-8 pt-8 pb-12 flex-1">
+<!-- Rentals Sub-header -->
+<div class="flex flex-col gap-5 mb-7">
+<div class="flex items-center justify-between">
+<h1 class="font-page-title text-page-title text-on-surface">Rentals</h1>
+<div class="flex items-center gap-3">
+<button class="h-12 px-5 rounded-xl bg-surface-container-lowest border border-outline-variant font-body-md-semibold text-body-md-semibold text-on-surface flex items-center gap-2" type="button">
+<span class="material-symbols-outlined text-[20px]">download</span>
+              Export
+            </button>
+<button class="h-12 px-6 rounded-xl bg-gradient-to-r from-primary-container to-secondary-container text-on-primary font-body-md-semibold text-body-md-semibold roam-dusk-glow flex items-center gap-2" type="button">
+<span class="material-symbols-outlined text-[20px]">add</span>
+              New booking
+            </button>
+</div>
+</div>
+<!-- Sub-navigation Tabs -->
+<div class="flex items-center gap-6 border-b border-outline-variant/60">
+<button class="pb-3 font-body-md-semibold text-body-md-semibold text-primary border-b-2 border-primary" type="button">Bookings</button>
+<button class="pb-3 font-body-md text-body-md text-on-surface-variant" type="button">Vehicles</button>
+<button class="pb-3 font-body-md text-body-md text-on-surface-variant" type="button">Drivers</button>
+<button class="pb-3 font-body-md text-body-md text-on-surface-variant" type="button">Agreements</button>
+</div>
+<!-- Filter Pills -->
+<div class="flex items-center gap-3 pt-1">
+<span class="px-4 py-2 rounded-full bg-surface-container-lowest border border-outline-variant/70 font-label-pill text-label-pill text-on-surface-variant">All 48</span>
+<span class="px-4 py-2 rounded-full bg-surface-container-lowest border border-outline-variant/70 font-label-pill text-label-pill text-on-surface-variant">Active 19</span>
+<span class="px-4 py-2 rounded-full bg-surface-container-lowest border border-outline-variant/70 font-label-pill text-label-pill text-on-surface-variant">Upcoming 12</span>
+<span class="px-4 py-2 rounded-full bg-amber-100 border border-amber-300 font-label-pill text-label-pill text-amber-900 flex items-center gap-1.5">
+<span class="material-symbols-outlined text-[16px]">warning</span>
+            To check 4
+          </span>
+<span class="px-4 py-2 rounded-full bg-surface-container-lowest border border-outline-variant/70 font-label-pill text-label-pill text-on-surface-variant">Completed 13</span>
+</div>
+</div>
+<!-- Three side-by-side white cards -->
+<div class="grid grid-cols-3 gap-6 items-start">
+<!-- Card 1: Tolls 2 -->
+<section class="bg-surface-container-lowest rounded-3xl border border-outline-variant/50 p-7 roam-card-shadow">
+<div class="flex items-center justify-between mb-5">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">edit_road</span>
+</div>
+<h2 class="font-card-title text-card-title text-on-surface">Tolls</h2>
+</div>
+<span class="px-3 py-1 rounded-full bg-amber-100 text-amber-900 font-numeric-sm text-numeric-sm">2</span>
+</div>
+<div class="flex flex-col gap-3">
+<div class="p-4 rounded-2xl bg-surface-container-low flex items-center justify-between">
+<div>
+<p class="font-body-md-semibold text-body-md-semibold text-on-surface">Portmore Toll Plaza</p>
+<p class="font-small-print text-small-print text-on-surface-variant">Fri 8 Jan 2027 · 1482PA</p>
+</div>
+<span class="font-numeric-md text-numeric-md text-on-surface">J$390</span>
+</div>
+<div class="p-4 rounded-2xl bg-surface-container-low flex items-center justify-between">
+<div>
+<p class="font-body-md-semibold text-body-md-semibold text-on-surface">Vineyards Toll Plaza</p>
+<p class="font-small-print text-small-print text-on-surface-variant">Thu 7 Jan 2027 · 3910KB</p>
+</div>
+<span class="font-numeric-md text-numeric-md text-on-surface">J$500</span>
+</div>
+</div>
+</section>
+<!-- Card 2: Costs to come 1 -->
+<section class="bg-surface-container-lowest rounded-3xl border border-outline-variant/50 p-7 roam-card-shadow">
+<div class="flex items-center justify-between mb-5">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">receipt_long</span>
+</div>
+<h2 class="font-card-title text-card-title text-on-surface">Costs to come</h2>
+</div>
+<span class="px-3 py-1 rounded-full bg-amber-100 text-amber-900 font-numeric-sm text-numeric-sm">1</span>
+</div>
+<div class="flex flex-col gap-3">
+<div class="p-4 rounded-2xl bg-surface-container-low flex items-center justify-between">
+<div>
+<p class="font-body-md-semibold text-body-md-semibold text-on-surface">Fuel top-up pending</p>
+<p class="font-small-print text-small-print text-on-surface-variant">Wed 6 Jan 2027 · 8821PA</p>
+</div>
+<span class="font-numeric-md text-numeric-md text-on-surface">Est. J$4,200</span>
+</div>
+</div>
+</section>
+<!-- Card 3: Clashes 1 -->
+<section class="bg-surface-container-lowest rounded-3xl border border-outline-variant/50 p-7 roam-card-shadow">
+<div class="flex items-center justify-between mb-5">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">event_busy</span>
+</div>
+<h2 class="font-card-title text-card-title text-on-surface">Clashes</h2>
+</div>
+<span class="px-3 py-1 rounded-full bg-amber-100 text-amber-900 font-numeric-sm text-numeric-sm">1</span>
+</div>
+<div class="flex flex-col gap-3">
+<div class="p-4 rounded-2xl bg-surface-container-low flex items-center justify-between">
+<div>
+<p class="font-body-md-semibold text-body-md-semibold text-on-surface">Overlapping handoff</p>
+<p class="font-small-print text-small-print text-on-surface-variant">Sat 9 Jan 2027 · 1482PA</p>
+</div>
+<span class="px-2.5 py-1 rounded-full bg-error-container text-on-error-container font-label-pill text-label-pill">Review</span>
+</div>
+</div>
+</section>
+</div>
+</main>
+</div>
+<!-- Soft Blurred Scrim & Centered Foreground Modal -->
+<div class="fixed inset-0 z-50 flex items-center justify-center bg-on-surface/30 backdrop-blur-md p-6">
+<div aria-labelledby="modal-title" aria-modal="true" class="relative w-full max-w-[520px] bg-surface-container-lowest rounded-3xl border border-outline-variant/60 p-7 roam-modal-shadow" role="dialog">
+<!-- Close 'X' Button -->
+<button aria-label="Close modal" class="absolute top-6 right-6 w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+<!-- Modal Header -->
+<div class="flex items-center gap-4 mb-6 pr-10">
+<div class="w-12 h-12 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface-variant shrink-0">
+<span class="material-symbols-outlined text-[24px]">edit_road</span>
+</div>
+<h2 class="font-section-title text-section-title text-on-surface" id="modal-title">Whose toll is this?</h2>
+</div>
+<!-- Soft Lavender Summary Panel -->
+<div class="bg-primary-fixed/35 rounded-2xl p-5 mb-6 flex items-center justify-between gap-4">
+<div class="flex flex-col gap-1.5">
+<p class="font-card-title text-card-title text-on-surface">Portmore Toll Plaza</p>
+<p class="font-small-print text-small-print text-on-surface-variant">Fri 8 Jan 2027</p>
+<div class="flex items-center gap-2 pt-0.5">
+<span class="inline-flex items-center px-2 py-0.5 rounded bg-surface-container-lowest border border-outline-variant font-numeric-sm text-numeric-sm text-on-surface tracking-wide">1482PA</span>
+<span class="font-body-md text-body-md text-on-surface-variant">Toyota Probox</span>
+</div>
+</div>
+<div class="text-right shrink-0">
+<span class="font-numeric-lg text-numeric-lg text-on-surface tabular-nums">J$390</span>
+</div>
+</div>
+<!-- Section Heading & Choice Rows -->
+<div class="mb-7">
+<h3 class="font-body-md-semibold text-body-md-semibold text-on-surface mb-3">Who had the car that day</h3>
+<div class="flex flex-col gap-3" id="driver-choices">
+<!-- Choice Row 1 (Selected) -->
+<button class="choice-row w-full text-left p-4 rounded-2xl border-2 border-primary-container bg-primary-fixed/15 flex items-center justify-between transition-all duration-150" data-choice="omar" type="button">
+<div class="flex items-center gap-2">
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Omar Fletcher</span>
+<span class="text-on-surface-variant">·</span>
+<span class="font-body-md text-body-md text-on-surface-variant">from 10:00 AM</span>
+</div>
+<span class="material-symbols-outlined text-[22px] text-primary-container" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</button>
+<!-- Choice Row 2 (Unselected) -->
+<button class="choice-row w-full text-left p-4 rounded-2xl border border-outline-variant bg-surface-container-lowest hover:bg-surface-container-low flex items-center justify-between transition-all duration-150" data-choice="nobody" type="button">
+<span class="font-body-md text-body-md text-on-surface">Nobody, before 10:00 AM</span>
+<span class="w-5 h-5 rounded-full border-2 border-outline-variant"></span>
+</button>
+</div>
+</div>
+<!-- Footer Buttons -->
+<div class="flex items-center justify-end gap-3">
+<button class="h-12 px-5 rounded-xl bg-surface-container-lowest border border-outline-variant font-body-md-semibold text-body-md-semibold text-on-surface hover:bg-surface-container-low transition-all duration-150" type="button">
+          Cancel
+        </button>
+<button class="h-12 px-6 rounded-xl bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] text-on-primary font-body-md-semibold text-body-md-semibold roam-dusk-glow hover:opacity-95 active:scale-95 transition-all duration-150" id="primary-action-btn" type="button">
+          Charge Omar J$390
+        </button>
+</div>
+</div>
+</div>
+<script>
+    const choiceRows = document.querySelectorAll('.choice-row');
+    const primaryBtn = document.getElementById('primary-action-btn');
+
+    choiceRows.forEach(row => {
+      row.addEventListener('click', () => {
+        choiceRows.forEach(r => {
+          r.classList.remove('border-2', 'border-primary-container', 'bg-primary-fixed/15');
+          r.classList.add('border', 'border-outline-variant', 'bg-surface-container-lowest');
+          const icon = r.querySelector('.material-symbols-outlined');
+          if (icon) {
+            icon.outerHTML = '<span class="w-5 h-5 rounded-full border-2 border-outline-variant"></span>';
+          }
+        });
+
+        row.classList.remove('border', 'border-outline-variant', 'bg-surface-container-lowest');
+        row.classList.add('border-2', 'border-primary-container', 'bg-primary-fixed/15');
+        const circle = row.querySelector('span.rounded-full');
+        if (circle) {
+          circle.outerHTML = '<span class="material-symbols-outlined text-[22px] text-primary-container" style="font-variation-settings: \'FILL\' 1;">check_circle</span>';
+        }
+
+        if (row.dataset.choice === 'omar') {
+          primaryBtn.textContent = 'Charge Omar J$390';
+        } else {
+          primaryBtn.textContent = 'Confirm toll J$390';
+        }
+      });
+    });
+  </script>
+</body></html>

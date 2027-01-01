@@ -26,7 +26,7 @@ export function pageErrorText(err: unknown): string {
   return raw;
 }
 import { buildDraftRows } from "./maintenance_manual_draft.ts";
-import { leftOutOf } from "./maintenance_manual_car_choice.ts";
+import { scopeLimitOf } from "./maintenance_manual_car_choice.ts";
 import type { ManualJobDb, ManualRow, PageJobRow } from "./maintenance_manual_job_db.ts";
 import type { CategoryRow } from "./maintenance_manual_match.ts";
 import { pdfPageCutter, PdfProblemError } from "./maintenance_manual_pdf.ts";
@@ -40,7 +40,7 @@ import {
   type SpecVersion,
 } from "./maintenance_manual_specs_prompt.ts";
 import { MANUAL_BUCKET, manualPagePdfKey } from "./maintenance_manual_storage.ts";
-import { readPageText } from "./maintenance_manual_text.ts";
+import { pageHasInterval, readPageText, replacementSentences } from "./maintenance_manual_text.ts";
 import { withBeamsFromBulbs } from "./bulb_position.ts";
 
 /** The R2 surface the worker uses (R2Client satisfies it; tests pass a fake). */
@@ -406,7 +406,20 @@ export async function emptyPagesPass(
           if (wholeBook.cut) pagePdf = await wholeBook.cut(page.page_no);
         }
       }
-      if (pagePdf) words = pageHasFigureWords(await readPageText(pagePdf));
+      if (pagePdf) {
+        const text = await readPageText(pagePdf);
+        words = pageHasFigureWords(text);
+        // A maintenance sheet is read for its intervals, so one printed in a plain sentence counts as a figure too.
+        if (!words && pageHasInterval(text)) {
+          try {
+            words = (await manualOf(page.manual_id))?.doc_type === "schedule";
+          } catch (err) {
+            // The database did not answer: no fact about the page. A page is measured once, so it waits for the next run.
+            console.error("[maintenance-manual-worker] book of an empty page unreadable", err);
+            later = true;
+          }
+        }
+      }
     } catch (err) {
       // The page cannot be cut or has no text layer: that is an answer ("it prints no figure"), not a reason to ask
       // again every minute.
@@ -733,6 +746,8 @@ async function processPage(
       pageNo: page.page_no,
       manualTitle: manual.title,
       market: manual.market,
+      // Best effort: a page with no text layer hands over no sentences and is read as before.
+      sentences: deps.pageText ? replacementSentences(await deps.pageText(pagePdf).catch(() => "")) : [],
     });
 
   try {
@@ -780,14 +795,14 @@ async function processPage(
       // Only the book's own make and model(s): never a badge twin in the same family. A book printed for two badges
       // (BU-ENG-32) reads both of them; a one-badge book asks exactly as it always has.
       const models = Array.isArray(manual.models) ? manual.models : [];
-      const leftOut = leftOutOf(manual);
-      const versionKey = [families.join(","), manual.make ?? "", manual.model ?? "", models.join(","), leftOut.join(",")].join("|");
+      const limit = scopeLimitOf(manual);
+      const versionKey = [families.join(","), manual.make ?? "", manual.model ?? "", models.join(","), limit.leftOut.join(","), limit.onlyCars?.join(",") ?? "any"].join("|");
       if (!cache.versions.has(versionKey)) {
         cache.versions.set(versionKey, await deps.jobDb.loadVersions(families, {
           make: manual.make ?? null,
           model: manual.model ?? null,
           ...(models.length ? { models } : {}),
-          ...(leftOut.length ? { leftOut } : {}),
+          ...(limit.leftOut.length || limit.onlyCars ? limit : {}),
         }));
       }
       const specRows = buildSpecDraftRows({

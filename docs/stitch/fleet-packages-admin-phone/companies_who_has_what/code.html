@@ -1,0 +1,306 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet Admin — Companies</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "inverse-primary": "#6bd8cb",
+            "primary-container": "#008378",
+            "tertiary-fixed-dim": "#4fdbc8",
+            "on-secondary-fixed": "#001e2f",
+            "on-primary-fixed": "#00201d",
+            "secondary": "#006591",
+            "on-surface": "#191c1e",
+            "on-secondary-fixed-variant": "#004c6e",
+            "secondary-fixed": "#c9e6ff",
+            "primary-fixed-dim": "#6bd8cb",
+            "outline": "#6d7a77",
+            "on-error": "#ffffff",
+            "surface-container-low": "#f2f4f7",
+            "on-primary-fixed-variant": "#005049",
+            "surface-container": "#eceef1",
+            "on-tertiary-fixed": "#00201c",
+            "on-primary-container": "#f4fffc",
+            "tertiary": "#00685d",
+            "error": "#ba1a1a",
+            "surface-tint": "#006a61",
+            "on-tertiary-container": "#f4fffb",
+            "on-surface-variant": "#3d4947",
+            "on-error-container": "#93000a",
+            "on-primary": "#ffffff",
+            "surface-container-high": "#e6e8eb",
+            "tertiary-container": "#008376",
+            "inverse-surface": "#2d3133",
+            "on-background": "#191c1e",
+            "surface-dim": "#d8dadd",
+            "surface-variant": "#e0e3e6",
+            "surface-container-lowest": "#ffffff",
+            "on-tertiary-fixed-variant": "#005048",
+            "surface": "#f7f9fc",
+            "surface-container-highest": "#e0e3e6",
+            "secondary-fixed-dim": "#89ceff",
+            "on-secondary": "#ffffff",
+            "on-tertiary": "#ffffff",
+            "primary": "#00685f",
+            "primary-fixed": "#89f5e7",
+            "secondary-container": "#39b8fd",
+            "tertiary-fixed": "#71f8e4",
+            "background": "#f7f9fc",
+            "inverse-on-surface": "#eff1f4",
+            "surface-bright": "#f7f9fc",
+            "outline-variant": "#bcc9c6",
+            "on-secondary-container": "#004666",
+            "error-container": "#ffdad6"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-lg": "1.25rem",
+            "space-xs": "0.25rem",
+            "space-xl": "1.5rem",
+            "space-md": "1rem",
+            "gutter": "0.75rem",
+            "space-sm": "0.5rem",
+            "margin": "1rem"
+          },
+          "fontFamily": {
+            "label-md": ["Inter"],
+            "body-sm": ["Inter"],
+            "title-md": ["Manrope"],
+            "headline-sm": ["Manrope"],
+            "body-md": ["Inter"],
+            "metric-md": ["Manrope"],
+            "label-sm": ["Inter"],
+            "metric-lg": ["Manrope"],
+            "headline-md": ["Manrope"],
+            "body-md-medium": ["Inter"],
+            "headline-lg": ["Manrope"]
+          },
+          "fontSize": {
+            "label-md": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "title-md": ["16px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "metric-md": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "metric-lg": ["32px", { "lineHeight": "38px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "body-md-medium": ["15px", { "lineHeight": "22px", "fontWeight": "500" }],
+            "headline-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+    .harbour-card-shadow {
+      box-shadow: 0 16px 36px -16px rgba(13, 148, 136, 0.22);
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="bg-surface-container-low min-h-screen flex justify-center items-start">
+<!-- 390px Mobile Frame -->
+<div class="w-full max-w-[390px] min-h-screen bg-background relative flex flex-col pb-24">
+<!-- Atmospheric Top Wash -->
+<div class="pointer-events-none absolute inset-x-0 top-0 h-56 bg-gradient-to-b from-primary-fixed/25 via-secondary-fixed/15 to-transparent"></div>
+<!-- TopAppBar -->
+<header class="sticky top-0 z-40 flex justify-between items-center w-full h-16 px-4 bg-surface-container-lowest/95 backdrop-blur-md shadow-sm">
+<button aria-label="Menu" class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined" data-icon="menu">menu</span>
+</button>
+<h1 class="text-title-md font-title-md font-extrabold tracking-tight text-on-surface">Roam Fleet Admin</h1>
+<button aria-label="Search" class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined" data-icon="search">search</span>
+</button>
+</header>
+<!-- Main Content -->
+<main class="relative z-10 px-margin pt-space-lg flex flex-col gap-space-md">
+<!-- Page Header -->
+<div class="flex items-center justify-between">
+<div>
+<h2 class="font-headline-lg text-headline-lg text-on-surface">Companies</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Active fleet billing &amp; plans</p>
+</div>
+<button aria-label="Filter companies" class="w-12 h-12 rounded-full bg-surface-container-lowest border border-outline-variant/50 harbour-card-shadow flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined" data-icon="filter_list">filter_list</span>
+</button>
+</div>
+<!-- Wide Summary Tile -->
+<section class="w-full rounded-[20px] bg-surface-container-lowest border border-outline-variant/50 harbour-card-shadow p-space-md flex items-center justify-between">
+<div>
+<p class="font-metric-md text-metric-md font-bold text-on-surface tabular-nums">J$49,500 a month</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">5 companies</p>
+</div>
+<div class="w-11 h-11 rounded-xl bg-gradient-to-br from-primary to-secondary flex items-center justify-center text-on-primary shadow-sm">
+<span class="material-symbols-outlined" data-icon="payments">payments</span>
+</div>
+</section>
+<!-- Company Cards Stack -->
+<section class="flex flex-col gap-3">
+<!-- 1. Blue Mountain Fleet -->
+<article class="h-[104px] rounded-[20px] bg-surface-container-lowest border border-outline-variant/50 harbour-card-shadow px-3.5 py-3 flex items-center justify-between gap-2.5">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-12 h-12 shrink-0 rounded-2xl bg-primary-fixed/60 text-on-primary-fixed-variant flex items-center justify-center font-title-md text-title-md font-bold">
+              BM
+            </div>
+<div class="min-w-0 flex flex-col gap-1.5">
+<h3 class="font-title-md text-title-md text-on-surface truncate">Blue Mountain Fleet</h3>
+<div class="flex items-center gap-1.5 flex-wrap">
+<!-- Small Gradient Toolbox Lid -->
+<span class="inline-flex items-center px-2 py-0.5 rounded-md bg-gradient-to-r from-primary to-secondary text-on-primary font-label-sm text-label-sm">
+                  Complete
+                </span>
+<!-- Tiny Tracking Tile -->
+<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-surface-container-low border border-outline-variant/50 text-on-surface-variant font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[13px]" data-icon="location_on">location_on</span>
+                  Tracking
+                </span>
+<!-- Amber Chip -->
+<span class="inline-flex items-center px-2 py-0.5 rounded-full bg-error-container/70 text-on-error-container font-label-sm text-label-sm">
+                  Moving to Standard
+                </span>
+</div>
+</div>
+</div>
+<div class="shrink-0 text-right">
+<p class="font-title-md text-title-md font-bold text-on-surface tabular-nums">J$27,000</p>
+</div>
+</article>
+<!-- 2. Kingston Rides Ltd -->
+<article class="h-[104px] rounded-[20px] bg-surface-container-lowest border border-outline-variant/50 harbour-card-shadow px-3.5 py-3 flex items-center justify-between gap-2.5">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-12 h-12 shrink-0 rounded-2xl bg-secondary-fixed/70 text-on-secondary-fixed-variant flex items-center justify-center font-title-md text-title-md font-bold">
+              KR
+            </div>
+<div class="min-w-0 flex flex-col gap-1.5">
+<h3 class="font-title-md text-title-md text-on-surface truncate">Kingston Rides Ltd</h3>
+<div class="flex items-center gap-1.5 flex-wrap">
+<!-- Small Gradient Toolbox Lid -->
+<span class="inline-flex items-center px-2 py-0.5 rounded-md bg-gradient-to-r from-primary to-secondary text-on-primary font-label-sm text-label-sm">
+                  Standard
+                </span>
+<!-- Tiny Tracking Tile -->
+<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-surface-container-low border border-outline-variant/50 text-on-surface-variant font-label-sm text-label-sm">
+<span class="material-symbols-outlined text-[13px]" data-icon="location_on">location_on</span>
+                  Tracking
+                </span>
+<!-- Tiny Camera +500 Tile -->
+<span class="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded-md bg-surface-container-low border border-outline-variant/50 text-on-surface-variant font-label-sm text-label-sm tabular-nums">
+<span class="material-symbols-outlined text-[13px]" data-icon="photo_camera">photo_camera</span>
+                  +500
+                </span>
+</div>
+</div>
+</div>
+<div class="shrink-0 text-right">
+<p class="font-title-md text-title-md font-bold text-on-surface tabular-nums">J$13,500</p>
+</div>
+</article>
+<!-- 3. Portmore Wheels -->
+<article class="h-[104px] rounded-[20px] bg-surface-container-lowest border border-outline-variant/50 harbour-card-shadow px-3.5 py-3 flex items-center justify-between gap-2.5">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-12 h-12 shrink-0 rounded-2xl bg-tertiary-fixed/70 text-on-tertiary-fixed-variant flex items-center justify-center font-title-md text-title-md font-bold">
+              PW
+            </div>
+<div class="min-w-0 flex flex-col gap-1.5">
+<h3 class="font-title-md text-title-md text-on-surface truncate">Portmore Wheels</h3>
+<div class="flex items-center gap-1.5">
+<span class="inline-flex items-center px-2 py-0.5 rounded-md bg-gradient-to-r from-primary to-secondary text-on-primary font-label-sm text-label-sm">
+                  Standard
+                </span>
+</div>
+</div>
+</div>
+<div class="shrink-0 text-right">
+<p class="font-title-md text-title-md font-bold text-on-surface tabular-nums">J$6,000</p>
+</div>
+</article>
+<!-- 4. Montego Bay Cabs -->
+<article class="h-[104px] rounded-[20px] bg-surface-container-lowest border border-outline-variant/50 harbour-card-shadow px-3.5 py-3 flex items-center justify-between gap-2.5">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-12 h-12 shrink-0 rounded-2xl bg-surface-container-high text-on-surface-variant flex items-center justify-center font-title-md text-title-md font-bold">
+              MB
+            </div>
+<div class="min-w-0 flex flex-col gap-1.5">
+<h3 class="font-title-md text-title-md text-on-surface truncate">Montego Bay Cabs</h3>
+<div class="flex items-center gap-1.5">
+<span class="inline-flex items-center px-2 py-0.5 rounded-md bg-gradient-to-r from-primary to-secondary text-on-primary font-label-sm text-label-sm">
+                  Starter
+                </span>
+</div>
+</div>
+</div>
+<div class="shrink-0 text-right">
+<p class="font-title-md text-title-md font-bold text-on-surface tabular-nums">J$3,000</p>
+</div>
+</article>
+<!-- 5. Ocho Rios Wheels -->
+<article class="h-[104px] rounded-[20px] bg-surface-container-lowest border border-outline-variant/50 harbour-card-shadow px-3.5 py-3 flex items-center justify-between gap-2.5">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-12 h-12 shrink-0 rounded-2xl bg-primary-fixed/40 text-on-primary-fixed-variant flex items-center justify-center font-title-md text-title-md font-bold">
+              OR
+            </div>
+<div class="min-w-0 flex flex-col gap-1.5">
+<h3 class="font-title-md text-title-md text-on-surface truncate">Ocho Rios Wheels</h3>
+<div class="flex items-center gap-1.5">
+<span class="inline-flex items-center px-2 py-0.5 rounded-md bg-gradient-to-r from-primary to-secondary text-on-primary font-label-sm text-label-sm">
+                  Everything
+                </span>
+</div>
+</div>
+</div>
+<div class="shrink-0 text-right">
+<span class="inline-flex items-center px-2.5 py-1 rounded-full bg-surface-container-low border border-outline-variant/50 text-on-surface-variant font-label-sm text-label-sm">
+              No price yet
+            </span>
+</div>
+</article>
+</section>
+</main>
+<!-- BottomNavBar + 48px Round Filter Button -->
+<nav aria-label="Primary navigation" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] z-50 flex justify-around items-center px-2 py-2 bg-surface-container-lowest/95 backdrop-blur-md shadow-md">
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 hover:bg-surface-container-low hover:text-on-surface rounded-full active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="inventory_2">inventory_2</span>
+<span class="font-label-sm text-label-sm mt-0.5">Packages</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 hover:bg-surface-container-low hover:text-on-surface rounded-full active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="tune">tune</span>
+<span class="font-label-sm text-label-sm mt-0.5">Features</span>
+</a>
+<a aria-current="page" class="flex flex-col items-center justify-center bg-gradient-to-r from-primary to-secondary text-on-primary rounded-full px-3 py-1.5 active:scale-95 transition-all duration-200 shadow-sm" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="business" data-weight="fill" style="font-variation-settings: 'FILL' 1;">business</span>
+<span class="font-label-sm text-label-sm mt-0.5">Companies</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 hover:bg-surface-container-low hover:text-on-surface rounded-full active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="notifications">notifications</span>
+<span class="font-label-sm text-label-sm mt-0.5">Requests</span>
+</a>
+<button aria-label="Filter" class="w-12 h-12 shrink-0 rounded-full bg-surface-container-low border border-outline-variant/60 flex items-center justify-center text-on-surface hover:bg-surface-container active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[22px]" data-icon="filter_list">filter_list</span>
+</button>
+</nav>
+</div>
+</body></html>

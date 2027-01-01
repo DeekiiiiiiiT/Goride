@@ -21,7 +21,7 @@ When it's true:
    - **after** it succeeds, send the same `payments_transaction` and `trip_activity` files to `POST /toll/v2/import` (kind `uber`);
    - if the toll import fails, show a plain error on the card with a "Try the toll import again" button. The earnings import stays done.
 3. **Cards** (port Screen 1's toll cards into the existing Step 1 card list; the rest of Step 1 stays as it is):
-   - the result line comes from `toll_v2_import_reports(week)`: "12 tolls read · J$4,250.00 · 0 problems", "1 top-up read · J$5,000.00", "74 trips read · 11 toll paybacks · J$3,975.00";
+   - the result line comes from `toll_v2_import_reports(week)`: "12 tolls read · J$••• · 0 problems", "1 top-up read · J$•••", "74 trips read · 11 toll paybacks · J$•••";
    - an amber chip "n rows couldn't be used" and the problem rows when the report has problems;
    - buttons "See what was read" (M3) and "Replace file";
    - the "This week's files" summary card in the right column;

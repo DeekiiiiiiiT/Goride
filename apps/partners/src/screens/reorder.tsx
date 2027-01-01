@@ -38,7 +38,7 @@ export function Reorder() {
   // The phone's messages about this list are read now. A new one refreshes it.
   const { refetch } = q; useEffect(() => { clearAlerts(); return onAlert(() => void refetch()); }, [refetch]);
   // The app explains alerts once, when there is something they would have told (P1-105).
-  const [allowed] = useAllowed(); const asking = canAlert && !!allowed && allowed !== 'no' && !!r?.items.length && !action && !wasTold() && !/[?&](morning|business)=/.test(search); const alerts = useMorningAlerts(asking);
+  const [allowed] = useAllowed('reorder'); const asking = canAlert && !!allowed && allowed !== 'no' && !!r?.items.length && !action && !wasTold() && !/[?&](morning|business)=/.test(search); const alerts = useMorningAlerts(asking);
   useEffect(() => { if (asking && alerts.data && !(alerts.data.push && allowed === 'yes')) open({ do: 'phone-alerts' }); }, [asking, alerts.data]); // eslint-disable-line react-hooks/exhaustive-deps
   const menu = <Menu items={[{ label: 'Suppliers', icon: 'local_shipping', onPick: () => nav('/suppliers') }, { label: 'Morning alerts', icon: 'notifications', onPick: () => open({ do: 'morning-alerts' }) }]} />;
   const chips = <>{tab === 'order' ? <Menu label="How long it should last" items={COVERS.map((c) => ({ label: `Enough for ${c.label}`, icon: tick(c.value === cover), onPick: () => put({ cover: c.value === 30 ? null : String(c.value) }) }))} trigger={<button type="button" className="chip max-md:!min-h-12 min-w-0"><Icon name="calendar_month" size={18} className="text-primary" /><span className="truncate">Enough for {label}</span><Icon name="expand_more" size={18} /></button>} /> : null}

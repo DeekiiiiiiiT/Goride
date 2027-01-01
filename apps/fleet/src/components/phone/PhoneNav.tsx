@@ -1,22 +1,25 @@
-import { BarChart3, CarFront, ChevronDown, FileText, Fuel, Landmark, LayoutGrid, LogOut, MoreHorizontal, Package, Receipt, Settings, Trash2, UploadCloud, UserCog, Users, Wallet, type LucideIcon } from 'lucide-react';
+import { BarChart3, CarFront, ChevronDown, FileText, Fuel, KeyRound, Landmark, LayoutGrid, LogOut, MoreHorizontal, Package, Receipt, Settings, Trash2, UploadCloud, UserCog, Users, Wallet, type LucideIcon } from 'lucide-react';
 import { useState } from 'react';
 import { isNavLeafActive } from '../layout/fleetNavModel';
 import type { NavLeaf } from '../layout/nav/types';
+import { useServiceLineScope } from '../../contexts/ServiceLineScopeContext';
 import { useAccountIdentity } from '../layout/useAccountIdentity';
 import { useFleetNavModel, withNavBadge } from '../layout/useFleetNavModel';
 import { ResponsiveDialog, ResponsiveDialogClose, ResponsiveDialogContent, ResponsiveDialogDescription, ResponsiveDialogTitle } from '../ui/responsive-dialog';
 import { cn } from '../ui/utils';
 import { X } from 'lucide-react';
 
-const MAIN = [
-  { id: 'dashboard', label: 'Dashboard', Icon: LayoutGrid },
-  { id: 'drivers', label: 'Drivers', Icon: Users },
-  { id: 'vehicles', label: 'Vehicles', Icon: CarFront },
-] as const;
+const DASHBOARD = { id: 'dashboard', label: 'Dashboard', Icon: LayoutGrid };
+const VEHICLES = { id: 'vehicles', label: 'Vehicles', Icon: CarFront };
+const MAIN = [DASHBOARD, { id: 'drivers', label: 'Drivers', Icon: Users }, VEHICLES];
+/** A company that only rents cars out has no drivers: their place in the bar goes to Rentals. */
+const RENTAL_MAIN = [DASHBOARD, { id: 'rentals', label: 'Rentals', Icon: KeyRound }, VEHICLES];
 
 /** Phone and tablet bottom bar: solid, edge to edge. Three main places and More (the full menu). */
 export function PhoneNav({ currentPage, onNavigate, menuOpen, onOpenMenu }: { currentPage?: string; onNavigate?: (page: string) => void; menuOpen: boolean; onOpenMenu: () => void }) {
-  const inMore = !MAIN.some(({ id }) => id === currentPage);
+  const { rentalVisible, rideshareVisible, rushVisible } = useServiceLineScope();
+  const main = rentalVisible && !rideshareVisible && !rushVisible ? RENTAL_MAIN : MAIN;
+  const inMore = !main.some(({ id }) => id === currentPage);
   const item = (on: boolean) =>
     cn(
       'flex min-h-[60px] min-w-max flex-1 flex-col items-center justify-center gap-1 text-[13px] font-semibold transition-colors',
@@ -26,7 +29,7 @@ export function PhoneNav({ currentPage, onNavigate, menuOpen, onOpenMenu }: { cu
   return (
     <nav className="shrink-0 border-t border-[#e9ecf5] bg-white" aria-label="Main" data-frame="nav" data-fleet-bottom-bar="">
       <div className="mx-auto flex w-full max-w-[640px]">
-        {MAIN.map(({ id, label, Icon }) => (
+        {main.map(({ id, label, Icon }) => (
           <button
             key={id}
             type="button"
@@ -106,6 +109,12 @@ export function PhoneMenu({
         </div>
         <ResponsiveDialogDescription className="sr-only">Every page, and your account</ResponsiveDialogDescription>
         <nav aria-label="Menu" className="min-h-0 pb-2 md:max-h-[70dvh] md:overflow-y-auto">
+          {nav.fleetOps.rentals ? (
+            <button type="button" className={row(currentPage === 'rentals')} aria-current={currentPage === 'rentals' ? 'page' : undefined} onClick={() => go('rentals')}>
+              <KeyRound className="h-5 w-5 shrink-0 text-slate-500" aria-hidden />
+              {nav.fleetOps.rentals.label}
+            </button>
+          ) : null}
           {groups.map(({ id, label, Icon, items }) => {
             const isOpen = openGroup === id;
             return (

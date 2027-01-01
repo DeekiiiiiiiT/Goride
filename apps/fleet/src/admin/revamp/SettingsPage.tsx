@@ -16,7 +16,8 @@ import {
   type SecurityPolicies,
 } from '@roam/platform-settings';
 import type { AdminRoute, SettingsTab } from './adminRoute';
-import { Button, Card, Chip, cx, dateLabel, ErrorState, Field, FilterPills, Icon, IconCircle, inputCls, LoadingRows, Overlay, PageHeader, type Tone } from './ui';
+import { SettingsFeatures } from '../packages/FeaturesTab';
+import { Button, Card, Chip, cx, dateLabel, ErrorState, Field, FilterPills, Icon, IconCircle, inputCls, LoadingRows, Overlay, PageHeader, useViewOnly, type Tone } from './ui';
 
 type Settings = FleetProductSettings;
 
@@ -44,15 +45,6 @@ const TIMEZONES = [
   ['America/Bogota', 'America/Bogota — Colombia'],
   ['Europe/London', 'Europe/London — United Kingdom'],
   ['UTC', 'UTC — Coordinated Universal Time'],
-];
-
-const FEATURES: Array<{ key: keyof FleetProductSettings['enabledModules']; label: string; body: string; icon: string }> = [
-  { key: 'fuelManagement', label: 'Fuel', body: 'Fuel logs, gas cards and fuel costs.', icon: 'local_gas_station' },
-  { key: 'tollManagement', label: 'Tolls', body: 'Toll payments and toll costs.', icon: 'toll' },
-  { key: 'driverPortal', label: 'Driver app', body: 'Drivers see their trips, pay and logs.', icon: 'smartphone' },
-  { key: 'fleetEquipment', label: 'Equipment', body: 'Track the equipment on each car.', icon: 'build' },
-  { key: 'claimableLoss', label: 'Claimable loss', body: 'Losses a company can claim back.', icon: 'request_quote' },
-  { key: 'performanceAnalytics', label: 'Performance', body: 'Charts of how each car and driver is doing.', icon: 'monitoring' },
 ];
 
 const SIGNUP_MODES: Array<{ value: RegistrationMode; label: string; body: string; icon: string }> = [
@@ -108,6 +100,7 @@ const TABS: Array<{ id: SettingsTab; label: string }> = [
 ];
 
 export function SettingsPage({ token, tab, go }: { token: string; tab: SettingsTab; go: (r: AdminRoute) => void }) {
+  const viewOnly = useViewOnly();
   const [settings, setSettings] = useState<Settings>(DEFAULTS);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -204,9 +197,9 @@ export function SettingsPage({ token, tab, go }: { token: string; tab: SettingsT
       ) : loadError ? (
         <ErrorState title={loadError} onRetry={() => void load()} />
       ) : (
-        <>
+        <fieldset disabled={viewOnly} className="m-0 min-w-0 border-0 p-0">
           {tab === 'general' ? <GeneralTab s={settings} set={set} /> : null}
-          {tab === 'features' ? <FeaturesTab s={settings} set={set} /> : null}
+          {tab === 'features' ? <SettingsFeatures token={token} /> : null}
           {tab === 'sign-up' ? <SignUpTab s={settings} set={set} /> : null}
           {tab === 'security' ? <SecurityTab s={settings} setSec={setSec} token={token} /> : null}
           {tab === 'announcements' ? <AnnouncementsTab s={settings} setAnn={setAnn} /> : null}
@@ -215,7 +208,7 @@ export function SettingsPage({ token, tab, go }: { token: string; tab: SettingsT
             <Icon name="info" className="text-[18px]" />
             Saving changes it for every company.{settings.updatedAt ? ` Last saved ${dateLabel(settings.updatedAt)}.` : ''}
           </p>
-        </>
+        </fieldset>
       )}
     </div>
   );
@@ -341,26 +334,6 @@ function AppVersionTab({ s, set }: { s: Settings; set: SetFn }) {
         </div>
       </Card>
     </div>
-  );
-}
-
-function FeaturesTab({ s, set }: { s: Settings; set: SetFn }) {
-  return (
-    <Card title="Features" titleIcon={<IconCircle tone="teal" icon="widgets" size={32} />}>
-      <p className="mb-2 text-[14px] text-[#64748b]">Turn tools on or off for every company. Turning one off hides it; nothing is deleted.</p>
-      <div className="divide-y divide-[#e2e8f0]">
-        {FEATURES.map((f) => (
-          <ToggleRow
-            key={f.key}
-            icon={f.icon}
-            label={f.label}
-            body={f.body}
-            on={Boolean(s.enabledModules[f.key])}
-            onChange={(v) => set('enabledModules', { ...s.enabledModules, [f.key]: v })}
-          />
-        ))}
-      </div>
-    </Card>
   );
 }
 

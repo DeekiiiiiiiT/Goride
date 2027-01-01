@@ -94,17 +94,17 @@ describe('computeWeekCashBase', () => {
     const r = computeWeekCashBase({
       periodAnchor: '2026-08-03',
       periodEnd: '2026-08-09',
-      uberPayoutCash: 29976.26,
+      uberPayoutCash: 32198.42,
       trips: [
         { date: '2026-08-04', platform: 'Uber', cashCollected: 100, paymentMethod: 'Cash' },
         { date: '2026-08-04', platform: 'InDrive', cashCollected: 800, paymentMethod: 'Cash' },
       ],
       transactions: [],
     });
-    expect(r.uberCash).toBe(29976.26);
+    expect(r.uberCash).toBe(32198.42);
     expect(r.nonUberTripCash).toBe(800);
-    expect(r.passengerCash).toBe(30776.26);
-    expect(r.cashSourceMismatch).toBeCloseTo(29876.26, 2);
+    expect(r.passengerCash).toBe(32998.42);
+    expect(r.cashSourceMismatch).toBeCloseTo(32098.42, 2);
   });
 
   it('S-1: rush_delivery COD bag cash does not move weekly cash base', () => {
@@ -138,17 +138,17 @@ describe('foldPayoutCashByWeek', () => {
   it('collapses duplicate untagged + tagged payout_cash of the same amount', () => {
     const map = foldPayoutCashByWeek(
       [
-        { eventType: 'payout_cash', date: '2026-08-04', netAmount: 29976.26, driverId: null },
+        { eventType: 'payout_cash', date: '2026-08-04', netAmount: 32198.42, driverId: null },
         {
           eventType: 'payout_cash',
           date: '2026-08-04',
-          netAmount: 29976.26,
+          netAmount: 32198.42,
           driverId: '52ff47da-ef48-41b8-93d5-80a09b85ce5b',
         },
       ],
       'America/Jamaica',
     );
-    expect(map.get('2026-08-03')).toBe(29976.26);
+    expect(map.get('2026-08-03')).toBe(32198.42);
   });
 
   it('keeps two tagged remittances of the same amount on the same day', () => {
@@ -192,19 +192,19 @@ describe('computePeriodSettlement — tips paid add to net payout', () => {
 });
 
 describe('Keron Aug 3–9 2026 expected (D1 de-dupe + D3 tips withheld)', () => {
-  it('passenger cash 54196.26 yields fleet-owes 11109.21 before withheld tips', () => {
+  it('passenger cash 56953.53 yields fleet-owes 11935.46 before withheld tips', () => {
     const r = computePeriodSettlement({
-      driverShare: 23704.69,
-      fuelDeduction: 1412.11,
-      baseCashOwed: 54196.26,
+      driverShare: 25467.74,
+      fuelDeduction: 1517.11,
+      baseCashOwed: 56953.53,
       baseCashPaid: 16000,
       tollCashWash: 1720,
       tollPersonal: 595,
-      fuelCredits: 25887.89,
+      fuelCredits: 27813.36,
       tipsPaidToDriver: 0,
     });
-    expect(r.adjCashBalance).toBeCloseTo(11183.37, 2);
-    expect(r.settlement).toBeCloseTo(11109.21, 2);
+    expect(r.adjCashBalance).toBeCloseTo(12015.17, 2);
+    expect(r.settlement).toBeCloseTo(11935.46, 2);
   });
 
   it('over-returned cash vs collected yields negative held (persist floors; settlement stays signed)', () => {

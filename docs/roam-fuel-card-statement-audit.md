@@ -22,7 +22,7 @@ Parent: `docs/week-reconciliation-architecture-audit.md` WRA-45 (this audit repl
 | Week Reconciliation → Upload inputs → **Roam-issued fuel card statement** card (`ReconSourcesStep.tsx`) | Remind Roam · Upload statement (staff with `recon.external_sources`) · No activity | Upload opens the **fleet's own** fuel-card modal (one org, different reader). |
 
 **Live data:**
-- 11 Master CSV imports (`kv jaa_csv_import:*`), one per week, **3 Aug → 12 Oct 2026**, all `completed`, all rows on the owner's fleet (card `00002920RN2783`, rental). Week of 21 Sep: import `7169e1ea…`, 7 fills, J$35,000, uploaded 5 Oct.
+- 11 Master CSV imports (`kv jaa_csv_import:*`), one per week, **3 Aug → 12 Oct 2026**, all `completed`, all rows on the owner's fleet (card `00002920RN2783`, rental). Week of 21 Sep: import `7169e1ea…`, 7 fills, J$•••, uploaded 5 Oct.
 - **Zero** `fleet.import_batches` rows with `source_id = 'fuel_card_roam'`. So every Roam-card week shows "Waiting on Roam · overdue" although Roam uploaded it.
 - Weeks 19 Oct, 26 Oct, 2 Nov have no Roam statement uploaded yet.
 
@@ -83,7 +83,7 @@ The week page shows Upload statement and No activity on the Roam-card file; the 
 
 ## 3. Done-tests (write first; each must fail before the build)
 
-- **DT-1** Fleet Admin: import the real `Sept 21 - Sept 27.csv` again → 0 new fills, 7 duplicates skipped, weeks = 21 Sep; the owner's 21 Sep week shows Roam-card file **Received from Roam · 7 fills · J$35,000**.
+- **DT-1** Fleet Admin: import the real `Sept 21 - Sept 27.csv` again → 0 new fills, 7 duplicates skipped, weeks = 21 Sep; the owner's 21 Sep week shows Roam-card file **Received from Roam · 7 fills · J$•••**.
 - **DT-2** A second fleet holding a Roam card with **no fills** that week → its Roam-card file is also **received** (0 fills).
 - **DT-3** A fleet with only an own-card program → no Roam-card file at all; own-card file stays a fleet upload.
 - **DT-4** A week not in any statement → stays **Waiting on Roam** and is listed in Fleet Admin → Waiting on Roam.

@@ -128,26 +128,26 @@ describe('InDrive Wallet — redesign', () => {
   it('shows the main balance, the bonus balance, the total and who is short', async () => {
     mocks.getIndriveWalletFleet.mockResolvedValue({
       success: true,
-      totals: { periodLoads: 0, periodBonuses: 0, periodFees: 293.78, periodFeesFromBonus: 293.78, shortDriverCount: 1 },
+      totals: { periodLoads: 0, periodBonuses: 0, periodFees: 235.58, periodFeesFromBonus: 235.58, shortDriverCount: 1 },
       drivers: [{
         ...mocks.fleetRow,
-        periodFees: 293.78,
-        periodFeesFromBonus: 293.78,
-        balance: -2616.46,
-        bonusBalance: 755.22,
-        estimatedBalance: -1861.24,
+        periodFees: 235.58,
+        periodFeesFromBonus: 235.58,
+        balance: -2097.90,
+        bonusBalance: 605.57,
+        estimatedBalance: -1492.33,
         lastCheck: { id: 'c0', day: '2026-12-01', balance: 0, bonusBalance: 0 },
       }],
     });
     renderPage();
     await screen.findByRole('button', { name: 'Open Keron' });
     const card = screen.getByTestId('indrive-wallet-driver-card');
-    expect(within(card).getByText('−J$2,616.46')).toBeTruthy();
-    expect(within(card).getByText('J$755.22')).toBeTruthy();
-    expect(within(card).getByTestId('indrive-wallet-total').textContent).toBe('−J$1,861.24');
+    expect(within(card).getByText('−J$2,097.90')).toBeTruthy();
+    expect(within(card).getByText('J$605.57')).toBeTruthy();
+    expect(within(card).getByTestId('indrive-wallet-total').textContent).toBe('−J$1,492.33');
     expect(within(card).getByText('Checked Tue 1 Dec')).toBeTruthy();
     expect(within(card).getByText('Short')).toBeTruthy();
-    expect(screen.getByText('J$293.78 paid by bonus')).toBeTruthy();
+    expect(screen.getByText('J$235.58 paid by bonus')).toBeTruthy();
     expect(screen.queryByTestId('indrive-wallet-hero')).toBeNull();
   });
 
@@ -207,17 +207,17 @@ describe('InDrive Wallet — redesign', () => {
 
     const dialog = await screen.findByRole('dialog');
     expect(await within(dialog).findByText('None yet for Keron.')).toBeTruthy();
-    fireEvent.change(within(dialog).getByLabelText('Balance in InDrive'), { target: { value: '-1,250.50' } });
+    fireEvent.change(within(dialog).getByLabelText('Balance in InDrive'), { target: { value: '-1,002.65' } });
     fireEvent.change(within(dialog).getByLabelText('Bonus balance'), { target: { value: '300' } });
     expect(within(dialog).getByTestId('indrive-balance-check-diff').textContent).toMatch(
-      /InDrive shows J\$1,250\.50 less than Roam on the InDrive balance\. Saving moves Roam to −J\$1,250\.50/,
+      /InDrive shows J\$1,002\.65 less than Roam on the InDrive balance\. Saving moves Roam to −J\$1,002\.65/,
     );
     fireEvent.click(within(dialog).getByRole('button', { name: 'Save balance check' }));
 
     await waitFor(() => expect(mocks.addIndriveWalletCheck).toHaveBeenCalledTimes(1));
     expect(mocks.addIndriveWalletCheck.mock.calls[0][0]).toMatchObject({
       driverId: 'keron',
-      balance: -1250.5,
+      balance: -1002.65,
       bonusBalance: 300,
     });
   });
@@ -326,9 +326,9 @@ describe('InDrive Wallet — redesign', () => {
             date: '2026-12-09T12:00:00Z',
             driverId: 'keron',
             grossAmount: 2500,
-            netAmount: 2399.01,
+            netAmount: 2412.34,
             paymentMethod: 'Cash',
-            metadata: { bonusFee: 203.76, feePaidFrom: 'split' },
+            metadata: { bonusFee: 198.42, feePaidFrom: 'split' },
           }, {
             id: 'f2',
             eventType: 'fare_earning',
@@ -348,10 +348,10 @@ describe('InDrive Wallet — redesign', () => {
     renderPage();
     fireEvent.click(await screen.findByRole('button', { name: 'View transactions for Keron' }));
     const box = await screen.findByTestId('indrive-wallet-transactions');
-    await within(box).findByText('Trip fare J$2,500.00 · fee J$304.75 (12.19%)');
+    await within(box).findByText('Trip fare J$2,500.00 · fee J$286.08 (11.44%)');
     expect(within(box).getAllByTestId('indrive-wallet-tx-row')).toHaveLength(2);
-    expect(within(box).getByTestId('indrive-wallet-tx-main').textContent).toBe('+J$2,899.01');
-    expect(within(box).getByTestId('indrive-wallet-tx-bonus').textContent).toBe('−J$203.76');
+    expect(within(box).getByTestId('indrive-wallet-tx-main').textContent).toBe('+J$2,912.34');
+    expect(within(box).getByTestId('indrive-wallet-tx-bonus').textContent).toBe('−J$198.42');
   });
 
   it('Check balance starts empty every time it opens', async () => {

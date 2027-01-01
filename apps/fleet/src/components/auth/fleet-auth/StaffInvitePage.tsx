@@ -12,6 +12,7 @@ import { AuthCardShell, ErrorBox, PrimaryButton, RoamFleetLogo, SecondaryButton 
 const ROLE_COPY: Record<string, { label: string; line: string }> = {
   fleet_manager: { label: 'Manager', line: "Runs day-to-day work. Can't invite staff or remove drivers." },
   fleet_accountant: { label: 'Accountant', line: 'Sees money, reports and exports.' },
+  fleet_rental_desk: { label: 'Rental desk', line: 'Books rentals, hands cars over and takes payments.' },
   fleet_viewer: { label: 'Viewer', line: 'Can look at the dashboard only.' },
 };
 

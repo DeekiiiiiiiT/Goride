@@ -7,7 +7,7 @@ const at = (s: string) => Date.parse(s);
 
 describe('asks', () => {
   it('counts down, and is gone when the 30 minutes are up', () => {
-    expect([minutesLeft(a(), at('2026-12-28T15:00:00Z')), minutesLeft(a(), at('2026-12-28T15:29:30Z')), minutesLeft(a(), at('2026-12-28T15:31:00Z'))]).toEqual([30, 1, 0]);
+    expect([minutesLeft(a(), at('2026-12-28T15:00:00Z')), minutesLeft(a(), at('2026-12-28T15:29:30Z')), minutesLeft(a(), at('2026-12-28T15:31:00Z')), minutesLeft(a(), at('2026-12-28T14:59:58Z')), minutesLeft(a(), at('2026-12-28T15:29:58Z'))]).toEqual([30, 1, 0, 30, 1]);
     expect([stillAsking([a()], at('2026-12-28T15:29:59Z')).length, stillAsking([a()], at('2026-12-28T15:30:00Z')).length, stillAsking(undefined, 0)]).toEqual([1, 0, []]);
   });
   it('says when they come, what changed and what is short', () => {

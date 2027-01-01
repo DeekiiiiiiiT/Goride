@@ -143,6 +143,7 @@ jobs:
       - name: Check public function revoke from anon
         run: |
           node --test scripts/function-access.test.mjs
+          node --test scripts/vercel-path-deploy-lib.test.mjs
           node scripts/assert-public-fn-revoke-anon.mjs
 
       - name: Check no settlement saveTransaction fallback
@@ -273,6 +274,8 @@ jobs:
 
       - name: Check fleet edge duplicates
         run: node scripts/check-fleet-edge-duplicates.mjs
+      - name: Every Fleet address has its package feature
+        run: node scripts/check-plan-addresses.mjs
 
       - name: Check customer portal auth guard
         run: node scripts/guard-customer-portal-auth.mjs
@@ -301,6 +304,9 @@ jobs:
           deno test --no-check --allow-read --allow-env
           supabase/functions/_fleet-server/fuel_fill_delete.test.ts
           supabase/functions/_fleet-server/fuel_week_closable_same_fills.test.ts
+
+      - name: Deno test packages
+        run: deno test --no-check --allow-read --allow-env supabase/functions/_fleet-server/plan_gate.test.ts
 
       - name: Deno test places review chips
         run: deno test --allow-read --allow-env supabase/functions/explorer/place_admin.test.ts
@@ -428,6 +434,9 @@ jobs:
 
       - name: Deno test platform MFA gate
         run: deno test --no-check --allow-read --allow-env supabase/functions/_fleet-server/platform_mfa_gate.test.ts supabase/functions/_fleet-server/dominion_gates.test.ts
+
+      - name: Deno test who may change what in Fleet Admin
+        run: deno test --no-check --allow-read --allow-env --allow-net supabase/functions/_fleet-server/fleet_admin_look_only.test.ts
 
       - name: Deno test who may do what, and money that must reach the books
         run: >

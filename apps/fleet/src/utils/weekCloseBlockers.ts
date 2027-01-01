@@ -110,6 +110,7 @@ export const BLOCKER_LABELS: Record<string, string> = {
     'An older week’s balance was hidden but not fully carried onto this week — fix on Driver Settlements',
   COVERAGE_WIDER_THAN_DATA: 'A file was declared to cover more days than its transactions',
   EARLIER_WEEK_OPEN: 'An earlier week is still open — close it first',
+  DRIVER_WORK_WAITING: 'Work a driver sent is waiting — add it now or move it to next week',
 };
 
 /** Each close code belongs on exactly one wizard step. Owned by finance-core. */

@@ -2,7 +2,7 @@
  * DM5 — one plain sentence per Dominion change (jobs, sections, also-do links, schedules).
  * Rows come from platform_revision. Dominion only describes its own data — never Fleet counts.
  */
-import { every } from "./schedules/scheduleWords";
+import { ruleEvery } from "./schedules/scheduleWords";
 import { JOB_ACTION_LABEL, type JobAction } from "./jobs/jobsApi";
 
 export type HistoryKind = "job" | "section" | "link" | "schedule" | "supply" | "may_need";
@@ -51,6 +51,9 @@ const FIELD_LABEL: Record<string, string> = {
   qty_hint: "usual quantity",
   note: "note",
   interval_km_max: "longest km",
+  interval_months_max: "longest months",
+  severe_interval_months_max: "longest hard use months",
+  interval_is_guide: "guide or fixed",
   severe_interval_km: "hard use km",
   severe_interval_km_max: "longest hard use km",
   severe_interval_months: "hard use months",
@@ -156,7 +159,7 @@ function mayNeedSentence(actor: string, op: "insert" | "update" | "delete", o: R
 
 function scheduleSentence(actor: string, op: "insert" | "update" | "delete", o: Row, n: Row): string | null {
   const name = str(n.task_name || o.task_name) || "a schedule";
-  const words = (r: Row) => every(r.interval_km as number, r.interval_months as number) || every(r.severe_interval_km as number, r.severe_interval_months as number);
+  const words = (r: Row) => ruleEvery(r) || ruleEvery(r, true);
   const now = words(n);
   if (op === "insert") return `${actor} created ${name} schedule${now ? `: ${now}` : ""}.`;
   if (op === "delete") return `${actor} deleted ${name} schedule.`;

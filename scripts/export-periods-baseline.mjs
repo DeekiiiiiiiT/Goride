@@ -3,7 +3,8 @@
  * Phase 0 characterization — read-only baseline export of
  * ledger.driver_financial_periods for the Flawless Weekly Close Program.
  *
- * Writes docs/fixtures/periods-baseline-{YYYY-MM-DD}.json with:
+ * Writes .periods-baseline/periods-baseline-{YYYY-MM-DD}.json (git-ignored: real money,
+ * and this repository is public) with:
  *   { exportedAt, rowCount, rows }
  * so characterization goldens can pin today's numbers before any remediation.
  *
@@ -65,7 +66,7 @@ const exportedAt = new Date().toISOString();
 const dateKey = exportedAt.slice(0, 10);
 
 const __dirname = dirname(fileURLToPath(import.meta.url));
-const outPath = join(__dirname, "..", "docs", "fixtures", `periods-baseline-${dateKey}.json`);
+const outPath = join(__dirname, "..", ".periods-baseline", `periods-baseline-${dateKey}.json`);
 
 await mkdir(dirname(outPath), { recursive: true });
 await writeFile(

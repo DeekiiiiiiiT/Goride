@@ -9,7 +9,7 @@ import * as kv from "./kv_store.tsx";
 import { logProviderCall } from "./api_usage_logger.ts";
 import { assertRateLimit } from "../_shared/rateLimit.ts";
 import { clientIp } from "../_shared/clientIp.ts";
-import { requireAuth, requirePlatformStaff, type RbacUser } from "./rbac_middleware.ts";
+import { requireAuth, requirePlatformStaffToChange, type RbacUser } from "./rbac_middleware.ts";
 import { getServiceClient } from "./service_client.ts";
 import {
   fleetAutocompletePlaces,
@@ -142,7 +142,7 @@ export function registerMapsPlacesRoutes(app: Hono) {
     }
   });
 
-  app.post("/make-server-37f42386/audit-config", requireAuth(), requirePlatformStaff(), async (c) => {
+  app.post("/make-server-37f42386/audit-config", requireAuth(), requirePlatformStaffToChange(), async (c) => {
     try {
       const body = await c.req.json();
       const existing = await kv.get("config:audit_settings") || {};

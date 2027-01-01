@@ -485,7 +485,7 @@ export function GasCardsPage({ token, view: asked, go }: { token: string; view?:
         {auto ? (
           <BottomBar>
             {auto.loginState === 'none' || auto.loginState === 'refused'
-              ? <Button kind="primary" icon="key" className="w-full" onClick={toLogin} data-testid="gc-set-up">{auto.loginState === 'none' ? 'Add JAA login' : 'Save login again'}</Button>
+              ? <Button change kind="primary" icon="key" className="w-full" onClick={toLogin} data-testid="gc-set-up">{auto.loginState === 'none' ? 'Add JAA login' : 'Save login again'}</Button>
               : <Button kind="primary" icon="sync" className="w-full" disabled={!!updateBlocked(auto) || money.starting} onClick={() => void updateNow()} data-testid="gc-update" change>{auto.running || money.starting ? 'Updating…' : 'Update now'}</Button>}
           </BottomBar>
         ) : null}

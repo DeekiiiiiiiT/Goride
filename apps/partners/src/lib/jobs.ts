@@ -33,7 +33,8 @@ export function byThisClock<T extends Pick<Job, 'answerBy' | 'offer'>>(all: T[],
   const off = now - Date.parse(serverNow); const move = (v: string) => new Date(Date.parse(v) + off).toISOString();
   return Math.abs(off) < 5000 ? all : all.map((o) => ({ ...o, answerBy: o.answerBy && move(o.answerBy) }));
 }
-export const minutesLeft = (o: Pick<Job, 'answerBy'>, now: number) => Math.max(0, Math.ceil((Date.parse(o.answerBy ?? '') - now) / 60000) || 0);
+/** A clock a few seconds slow isn't put right, so 30:01 is 30 minutes, not 31. */
+export const minutesLeft = (o: Pick<Job, 'answerBy'>, now: number) => { const left = Date.parse(o.answerBy ?? '') - now; return left > 0 ? Math.max(1, Math.ceil((left - 5000) / 60000)) : 0; };
 /** How much of the time to answer is left, for the ring. */
 export const shareLeft = (o: Pick<Job, 'answerBy' | 'askedAt'>, now: number) => (o.answerBy ? Math.min(1, Math.max(0, (Date.parse(o.answerBy) - now) / Math.max(1, Date.parse(o.answerBy) - Date.parse(o.askedAt)))) : 0);
 

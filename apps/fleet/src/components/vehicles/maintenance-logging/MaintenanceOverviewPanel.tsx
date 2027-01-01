@@ -12,6 +12,7 @@ import { btn, headingFont, MCard, MChip, PlateBox, sheetOnPhone, StateNoMatch } 
 import { BarIcon, PhoneActions, PhoneSearch } from "../../phone/PhoneFrame";
 import { PhoneStats } from "../../phone/PhoneStats";
 import { PhoneRow } from "../../settings/PhoneRow";
+import { Changes, useCanChange } from '../../../plan/PlanContext';
 
 export { MaintenanceHubKpiCards } from "./MaintenanceHubKpiCards";
 export type { MaintenanceHubKpiProps } from "./MaintenanceHubKpiCards";
@@ -278,6 +279,7 @@ export function MaintenanceOverviewPanel({
     </label>
   );
 
+  const canChange = useCanChange();
   const phoneActions = (row: MaintenanceOverviewVehicleRow): PhoneSheetAction[] => {
     const acts: PhoneSheetAction[] = [
       { key: "due", label: "View due items", icon: <Sym name="checklist" />, tint: "bg-[#e0e7ff] text-[#4f46e5]", onSelect: () => onOpenDueDrawer(row.vehicleId) },
@@ -289,7 +291,7 @@ export function MaintenanceOverviewPanel({
     if (row.doNotDrive && canClearDoNotDrive && onClearDoNotDrive) {
       acts.push({ key: "clear", label: "Clear do not drive", icon: <Sym name="block" />, danger: true, groupStart: "This car is on a do-not-drive hold", onSelect: () => startClear(row) });
     }
-    return acts;
+    return canChange ? acts : acts.filter((a) => a.key === "due" || a.key === "hist");
   };
 
   return (
@@ -449,7 +451,7 @@ export function MaintenanceOverviewPanel({
                             <button type="button" className={cn(btn.secondary, "h-11 whitespace-nowrap px-4 text-[14px] md:h-11")} onClick={() => onOpenDueDrawer(row.vehicleId)}>
                               View due items
                             </button>
-                            {needsOdo ? (
+                            <Changes>{needsOdo ? (
                               <button type="button" className={cn(btn.primary, "h-11 whitespace-nowrap px-4 text-[14px] md:h-11")} onClick={() => onLogOdometer(row.vehicleId)}>
                                 Log odometer
                               </button>
@@ -457,7 +459,7 @@ export function MaintenanceOverviewPanel({
                               <button type="button" className={cn(btn.secondary, "h-11 whitespace-nowrap px-4 text-[14px] md:h-11")} onClick={() => onLogService(row.vehicleId)}>
                                 Log service
                               </button>
-                            )}
+                            )}</Changes>
                             <DropdownMenu>
                               <DropdownMenuTrigger asChild>
                                 <button
@@ -469,7 +471,7 @@ export function MaintenanceOverviewPanel({
                                 </button>
                               </DropdownMenuTrigger>
                               <DropdownMenuContent align="end" className="rounded-2xl p-1.5">
-                                {needsOdo ? (
+                                <Changes>{needsOdo ? (
                                   <DropdownMenuItem className="min-h-[44px] rounded-xl" onClick={() => onLogService(row.vehicleId)}>
                                     Log service
                                   </DropdownMenuItem>
@@ -477,7 +479,7 @@ export function MaintenanceOverviewPanel({
                                   <DropdownMenuItem className="min-h-[44px] rounded-xl" onClick={() => onLogOdometer(row.vehicleId)}>
                                     Log odometer
                                   </DropdownMenuItem>
-                                )}
+                                )}</Changes>
                                 <DropdownMenuItem className="min-h-[44px] rounded-xl" onClick={() => onOdometerHistory(row.vehicleId)}>
                                   Odometer history
                                 </DropdownMenuItem>

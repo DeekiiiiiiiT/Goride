@@ -24,7 +24,8 @@ export function stateNow(h: Pick<Hold, 'state' | 'until'>, now: number): HoldSta
   if (h.state === 'held' && h.until && Date.parse(h.until) <= now) return 'ran_out';
   return h.state;
 }
-export const minutesLeft = (h: Pick<Hold, 'answerBy'>, now: number) => (h.answerBy ? Math.max(1, Math.ceil((Date.parse(h.answerBy) - now) / 60_000)) : 0);
+/** A clock a few seconds slow isn't put right, so 30:01 is 30 minutes, not 31. */
+export const minutesLeft = (h: Pick<Hold, 'answerBy'>, now: number) => (h.answerBy ? Math.max(1, Math.ceil((Date.parse(h.answerBy) - now - 5000) / 60_000)) : 0);
 
 const dayKey = (at: number, timeZone: string) => new Intl.DateTimeFormat('en-CA', { timeZone, year: 'numeric', month: '2-digit', day: '2-digit' }).format(at);
 const clock = (minute: number) => `${Math.floor(minute / 60) % 12 || 12}${minute % 60 ? `:${String(minute % 60).padStart(2, '0')}` : ''} ${minute % 1440 < 720 ? 'AM' : 'PM'}`;

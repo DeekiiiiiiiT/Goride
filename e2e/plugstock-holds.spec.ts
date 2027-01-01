@@ -1,5 +1,7 @@
 import type { Page } from "@playwright/test";
-import { as, call, expect, isPhone, lit, look, open, person, PLUG_KEY, roamPerson, sBtn, sheet, sql, store, test, toast, type Person, type Store } from "./partnersCheckHelpers";
+import { as, call, expect, isPhone, lit, look, open as openPartners, person, PLUG_KEY, roamPerson, sBtn, sheet, sql, store, test, toast, type Person, type Store } from "./partnersCheckHelpers";
+import { chromium } from "@playwright/test";
+import { PHONE } from "./plugPhone";
 import { randomUUID } from "node:crypto";
 import { hoursNow, type Shop, shop, customer, ask } from "./plugHoldsKit";
 import { TESTCOPY_API, testcopyUrl } from "./testcopySlot";
@@ -14,8 +16,10 @@ const said = (page: Page, text: string | RegExp) => expect(page.locator(".rp-toa
 const state = (page: Page) => page.locator("article[data-live-row=hold]");
 const plug = async (page: Page, who: Person | null, path: string) => { if (who) { await page.goto(`${PLUG}/#/welcome`); await page.evaluate(([k, s]) => localStorage.setItem(k, s), [PLUG_KEY, JSON.stringify(who.session)]); await page.goto("about:blank"); } await page.goto(`${PLUG}/#${path}`); };
 const askFor = async (page: Page, s: Shop, name = "Front brake pads") => { await btn(page, `Ask to hold ${name} ${s.tag}`).click(); await expect(sheet(page).getByRole("heading", { name: "Ask to hold" })).toBeVisible(); };
-/** Partners in its own window. */
-const partners = async (page: Page, who: Person, path = "/") => { const v = page.viewportSize()!; const ctx = await page.context().browser()!.newContext({ viewport: v, hasTouch: v.width < 1000, isMobile: v.width < 500, serviceWorkers: "block", baseURL: PARTNERS }); const p = await ctx.newPage(); await open(p, who, path); return p; };
+/** The test's own page shows Partners. On a phone that page is the Roam Plug app. */
+const open: typeof openPartners = async (...a) => { test.skip(PHONE, "Partners' own screens: not in the Roam Plug app"); return openPartners(...a); };
+/** Partners in its own window; on the computer when Roam Plug is on a phone. */
+const partners = async (page: Page, who: Person, path = "/") => { const v = page.viewportSize()!; const ctx = await (PHONE ? await chromium.launch() : page.context().browser()!).newContext({ viewport: v, hasTouch: v.width < 1000, isMobile: v.width < 500, serviceWorkers: "block", baseURL: PARTNERS }); const p = await ctx.newPage(); await openPartners(p, who, path); return p; };
 test.beforeEach(async ({ page }) => {
   const ip = `10.${[0, 0, 0].map(() => Math.floor(Math.random() * 250)).join(".")}`;
   await page.context().route("**/functions/v1/**", async (r) => { await r.continue({ headers: { ...r.request().headers(), "cf-connecting-ip": ip, "x-forwarded-for": ip } }).catch(() => undefined); });
@@ -142,8 +146,8 @@ test("signal lost with the page open: says so, and never 'no answer'; a new hold
   await page.evaluate(() => { window.location.hash = "/me/holds/00000000-0000-4000-8000-000000000009"; }); await expect(page.getByRole("heading", { name: "No signal" })).toBeVisible({ timeout: 20_000 }); await expect(btn(page, "Try again")).toBeVisible(); await expect(page.getByText("We couldn't find that hold")).toHaveCount(0); await page.context().setOffline(false);
 });
 
-test("Partners: a till an hour fast still shows the ask; Home's row comes and goes by itself", async ({ page }) => {
-  only("phone"); const s = await shop(), c = await customer(); const w = await partners(page, s.owner); await expect(w.getByRole("link", { name: /asking to hold/ })).toHaveCount(0); await w.clock.install({ time: Date.now() + 60 * 60_000 }); const id = await ask(c, s); await w.goto("/"); const row = w.getByRole("link", { name: "1 asking to hold" }); await expect(row).toBeVisible(); await answer(s, id, "yes"); await w.clock.runFor(31_000); await expect(row).toHaveCount(0); await w.context().close();
+test("Partners: a till 50 minutes fast still shows the ask; Home's row comes and goes by itself", async ({ page }) => {
+  only("phone"); const s = await shop(), c = await customer(); const w = await partners(page, s.owner); await expect(w.getByRole("link", { name: /asking to hold/ })).toHaveCount(0); await w.clock.install({ time: Date.now() + 50 * 60_000 /* at an hour the sign-in runs out too, and the jump below cuts off its renewal */ }); const id = await ask(c, s); await w.goto("/"); const row = w.getByRole("link", { name: "1 asking to hold" }); await expect(row).toBeVisible(); await answer(s, id, "yes"); await w.clock.runFor(31_000); await expect(row).toHaveCount(0); await w.context().close();
 });
 
 test("two shops: an ask at the one that isn't picked is told on Home and on Holds", async ({ page }) => {

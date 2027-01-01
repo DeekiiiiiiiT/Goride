@@ -346,7 +346,8 @@ export type BusinessType =
   | 'trucking'
   | 'shipping'
   | 'freight_forwarding'
-  | 'warehouse';
+  | 'warehouse'
+  | 'rental';
 
 export interface FleetConfig {
   fleetName: string;

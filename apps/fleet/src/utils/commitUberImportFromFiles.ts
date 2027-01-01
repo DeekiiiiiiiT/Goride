@@ -118,7 +118,7 @@ export function shortDay(ymd: string): string {
   return `${d} ${SHORT_MONTHS[m - 1]}`;
 }
 
-/** "1 Uber adjustment from the closed week of 30 Nov was added to the week of 7 Dec: −J$1,190.15 (Keron Brown)." */
+/** "1 Uber adjustment from the closed week of 30 Nov was added to the week of 7 Dec: −J$1,304.51 (Keron Brown)." */
 export function movedForwardMessage(m: MovedForwardLine): string {
   const sign = m.amount < 0 ? '−' : '';
   const money = Math.abs(m.amount).toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 });

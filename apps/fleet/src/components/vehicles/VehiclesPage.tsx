@@ -34,9 +34,12 @@ import {
   RefreshCw,
   Eye,
   Car,
+  LogOut,
 } from 'lucide-react';
 import { cn } from '../ui/utils';
 import { primaryBtn, secondaryBtn } from '../dashboard/DashboardDriverTable';
+import { usePlan } from '../../plan/PlanContext';
+import { CarLeft } from '../../plan/CarLeft';
 import { useIsMobile } from '../ui/use-mobile';
 import {
   ResponsiveDialog,
@@ -99,7 +102,12 @@ import { PendingCatalogRequestsDrawer } from './PendingCatalogRequestsDrawer';
 import './look/vehiclePage.css';
 import { ListChecks } from 'lucide-react';
 import { BarIcon, NotOnPhone, PageAlerts, PhoneActions, PhoneAlert, PhoneFixed, PhoneFooter, PhoneSearch } from '../phone/PhoneFrame';
+import { useRental } from '../rentals/rentalUse';
+import { addDays, today as todayInJamaica } from '../rentals/rentalTime';
 import { PhoneActionSheet, type PhoneSheetAction } from '../drivers/look/PhoneActionSheet';
+
+/** Sold, written off or given back: its records stay, it stops counting. */
+const LeftChip = () => <span className="inline-flex items-center gap-1 rounded-full bg-slate-100 px-2.5 py-1 text-[12px] font-semibold text-slate-700 dark:bg-slate-800 dark:text-slate-200"><LogOut className="h-3.5 w-3.5" aria-hidden /> Left the fleet</span>;
 
 export function VehiclesPage({
   onNavigateToExpenseHub,
@@ -113,17 +121,18 @@ export function VehiclesPage({
   const { v } = useVocab();
   const { can } = usePermissions();
   const queryClient = useQueryClient();
-  const { rideshareVisible, rushVisible, serviceLines: orgServiceLines } = useServiceLineScope();
+  const { rideshareVisible, rushVisible, rentalVisible, serviceLines: orgServiceLines } = useServiceLineScope();
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [phoneMenu, setPhoneMenu] = useState<{ id: string; onDetailPage: boolean } | null>(null);
 
-  type VehicleLineTab = 'rideshare' | 'delivery';
+  type VehicleLineTab = 'rideshare' | 'delivery' | 'rental';
   const availableLines = useMemo((): VehicleLineTab[] => {
     const lines: VehicleLineTab[] = [];
     if (rideshareVisible) lines.push('rideshare');
     if (rushVisible) lines.push('delivery');
+    if (rentalVisible) lines.push('rental');
     return lines.length ? lines : ['rideshare'];
-  }, [rideshareVisible, rushVisible]);
+  }, [rideshareVisible, rushVisible, rentalVisible]);
   const showLineTabs = availableLines.length > 1;
 
   const readLineFromUrl = (): VehicleLineTab => {
@@ -131,6 +140,7 @@ export function VehiclesPage({
       const raw = new URLSearchParams(window.location.search).get('line');
       if (raw === 'delivery' && availableLines.includes('delivery')) return 'delivery';
       if (raw === 'rideshare' && availableLines.includes('rideshare')) return 'rideshare';
+      if (raw === 'rental' && availableLines.includes('rental')) return 'rental';
     } catch {
       /* ignore */
     }
@@ -145,7 +155,7 @@ export function VehiclesPage({
   }, [availableLines, activeLineTab]);
 
   const activeServiceLine: VehicleServiceLine =
-    activeLineTab === 'delivery' ? 'rush_delivery' : 'rideshare';
+    activeLineTab === 'delivery' ? 'rush_delivery' : activeLineTab;
 
   const setLineTab = (next: VehicleLineTab) => {
     setActiveLineTab(next);
@@ -175,6 +185,8 @@ export function VehiclesPage({
   const [serviceOdo, setServiceOdo] = useState<number | undefined>(undefined);
   const [actionVehicleId, setActionVehicleId] = useState<string | null>(null);
   const [vehicleToDelete, setVehicleToDelete] = useState<string | null>(null); // Delete State
+  const [leftId, setLeftId] = useState<string | null>(null);
+  const plan = usePlan();
 
   // Filtering & View State
   const [searchQuery, setSearchQuery] = useState('');
@@ -255,6 +267,14 @@ export function VehiclesPage({
   /** What to say about a car Roam hasn't matched: waiting, sent back, or not sent. */
   const requestWords = (vehicle: Vehicle) => REQUEST_WORDS[carRequestState(catalogPendingByFleetId.get(vehicle.id), requestsKnown)];
 
+  // A rental car works by being out on rent, not by trips.
+  const week = { from: addDays(todayInJamaica(), -7), to: todayInJamaica() };
+  const { data: rentedWeek } = useRental('calendar', week, { on: rentalVisible && can('rentals.view') });
+  const rentedLately = useMemo(
+    () => new Set((rentedWeek?.cars ?? []).filter((c) => c.bars.some((b) => b.rental && b.rental.status !== 'booked')).map((c) => c.id)),
+    [rentedWeek],
+  );
+
   // Transform Trips into Rich Vehicle Objects
   const vehicles: Vehicle[] = useMemo(() => {
     // 1. Group trips by Vehicle to calculate metrics
@@ -309,7 +329,7 @@ export function VehiclesPage({
             utilizationRate = Math.min((activeMinutesToday / (24 * 60)) * 100, 100);
         }
         
-        const isInactive = lastTrip ? new Date(lastTrip.date) < subDays(today, 7) : true;
+        const isInactive = !rentedLately.has(vehicle.id) && (lastTrip ? new Date(lastTrip.date) < subDays(today, 7) : true);
         // Parked vehicles (no catalog match yet) must NEVER be derived to
         // 'Active' client-side, even if recent trips exist (legacy data).
         const parked = isVehicleParked(vehicle);
@@ -334,12 +354,12 @@ export function VehiclesPage({
             }
         };
     });
-  }, [trips, manualVehicles, vehicleMetrics]);
+  }, [trips, manualVehicles, vehicleMetrics, rentedLately]);
 
   // Apply Filters
   const filteredVehicles = useMemo(() => {
       return vehicles.filter(vehicle => {
-          if (showLineTabs || rushVisible || rideshareVisible) {
+          if (showLineTabs || rushVisible || rideshareVisible || rentalVisible) {
             if (!vehicleMatchesLine(vehicle, activeServiceLine)) return false;
           }
 
@@ -371,6 +391,7 @@ export function VehiclesPage({
     showLineTabs,
     rushVisible,
     rideshareVisible,
+    rentalVisible,
   ]);
 
   const parkedVehicles = useMemo(() => vehicles.filter(isVehicleParked), [vehicles]);
@@ -384,9 +405,9 @@ export function VehiclesPage({
   const vehiclesInLine = useMemo(
     () =>
       vehicles.filter(
-        (veh) => !(showLineTabs || rushVisible || rideshareVisible) || vehicleMatchesLine(veh, activeServiceLine),
+        (veh) => !(showLineTabs || rushVisible || rideshareVisible || rentalVisible) || vehicleMatchesLine(veh, activeServiceLine),
       ).length,
-    [vehicles, showLineTabs, rushVisible, rideshareVisible, activeServiceLine],
+    [vehicles, showLineTabs, rushVisible, rideshareVisible, rentalVisible, activeServiceLine],
   );
   const pageCount = Math.max(1, Math.ceil(filteredVehicles.length / pageSize));
   const currentPage = Math.min(page, pageCount);
@@ -662,7 +683,7 @@ export function VehiclesPage({
         toast.success("Vehicle deleted successfully");
     } catch (error) {
         console.error("Failed to delete vehicle", error);
-        toast.error("Failed to delete vehicle");
+        toast.error(error instanceof Error ? error.message : "Failed to delete vehicle");
     } finally {
         setVehicleToDelete(null);
     }
@@ -739,13 +760,16 @@ export function VehiclesPage({
             </DropdownMenuItem>
           ) : null}
           <DropdownMenuSeparator />
-          <DropdownMenuItem className="min-h-[44px] rounded-xl" onClick={() => handleLogService(vehicle.id)} disabled={parked}>
+          {plan.on('maintenance') ? <DropdownMenuItem className="min-h-[44px] rounded-xl" onClick={() => handleLogService(vehicle.id)} disabled={parked}>
             <Wrench className="mr-2 h-[18px] w-[18px]" /> Log service
-          </DropdownMenuItem>
-          <DropdownMenuItem className="min-h-[44px] rounded-xl" onClick={() => handleAddFuel(vehicle.id)} disabled={parked || !onLogFuel}>
+          </DropdownMenuItem> : null}
+          {plan.on('fuel') ? <DropdownMenuItem className="min-h-[44px] rounded-xl" onClick={() => handleAddFuel(vehicle.id)} disabled={parked || !onLogFuel}>
             <Fuel className="mr-2 h-[18px] w-[18px]" /> Log fuel
+          </DropdownMenuItem> : null}
+          {plan.on('maintenance') || plan.on('fuel') ? <DropdownMenuSeparator /> : null}
+          <DropdownMenuItem className="min-h-[44px] rounded-xl" onClick={() => setLeftId(vehicle.id)} disabled={!can('vehicles.edit')}>
+            <LogOut className="mr-2 h-[18px] w-[18px]" /> Left the fleet
           </DropdownMenuItem>
-          <DropdownMenuSeparator />
           <DropdownMenuItem
             onClick={() => setVehicleToDelete(vehicle.id)}
             className="min-h-[44px] rounded-xl text-[#be123c] focus:bg-rose-50 focus:text-[#be123c]"
@@ -770,9 +794,10 @@ export function VehiclesPage({
       ...(canMarkHandedOver(vehicle)
         ? [{ key: 'handover', label: 'Mark handed over', icon: <ListChecks className="h-5 w-5" />, tint: 'bg-emerald-100 text-emerald-700', disabled: parked || handoverBusy, onSelect: () => setHandoverVehicleId(vehicle.id) }]
         : []),
-      { key: 'service', label: 'Log service', icon: <Wrench className="h-5 w-5" />, tint: 'bg-violet-100 text-violet-700', disabled: parked, onSelect: () => void handleLogService(vehicle.id) },
-      { key: 'fuel', label: 'Log fuel', icon: <Fuel className="h-5 w-5" />, tint: 'bg-amber-100 text-amber-700', disabled: parked || !onLogFuel, onSelect: () => handleAddFuel(vehicle.id) },
-      { key: 'delete', label: 'Delete vehicle', icon: <Trash2 className="h-5 w-5" />, danger: true, groupStart: true, disabled: !can('vehicles.delete'), onSelect: () => setVehicleToDelete(vehicle.id) },
+      ...(plan.on('maintenance') ? [{ key: 'service', label: 'Log service', icon: <Wrench className="h-5 w-5" />, tint: 'bg-violet-100 text-violet-700', disabled: parked, onSelect: () => void handleLogService(vehicle.id) }] : []),
+      ...(plan.on('fuel') ? [{ key: 'fuel', label: 'Log fuel', icon: <Fuel className="h-5 w-5" />, tint: 'bg-amber-100 text-amber-700', disabled: parked || !onLogFuel, onSelect: () => handleAddFuel(vehicle.id) }] : []),
+      { key: 'left', label: 'Left the fleet', icon: <LogOut className="h-5 w-5" />, tint: 'bg-slate-100 text-slate-700', groupStart: true, disabled: !can('vehicles.edit'), onSelect: () => setLeftId(vehicle.id) },
+      { key: 'delete', label: 'Delete vehicle', icon: <Trash2 className="h-5 w-5" />, danger: true, disabled: !can('vehicles.delete'), onSelect: () => setVehicleToDelete(vehicle.id) },
     ];
   };
 
@@ -791,9 +816,7 @@ export function VehiclesPage({
         }}
         existingVehicles={manualVehicles}
         defaultServiceLines={[activeServiceLine]}
-        orgServiceLines={orgServiceLines.filter(
-          (l): l is VehicleServiceLine => l === 'rideshare' || l === 'rush_delivery',
-        )}
+        orgServiceLines={orgServiceLines}
       />
     );
   }
@@ -839,7 +862,7 @@ export function VehiclesPage({
             <div
               role="tablist"
               aria-label="Service line"
-              className="grid grid-cols-2 rounded-full bg-white p-1 ring-1 ring-[#e9ecf5] md:inline-grid md:w-[300px]"
+              className={cn('grid rounded-full bg-white p-1 ring-1 ring-[#e9ecf5] md:inline-grid', availableLines.length > 2 ? 'grid-cols-3 md:w-[420px]' : 'grid-cols-2 md:w-[300px]')}
             >
               {availableLines.map((line) => {
                 const selected = activeLineTab === line;
@@ -851,13 +874,13 @@ export function VehiclesPage({
                     aria-selected={selected}
                     onClick={() => setLineTab(line)}
                     className={cn(
-                      'min-h-[44px] rounded-full px-6 text-[15px] font-semibold transition',
+                      'min-h-[44px] rounded-full px-3 text-[15px] font-semibold transition',
                       selected
                         ? 'bg-gradient-to-r from-indigo-600 to-sky-500 text-white shadow-[0_10px_24px_-8px_rgba(79,70,229,0.45)]'
                         : 'text-slate-700 hover:bg-slate-50',
                     )}
                   >
-                    {line === 'rideshare' ? 'Rideshare' : 'Delivery'}
+                    {line === 'rideshare' ? 'Rideshare' : line === 'delivery' ? 'Delivery' : 'Rental'}
                   </button>
                 );
               })}
@@ -1021,7 +1044,7 @@ export function VehiclesPage({
                         onDelete={(id) => setVehicleToDelete(id)}
                         trackerChip={<VehicleTrackerListChip now={trackerNowById.get(vehicle.id)} />}
                         badge={
-                          parked ? (
+                          vehicle.leftFleetOn ? <LeftChip /> : parked ? (
                             <span className="inline-flex items-center rounded-full bg-[#fffbeb] px-2.5 py-1 text-[12px] font-medium text-[#b45309] dark:bg-[#451a03] dark:text-[#fbbf24]">
                               {requestWords(vehicle).chip}
                             </span>
@@ -1069,15 +1092,15 @@ export function VehiclesPage({
                             </TableCell>
                             <TableCell>
                               <div className="flex flex-wrap items-center gap-1.5">
-                                <span
+                                {vehicle.leftFleetOn ? <LeftChip /> : <span
                                   className={cn(
                                     'inline-flex items-center rounded-full px-2.5 py-1 text-[12px] font-semibold',
                                     active ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-700',
                                   )}
                                 >
                                   {vehicle.status || 'Inactive'}
-                                </span>
-                                {parked ? (
+                                </span>}
+                                {parked && !vehicle.leftFleetOn ? (
                                   <span
                                     className="inline-flex items-center rounded-full bg-amber-50 px-2.5 py-1 text-[12px] font-medium text-amber-800"
                                     title={requestWords(vehicle).body}
@@ -1333,6 +1356,7 @@ export function VehiclesPage({
         </AlertDialogContent>
       </AlertDialog>
 
+      {leftId && vehicles.find((x) => x.id === leftId) ? <CarLeft car={vehicles.find((x) => x.id === leftId)!} onClose={() => setLeftId(null)} /> : null}
       <AlertDialog open={!!vehicleToDelete} onOpenChange={(open) => !open && setVehicleToDelete(null)}>
         <AlertDialogContent className="rvd">
           <AlertDialogHeader>

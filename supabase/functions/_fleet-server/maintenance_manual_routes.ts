@@ -10,7 +10,7 @@
  *
  * Every answer carries a plain-English `error` the screen can show as it is.
  */
-import { carsForBooks } from "./cars_for_books.ts";
+import { carsForBooks, joinedCopiesOf } from "./cars_for_books.ts";
 import type { Context } from "npm:hono@4.3.11";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { familyNames } from "./maintenance_family_names.ts";
@@ -73,6 +73,7 @@ import {
 } from "./maintenance_manual_decide.ts";
 import { callDeepSeekManualPageReader, callGeminiManualPageReader, MANUAL_READ_MODEL } from "./maintenance_manual_reader.ts";
 import { loadManualSettings, saveManualSettings } from "./maintenance_manual_settings.ts";
+import { registerManualQuestionRoutes } from "./maintenance_manual_questions.ts";
 import { readPageText } from "./maintenance_manual_text.ts";
 import { buildTranslatePagePrompt, parseTranslateAnswer } from "./maintenance_manual_quotes.ts";
 import { manualPageReadCostUSD } from "./api_pricing.ts";
@@ -87,7 +88,7 @@ import { familiesOf, keptNotes, placeBookOf, placeCarsAndYears, placeCarsOf, ret
 import { bookTables, tableProblems, tableRequestProblem, type TableChoice, type TableSpecRow } from "./maintenance_manual_tables.ts";
 import { runVersionPagePass, VERSION_BOOKS_MAX } from "./maintenance_manual_versions.ts";
 import { readScopePreview } from "./maintenance_manual_scope_preview.ts";
-import { carChoicesOf, defaultTicks, leftOutOf, resolveCarChoice, runOfChoice, type CarChoices, type ResolvedChoice } from "./maintenance_manual_car_choice.ts";
+import { carChoicesOf, coverPowertrain, defaultTicks, manualChoicesOf, namesNoCar, resolveCarChoice, runOfChoice, scopeLimitOf, withinLimit, type CarBook, type CarChoices, type ResolvedChoice } from "./maintenance_manual_car_choice.ts";
 import { bookHealth, problemCountsByManual, type HealthViewRow, type WaitingValue } from "./maintenance_manual_health.ts";
 import { parseBookCarsBody } from "./maintenance_manual_book_cars.ts";
 import { BODY_CAR_COLUMNS, bodyTypesOfBook, carSummary, readBodyCars, resolvedBodyOf, sectionKey } from "./maintenance_manual_bodies.ts";
@@ -128,7 +129,7 @@ const MAX_IDENTIFY_BODY_CHARS = 120_000;
 // the add-missing-vehicle re-place, the engine/market re-ticks) reads the book through this list, and the placement rule
 // needs the page's engine size. It is written by upload-url only.
 const MANUAL_COLUMNS =
-  "id, platform_id, extra_platform_ids, make, model, models, market, engine_codes, engine_note, country, powertrain, model_codes, page_engine_cc, title, file_key, file_sha256, stored_sha256, page_count, page_from, page_to, pages, doc_type, page_offset, year_from, year_to, month_from, month_to, printed_date, status, progress_page, uploaded_by, uploaded_at, checked_by, checked_at, reject_reason, stop_reason, car_scope, created_at, updated_at";
+  "id, platform_id, extra_platform_ids, make, model, models, market, engine_codes, engine_note, country, powertrain, model_codes, page_engine_cc, oil_monitor, oil_monitor_page, title, file_key, file_sha256, stored_sha256, page_count, page_from, page_to, pages, doc_type, page_offset, year_from, year_to, month_from, month_to, printed_date, status, progress_page, uploaded_by, uploaded_at, checked_by, checked_at, reject_reason, stop_reason, car_scope, created_at, updated_at";
 
 /**
  * The fields an "Already in library" row draws, and nothing else: country chip (`market`), kind chip (`doc_type`),
@@ -141,7 +142,7 @@ const ON_FILE_COLUMNS =
 const MAX_ON_FILE_HASHES = 20;
 
 const DRAFT_COLUMNS =
-  "id, manual_id, evidence_page, component_id, task_name, task_code, interval_km, interval_months, severe_interval_km, severe_interval_months, severe_same_as_normal, first_interval_km, first_interval_months, year_from, year_to, status, source_type, confidence, draft_note, verified_at, updated_at";
+  "id, manual_id, evidence_page, component_id, task_name, task_code, interval_km, interval_months, severe_interval_km, severe_interval_months, severe_same_as_normal, first_interval_km, first_interval_months, interval_km_max, interval_months_max, severe_interval_km_max, severe_interval_months_max, interval_is_guide, year_from, year_to, status, source_type, confidence, draft_note, verified_at, updated_at";
 
 const SPEC_COLUMNS =
   "id, manual_id, evidence_page, kind, key, value, applies_to, version_ids, status, confidence, draft_note, reject_reason, set_aside_kind, newer_edition_car_ids, approved_by_rule, approval_reason, approval_run_id, second_read, third_read, verified_by, verified_at, created_at, updated_at, printed_text, printed_text_en, printed_tries";
@@ -540,16 +541,39 @@ async function bookVehicle(
   return main?.make && main.model ? { make: main.make, model: main.model, models: null } : null;
 }
 
+/** Every book on file that covers a car of one maker, page by page (no silent cap). */
+async function booksOnCars(supabase: SupabaseClient, make: string): Promise<CarBook[]> {
+  const out: CarBook[] = [];
+  for (let from = 0; ; from += 1000) {
+    const { data, error } = await supabase.rpc("mm_books_on_cars", { p_make: make }).order("car_id").order("manual_id").range(from, from + 999);
+    if (error) throw error;
+    out.push(...((data ?? []) as CarBook[]));
+    if (!data || data.length < 1000) return out;
+  }
+}
+
 /**
- * Every version of the cars a two-name booklet names, judged by the booklet's date. Null for a one-name book. The
- * identify answer, the preview and the upload all ask this one function, so they can never disagree.
+ * Every version of the cars a two-name booklet names, judged by the booklet's date; for a schedule that names no car, the
+ * maker's cars whose owner's manual is on file. Null for a one-name book. The identify answer, the preview and the upload
+ * all ask this one function, so they can never disagree.
  */
 async function carChoicesFor(
   supabase: SupabaseClient,
-  book: { make: unknown; model: unknown; first_edition_date: unknown; printed_date: unknown; model_codes: unknown; engine_codes: unknown },
+  book: {
+    make: unknown; model: unknown; first_edition_date: unknown; printed_date: unknown; model_codes: unknown; engine_codes: unknown;
+    names_no_car?: unknown; powertrain?: unknown;
+  },
 ): Promise<CarChoices | null> {
   const make = String(book.make ?? "").trim();
   const model = String(book.model ?? "").trim();
+  if (make && !model && book.names_no_car === true) {
+    return manualChoicesOf({
+      cars: await carsOfMake(supabase, make),
+      books: await booksOnCars(supabase, make),
+      printedDate: book.printed_date == null ? null : String(book.printed_date),
+      powertrain: book.powertrain === "ice" || book.powertrain === "hev" ? book.powertrain : null,
+    });
+  }
   if (!make || badgeNames(model).length < 2) return null;
   const list = (value: unknown) => (Array.isArray(value) ? value.map((one) => String(one ?? "")) : []);
   return carChoicesOf({
@@ -582,7 +606,12 @@ async function confirmedCarsOf(
   // A page that sends no identify answer is judged by what the booklet's own fields say, never by "no date".
   const asked = answer?.car_choices?.asked ??
     { printed_date: body.printed_date, model_codes: body.model_codes, engine_codes: body.engine_codes };
+  if (asked.names_no_car === true && toDocType(body.doc_type) !== "schedule") {
+    return { ok: false, error: "Only a service schedule can be added for cars it does not name. Change what this is, or remove this file." };
+  }
   const choices = await carChoicesFor(supabase, {
+    names_no_car: asked.names_no_car,
+    powertrain: asked.powertrain,
     make: body.make,
     model: body.model,
     first_edition_date: asked.first_edition_date,
@@ -753,8 +782,10 @@ async function bookCars(
     const docEnd = row.year_to == null ? Infinity : at(Number(row.year_to), num(row.month_to), true);
     return start <= docEnd && end >= docStart;
   };
-  const leftOut = leftOutOf(row);
-  return { all, inRun: all.filter((car) => inRunIds.has(String(car.id)) && overlaps(car) && !leftOut.includes(String(car.id))) };
+  const limit = scopeLimitOf(row);
+  const joined = limit.onlyCars ? await joinedCopiesOf(supabase, limit.onlyCars) : new Map<string, string[]>();
+  const allowed = (car: CatalogCar) => withinLimit(limit, String(car.id), joined.get(String(car.id)));
+  return { all, inRun: all.filter((car) => inRunIds.has(String(car.id)) && overlaps(car) && allowed(car)) };
 }
 
 /**
@@ -1263,6 +1294,9 @@ async function loadCatalogueFamilies(
 }
 
 export function registerMaintenanceManualRoutes(route: RouteApp, supabase: SupabaseClient): void {
+  // Before "/maintenance-manuals/:id", which would take "questions" for a book.
+  registerManualQuestionRoutes(route, supabase);
+
   // -------------------------------------------------------------------------
   // 0. Identify: what document is this? (DOC-01)
   // -------------------------------------------------------------------------
@@ -1353,6 +1387,11 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
         imagePages,
       );
 
+      // A schedule that names no car is for the cars the owner ticks. What the reader put there ("Gasoline") is no model.
+      const cover = pages.find((page) => page.pdf_page === 1)?.text;
+      const noCar = namesNoCar(answer, cover);
+      if (noCar) answer.model = null;
+
       // Which catalogue family this is, and the years the printed date covers.
       // R8-02: what a book that prints no model code and no date still gives — the date the PDF file was made, the
       // 排気量 figures its specification pages print, and the powertrain the browser proves from the book's own words.
@@ -1400,6 +1439,8 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
         first_edition_date: edition?.year && edition.month
           ? `${edition.year}-${String(edition.month).padStart(2, "0")}`
           : answer.first_edition_date,
+        names_no_car: noCar,
+        powertrain: coverPowertrain(cover),
       });
       const choiceRun = carChoices ? runOfChoice(carChoices, answer.market, defaultTicks(carChoices, answer.market)) : null;
       const run = choiceRun ?? match.run;
@@ -1491,6 +1532,8 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
           // An answer that could not tell the kind is a question for the owner, never a guessed maintenance note.
           : answer.doc_type == null
           ? "Roam could not tell what kind of document this is. Choose Owner's manual or Maintenance note."
+          : noCar
+          ? "This schedule names no car. Tick the cars it goes with."
           : match.families.length
           ? `Roam read this as ${match.families.map((f) => f.label || f.name).join(" and ")}, ${docTypeWords(answer.doc_type)}${pagesOut.length ? `, ${pagesOut.length} pages to read` : ""}. Check it before uploading.`
           : match.problem === "several_generations"
@@ -1842,9 +1885,9 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
       // body's own list when it does not — so an older Dominion still saves exactly what it saved before.
       const factsColumns = columnsFromBookFacts(body.book_facts, pageCount.value);
       const bodyPowertrain = body.powertrain == null ? "" : String(body.powertrain).trim().toLowerCase();
-      const powertrain = factsColumns
+      const powertrain = chosen?.powertrain ?? (factsColumns
         ? factsColumns.powertrain
-        : (["ice", "mhev", "hev", "phev", "erev", "bev", "fcev"].includes(bodyPowertrain) ? bodyPowertrain : null);
+        : (["ice", "mhev", "hev", "phev", "erev", "bev", "fcev"].includes(bodyPowertrain) ? bodyPowertrain : null));
       const bodyModelCodes = Array.isArray(body.model_codes)
         ? [...new Set((body.model_codes as unknown[]).map((v) => String(v ?? "").trim().toUpperCase()).filter(Boolean))].slice(0, 40)
         : null;
@@ -1857,6 +1900,11 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
       // R9-2: the book's own record — `{ v: 1, facts, identify_answer }` — saved in the column that has never been
       // written (`maintenance_manual.identified`). No new column, no migration; an older client saves nothing there.
       const identified = identifiedRecord(body.book_facts, body.identify_answer);
+      // An owner's manual is the proof that its cars have (or do not have) an oil monitor; a booklet only names both kinds.
+      // No answer writes nothing, so a page left open from before this was read never clears what the book already has.
+      const oilMonitor = factsColumns?.oilMonitor.value && docType === "owners_manual"
+        ? { oil_monitor: factsColumns.oilMonitor.value, oil_monitor_page: factsColumns.oilMonitor.page }
+        : {};
 
       const id = crypto.randomUUID();
       const actor = catalogActorId(c);
@@ -1876,6 +1924,7 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
           powertrain,
           model_codes: modelCodes,
           page_engine_cc: pageEngineCc,
+          ...oilMonitor,
           ...(identified ? { identified } : {}),
           country,
           title,
@@ -1944,6 +1993,7 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
                   powertrain,
                   model_codes: modelCodes,
                   page_engine_cc: pageEngineCc,
+                  ...oilMonitor,
                   ...(identified ? { identified } : {}),
                   country,
                   title,
@@ -2123,9 +2173,9 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
       // not — the same rule `upload-url` uses, so the preview judges the row the upload would save.
       const factsColumns = columnsFromBookFacts(body.book_facts, pageCount.value);
       const bodyPowertrain = body.powertrain == null ? "" : String(body.powertrain).trim().toLowerCase();
-      const powertrain = factsColumns
+      const powertrain = chosen?.powertrain ?? (factsColumns
         ? factsColumns.powertrain
-        : (["ice", "mhev", "hev", "phev", "erev", "bev", "fcev"].includes(bodyPowertrain) ? bodyPowertrain : null);
+        : (["ice", "mhev", "hev", "phev", "erev", "bev", "fcev"].includes(bodyPowertrain) ? bodyPowertrain : null));
       const bodyModelCodes = Array.isArray(body.model_codes)
         ? [...new Set((body.model_codes as unknown[]).map((v) => String(v ?? "").trim().toUpperCase()).filter(Boolean))].slice(0, 40)
         : null;
@@ -2194,7 +2244,7 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
       const familyCars: Record<string, typeof cars> = {};
       const familyWords: Record<string, string> = {};
       for (const id of [platformId, ...extraIds]) {
-        familyCars[id] = await createManualJobDb(supabase).loadVersions([id], { leftOut: chosen?.scope.left_out ?? null });
+        familyCars[id] = await createManualJobDb(supabase).loadVersions([id], chosen ? scopeLimitOf({ car_scope: chosen.scope }) : undefined);
         const named = names.get(id);
         familyWords[id] = [named?.make, named?.model].filter(Boolean).join(" ").trim() || "That family";
       }
@@ -3269,7 +3319,7 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
         make: row.make == null ? null : String(row.make),
         model: row.model == null ? null : String(row.model),
         models: Array.isArray(row.models) ? (row.models as unknown[]).map(String) : null,
-        leftOut: leftOutOf(row),
+        ...scopeLimitOf(row),
       });
       const wanted = Array.isArray(body.car_ids) ? new Set((body.car_ids as unknown[]).map(String).filter(isUuid)) : null;
       const unknown = cars.filter((v) => !toMarket(v.market) && (!wanted || wanted.has(v.id))).map((v) => v.id);
@@ -3355,7 +3405,7 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
         make: row.make == null ? null : String(row.make),
         model: row.model == null ? null : String(row.model),
         models: Array.isArray(row.models) ? (row.models as unknown[]).map(String) : null,
-        leftOut: leftOutOf(row),
+        ...scopeLimitOf(row),
       });
       const known = new Map(cars.filter((v) => v.engineCode).map((v) => [String(v.engineCode).toUpperCase(), String(v.engineCode)]));
       const wanted = [...new Set((body.engine_codes as unknown[]).map((v) => String(v ?? "").trim().toUpperCase()).filter(Boolean))];
@@ -3767,7 +3817,7 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
           make: row.make == null ? null : String(row.make),
           model: row.model == null ? null : String(row.model),
           models: Array.isArray(row.models) ? (row.models as unknown[]).map(String) : null,
-          leftOut: leftOutOf(row),
+          ...scopeLimitOf(row),
         }),
         row.year_from == null ? null : Number(row.year_from),
         row.year_to == null ? null : Number(row.year_to),
@@ -3824,6 +3874,7 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
         manual: {
           ...row,
           // Every page a person sees is the printed page (DOC-04). The PDF page stays in the row itself.
+          oil_monitor_printed_page: row.oil_monitor_page == null ? null : printedPageOrNull(Number(row.oil_monitor_page), offset),
           printed_pages: listedPages.map((p) => printedPageOrNull(p, offset)).filter((p) => p != null),
           pages_total: pagesTotal,
         },
@@ -4155,11 +4206,20 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
         ["severe_interval_months", "The harder-driving months"],
         ["first_interval_km", "The first-time distance"],
         ["first_interval_months", "The first-time months"],
+        ["interval_km_max", "The later distance"],
+        ["interval_months_max", "The later months"],
       ] as const) {
         if (body[key] === undefined) continue;
         const parsed = intOrNull(body[key], label);
         if (!parsed.ok) return c.json({ error: parsed.error }, 400);
         patch[key] = parsed.value;
+      }
+
+      for (const [from, to] of [["interval_km", "interval_km_max"], ["interval_months", "interval_months_max"]] as const) {
+        const end = patch[to] as number | null | undefined;
+        if (end == null) continue;
+        const start = (patch[from] !== undefined ? patch[from] : current[from]) as number | null;
+        if (start == null || end <= start) return c.json({ error: "The later figure of a range must be bigger than the first one." }, 400);
       }
 
       if (body.evidence_page !== undefined) {

@@ -1,3 +1,4 @@
+import { useFleetPlan } from '../../hooks/useFleetPlan';
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import { syncCatalog } from '@roam/api-client';
@@ -111,7 +112,9 @@ export function DriverShell() {
   const bottomNavItems = getBottomNavItems();
   // Toll disputes (UI2): the menu entry shows only while the company has disputes switched on.
   const tollDisputesQuery = useDriverTollDisputes(isFleetDriver);
-  const menuNavItems = getNavigationItems(mode).filter(
+  const plan = useFleetPlan();
+  const notUsed = (id: string) => (id === 'fleet-settlement' && !plan.has('driver_pay')) || (id === 'toll-disputes' && !plan.has('tolls'));
+  const menuNavItems = getNavigationItems(mode).filter((item) => !notUsed(item.id)).filter(
     (item) => item.id !== 'toll-disputes' || tollDisputesQuery.data?.enabled === true,
   );
 
@@ -295,7 +298,7 @@ export function DriverShell() {
       case 'earnings':
         return (
           <IndependentEarningsPage
-            onOpenFleetSettlement={isFleetDriver ? () => setCurrentPage('fleet-settlement') : undefined}
+            onOpenFleetSettlement={isFleetDriver && plan.has('driver_pay') ? () => setCurrentPage('fleet-settlement') : undefined}
           />
         );
       case 'trips':

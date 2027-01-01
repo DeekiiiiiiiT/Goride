@@ -21,7 +21,7 @@ Do not change any migration. Do not commit, branch or push. Don't run `pnpm test
 **2. "Still to decide" counts unchecked cash receipts, so the tiles stop adding up** (`tollV2Tiles.ts`).
 - **Cause:** an `unverified` receipt isn't in `result.spend` until it's checked (P3 posts on verify), but `stillToDecideMinor` adds its `openMinor`. With one receipt in the week, the red "do not add up" line shows.
 - **Fix:** leave out `unverified` (and `rejected` / `duplicate`, as today).
-- **Test:** the fixture with one unverified J$400 receipt still adds up.
+- **Test:** the fixture with one unverified J$••• receipt still adds up.
 
 ## Look: port Stitch exactly (Screens 2, 3, 4)
 
@@ -68,7 +68,7 @@ Do not change any migration. Do not commit, branch or push. Don't run `pnpm test
 - Today the sub-lines have no numbers ("total transactions").
 
 **9. Seal box** (`TollV2SealBox.tsx`):
-- **sum line** in the audit's form: "Spend J$4,250.00 = Paid back J$1,755.00 + Driver pays J$0.00 + Fleet pays J$0.00 + Still to decide J$2,495.00" (drop "Still to decide" when it's zero). Remove `tileSumLine`'s "Uber · driver · fleet · left = toll spend" form;
+- **sum line** in the audit's form: "Spend J$••• = Paid back J$••• + Driver pays J$0.00 + Fleet pays J$0.00 + Still to decide J$•••" (drop "Still to decide" when it's zero). Remove `tileSumLine`'s "Uber · driver · fleet · left = toll spend" form;
 - **disabled button text:** "7 tolls left to decide" while blocked; "Seal tolls for Week of 24 Aug 2026" when ready;
 - **ready message:** the Stitch "Everything adds up perfectly." box with its green check icon.
 

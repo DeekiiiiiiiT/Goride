@@ -50,6 +50,7 @@ import {
   type StoredSource,
 } from "./recon_desk_shape.ts";
 import { computeWeekLevelBlockers, weekLevelBlockerRows } from "./recon_week_blockers.ts";
+import { weekParts } from "./plan_gate.ts";
 import type { BlockerRow } from "./recon_week_blocker_rows.ts";
 import { correlationIdFrom, idempotencyKeyFrom, isLegacyCleanupWeek, withWeekChange, type WeekChangeOutcome } from "./recon_week_change.ts";
 import {
@@ -252,6 +253,7 @@ async function loadUnattributedForWeek(
 
 async function loadOrgReconProfile(orgId: string): Promise<OrgReconProfile> {
   const sb = getServiceClient();
+  const parts = await weekParts(orgId);
   const { data: orgRow } = await sb
     .from("organizations")
     .select("service_lines, enabled_modules")
@@ -262,7 +264,8 @@ async function loadOrgReconProfile(orgId: string): Promise<OrgReconProfile> {
   const serviceLines = serviceLinesRaw.filter(
     (l): l is ReconServiceLine => l === "rideshare" || l === "rush_delivery" || l === "org",
   );
-  if (serviceLines.length === 0) serviceLines.push("rideshare");
+  // Nothing stored means an old rideshare company. A rental-only company has no driver weeks to check.
+  if (serviceLinesRaw.length === 0) serviceLines.push("rideshare");
 
   const { count: uberTripCount } = await sb
     .from("fleet_trips")
@@ -297,9 +300,9 @@ async function loadOrgReconProfile(orgId: string): Promise<OrgReconProfile> {
     serviceLines,
     hasUberDrivers: (uberTripCount ?? 0) > 0 || (uberBatchCount ?? 0) > 0,
     hasIndriveDrivers: (indriveCount ?? 0) > 0,
-    hasTollTags: (tagCount ?? 0) > 0,
-    hasRoamFuelCards: fuelPrograms.roam,
-    hasSelfServeJaa: fuelPrograms.own,
+    hasTollTags: parts.tolls && (tagCount ?? 0) > 0,
+    hasRoamFuelCards: parts.fuel && fuelPrograms.roam,
+    hasSelfServeJaa: parts.fuel && fuelPrograms.own,
     rushDeliveryEnabled,
   };
 }
@@ -703,7 +706,7 @@ async function computeWeekDesk(
   run: WeekRunRow,
 ): Promise<DeskBuild> {
   const profileStarted = Date.now();
-  const profile = await loadOrgReconProfile(orgId);
+  const [profile, parts] = await Promise.all([loadOrgReconProfile(orgId), weekParts(orgId)]);
   logReconPhase("profile", profileStarted, { weekKey, line });
 
   const sourcesStarted = Date.now();
@@ -771,10 +774,16 @@ async function computeWeekDesk(
         .filter((s): s is RunStepId => s != null),
     ),
   ];
-  const hiddenSteps = hiddenLaneSteps({
-    applicableSourceIds: sources.filter((s) => s.requirement !== "not_applicable").map((s) => s.id),
-    blockerStepIds,
-  });
+  const hiddenSteps = [...new Set<RunStepId>([
+    ...hiddenLaneSteps({
+      applicableSourceIds: sources.filter((s) => s.requirement !== "not_applicable").map((s) => s.id),
+      blockerStepIds,
+    }),
+    // Steps of a feature the company doesn't have: a week with Tolls alone ends after the tolls.
+    ...(parts.tolls ? [] : ["tolls", "tag_account"] as RunStepId[]),
+    ...(parts.fuel ? [] : ["fuel"] as RunStepId[]),
+    ...(parts.pay ? [] : ["trips_earnings", "settlement_preview", "close"] as RunStepId[]),
+  ])];
   const hiddenSet = new Set<RunStepId>(hiddenSteps);
 
   const evaluation = evaluateRun({ sources: sourceSnaps, stepCounts: liveCounts, completedSteps, hiddenSteps });

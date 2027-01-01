@@ -144,8 +144,8 @@ describe('buildCanonicalImportEvents', () => {
         promotions: 0,
         tips: 0,
         refundsAndExpenses: 0,
-        cashCollected: 34051.85,
-        bankTransferred: 58668.5,
+        cashCollected: 36210.68,
+        bankTransferred: 62388.04,
       },
     };
     const org: OrganizationMetrics = {
@@ -181,13 +181,13 @@ describe('buildCanonicalImportEvents', () => {
       (e) => e.eventType === 'payout_bank' && e.metadata?.bankRole === 'driver_share',
     );
     expect(cash?.driverId).toBe(driverId);
-    expect(cash?.netAmount).toBeCloseTo(34051.85, 2);
+    expect(cash?.netAmount).toBeCloseTo(36210.68, 2);
     expect(orgBank?.netAmount).toBeCloseTo(88888, 2);
     expect(orgBank?.driverId).toBe('org-bank');
     expect(orgBank?.metadata?.organizationUuid).toBe(orgUuid);
     expect(orgBank?.metadata?.bankRole).toBe('statement_net');
     expect(shareBank?.driverId).toBe(driverId);
-    expect(shareBank?.netAmount).toBeCloseTo(58668.5, 2);
+    expect(shareBank?.netAmount).toBeCloseTo(62388.04, 2);
     expect(cash?.idempotencyKey).toBe(`${batchId}|payout|cash|${driverId}`);
   });
 
@@ -199,7 +199,7 @@ describe('buildCanonicalImportEvents', () => {
         periodEarningsGross: 0,
         fareComponents: 0,
         statementNetFare: 0,
-        promotions: 197.23,
+        promotions: 209.74,
         tips: 0,
         refundsAndExpenses: 0,
       },
@@ -343,14 +343,14 @@ describe('buildCanonicalImportEvents', () => {
       organizationMetrics: {
         periodStart: '2026-08-10',
         periodEnd: '2026-08-16',
-        totalEarnings: 64155.16,
-        netFare: 63479.4,
+        totalEarnings: 68222.54,
+        netFare: 67503.96,
         balanceStart: 0,
         balanceEnd: 0,
         periodChange: 0,
         fleetProfitMargin: 0,
         cashPosition: 0,
-        bankTransfer: 37838.9,
+        bankTransfer: 40237.88,
         refundsToll: 3660,
       },
       uberStatementsByDriverId: {},

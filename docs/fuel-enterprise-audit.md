@@ -34,7 +34,7 @@ by a rule the owner set and can trace line by line, from the fills the driver sc
   **diesel** line had been refused as "price off the typical price".
 
 - 23 Nov (during the 16–22 Nov test, `39af6d0f`): toll `week_result_live` counts carried dispute results in a
-  driver's owes (Keron J$0 → J$120; migration `20261123174320`); Disputes blue box removed. Local Fleet app now runs
+  driver's owes (Keron J$0 → J$•••; migration `20261123174320`); Disputes blue box removed. Local Fleet app now runs
   from `C:/Roam/Goride-fuel` with its own `pnpm install` (Deno had broken the shared node_modules).
   Later 23 Nov (LIVE but NOT on GitHub — owner asked not to push yet): migration `20261123182545` (carried
   dispute/take-back/correction parts + `carriedOwesMinor` on week result and driver toll statements; only
@@ -42,12 +42,12 @@ by a rule the owner set and can trace line by line, from the fills the driver sc
   TOLL_IDENTITY_UNBALANCED cleared. Uncommitted in Goride-fuel: that migration + tests, finance-core
   closeInvariants carried subtract, fleet-core bundle, Tolls screen eye-per-driver + Driver pays tile.
   ANY push to main before these are committed would roll the server back — commit them in the next push.
-  Open: Uber J$80 late tip (22 Oct trip, `payments_order` "trip fare adjust order") looks unsaved — check at step 6.
+  Open: Uber J$••• late tip (22 Oct trip, `payments_order` "trip fare adjust order") looks unsaved — check at step 6.
   `toll_dispute_commands_test` p02-w and `toll_screen_reads_disputes_test` "6 rider command" fail on today's date
   (pre-existing, date-driven).
 
 **Where the owner is right now**
-- 16–22 Nov gas-card statement uploaded; both lines saved (18 Nov diesel, 19 Nov J$5,000), Keron's scans priced.
+- 16–22 Nov gas-card statement uploaded; both lines saved (18 Nov diesel, 19 Nov J$•••), Keron's scans priced.
 - Next: the owner uploads the other files for **16–22 Nov** and runs the week through Week Reconciliation
   as the first real end-to-end test of the new screens. **Stop before "Finalize fuel"** and decide step 1 below.
 - Ask the owner / Keron / Roam why a petrol Roomy has a **diesel** card line on 18 Nov (Jampet).
@@ -145,7 +145,7 @@ Passed: 1, 2, 3, 8, 9, 12, 13, 14, 15, 17, 18, 20, 21a, 21b (server + dialog).
 |---|---|---|
 | 4 | Lock with a recommended-only gap charge → refused, naming the car; after review it locks and the statement exists. | partial |
 | 5 | A statement can't be written → nothing locks; the screen names the driver (screen 11 built). | partial — no rollback test |
-| 6 | Card statement line 10 Nov J$5,000 at 197,043 km attaches to the scan; the week counts J$5,000 once; one evidence row. | partial — not end-to-end |
+| 6 | Card statement line 10 Nov J$••• at 197,043 km attaches to the scan; the week counts J$••• once; one evidence row. | partial — not end-to-end |
 | 7 | 18 Nov card fill with no statement → "Waiting for the card statement", can't lock; statement arrives → priced, lock allowed. | screens built; check on the 16–22 Nov week |
 | 10 | After go-live every week up to 9 Nov shows the same numbers; no new line for them. | re-run the sweep SQL after the first real lock |
 | 11 | Reopen → lines reversed; re-lock writes new lines; closed weeks unchanged. | partial — no line-level test |

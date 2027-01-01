@@ -11,11 +11,11 @@ const lines = [{ driverId: KERON, driverFirstName: 'Keron', driverLastName: 'Bro
 describe('Uber money from a closed week', () => {
   it('names the driver and the weeks in plain words', () => {
     const [m] = summariseMovedForward(
-      [{ driverId: KERON, fromWeek: '2026-11-30', toWeek: '2026-12-07', rows: 1, amount: -1190.15 }],
+      [{ driverId: KERON, fromWeek: '2026-11-30', toWeek: '2026-12-07', rows: 1, amount: -980.40 }],
       lines,
     );
     expect(movedForwardMessage(m)).toBe(
-      '1 Uber adjustment from the closed week of 30 Nov was added to the week of 7 Dec: −J$1,190.15 (Keron Brown).',
+      '1 Uber adjustment from the closed week of 30 Nov was added to the week of 7 Dec: −J$980.40 (Keron Brown).',
     );
   });
 

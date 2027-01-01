@@ -10,6 +10,7 @@ import { join } from "node:path";
 import { _android, expect, test, type AndroidDevice, type Page } from "@playwright/test";
 import { TESTCOPY_API } from "../e2e/testcopySlot";
 import { btn, lit, menu, sBtn, sha, sheet, sql, store, toast, type Person } from "../e2e/partnersCheckHelpers";
+import { driver, garage, order, orderPhoto, putAway, stateOf } from "../e2e/mechanicsHelpers";
 
 const PKG = "co.roam.plug.partners.testcopy"; const RETURN = `${PKG}://login`;
 const exe = join(process.env.LOCALAPPDATA ?? "", "Android/Sdk/platform-tools/adb.exe"); const ADB = existsSync(exe) ? exe : "adb";
@@ -28,7 +29,7 @@ async function attach() {
   for (let turn = 0; ; turn++) {
     try { const v = await device.webView({ pkg: PKG }, { timeout: 6000 }); page = await v.page(); page.setDefaultTimeout(10_000); return; } catch (e) {
       const pid = sh(`pidof ${PKG}`); const crashed = sh("logcat -d -b crash -t 40").includes(PKG);
-      console.log(`      attach again: running ${pid || "no"}, in front ${inFront()}, crashed ${crashed}`); if (turn || !pid || crashed) throw e;
+      console.log(`      attach again: running ${pid || "no"}, in front ${inFront()}, crashed ${crashed}`); if (turn > 2 || !pid || crashed) throw e; await wait(1500);
       await device.close(); device = (await _android.devices())[0];
     }
   }
@@ -100,9 +101,9 @@ async function tap(what: RegExp) {
   throw new Error(`Not on the phone's screen: ${what}. ${seen}`);
 }
 /** Google delivers it, sent with the owner's own gcloud sign-in; the same message as the server's (_shared/fcmSend.ts, morningPush). */
-async function google(token: string, title: string, body: string, business: string) {
+async function google(token: string, title: string, body: string, business: string, job?: string) {
   const key = spawnSync("gcloud", ["auth", "print-access-token"], { encoding: "utf8", shell: true }).stdout.trim();
-  const r = await fetch("https://fcm.googleapis.com/v1/projects/roam-rush/messages:send", { method: "POST", headers: { Authorization: `Bearer ${key}`, "x-goog-user-project": "roam-rush", "Content-Type": "application/json" }, body: JSON.stringify({ message: { token, notification: { title, body }, data: { url: `/reorder?business=${business}` }, android: { priority: "NORMAL", ttl: "10800s", notification: { channel_id: "reorder", tag: `reorder-${business}` } } } }) });
+  const r = await fetch("https://fcm.googleapis.com/v1/projects/roam-rush/messages:send", { method: "POST", headers: { Authorization: `Bearer ${key}`, "x-goog-user-project": "roam-rush", "Content-Type": "application/json" }, body: JSON.stringify({ message: { token, notification: { title, body }, data: { url: job ? `/jobs/${job}?business=${business}` : `/reorder?business=${business}` }, android: job ? { priority: "HIGH", ttl: "1800s", notification: { channel_id: "jobs", tag: `job-${job}` } } : { priority: "NORMAL", ttl: "10800s", notification: { channel_id: "reorder", tag: `reorder-${business}` } } } }) });
   if (!r.ok) throw new Error(`Google: ${r.status} ${(await r.text()).slice(0, 300)}`);
 }
 /** This app's messages on the phone now. */
@@ -126,6 +127,36 @@ test("r19, r20, r27: turned on, a real alert arrives, a second replaces it, tapp
 });
 test("r25: signed out: this phone is forgotten", async () => {
   const s = await lowStore(); sh(`pm grant ${PKG} android.permission.POST_NOTIFICATIONS`); await sBtn(page, "Turn on").click(); await toast(page, "Phone alerts are on"); expect(tokenOf(s.owner)).not.toBe(""); await go("/account"); await btn(page, "Sign out").first().click(); await expect(page.getByLabel("Email")).toBeVisible(); await expect.poll(() => tokenOf(s.owner), { timeout: 15_000 }).toBe("");
+});
+test("m1: a garage turns alerts on from Home, a real new-order alert arrives with the app closed, and a tap opens that order", async () => {
+  test.setTimeout(150_000); const g = await garage({}), c = await driver(); try {
+    await signIn(g.owner); await btn(page, "Turn on").click(); await expect.poll(inFront).toContain("permission"); await tap(/permission_allow_button/); await toast(page, "Order alerts are on"); const token = tokenOf(g.owner); expect(token.length).toBeGreaterThan(50);
+    const { id } = await order(g, c.p, { car: c.car }); const [title, words] = JSON.parse(sql(`select jsonb_build_array(title, words) from partners.job_notice where order_id = ${lit(id)} and channel = 'phone' and user_id = ${lit(g.owner.id)}`)) as string[]; expect(title).toBe("New order"); expect(words).not.toMatch(/Dana|7421/);
+    await wait(1500); sh("input keyevent 3"); await wait(1500); sh(`am kill ${PKG}`); await wait(1000); const at = Date.now(); await google(token, title, words, g.id, id); await expect.poll(() => messages(), { timeout: 40_000 }).toEqual([expect.stringMatching(/^New order\|.*\|jobs$/)]); console.log("      arrived after", ((Date.now() - at) / 1000).toFixed(1), "s");
+    sh("cmd statusbar expand-notifications"); await wait(1200); await tap(/^New order/); await expect.poll(inFront, { timeout: 15_000 }).toContain(PKG); await wait(2500); await attach(); await expect(page.getByRole("heading", { level: 1 })).toHaveText("New job");
+  } finally { putAway([g]); }
+});
+test("m2: an order from yes to checked in, a price with a big photo sent, and still there after a restart", async () => {
+  test.setTimeout(150_000); const g = await garage({ problems: true, fee: 2000, feeOff: true }), c = await driver(); try {
+    const { id } = await order(g, c.p, { car: c.car, problem: { area: "brakes", words: "They squeal", canDrive: true, photos: [await orderPhoto(c.p)] }, fee: 2000 }); await signIn(g.owner); await expect(page.getByRole("region", { name: "New", exact: true }).getByRole("link").first()).toBeVisible(); await go(`/jobs/${id}`);
+    await expect(page.getByRole("list", { name: "Their photos" }).locator("img")).toHaveCount(1); await btn(page, /^Yes,/).click(); await toast(page, "Booked. The customer was told"); await btn(page, "Car is here").click(); await sheet(page).getByLabel("Odometer").fill("48250"); await sBtn(page, "Check in").click(); await toast(page, "Checked in"); await btn(page, "Send prices").click(); await btn(page, "Add a job").click();
+    await sheet(page).getByLabel("Price", { exact: true }).fill("9500"); await sBtn(page, "More").click(); await sheet(page).getByTestId("photo-files").waitFor({ state: "attached" }); await sheet(page).getByTestId("photo-files").evaluate(async (box: HTMLInputElement) => { const k = document.createElement("canvas"); k.width = 3000; k.height = 2000; k.getContext("2d")!.fillRect(0, 0, 3000, 2000); const b = await new Promise<Blob>((r) => { k.toBlob((x) => r(x!), "image/jpeg"); }); const d = new DataTransfer(); d.items.add(new File([b], "a.jpg", { type: "image/jpeg" })); box.files = d.files; box.dispatchEvent(new Event("change", { bubbles: true })); });
+    await expect(sheet(page).getByRole("button", { name: /Remove photo/ })).toHaveCount(1); await sBtn(page, "Add").click(); await btn(page, "Send to customer").click(); await toast(page, /Sent/); expect(sql(`select count(*) from partners.job_photo p join partners.job_line l on l.id = p.line_id join partners.job_quote q on q.id = l.quote_id where q.order_id = ${lit(id)}`)).toBe("1"); expect(stateOf(id)).toBe("at_shop"); await restart(); await go(`/jobs/${id}`); await expect(page.getByText("Waiting for their OK").first()).toBeVisible();
+  } finally { putAway([g]); }
+});
+test("m3: no signal on Jobs: says so, a step isn't lost in silence, and it comes back", async () => {
+  const g = await garage({}), c = await driver(); try {
+    const { id } = await order(g, c.p, { car: c.car }); await signIn(g.owner); await expect(page.getByRole("region", { name: "New", exact: true }).getByRole("link").first()).toBeVisible(); await go(`/jobs/${id}`); const yes = btn(page, /^Yes,/); await expect(yes).toBeVisible(); /* Cuts a connection that is already open too. */ await page.context().setOffline(true); signal(false); if (await yes.isEnabled()) { await yes.click(); await expect(page.getByRole("alert").or(page.locator("[data-toast]")).or(page.getByText(/offline|connect/i)).first()).toBeVisible({ timeout: 20_000 }); } expect(stateOf(id)).toBe("asked");
+    signal(true); await page.context().setOffline(false); await expect(yes).toBeEnabled({ timeout: 30_000 }); await yes.click(); await expect.poll(() => stateOf(id), { timeout: 20_000 }).toBe("accepted");
+  } finally { putAway([g]); }
+});
+test("m4: Reorder alerts off in Android's settings: orders still ring; New orders off: the page says so", async () => {
+  test.setTimeout(120_000); const g = await garage({}); const kind = async (id: string) => { sh("am force-stop com.android.settings"); sh(`am start -W -a android.settings.CHANNEL_NOTIFICATION_SETTINGS --es android.provider.extra.APP_PACKAGE ${PKG} --es android.provider.extra.CHANNEL_ID ${id}`); await wait(1500); await tap(/^(Show notifications|Allow notifications)|switch_widget|android:id\/checkbox/); await wait(800); sh(`am start -n ${PKG}/co.roam.plug.partners.MainActivity`); await wait(1500); };
+  const on = (channel: string) => page.evaluate(async (c) => ((await (window as any).Capacitor.Plugins.PhoneBars.alertsOn({ channel: c })) as { on: boolean }).on, channel); try {
+    sh(`pm grant ${PKG} android.permission.POST_NOTIFICATIONS`); await signIn(g.owner); await expect(page.getByText("No new orders")).toBeVisible(); expect([await on("reorder"), await on("jobs")]).toEqual([true, true]);
+    await kind("reorder"); expect([await on("reorder"), await on("jobs"), await on("")]).toEqual([false, true, true]); await expect(page.getByText(/Order alerts are off/)).toHaveCount(0);
+    await kind("jobs"); expect(await on("jobs")).toBe(false); await expect(page.getByText(/Order alerts are off/)).toBeVisible();
+  } finally { putAway([g]); }
 });
 /** Only with UPDATE=1: installs the last built app over this one. The phone may ask "Install via USB?": tap Install. */
 test("r36: an update over the top: still signed in, the waiting sale kept and sent", async () => {

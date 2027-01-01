@@ -1,0 +1,231 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Hand over - Step 2: Photos | Roam Fleet</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-surface": "#151a31",
+            "surface-container-lowest": "#ffffff",
+            "on-tertiary": "#ffffff",
+            "inverse-surface": "#2a2f47",
+            "surface-container-highest": "#dde1ff",
+            "on-primary-fixed": "#0f0069",
+            "on-tertiary-container": "#e3d5ff",
+            "surface-tint": "#4d44e3",
+            "on-error-container": "#93000a",
+            "on-primary-fixed-variant": "#3323cc",
+            "secondary-fixed-dim": "#89ceff",
+            "inverse-on-surface": "#f0efff",
+            "on-secondary-container": "#004666",
+            "surface-container-high": "#e5e7ff",
+            "on-secondary-fixed": "#001e2f",
+            "tertiary-fixed": "#e9ddff",
+            "surface-variant": "#dde1ff",
+            "error-container": "#ffdad6",
+            "secondary-container": "#39b8fd",
+            "on-error": "#ffffff",
+            "on-background": "#151a31",
+            "outline-variant": "#c7c4d8",
+            "inverse-primary": "#c3c0ff",
+            "on-primary-container": "#dad7ff",
+            "on-secondary": "#ffffff",
+            "on-tertiary-fixed-variant": "#5516be",
+            "surface-dim": "#d4d8f7",
+            "error": "#ba1a1a",
+            "background": "#fbf8ff",
+            "secondary-fixed": "#c9e6ff",
+            "surface-container-low": "#f3f2ff",
+            "tertiary": "#571ac0",
+            "on-surface-variant": "#464555",
+            "outline": "#777587",
+            "surface-bright": "#fbf8ff",
+            "primary": "#3525cd",
+            "on-primary": "#ffffff",
+            "on-tertiary-fixed": "#23005c",
+            "surface-container": "#ececff",
+            "primary-fixed": "#e2dfff",
+            "tertiary-fixed-dim": "#d0bcff",
+            "secondary": "#006591",
+            "primary-container": "#4f46e5",
+            "tertiary-container": "#6f3dd9",
+            "surface": "#fbf8ff",
+            "primary-fixed-dim": "#c3c0ff",
+            "on-secondary-fixed-variant": "#004c6e"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-lg": "1.25rem",
+            "margin": "1.25rem",
+            "gutter": "1rem",
+            "space-xl": "1.5rem",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "space-md": "1rem"
+          },
+          "fontFamily": {
+            "label-lg": ["Plus Jakarta Sans"],
+            "card-title": ["Plus Jakarta Sans"],
+            "label-chip": ["Plus Jakarta Sans"],
+            "display-lg": ["Plus Jakarta Sans"],
+            "body-sm": ["Inter"],
+            "title-sm": ["Plus Jakarta Sans"],
+            "small-print": ["Inter"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "body-md": ["Inter"],
+            "top-bar-title": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "card-title": ["17px", { "lineHeight": "22px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "label-chip": ["13px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "display-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "title-sm": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "small-print": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "headline-lg": ["24px", { "lineHeight": "30px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "top-bar-title": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .roam-card-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .roam-btn-glow {
+      box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface min-h-screen antialiased">
+<div class="max-w-[390px] mx-auto px-margin pt-4 pb-8 flex flex-col gap-gutter">
+<!-- 1. Step Frame Header -->
+<header class="flex flex-col gap-3">
+<div class="flex items-center gap-3">
+<button aria-label="Go back" class="w-10 h-10 rounded-full bg-surface-container-lowest border border-outline-variant/40 flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[20px]">arrow_back</span>
+</button>
+<div class="flex flex-col">
+<h1 class="font-top-bar-title text-top-bar-title text-on-surface">Hand over</h1>
+<p class="font-small-print text-small-print text-on-surface-variant">Step 2 of 6</p>
+</div>
+</div>
+<!-- 6-segment progress bar -->
+<div aria-valuemax="6" aria-valuemin="1" aria-valuenow="2" class="grid grid-cols-6 gap-1.5" role="progressbar">
+<div class="h-1.5 rounded-full bg-primary-container"></div>
+<div class="h-1.5 rounded-full bg-primary-container"></div>
+<div class="h-1.5 rounded-full bg-surface-container-high"></div>
+<div class="h-1.5 rounded-full bg-surface-container-high"></div>
+<div class="h-1.5 rounded-full bg-surface-container-high"></div>
+<div class="h-1.5 rounded-full bg-surface-container-high"></div>
+</div>
+</header>
+<!-- 2. Compact Rental Context Card -->
+<section class="bg-surface-container-lowest rounded-[24px] p-space-lg border border-outline-variant/30 roam-card-shadow flex flex-col gap-2">
+<div class="font-card-title text-card-title text-on-surface">
+        R-1042 · Shanice Morgan
+      </div>
+<div class="flex items-center gap-2 text-on-surface-variant">
+<span class="material-symbols-outlined text-[18px] text-primary-container">directions_car</span>
+<span class="font-body-sm text-body-sm">5138KT · Toyota Roomy 2019</span>
+</div>
+<div class="flex items-center gap-2 text-on-surface-variant">
+<span class="material-symbols-outlined text-[18px] text-primary-container">calendar_today</span>
+<span class="font-small-print text-small-print">Mon 11 Jan 2:00 PM – Thu 14 Jan 2:00 PM · 3 days</span>
+</div>
+</section>
+<!-- 3. Section Heading Row -->
+<div class="flex items-center justify-between pt-1">
+<h2 class="font-card-title text-card-title text-on-surface">Six photos</h2>
+<span class="px-3 py-1 rounded-full bg-surface-container text-on-surface-variant font-label-chip text-label-chip">
+        4 of 6
+      </span>
+</div>
+<!-- 4. Six Photo Boxes (2-column grid) -->
+<section class="grid grid-cols-2 gap-3">
+<!-- Front (Done) -->
+<div class="bg-surface-container-lowest rounded-[20px] p-2.5 border border-outline-variant/30 roam-card-shadow flex flex-col items-center gap-2">
+<div class="relative w-full aspect-[4/3] rounded-[14px] bg-surface-container-low flex items-center justify-center">
+<span class="material-symbols-outlined text-[32px] text-on-surface-variant">directions_car</span>
+<span class="absolute top-2 right-2 w-6 h-6 rounded-full bg-secondary-fixed text-on-secondary-fixed flex items-center justify-center">
+<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">check</span>
+</span>
+</div>
+<span class="font-title-sm text-title-sm text-on-surface pb-0.5">Front</span>
+</div>
+<!-- Back (Done) -->
+<div class="bg-surface-container-lowest rounded-[20px] p-2.5 border border-outline-variant/30 roam-card-shadow flex flex-col items-center gap-2">
+<div class="relative w-full aspect-[4/3] rounded-[14px] bg-surface-container-low flex items-center justify-center">
+<span class="material-symbols-outlined text-[32px] text-on-surface-variant">directions_car</span>
+<span class="absolute top-2 right-2 w-6 h-6 rounded-full bg-secondary-fixed text-on-secondary-fixed flex items-center justify-center">
+<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">check</span>
+</span>
+</div>
+<span class="font-title-sm text-title-sm text-on-surface pb-0.5">Back</span>
+</div>
+<!-- Left (Done) -->
+<div class="bg-surface-container-lowest rounded-[20px] p-2.5 border border-outline-variant/30 roam-card-shadow flex flex-col items-center gap-2">
+<div class="relative w-full aspect-[4/3] rounded-[14px] bg-surface-container-low flex items-center justify-center">
+<span class="material-symbols-outlined text-[32px] text-on-surface-variant">directions_car</span>
+<span class="absolute top-2 right-2 w-6 h-6 rounded-full bg-secondary-fixed text-on-secondary-fixed flex items-center justify-center">
+<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">check</span>
+</span>
+</div>
+<span class="font-title-sm text-title-sm text-on-surface pb-0.5">Left</span>
+</div>
+<!-- Right (Done + Not sent yet) -->
+<div class="bg-surface-container-lowest rounded-[20px] p-2.5 border border-outline-variant/30 roam-card-shadow flex flex-col items-center gap-2">
+<div class="relative w-full aspect-[4/3] rounded-[14px] bg-surface-container-low flex items-center justify-center">
+<span class="material-symbols-outlined text-[32px] text-on-surface-variant">directions_car</span>
+<span class="absolute top-2 right-2 w-6 h-6 rounded-full bg-secondary-fixed text-on-secondary-fixed flex items-center justify-center">
+<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">check</span>
+</span>
+<span class="absolute bottom-2 left-2 px-2 py-0.5 rounded-full bg-tertiary-fixed text-on-tertiary-fixed-variant font-label-chip text-[11px] leading-tight">
+            Not sent yet
+          </span>
+</div>
+<span class="font-title-sm text-title-sm text-on-surface pb-0.5">Right</span>
+</div>
+<!-- Inside (Next) -->
+<div class="bg-surface-container-lowest rounded-[20px] p-2.5 border-2 border-dashed border-primary-container roam-card-shadow flex flex-col items-center gap-2">
+<div class="relative w-full aspect-[4/3] rounded-[14px] bg-primary-fixed/40 flex items-center justify-center">
+<span class="material-symbols-outlined text-[32px] text-primary-container">photo_camera</span>
+</div>
+<span class="font-title-sm text-title-sm text-primary-container pb-0.5">Inside</span>
+</div>
+<!-- Dashboard (Empty) -->
+<div class="bg-surface-container-lowest rounded-[20px] p-2.5 border border-outline-variant/30 roam-card-shadow flex flex-col items-center gap-2">
+<div class="relative w-full aspect-[4/3] rounded-[14px] bg-surface-container-low flex items-center justify-center">
+<span class="material-symbols-outlined text-[32px] text-outline">photo_camera</span>
+</div>
+<span class="font-title-sm text-title-sm text-on-surface-variant pb-0.5">Dashboard</span>
+</div>
+</section>
+<!-- 5. Main Button at the Bottom -->
+<div class="pt-2">
+<button class="w-full h-[52px] rounded-[14px] bg-gradient-to-r from-primary-container to-secondary-container text-on-primary font-label-lg text-label-lg flex items-center justify-center gap-2 roam-btn-glow active:scale-[0.98] transition-all" type="button">
+<span class="material-symbols-outlined text-[20px]">photo_camera</span>
+<span>Take photo: Inside</span>
+</button>
+</div>
+</div>
+</body></html>

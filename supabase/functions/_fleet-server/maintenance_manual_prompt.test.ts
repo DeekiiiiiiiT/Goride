@@ -188,3 +188,16 @@ Deno.test("a Japanese name that the model leaves untranslated is kept, not silen
   assertEquals(parsed.dropped, 0);
   assertEquals(parsed.rows[0].partAsPrinted, "エンジンオイル");
 });
+
+Deno.test("the severe-driving letters are never a condition on the car", () => {
+  const remark = (applies_to: string) =>
+    parseManualPage({ rows: [{ part: "Engine oil", applies_to, normal_km: 15000, severe_km: 7500 }] }).rows[0].appliesTo;
+  assertEquals(remark("Severe condition: A, C, D, E"), null);
+  assertEquals(remark("【 】条件：A・C・D・E"), null);
+  assertEquals(remark("4WD vehicles (viscous differential), Severe condition: A, C"), "4WD vehicles (viscous differential)");
+  assertEquals(remark("4WD (severe conditions A and C)"), "4WD");
+  assertEquals(remark("Severe condition: A, C, CVT"), "CVT");
+  assertEquals(remark("Severe cold area vehicles"), "Severe cold area vehicles");
+  assertEquals(remark("Type A"), "Type A");
+  if (!buildManualPagePrompt({ pageNo: 4, manualTitle: "x", market: "JP" }).includes("never put them in applies_to")) throw new Error("the reader must be told");
+});
