@@ -216,3 +216,27 @@ Deno.test({ name: "storage clean-up: fleet ops may check what would go, and only
     assertEquals((await page.json()).canPurge, !looks && role !== "fleet_ops", `${role} canPurge`);
   }
 } });
+
+Deno.test({ name: "feature switches: an analyst is refused on every one, the owner and support still can", ...quiet, fn: async () => {
+  const may: Record<string, string[]> = {
+    strict_org_isolation: [...PLATFORM_OWNERS, "platform_support"],
+    strict_org_filter: [...PLATFORM_OWNERS, "platform_support"],
+    rush_ui: PLATFORM_OWNERS,
+  };
+  const wrong: string[] = [];
+  for (const [name, allowed] of Object.entries(may)) {
+    for (const role of EVERYONE) {
+      const r = await call(core, ["POST", `${P}/admin/feature-flags/${name}`], [role], { enabled: true });
+      if ((r.status === 200) !== allowed.includes(role) || (!allowed.includes(role) && (r.status !== 403 || r.changes.length))) {
+        wrong.push(`${role} ${name} → ${r.status} ${r.text.slice(0, 120)} ${r.changes.join(", ")}`);
+      }
+    }
+  }
+  const others = unique(core.routes.filter((r) => isChange(r) && /feature-flags|kill|tiered/.test(r.path)).map((r) => [r.method, r.path]));
+  for (const address of others) {
+    const r = await call(core, address, ["platform_analyst"], { enabled: true });
+    if (r.status !== 403 || r.changes.length) wrong.push(`platform_analyst ${address.join(" ")} → ${r.status}`);
+  }
+  assert(others.length >= 3, `found only ${others.length} switch addresses`);
+  assertEquals(wrong, []);
+} });

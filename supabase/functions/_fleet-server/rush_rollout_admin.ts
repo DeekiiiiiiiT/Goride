@@ -72,12 +72,15 @@ export function isRushRolloutFlag(flagName: string): flagName is RushRolloutFlag
   return (RUSH_ROLLOUT_FLAG_NAMES as readonly string[]).includes(flagName);
 }
 
-/** Rush rollout flags: platform staff only. Other flags: owner/staff or fleet_owner scoped to own org. */
+/** Rush rollout flags: platform owner only. Other flags: owner/support or fleet_owner scoped to own org. An analyst only looks. */
 export function canMutateFeatureFlag(
   user: RbacUser,
   flagName: string,
   targetOrgId?: string | null,
 ): { allowed: boolean; reason?: string } {
+  if (user.resolvedRole === "platform_analyst") {
+    return { allowed: false, reason: "Your access is look-only. Ask an owner to make this change." };
+  }
   if (flagName === FEATURE_FLAGS.STRICT_ORG_ISOLATION) {
     if (!hasPlatformStaffAccess(user) && !hasPlatformOwnerAccess(user)) {
       return { allowed: false, reason: "The strict org isolation switch requires platform staff" };

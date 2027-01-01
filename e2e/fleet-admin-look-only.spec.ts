@@ -116,6 +116,19 @@ test("server: fleet ops may check a storage clean-up but not run it", async () =
   expect((await ops("POST", "/fleet-core/fleet-admin/storage/cleanup", { dryRun: true })).status).not.toBe(403);
 });
 
+test("server: the analyst cannot change a feature switch and support can", async () => {
+  // A switch nothing reads, so no company in the test copy is affected.
+  const path = "/fleet-core/admin/feature-flags/look_only_check";
+  const saved = () => sql("select count(*) from public.kv_store_37f42386 where key like '%look_only_check%'");
+  try {
+    expect((await caller(await staffToken("platform_analyst"))("POST", path, { enabled: true })).status).toBe(403);
+    expect(saved()).toBe("0");
+    expect((await caller(await staffToken("platform_support"))("POST", path, { enabled: true })).status).toBe(200);
+  } finally {
+    sql("delete from public.kv_store_37f42386 where key like '%look_only_check%'");
+  }
+});
+
 const PAGES = [
   "", "/companies", `/companies/${ORG}`, `/companies/${ORG}/people`, `/companies/${ORG}/cars`, "/sign-ups", "/sign-ups/rejected", "/people", "/toll-platforms", "/trackers",
   "/gas-cards", "/gas-cards/by-hand", "/gas-cards/setup", "/gas-cards/upload", "/health", "/health/storage", "/audit-log", "/staff",
