@@ -251,6 +251,16 @@ Deno.test("Honda's gearbox and oil-monitor rows are each for their own cars, nev
   assertEquals(isCarRemark("Timing belt equipped vehicles"), true);
   assertEquals(isCarRemark("M/T"), true);
   assertEquals(isCarRemark(null, "Manual transmission oil"), true);
-  assertEquals(isCarRemark(null, "Automatic transmission oil"), false);
+  assertEquals(isCarRemark(null, "Engine oil"), false);
+  assertEquals(isCarRemark("when replacing the timing belt", "Water pump"), false);
+
+  // Printed twice with nothing to tell them apart: still a choice for the owner.
+  const same = buildDraftRows({
+    manualId: "0f0f0f0f-1111-4222-8333-444455556666",
+    pageNo: 26,
+    parsed: [row({ appliesTo: null }), row({ appliesTo: "Without oil monitor system", normalKm: 9000 })],
+    categories: CATEGORIES,
+  });
+  assertEquals(same.rows.map((r) => r.confidence), ["uncertain", "uncertain"]);
   assertEquals(isCarRemark("platinum plug, iridium plug", "Spark plug"), false);
 });

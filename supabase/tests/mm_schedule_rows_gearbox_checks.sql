@@ -28,7 +28,8 @@ VALUES
   (pg_temp.id(102), pg_temp.id(1), '{}', 'JP', 'GearMaker', 'One', NULL, 'One automatic row', 'manuals/gear-2.pdf', repeat('e', 64), 28, 25, 26, 'waiting_check', 'schedule');
 INSERT INTO public.maintenance_service_categories (id, kind, code, name, status) VALUES
   (pg_temp.id(201), 'component', 'GEAR_TEST_OIL', 'Gear test oil', 'active'), (pg_temp.id(202), 'component', 'GEAR_TEST_BELT', 'Gear test belt', 'active'),
-  (pg_temp.id(203), 'component', 'GEAR_TEST_ENGINE', 'Gear test engine oil', 'active'), (pg_temp.id(204), 'component', 'GEAR_TEST_DIFF', 'Gear test diff oil', 'active');
+  (pg_temp.id(203), 'component', 'GEAR_TEST_ENGINE', 'Gear test engine oil', 'active'), (pg_temp.id(204), 'component', 'GEAR_TEST_DIFF', 'Gear test diff oil', 'active'),
+  (pg_temp.id(205), 'component', 'GEAR_TEST_PUMP', 'Gear test pump', 'active'), (pg_temp.id(206), 'component', 'GEAR_TEST_TWO', 'Gear test two', 'active');
 INSERT INTO public.maintenance_task_templates (id, task_name, applies_to, task_code, template_scope, platform_id, component_id, interval_km, status, source_type, confidence, manual_id, evidence_page, evidence_url, applicable_vehicle_classes)
 SELECT pg_temp.id(300 + v.n), v.name || COALESCE(' (' || v.remark || ')', ''), v.remark, 'gear-test-' || v.n, 'platform', pg_temp.id(1), pg_temp.id(200 + v.part), v.km, 'draft', 'maker_manual', 'likely', pg_temp.id(100 + v.book), 25, 'r2:private/manuals/gear.pdf', ARRAY['car']
 FROM (VALUES
@@ -36,7 +37,9 @@ FROM (VALUES
   (3, 1, 1, 'Manual transmission oil', NULL, 63000), (4, 1, 2, 'Timing belt', 'Timing belt equipped vehicles', 100000),
   (5, 1, 3, 'Engine oil', 'With oil monitor system', 20000), (6, 1, 3, 'Engine oil', 'Without oil monitor system', 15000),
   (7, 1, 4, 'Differential oil', '4WD vehicle (viscous differential)', 60000), (8, 1, 4, 'Differential oil', '4WD vehicle, REALTIME AWD vehicle', 80000),
-  (11, 2, 1, 'Automatic transmission oil', 'Automatic transmission vehicle', 64000)) AS v(n, book, part, name, remark, km);
+  (11, 2, 1, 'Automatic transmission oil', 'Automatic transmission vehicle', 64000), (12, 2, 5, 'Water pump', 'when replacing the timing belt', 90000),
+  (13, 2, 2, 'Timing belt', 'Timing belt equipped vehicles, except turbo', 90000), (14, 2, 6, 'Transmission oil', 'Automatic transmission or CVT vehicle', 65000),
+  (15, 2, 1, 'Manual transmission oil', NULL, 66000)) AS v(n, book, part, name, remark, km);
 
 CREATE FUNCTION pg_temp.fits(p_book int, p_rule int) RETURNS text LANGUAGE sql AS $f$
   SELECT COALESCE(string_agg(vc.chassis_code, ' ' ORDER BY vc.id), 'none') FROM public.vehicle_catalog vc, public.maintenance_task_templates t
@@ -51,6 +54,12 @@ SELECT pg_temp.say('without an oil monitor', pg_temp.fits(1, 6), 'CVT AT6 MT5 BL
 SELECT pg_temp.say('a viscous 4WD', pg_temp.fits(1, 7), 'none');
 SELECT pg_temp.say('the other 4WD row', pg_temp.fits(1, 8), 'CVT4');
 SELECT pg_temp.say('automatic where the book has no CVT row', pg_temp.fits(2, 11), 'CVT AT6 BLANK BARE');
+SELECT pg_temp.say('a job that only mentions the belt', pg_temp.fits(2, 12), 'CVT AT6 MT5 BLANK BARE');
+SELECT pg_temp.say('except turbo does not prove a belt', pg_temp.fits(2, 13), 'none');
+SELECT pg_temp.say('one row for two gearboxes', pg_temp.fits(2, 14), 'CVT AT6 BLANK BARE');
+SELECT pg_temp.say('manual beside automatic', pg_temp.fits(2, 15), 'MT5');
+UPDATE public.maintenance_task_templates SET task_name = 'Automatic transmission oil', applies_to = NULL WHERE id = pg_temp.id(311);
+SELECT pg_temp.say('automatic named only in its name', pg_temp.fits(2, 11), 'CVT AT6 BLANK BARE');
 
 -- Approved one at a time in the printed order, as the nightly check does: the first row no longer blocks the right one.
 SELECT public.maintenance_manual_approve(pg_temp.id(101), ARRAY[pg_temp.id(300 + n)], NULL) FROM generate_series(1, 8) n ORDER BY n;
