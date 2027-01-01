@@ -19,7 +19,8 @@ async function realBook(name: string, model: string): Promise<File> {
   const pdf = await PDFDocument.load(readFileSync(join(DIR, name)), { ignoreEncryption: true, updateMetadata: false });
   const font = await pdf.embedFont(StandardFonts.Helvetica);
   const full = { model_codes: [], first_edition_date: null, country: "Japan", market: "JP", engine_codes: [], engine: null, title: `TC hand ${model}`, page_offset: 0, pages: [{ pdf_page: 1, reason: "intervals" }], ...ANSWER, model };
-  testcopyBook(full).match(/.{1,110}/g)!.forEach((line, i) => pdf.getPage(0).drawText(line, { x: 10, y: 10 + i * 4, size: 3, font }));
+  const box = pdf.getPage(0).getCropBox();
+  testcopyBook(full).match(/.{1,110}/g)!.forEach((line, i, all) => pdf.getPage(0).drawText(line, { x: box.x + 30, y: box.y + 30 + (all.length - i) * 4, size: 3, font }));
   return { name, mimeType: "application/pdf", buffer: Buffer.from(await pdf.save()) };
 }
 /** A small made-up owner's manual Roam reads as this car. */
