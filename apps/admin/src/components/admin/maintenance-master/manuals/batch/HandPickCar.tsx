@@ -3,7 +3,7 @@
  * catalogue (never typed), and its versions come up as a tick list. Works for any book, and one press brings Roam's own
  * answer back.
  */
-import { useMemo, useRef, useState } from "react";
+import { useEffect, useMemo, useRef, useState } from "react";
 import type { VehicleCatalogRecord } from "../../../../../types/vehicleCatalog";
 import { modelVersions, type CarChoices } from "../manualsApi";
 import { BTN_GLASS, LIcon } from "../library/libraryUi";
@@ -13,13 +13,14 @@ const SELECT =
   "mt-1 h-12 w-full rounded-2xl border border-[#c9bfff] bg-[#ffffff] px-3 text-[16px] text-[#1b1b21] focus:border-[#6d4aff] focus:outline-none focus:ring-2 focus:ring-[#6d4aff]/30 disabled:opacity-50";
 const LABEL = "block text-[14px] font-semibold text-[#484556]";
 
-export function HandPickCar({ token, catalog, make: readMake, startOpen, onPicked }: {
+export function HandPickCar({ token, catalog, make: readMake, startOpen, label = "Choose the cars myself", onPicked }: {
   token: string;
   catalog: VehicleCatalogRecord[];
   /** The make Roam read, when it read one: it is filled in, and can be changed. */
   make: string | null;
   /** Open at once when this is the answer the row is waiting for. */
   startOpen: boolean;
+  label?: string;
   onPicked: (choices: CarChoices) => void;
 }) {
   const makes = useMemo(() => catalogueModels(catalog), [catalog]);
@@ -29,6 +30,10 @@ export function HandPickCar({ token, catalog, make: readMake, startOpen, onPicke
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
   const asked = useRef(0);
+  // The row was closed, sent or removed while the versions were on their way: a late answer changes nothing.
+  useEffect(() => () => {
+    asked.current += 1;
+  }, []);
 
   const find = async (wanted: string) => {
     const mine = ++asked.current;
@@ -48,7 +53,7 @@ export function HandPickCar({ token, catalog, make: readMake, startOpen, onPicke
     return (
       <button type="button" className={BTN_GLASS} onClick={() => setOpen(true)} data-testid="mm-batch-hand-pick">
         <LIcon name="checklist" className="text-[18px]" />
-        Choose the cars myself
+        {label}
       </button>
     );
   }

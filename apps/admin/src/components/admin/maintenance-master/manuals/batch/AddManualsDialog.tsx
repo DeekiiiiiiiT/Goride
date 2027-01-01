@@ -442,7 +442,8 @@ export function AddManualsDialog({ open, token, catalog, preset, stuck, onClose,
       const answer = await scopePreview(token, uploadStartFor(row));
       // The row may have been removed while the preview was in flight, or its versions changed.
       if (!rowsRef.current.includes(row)) return;
-      if (versions && row.carVersions !== asked) return;
+      // Also for a book that asked nothing when this was sent: its cars may have been chosen by hand meanwhile.
+      if (row.carVersions !== asked) return;
       applyScopePreview(row, answer);
     } catch (err) {
       if (versions) {
@@ -457,7 +458,7 @@ export function AddManualsDialog({ open, token, catalog, preset, stuck, onClose,
       }
       // Nothing to say: the row keeps what it had. R9-3-02: an asked-again preview that fails drops the old answer
       // (it was about the row before the owner's change), so the row uploads exactly as it would without one.
-      if (again && row.scopePreview && rowsRef.current.includes(row)) {
+      if (again && row.scopePreview && row.carVersions === asked && rowsRef.current.includes(row)) {
         row.scopePreview = null;
         refreshRow(row);
       }
@@ -1329,7 +1330,7 @@ export function AddManualsDialog({ open, token, catalog, preset, stuck, onClose,
                 const isOpen = openRow === row.id;
                 const refusal = refusalAction(row);
                 // A car refusal used to say "upload it again": BU-ENG-24 shows the true line instead.
-                const quick = row.status === "not_sent" && refusal === "place_car" ? quickPlanFor(row) : null;
+                const quick = !row.pickedCars && row.status === "not_sent" && refusal === "place_car" ? quickPlanFor(row) : null;
                 const reason = rowReasonText(row, quick);
                 return (
                   <div

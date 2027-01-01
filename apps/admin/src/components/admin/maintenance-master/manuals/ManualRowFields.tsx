@@ -149,10 +149,12 @@ export function ManualRowFields({
   // Roam read the wrong car, or none: the owner picks it. Open at once where that is what the row is waiting for.
   const handPick = (
     <HandPickCar
+      key={row.pickedCars ? `picked-${rowCar(row)}` : "read"}
       token={token}
       catalog={catalog}
-      make={book.make}
+      make={row.pickedCars?.cars[0]?.make ?? book.make}
       startOpen={adding || row.status === "wrong_car"}
+      label={row.pickedCars ? "Choose another model" : undefined}
       onPicked={(found) => change(() => pickCars(row, found))}
     />
   );
@@ -284,7 +286,8 @@ export function ManualRowFields({
               <LIcon name="undo" className="text-[18px]" />
               Use Roam's answer instead
             </button>
-          ) : adding ? null : handPick}
+          ) : null}
+          {adding ? null : handPick}
         </div>
       </div>
 

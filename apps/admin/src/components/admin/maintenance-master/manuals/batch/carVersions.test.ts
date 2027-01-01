@@ -270,6 +270,21 @@ describe("the cars chosen by hand", () => {
     expect([rowCar(row), asksCarVersions(row)]).toEqual(["Nissan Serena", false]);
   });
 
+  it("going back keeps the family the owner had placed, and the check that held the row", () => {
+    const placed = wrong({ families: [], match_problem: "not_in_catalogue" });
+    placeFamily(placed, { platform_id: "c26", name: "Serena", label: null, make: "Nissan", model: "Serena" });
+    pickCars(placed, NOTES);
+    unpickCars(placed);
+    expect([placed.placedFamily?.platform_id, placed.status === "not_in_catalogue"]).toEqual(["c26", false]);
+
+    const held = wrong();
+    applyScopePreview(held, { ...preview(["x"]), confirmed: undefined, needs_you: "Fill it in under Vehicles first." });
+    pickCars(held, NOTES);
+    expect(held.scopePreview).toBeNull();
+    unpickCars(held);
+    expect([held.status, held.reason]).toEqual(["needs_you", "Fill it in under Vehicles first."]);
+  });
+
   it("another country starts again, and says when it sells none", () => {
     const row = wrong();
     pickCars(row, NOTES);

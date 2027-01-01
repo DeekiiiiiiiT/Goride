@@ -470,6 +470,8 @@ Deno.test("chosen by hand: an owner's manual Roam put on the wrong car is previe
   };
   const preview = await post("scope-preview", { ...book, confirmed_car_ids: [id(72)] });
   assertEquals([preview.status, preview.body.cars?.map((one: { id: string }) => one.id), preview.body.confirmed?.basis], [200, [id(72)], "picked"], JSON.stringify(preview.body));
+  const added = await post("scope-preview", { ...book, confirmed_car_ids: [id(72)], added_car_ids: [id(71)] });
+  assertEquals(added.body.confirmed?.car_ids, [id(72)], "a car this book added is not its car unless it is ticked");
   setManualStorageEnabledForTests(true);
   try {
     await post("upload-url", { ...book, confirmed_car_ids: [id(72)] });

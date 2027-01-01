@@ -662,7 +662,8 @@ async function confirmedCarsOf(
     // Only for the book's own country, as for every other version.
     confirmed: [
       ...body.confirmed_car_ids,
-      ...(choices?.cars ?? []).filter((car) => added.includes(car.id) && car.can_tick && car.market === toMarket(market)).map((car) => car.id),
+      // Cars chosen by hand are exactly the ticked ones, so an added one is listed and ticked like any other.
+      ...(choices?.basis === "picked" ? [] : choices?.cars ?? []).filter((car) => added.includes(car.id) && car.can_tick && car.market === toMarket(market)).map((car) => car.id),
     ],
     mainPlatformId: String(body.platform_id ?? "").trim(),
     familyOf,
@@ -2321,6 +2322,7 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
     const denied = assertCatalogWriteResponse(c);
     if (denied) return denied;
     try {
+      // A body that is not JSON chose nothing: the line below says so.
       const picked = pickedModelIn(await c.req.json().catch(() => null));
       if (!picked) return c.json({ error: "Choose the make and the model first." }, 400);
       const choices = await carChoicesFor(supabase, {

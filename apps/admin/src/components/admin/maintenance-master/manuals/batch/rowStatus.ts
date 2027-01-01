@@ -195,8 +195,8 @@ export type BatchRow = {
   carVersions?: CarVersionsAnswer | null;
   /** The owner chose the model by hand: its versions. Roam's own answer stays in `book`, and comes back with one press. */
   pickedCars?: CarChoices | null;
-  /** The engine answer the row had before the car was chosen by hand, put back with Roam's own answer. */
-  engineBeforePick?: string[] | null;
+  /** What the row had before the car was chosen by hand, put back with Roam's own answer. */
+  beforePick?: { engineChoice: string[] | null; placedFamily: BatchRow["placedFamily"]; scopePreview: BatchRow["scopePreview"]; market: string | null } | null;
   /** The catalogue cars this book added (BU-ENG-36): the upload stamps them as added from this book. */
   addedCarIds?: string[];
   /** The row this one is a byte-identical copy of, while that row is still in the list (BU-ENG-47). */
@@ -345,7 +345,9 @@ export function rowChoices(row: BatchRow): CarChoices | null {
 
 /** The owner chose the model by hand: its versions are ticked next, and nothing Roam read about the car counts. */
 export function pickCars(row: BatchRow, choices: CarChoices): void {
-  if (!row.pickedCars) row.engineBeforePick = row.engineChoice;
+  if (!row.pickedCars) {
+    row.beforePick = { engineChoice: row.engineChoice, placedFamily: row.placedFamily, scopePreview: row.scopePreview, market: effectiveMarket(row) };
+  }
   row.pickedCars = choices;
   row.placedFamily = null;
   // A book refused for its car, or sent and refused, can be sent again once its cars are confirmed.
@@ -360,8 +362,15 @@ export function unpickCars(row: BatchRow): void {
   row.pickedCars = null;
   row.carVersions = null;
   dropVersionsCheck(row);
-  if (row.book?.car_choices) startCarVersions(row);
-  else row.engineChoice = row.engineBeforePick ?? null;
+  const before = row.beforePick;
+  row.beforePick = null;
+  row.placedFamily = before?.placedFamily ?? null;
+  if (row.book?.car_choices && !row.placedFamily) startCarVersions(row);
+  else {
+    row.engineChoice = before?.engineChoice ?? null;
+    // The check was for that country; for another one it is asked again when the row is kept.
+    row.scopePreview = before?.market === effectiveMarket(row) ? before.scopePreview : null;
+  }
   if (row.refusal === "car") row.status = "not_sent";
   refreshRow(row);
 }
