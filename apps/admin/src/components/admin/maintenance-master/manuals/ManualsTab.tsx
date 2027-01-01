@@ -16,6 +16,7 @@ import { ManualMakerPage } from "./ManualMakerPage";
 import { ManualModelPage, fitsText } from "./ManualModelPage";
 import { docKindLabel, decideReasonLabel, decideRunName, getDecideDryRun, getDecideRuns, getDecideSettings, getLibrary, listAllModelFamilies, listModelFamilies, replaceAllDrafts, runDecideBatch, runSecondReadBatch, runVersionPages, saveDecideCount, setDecideSettings, undoDecideRun, type DecideDryRun, type DecideRunRow, type LibraryResponse, type ModelFamilyRow } from "./manualsApi";
 import { ManualsHealthCard } from "./ManualsHealthCard";
+import { ManualQuestions, ManualQuestionsBanner } from "./ManualQuestions";
 import { HardToReadList } from "./HardToReadList";
 import { setAsideLine } from "./setAsideText";
 import { doneText, failedText, progressText, replaceEveryBook, type ReplaceRun } from "./replaceDraftsProgress";
@@ -51,6 +52,7 @@ export type ModelRef = { key: string; name: string; platformIds: string[] };
 
 type View =
   | { kind: "list" }
+  | { kind: "questions" }
   | { kind: "maker"; make: string }
   | { kind: "model"; model: ModelRef; bookCars?: ModelCheck | null; back?: View }
   | { kind: "doc"; model: ModelRef; docKey: string; back?: View }
@@ -663,6 +665,17 @@ export function ManualsTab({ token, catalog, rules, categories, canEdit, canAppr
     );
   }
 
+  if (view.kind === "questions") {
+    return (
+      <>
+        <LibraryCanvas testId="mlib-questions">
+          <ManualQuestions token={token} canAnswer={canApprove} onBack={() => setView({ kind: "list" })} onChanged={changed} />
+        </LibraryCanvas>
+        {dialog}
+      </>
+    );
+  }
+
   if (view.kind === "maker") {
     return (
       <>
@@ -985,6 +998,7 @@ export function ManualsTab({ token, catalog, rules, categories, canEdit, canAppr
 
       {/* Step 6 item 3: ONE health card, above Roam's rule. Green when nothing needs the owner; otherwise one line per
           problem, each with a button that opens the place to fix it. Every number comes from mm_health. */}
+      <ManualQuestionsBanner token={token} refreshKey={refreshKey} onOpen={() => setView({ kind: "questions" })} />
       <ManualsHealthCard
         token={token}
         refreshKey={refreshKey}

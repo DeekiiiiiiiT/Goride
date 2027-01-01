@@ -279,6 +279,12 @@ export type ManualRow = {
   severe_same_as_normal: boolean;
   first_interval_km: number | null;
   first_interval_months: number | null;
+  /** The later end when the page prints a range. */
+  interval_km_max?: number | null;
+  interval_months_max?: number | null;
+  severe_interval_km_max?: number | null;
+  severe_interval_months_max?: number | null;
+  interval_is_guide?: boolean;
   status: string;
   confidence: string | null;
   draft_note: string | null;
@@ -1264,6 +1270,23 @@ export function saveDecideCount(token: string, body: {
  * Step 6 item 3: everything the car library's health card shows, from ONE read-only database function (mm_health).
  * The screen only puts it into plain words; it never adds anything up.
  */
+/** What the books on file need to know: see ManualQuestions.tsx. */
+export type FactKind = { key: string; name: string; question: string; answers: Array<{ value: string; label: string }> };
+export type CarQuestionGroup = {
+  ids: string[];
+  name: string;
+  detail: string;
+  lines: Array<{ manual_id: string; manual_title: string; job: string; remark: string | null; interval_km: number | null; interval_months: number | null; evidence_page: number | null }>;
+};
+export type FactQuestion = FactKind & { cars: CarQuestionGroup[] };
+export type WordingQuestion = { printed: string; job: string; lines: number; beside: string[] | null; manual_id: string; manual_title: string; evidence_page: number | null };
+export type ManualQuestions = { facts: FactQuestion[]; wordings: WordingQuestion[]; kinds: FactKind[]; count: number };
+export const getManualQuestions = (token: string) => call<ManualQuestions>(token, "/maintenance-manuals/questions");
+export const answerCarQuestion = (token: string, body: { cars: string[]; fact: string; value: string | null }) =>
+  call<{ cars: number }>(token, "/maintenance-manuals/questions/car", { method: "POST", body: JSON.stringify(body) });
+export const explainWording = (token: string, body: { printed: string; about: string; fact?: string; answers?: string[]; new_question?: string }) =>
+  call<{ ok: boolean }>(token, "/maintenance-manuals/questions/wording", { method: "POST", body: JSON.stringify(body) });
+
 export type HealthFacts = {
   generated_at: string;
   books: { waiting: number; checked: number; reading: number };

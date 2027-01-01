@@ -43,6 +43,7 @@ import {
 import { runCarMatchQueue, retickDrafts } from "../_fleet-server/maintenance_manual_car_match.ts";
 import { QUOTE_PAGES_PER_RUN, runQuotePass, type QuotePassResult } from "../_fleet-server/maintenance_manual_quotes.ts";
 import { FINAL_BOOKS_PER_RUN, runFinalPass, type FinalPassResult } from "../_fleet-server/maintenance_manual_final.ts";
+import { type ConditionResult, runConditionsPass } from "../_fleet-server/maintenance_manual_conditions.ts";
 import { FINAL_RULE_BOOKS_PER_RUN, runFinalRulesPass, type RulePassResult } from "../_fleet-server/maintenance_manual_final_rules.ts";
 import { FINAL_CAR_BOOKS_PER_RUN, runFinalCarsPass, type CarPassResult } from "../_fleet-server/maintenance_manual_final_cars.ts";
 import { addBookVehicle, missingVehiclesOf, type MissingProposal } from "../_fleet-server/maintenance_manual_routes.ts";
@@ -414,6 +415,36 @@ Deno.serve(withErrorReports("maintenance-manual-worker", async (req) => {
       } catch (err) {
         console.error("[maintenance-manual-worker] final rules pass failed", err);
         finalRules = { error: err instanceof Error ? err.message : String(err) };
+      }
+    }
+    // Wording on a service line that nobody has explained yet: two readers say what it means, and only agreement counts.
+    // Until then the line reaches no car. Its own try, like the passes around it.
+    let conditions: ConditionResult | { error: string } | null = null;
+    if (settings.auto_approve && store) {
+      try {
+        const wordStore = store;
+        const wordBooks = new Map<string, ManualBookRun>();
+        conditions = await runConditionsPass(
+          {
+            supabase,
+            model: MANUAL_READ_MODEL,
+            readPage: (reader, input) => (reader === "gemini" ? gemini(input) : deepseek(input)),
+            pagePdf: async (manual, pageNo) =>
+              (await cachedPagePdf(wordStore, manual.id, pageNo)) ??
+                (await cutPageFromBook({ store: wordStore, run: manualBookRunOf(wordBooks, manual.id), fileKey: manual.fileKey, pageNo })),
+            checkGuardsFor: (reader) => manualProviderGuards(reader),
+            noteSpend: async (reader, usd) => {
+              const { error } = await supabase.rpc("mm_second_read_spend_add", { p_provider: reader, p_usd: usd, p_pages: 1 });
+              if (error) throw error;
+            },
+            now: () => new Date(),
+          },
+          { budgetMs: startedAt + 130_000 - Date.now() },
+        );
+        if (conditions.asked) console.log("[maintenance-manual-worker] conditions " + JSON.stringify(conditions));
+      } catch (err) {
+        console.error("[maintenance-manual-worker] conditions pass failed", err);
+        conditions = { error: err instanceof Error ? err.message : String(err) };
       }
     }
     let finalCars: CarPassResult | { error: string } | null = null;

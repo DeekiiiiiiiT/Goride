@@ -24,6 +24,11 @@ export type DraftRuleRow = {
   severe_same_as_normal: boolean;
   first_interval_km: number | null;
   first_interval_months: number | null;
+  interval_km_max?: number | null;
+  interval_months_max?: number | null;
+  severe_interval_km_max?: number | null;
+  severe_interval_months_max?: number | null;
+  interval_is_guide?: boolean;
   confidence: "likely" | "uncertain";
   draft_note: string | null;
   /** The remark the page printed ("4WD"), kept in its own column so it is never parsed out of the name (10.6). */
@@ -79,15 +84,12 @@ export function draftTaskName(parsed: ParsedManualRow): string {
 }
 
 /**
- * A line that names which cars it is for: in its remark (turbo / except turbo, 2WD / 4WD, CVT / automatic / manual, with
- * or without an oil monitor, an engine code) or in its own name ("Manual transmission oil"). Since 28 Nov 2026 each
- * rule only applies to the cars it names (maintenance_rule_fits_car), so a part printed once per kind of car is not a
- * choice for the owner any more: each line goes to its own cars.
+ * A line that says what it depends on: any printed remark, or a gearbox in its own name ("Manual transmission oil").
+ * What the words mean is not decided here: the database compares each line with each car (private.mm_rule_verdict), and
+ * a line whose words or car are not known waits there. So no wording needs a rule in this file.
  */
 export function isCarRemark(remark: string | null | undefined, printed = ""): boolean {
-  const r = String(remark ?? "").toLowerCase();
-  if (/\bcvt\b|(manual|automatic) (transmission|gearbox)/i.test(printed)) return true;
-  return /\bturbo\b|\b(2wd|4wd|awd|fwd|ff)\b|\bcvt\b|multi[- ]?matic|(manual|automatic) (transmission|gearbox)|\b[am]\/t\b|oil monitor|timing (belt|chain) equipped|\b\d[a-z]{1,3}-[a-z]{2,4}\b/.test(r);
+  return Boolean(String(remark ?? "").trim()) || /\bcvt\b|(manual|automatic) (transmission|gearbox)/i.test(printed);
 }
 
 /**
@@ -262,6 +264,11 @@ export function buildDraftRows(args: {
       severe_same_as_normal: row.parsed.oneFigure,
       first_interval_km: row.parsed.firstKm,
       first_interval_months: row.parsed.firstMonths,
+      ...(row.parsed.normalKmMax != null ? { interval_km_max: row.parsed.normalKmMax } : {}),
+      ...(row.parsed.normalMonthsMax != null ? { interval_months_max: row.parsed.normalMonthsMax } : {}),
+      ...(!row.parsed.oneFigure && row.parsed.severeKmMax != null ? { severe_interval_km_max: row.parsed.severeKmMax } : {}),
+      ...(!row.parsed.oneFigure && row.parsed.severeMonthsMax != null ? { severe_interval_months_max: row.parsed.severeMonthsMax } : {}),
+      ...(row.parsed.isGuide ? { interval_is_guide: true } : {}),
       confidence,
       draft_note: noteFor(row.parsed, row.match, row.hasNormal, others),
       applies_to: String(row.parsed.appliesTo ?? "").trim() || null,
