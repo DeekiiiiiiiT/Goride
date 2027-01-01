@@ -93,25 +93,25 @@ function dbRow(overrides: Partial<WalletBalanceRow> = {}): WalletBalanceRow {
   return {
     driverId: "d1",
     check: null,
-    since: { from: "2025-12-22", loads: 59200, bonuses: 1049, feesFromBalance: 61816.46, feesFromBonus: 0 },
-    balance: -2616.46,
+    since: { from: "2025-12-22", loads: 59200, bonuses: 1049, feesFromBalance: 61554.36, feesFromBonus: 0 },
+    balance: -2354.36,
     bonusBalance: 1049,
-    total: -1567.46,
-    period: { loads: 4500, bonuses: 1049, feesFromBalance: 3199.28, feesFromBonus: 293.78 },
+    total: -1305.36,
+    period: { loads: 4500, bonuses: 1049, feesFromBalance: 2664.32, feesFromBonus: 244.69 },
     ...overrides,
   };
 }
 
 Deno.test("toDriverSummary — total is the estimate; fees add both pots", () => {
   const s = toDriverSummary(dbRow());
-  assertEquals(s.estimatedBalance, -1567.46);
-  assertEquals(s.balance, -2616.46);
+  assertEquals(s.estimatedBalance, -1305.36);
+  assertEquals(s.balance, -2354.36);
   assertEquals(s.bonusBalance, 1049);
-  assertEquals(s.periodFees, 3493.06);
-  assertEquals(s.periodFeesFromBonus, 293.78);
+  assertEquals(s.periodFees, 2909.01);
+  assertEquals(s.periodFeesFromBonus, 244.69);
   assertEquals(s.lifetimeLoads, 59200);
-  assertEquals(s.lifetimeInDriveFees, 61816.46);
-  assertEquals(s.sinceFeesFromBalance, 61816.46);
+  assertEquals(s.lifetimeInDriveFees, 61554.36);
+  assertEquals(s.sinceFeesFromBalance, 61554.36);
   assertEquals(s.sinceFeesFromBonus, 0);
   assertEquals(s.countingFrom, "2025-12-22");
   assertEquals(s.lastCheck, null);
@@ -124,8 +124,8 @@ Deno.test("fleetTotals — counts short drivers by total, sums the period", () =
   ]);
   assertEquals(t.shortDriverCount, 1);
   assertEquals(t.periodLoads, 4600);
-  assertEquals(t.periodFees, 3503.06);
-  assertEquals(t.periodFeesFromBonus, 293.78);
+  assertEquals(t.periodFees, 2919.01);
+  assertEquals(t.periodFeesFromBonus, 244.69);
 });
 
 Deno.test("driverAliasMap — Uber and InDrive ids point at the Roam id", () => {

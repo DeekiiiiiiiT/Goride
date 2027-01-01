@@ -21,7 +21,7 @@ const fareAdjust: {
   batchId: "b1",
   eventType: "payment_line",
   description: "trip fare adjust order",
-  netAmount: -1190.15,
+  netAmount: -1286.39,
   metadata: { sourceFileHash: "h", lineKind: "prior_period_adjustment" },
 };
 
@@ -30,7 +30,7 @@ Deno.test("a fare adjustment dated in a closed week becomes a carried adjustment
   assertEquals(events[0].date, "2026-12-07");
   assertEquals(events[0].eventType, "prior_period_adjustment");
   assertEquals(events[0].direction, "outflow");
-  assertEquals(events[0].netAmount, -1190.15);
+  assertEquals(events[0].netAmount, -1286.39);
   assertEquals(events[0].metadata, {
     sourceFileHash: "h",
     lineKind: "prior_period_adjustment",
@@ -41,7 +41,7 @@ Deno.test("a fare adjustment dated in a closed week becomes a carried adjustment
     carriedFromWeek: "2026-11-30",
   });
   assertEquals(events[0].idempotencyKey, "payment_line:abc");
-  assertEquals(moved, [{ driverId: KERON, fromWeek: "2026-11-30", toWeek: "2026-12-07", rows: 1, amount: -1190.15 }]);
+  assertEquals(moved, [{ driverId: KERON, fromWeek: "2026-11-30", toWeek: "2026-12-07", rows: 1, amount: -1286.39 }]);
 });
 
 Deno.test("a row in an open week keeps its own date", async () => {
@@ -136,7 +136,7 @@ Deno.test("cash, deposits and other upload money keep their date", async () => {
 const noTrip = {
   ...fareAdjust,
   date: "2026-12-14",
-  metadata: { lineKind: "prior_period_adjustment", tripInUpload: false, earningsGross: -1190.15 },
+  metadata: { lineKind: "prior_period_adjustment", tripInUpload: false, earningsGross: -1286.39 },
 };
 
 Deno.test("a correction whose trip is not in the upload counts in the week Uber sent it", async () => {

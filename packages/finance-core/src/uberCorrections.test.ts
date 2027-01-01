@@ -20,11 +20,11 @@ const fare = { eventType: 'fare_earning', date: '2026-12-15', netAmount: 10000, 
 
 describe('Uber corrections', () => {
   it('reads money out as a minus whichever sign was stored', () => {
-    expect(signedAdjustmentAmount({ netAmount: 1190.15, direction: 'outflow' })).toBe(-1190.15);
-    expect(signedAdjustmentAmount({ netAmount: -1190.15, direction: 'outflow' })).toBe(-1190.15);
+    expect(signedAdjustmentAmount({ netAmount: 1351.52, direction: 'outflow' })).toBe(-1351.52);
+    expect(signedAdjustmentAmount({ netAmount: -1351.52, direction: 'outflow' })).toBe(-1351.52);
     expect(signedAdjustmentAmount({ netAmount: 80, direction: 'inflow' })).toBe(80);
     // Cancelling a minus gives it back; cancelling a plus takes it off.
-    expect(signedAdjustmentAmount({ netAmount: 1190.15, direction: 'inflow', metadata: { reversal: true } })).toBe(1190.15);
+    expect(signedAdjustmentAmount({ netAmount: 1351.52, direction: 'inflow', metadata: { reversal: true } })).toBe(1351.52);
     expect(signedAdjustmentAmount({ netAmount: 80, direction: 'outflow', metadata: { reversal: true } })).toBe(-80);
   });
 
@@ -35,9 +35,9 @@ describe('Uber corrections', () => {
   });
 
   it('pay: a fare correction takes the driver share, and is not a trip', () => {
-    const s = computeWeekCommissionShare({ fareEntries: [fare, correction(-1190.15)], tiers, ...week });
-    expect(s.grossRevenue).toBe(8809.85);
-    expect(s.driverShare).toBe(2202.46);
+    const s = computeWeekCommissionShare({ fareEntries: [fare, correction(-1351.52)], tiers, ...week });
+    expect(s.grossRevenue).toBe(8648.48);
+    expect(s.driverShare).toBe(2162.12);
     expect(s.tripCount).toBe(1);
     expect(s.driverShare + s.fleetShare).toBeCloseTo(s.earningsGross, 2);
   });
@@ -78,15 +78,15 @@ describe('Uber corrections', () => {
     });
 
   it('statement: a minus correction comes off and the week ties to the bank', () => {
-    const s = statement(correction(-1190.15), 8809.85);
-    expect(s.periodAdjustments).toBe(-1190.15);
-    expect(s.netEarnings).toBe(8809.85);
+    const s = statement(correction(-1351.52), 8648.48);
+    expect(s.periodAdjustments).toBe(-1351.52);
+    expect(s.netEarnings).toBe(8648.48);
     expect(s.tieState).toBe('ties');
   });
 
   it('statement: a carried correction shows, without upsetting the bank check of this week', () => {
-    const s = statement(correction(-1190.15, 'fare', { carriedFromWeek: '2026-12-07' }), 10000);
-    expect(s.periodAdjustments).toBe(-1190.15);
+    const s = statement(correction(-1351.52, 'fare', { carriedFromWeek: '2026-12-07' }), 10000);
+    expect(s.periodAdjustments).toBe(-1351.52);
     expect(s.carriedFromWeeks).toEqual(['2026-12-07']);
     expect(s.tieState).toBe('ties');
   });
@@ -99,9 +99,9 @@ describe('Uber corrections', () => {
         [],
         [],
       ).period.earnings;
-    expect(earnings([{ ...fare, ...base }, correction(-1190.15)])).toBe(8809.85);
+    expect(earnings([{ ...fare, ...base }, correction(-1351.52)])).toBe(8648.48);
     // Uber's own week total already has it.
-    const total = { ...base, eventType: 'statement_line', netAmount: 8809.85, date: '2026-12-14', metadata: { lineCode: 'NET_FARE' } };
-    expect(earnings([total, correction(-1190.15)])).toBe(8809.85);
+    const total = { ...base, eventType: 'statement_line', netAmount: 8648.48, date: '2026-12-14', metadata: { lineCode: 'NET_FARE' } };
+    expect(earnings([total, correction(-1351.52)])).toBe(8648.48);
   });
 });

@@ -20,7 +20,7 @@ function nov(): StatementMonth {
       fuelTotal: 40000,
       feesTotal: 404.8,
       paymentsTotal: 40000,
-      netCharge: 40404.8,
+      netCharge: 44697.68,
       litres: 180.84,
       cards: [{ cardCode: "00001234RN1111", reg: "RN1111", organizationId: "org-a", fuelAmount: 40000, litres: 180.84, fills: 8, jaaFee: 404.8, fuelBudget: 10000 }],
     },
@@ -35,12 +35,12 @@ Deno.test("Details then Summary fill one month and agree", () => {
     invoiceNo: "01000001",
     periodStart: "2026-11-01",
     periodEnd: "2026-11-30",
-    summary: { previousBalance: -712.79, vendorCharges: 40000, fees: 352, gct: 52.8, appliedInterest: 0, payments: -40000, closingBalance: -307.99 },
+    summary: { previousBalance: -640.25, vendorCharges: 40000, fees: 352, gct: 52.8, appliedInterest: 0, payments: -40000, closingBalance: -235.45 },
   }, NOW);
   if ("error" in withSummary) throw new Error(withSummary.error);
   assertEquals(withSummary.month, "2026-11");
   assertEquals(withSummary.details?.cards.length, 1);
-  assertEquals(withSummary.summary?.closingBalance, -307.99);
+  assertEquals(withSummary.summary?.closingBalance, -235.45);
   assertEquals(statementMonthAgrees(withSummary), true);
 });
 

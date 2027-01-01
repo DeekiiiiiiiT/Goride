@@ -6,9 +6,9 @@ const line = (p: Partial<DriverWeekLineRow>): DriverWeekLineRow => ({
   vehicle_id: 'v1',
   purpose: 'uber_trips',
   km: 1320,
-  cost_per_km_minor: 1630.0732,
+  cost_per_km_minor: 1749.8337,
   driver_pct: 20,
-  driver_amount_minor: 430_339,
+  driver_amount_minor: 461_956,
   ...p,
 });
 
@@ -17,16 +17,16 @@ describe('buildDriverWeekFuel', () => {
     const r = buildDriverWeekFuel({
       lines: [
         line({ id: 'a' }),
-        line({ id: 'b', purpose: 'to_pickups', km: 150, driver_pct: 50, driver_amount_minor: 122_255 }),
-        line({ id: 'c', purpose: 'unexplained_km', km: 15, driver_pct: 50, driver_amount_minor: 12_226 }),
+        line({ id: 'b', purpose: 'to_pickups', km: 150, driver_pct: 50, driver_amount_minor: 131_238 }),
+        line({ id: 'c', purpose: 'unexplained_km', km: 15, driver_pct: 50, driver_amount_minor: 13_124 }),
       ],
       weekLocked: true,
-      statementDriverMinor: 564_820,
+      statementDriverMinor: 606_318,
     });
     expect(r.state).toBe('lines');
-    expect(r.currentTotal).toBe(5648.2);
+    expect(r.currentTotal).toBe(6063.18);
     expect(r.matches).toBe(true);
-    expect(r.lines[0].costPerKm).toBeCloseTo(16.300732, 6);
+    expect(r.lines[0].costPerKm).toBeCloseTo(17.498337, 6);
     expect(r.reopened).toBeNull();
   });
 
@@ -39,13 +39,13 @@ describe('buildDriverWeekFuel', () => {
   it('screen 14: the reversed line sits right above the new one; total counts current lines only', () => {
     const r = buildDriverWeekFuel({
       lines: [
-        line({ id: 'new-uber', km: 1300, driver_amount_minor: 423_819 }),
-        line({ id: 'pick', purpose: 'to_pickups', km: 150, driver_pct: 50, driver_amount_minor: 122_255 }),
+        line({ id: 'new-uber', km: 1300, driver_amount_minor: 454_957 }),
+        line({ id: 'pick', purpose: 'to_pickups', km: 150, driver_pct: 50, driver_amount_minor: 131_238 }),
         line({ id: 'old-uber', reversed_at: '2026-11-24T14:12:00Z', reversed_by: 'u1' }),
-        line({ id: 'old-pick', purpose: 'to_pickups', km: 150, driver_pct: 50, driver_amount_minor: 122_255, reversed_at: '2026-11-24T14:12:00Z', reversed_by: 'u1' }),
+        line({ id: 'old-pick', purpose: 'to_pickups', km: 150, driver_pct: 50, driver_amount_minor: 131_238, reversed_at: '2026-11-24T14:12:00Z', reversed_by: 'u1' }),
       ],
       weekLocked: true,
-      statementDriverMinor: 546_074,
+      statementDriverMinor: 586_195,
     });
     expect(r.lines.map((l) => [l.id, l.status])).toEqual([
       ['old-uber', 'reversed'],
@@ -53,15 +53,15 @@ describe('buildDriverWeekFuel', () => {
       ['old-pick', 'reversed'],
       ['pick', 'current'],
     ]);
-    expect(r.currentTotal).toBe(5460.74);
+    expect(r.currentTotal).toBe(5861.95);
     expect(r.matches).toBe(true);
     expect(r.reopened).toEqual({ by: 'u1', at: '2026-11-24T14:12:00Z' });
   });
 
   it('old way and open weeks', () => {
-    const old = buildDriverWeekFuel({ lines: [], weekLocked: true, statementDriverMinor: 408_136 });
+    const old = buildDriverWeekFuel({ lines: [], weekLocked: true, statementDriverMinor: 395_240 });
     expect(old.state).toBe('old_way');
-    expect(old.oldWayDeduction).toBe(4081.36);
+    expect(old.oldWayDeduction).toBe(3952.40);
     const open = buildDriverWeekFuel({
       lines: [line({ id: 'r', reversed_at: '2026-11-24T14:12:00Z', reversed_by: 'u1' })],
       weekLocked: false,

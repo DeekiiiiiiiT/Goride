@@ -12,7 +12,7 @@ function trip(partial: Partial<RideRequestRow>): RideRequestRow {
     pickup_lng: 0,
     dropoff_lat: 0,
     dropoff_lng: 0,
-    fare_estimate_minor: 62320,
+    fare_estimate_minor: 58450,
     currency: 'JMD',
     vehicle_option: 'standard',
     surge_multiplier: 1,
@@ -33,9 +33,9 @@ describe('cashReceivedMinorFromTripRow', () => {
         trip({
           cash_settlement_snapshot: {
             settlement_version: 2,
-            owed_minor: 62320,
+            owed_minor: 58450,
             cash_received_minor: 100000,
-            change_credit_minor: 37680,
+            change_credit_minor: 41550,
             arrears_minor: 0,
             outcome: 'overpay',
             settled_at: '',
@@ -50,9 +50,9 @@ describe('sumCashInHandFromTrips', () => {
   it('sums physical cash entered across trips', () => {
     expect(
       sumCashInHandFromTrips([
-        trip({ cash_received_minor: 62320 }),
+        trip({ cash_received_minor: 58450 }),
         trip({ id: 'trip-2', cash_received_minor: 100000 }),
       ]),
-    ).toBe(162320);
+    ).toBe(158450);
   });
 });

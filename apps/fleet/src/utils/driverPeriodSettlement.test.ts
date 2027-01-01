@@ -151,14 +151,14 @@ describe('computePeriodSettlement', () => {
       baseCashPaid: 0,
       tollCashWash: 0,
       tollPersonal: 0,
-      fuelCredits: 6043.65,
+      fuelCredits: 5909.03,
       cashWrittenOff: 0,
       settlementPaid: 0,
     });
-    // still held = 10000 − 6043.65 = 3956.35; settlement = 5000 − 3956.35 = 1043.65
+    // still held = 10000 − 5909.03 = 4090.97; settlement = 5000 − 4090.97 = 909.03
     expect(r.cashPaid).toBe(0);
-    expect(r.grossSettlement).toBeCloseTo(1043.65, 2);
-    expect(r.settlement).toBeCloseTo(1043.65, 2);
+    expect(r.grossSettlement).toBeCloseTo(909.03, 2);
+    expect(r.settlement).toBeCloseTo(909.03, 2);
 
     const paid = computePeriodSettlement({
       driverShare: 5000,
@@ -167,12 +167,12 @@ describe('computePeriodSettlement', () => {
       baseCashPaid: 0,
       tollCashWash: 0,
       tollPersonal: 0,
-      fuelCredits: 6043.65,
-      settlementPaid: 1043.65,
+      fuelCredits: 5909.03,
+      settlementPaid: 909.03,
     });
     expect(paid.cashPaid).toBe(0); // payout is NOT cash returned
     expect(paid.adjCashBalance).toBeCloseTo(r.adjCashBalance, 2);
-    expect(paid.settlementPaid).toBeCloseTo(1043.65, 2);
+    expect(paid.settlementPaid).toBeCloseTo(909.03, 2);
     expect(paid.settlement).toBeCloseTo(0, 2);
   });
 

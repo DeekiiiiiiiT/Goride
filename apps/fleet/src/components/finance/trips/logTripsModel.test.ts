@@ -45,32 +45,32 @@ describe('log trips grid', () => {
 
   // InDrive takes its fee from the bonus first, then the InDrive balance ("I paid" on the trip screen).
   it('splits the fee between the bonus and the InDrive balance', () => {
-    // The 29 Nov trip: fare 2,500, 12.19%, My income 2,399.01 (I paid 100.99).
-    expect(indriveSplit({ fare: '2500', kept: '2399.01', feePct: '12.19' })).toEqual({ fee: 304.75, pct: 12.19, fromBalance: 100.99, fromBonus: 203.76 });
-    expect(indriveSplit({ fare: '2410', kept: '2410', feePct: '12.19' })).toEqual({ fee: 293.78, pct: 12.19, fromBalance: 0, fromBonus: 293.78 });
-    expect(indriveSplit({ fare: '2410', kept: '2116.22', feePct: '12.19' })).toEqual({ fee: 293.78, pct: 12.19, fromBalance: 293.78, fromBonus: 0 });
-    expect(indriveSplit({ fare: '2410', kept: '2410', feePct: '' })).toBeNull();
+    // Made-up trip: fare 2,500, 12.19%, My income 2,380.51 (I paid 119.49).
+    expect(indriveSplit({ fare: '2500', kept: '2380.51', feePct: '12.19' })).toEqual({ fee: 304.75, pct: 12.19, fromBalance: 119.49, fromBonus: 185.26 });
+    expect(indriveSplit({ fare: '2430', kept: '2430', feePct: '12.19' })).toEqual({ fee: 296.22, pct: 12.19, fromBalance: 0, fromBonus: 296.22 });
+    expect(indriveSplit({ fare: '2430', kept: '2133.78', feePct: '12.19' })).toEqual({ fee: 296.22, pct: 12.19, fromBalance: 296.22, fromBonus: 0 });
+    expect(indriveSplit({ fare: '2430', kept: '2430', feePct: '' })).toBeNull();
     expect(indriveSplit({ fare: '2500', kept: '2000', feePct: '12.19' })).toBeNull();
   });
 
   it('asks for the % when the driver kept the whole fare, and catches an income too low', () => {
-    expect(lineProblems(line({ fare: '2410', kept: '2410' }), 'InDrive').feePct).toBe('Type the fee % InDrive shows');
-    expect(lineProblems(line({ fare: '2410', kept: '2410', feePct: '12.19' }), 'InDrive')).toEqual({});
+    expect(lineProblems(line({ fare: '2430', kept: '2430' }), 'InDrive').feePct).toBe('Type the fee % InDrive shows');
+    expect(lineProblems(line({ fare: '2430', kept: '2430', feePct: '12.19' }), 'InDrive')).toEqual({});
     expect(lineProblems(line({ fare: '2500', kept: '2000', feePct: '12.19' }), 'InDrive').kept).toMatch(/Too low/);
-    expect(lineProblems(line({ fare: '2500', kept: '2399.01', feePct: '12.19' }), 'InDrive')).toEqual({});
+    expect(lineProblems(line({ fare: '2500', kept: '2380.51', feePct: '12.19' }), 'InDrive')).toEqual({});
   });
 
   it('adds the bonus part to fees and the typed income to kept', () => {
-    const t = dayTotals([day[0], line({ fare: '2500', kept: '2399.01', feePct: '12.19' })], 'InDrive', 'Cash');
-    expect(t).toEqual({ trips: 2, cancelled: 0, fares: 3700, cancelFees: 0, fees: 424.75, bonusFees: 203.76, kept: 3479.01, cash: 3700 });
+    const t = dayTotals([day[0], line({ fare: '2500', kept: '2380.51', feePct: '12.19' })], 'InDrive', 'Cash');
+    expect(t).toEqual({ trips: 2, cancelled: 0, fares: 3700, cancelFees: 0, fees: 424.75, bonusFees: 185.26, kept: 3460.51, cash: 3700 });
   });
 
   it('saves a whole-bonus trip as Paid by bonus and a split trip with its bonus part', () => {
     const ctx = { day: '2026-11-29', platform: 'InDrive' as const, payment: 'Cash' as const, vehicleId: 'v1' };
-    const all = createManualTrip(lineToInput(line({ fare: '2410', kept: '2410', feePct: '12.19' }), ctx), 'd1', 'X');
-    expect(all).toMatchObject({ amount: 2410, indriveNetIncome: 2410, indriveServiceFee: 293.78, indriveBalanceDeduction: 0, indriveFeePaidFrom: 'bonus' });
-    const split = createManualTrip(lineToInput(line({ fare: '2500', kept: '2399.01', feePct: '12.19' }), ctx), 'd1', 'X');
-    expect(split).toMatchObject({ amount: 2500, cashCollected: 2500, indriveNetIncome: 2399.01, indriveServiceFee: 304.75, indriveBonusFee: 203.76, indriveBalanceDeduction: 100.99 });
+    const all = createManualTrip(lineToInput(line({ fare: '2430', kept: '2430', feePct: '12.19' }), ctx), 'd1', 'X');
+    expect(all).toMatchObject({ amount: 2430, indriveNetIncome: 2430, indriveServiceFee: 296.22, indriveBalanceDeduction: 0, indriveFeePaidFrom: 'bonus' });
+    const split = createManualTrip(lineToInput(line({ fare: '2500', kept: '2380.51', feePct: '12.19' }), ctx), 'd1', 'X');
+    expect(split).toMatchObject({ amount: 2500, cashCollected: 2500, indriveNetIncome: 2380.51, indriveServiceFee: 304.75, indriveBonusFee: 185.26, indriveBalanceDeduction: 119.49 });
     expect((split as { indriveFeePaidFrom?: string }).indriveFeePaidFrom).toBeUndefined();
     const normal = createManualTrip(lineToInput(day[0], ctx), 'd1', 'X');
     expect(normal).toMatchObject({ indriveBalanceDeduction: 120 });
@@ -137,10 +137,10 @@ describe('withAutoKm', () => {
 
 describe('dropoff time and cancel fees', () => {
   it('flags a dropoff before pickup', () => {
-    expect(lineProblems(line({ time: '08:02', endTime: '07:58', fare: '2410', kept: '2116' }), 'InDrive').endTime).toBe('Dropoff is before pickup');
+    expect(lineProblems(line({ time: '08:02', endTime: '07:58', fare: '2430', kept: '2116' }), 'InDrive').endTime).toBe('Dropoff is before pickup');
   });
   it('keeps a trip that runs past midnight', () => {
-    expect(lineProblems(line({ time: '23:50', endTime: '00:20', fare: '2410', kept: '2116' }), 'InDrive').endTime).toBeUndefined();
+    expect(lineProblems(line({ time: '23:50', endTime: '00:20', fare: '2430', kept: '2116' }), 'InDrive').endTime).toBeUndefined();
   });
   it('adds up cancel fees on their own', () => {
     const t = dayTotals([line({ kind: 'cancelled', cancelledBy: 'rider', cancelFee: '300' }), line({ fare: '1000', kept: '880' })], 'InDrive', 'Cash');
@@ -156,18 +156,18 @@ describe('Fee % and My income fill each other', () => {
     expect(l).toMatchObject({ kept: '2195.25', keptAuto: true });
   });
   it('fills Fee % from My income when no % is there', () => {
-    const l = withAutoFee(line({ fare: '2500', kept: '2399.01' }));
-    expect(l).toMatchObject({ feePct: '4.04', feePctAuto: true });
+    const l = withAutoFee(line({ fare: '2500', kept: '2380.51' }));
+    expect(l).toMatchObject({ feePct: '4.78', feePctAuto: true });
   });
   it('keeps both when both were typed, so the bonus part shows', () => {
-    const l = withAutoFee(line({ fare: '2500', feePct: '12.19', kept: '2399.01' }));
-    expect(l).toMatchObject({ feePct: '12.19', kept: '2399.01', feePctAuto: false, keptAuto: false });
+    const l = withAutoFee(line({ fare: '2500', feePct: '12.19', kept: '2380.51' }));
+    expect(l).toMatchObject({ feePct: '12.19', kept: '2380.51', feePctAuto: false, keptAuto: false });
   });
   it('typing over a worked-out income keeps the % and gives the split', () => {
     const auto = withAutoFee(line({ fare: '2500', feePct: '12.19' }));
-    const typed = withAutoFee({ ...auto, kept: '2399.01', keptAuto: false });
+    const typed = withAutoFee({ ...auto, kept: '2380.51', keptAuto: false });
     expect(typed.feePct).toBe('12.19');
-    expect(indriveSplit(typed)).toMatchObject({ fromBalance: 100.99, fromBonus: 203.76 });
+    expect(indriveSplit(typed)).toMatchObject({ fromBalance: 119.49, fromBonus: 185.26 });
   });
   it('updates a worked-out box when the fare changes, and empties it when its source is emptied', () => {
     const auto = withAutoFee(line({ fare: '2500', feePct: '10' }));

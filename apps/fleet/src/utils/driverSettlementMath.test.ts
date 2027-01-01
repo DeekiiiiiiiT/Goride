@@ -70,12 +70,12 @@ describe('getPeriodSettlementComponents', () => {
   it('Cash Returned is tagged cash only; fleet fuel + cash tolls apply separately', () => {
     const row = makeRow({
       isFinalized: true,
-      netPayout: 29673.38,
-      passengerCash: 62497.45,
-      cashOwed: 62497.45,
+      netPayout: 25132.65,
+      passengerCash: 54343.21,
+      cashOwed: 54343.21,
       cashPaid: 7500,
-      cashBalance: 62497.45 - 7500,
-      fuelCredits: 21415.26,
+      cashBalance: 54343.21 - 7500,
+      fuelCredits: 18138.21,
       cashTollWash: 1710,
       personalTollCharge: 0,
       cashPaidBreakdown: {
@@ -87,8 +87,8 @@ describe('getPeriodSettlementComponents', () => {
       },
     });
     const r = getPeriodSettlementComponents(row);
-    expect(r.adjCashBalance).toBeCloseTo(31872.19, 2);
-    expect(r.settlement).toBeCloseTo(-2198.81, 2);
+    expect(r.adjCashBalance).toBeCloseTo(26995.00, 2);
+    expect(r.settlement).toBeCloseTo(-1862.35, 2);
   });
 
   it('personal toll from Toll Reconciliation bills the driver (raises still held)', () => {

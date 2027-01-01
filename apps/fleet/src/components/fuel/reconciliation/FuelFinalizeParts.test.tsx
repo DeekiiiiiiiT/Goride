@@ -47,7 +47,7 @@ describe('Finalize fuel (Part J screens 10, 11)', () => {
         <FuelSealRefusedBox
           title="Not locked — Keron's fuel statement could not be written"
           driverLines={['Keron Gabriel Rowland: the fuel statement was not written']}
-          totals={{ fuelBought: 24_500, driverPays: 5_648.2, companyKeeps: 18_851.8 }}
+          totals={{ fuelBought: 24_500, driverPays: 5_123.97, companyKeeps: 19_376.03 }}
           canRetry
           retrying={false}
           onTryAgain={onTryAgain}
@@ -60,8 +60,8 @@ describe('Finalize fuel (Part J screens 10, 11)', () => {
     expect(box.textContent).toContain('Nothing was locked and nothing was charged.');
     expect(within(box).getByTestId('recon-fuel-refused-drivers').textContent).toContain('Keron Gabriel Rowland');
     expect(box.textContent).toMatch(/Fuel bought\s*J\$24,500\.00/);
-    expect(box.textContent).toMatch(/Driver pays\s*J\$5,648\.20/);
-    expect(box.textContent).toMatch(/Company keeps\s*J\$18,851\.80/);
+    expect(box.textContent).toMatch(/Driver pays\s*J\$5,123\.97/);
+    expect(box.textContent).toMatch(/Company keeps\s*J\$19,376\.03/);
     fireEvent.click(within(box).getByRole('button', { name: /Try again/ }));
     expect(onTryAgain).toHaveBeenCalled();
     const seal = screen.getByTestId('recon-fuel-seal');

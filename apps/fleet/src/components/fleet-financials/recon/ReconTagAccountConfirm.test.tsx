@@ -3,7 +3,7 @@
  *
  * WRA-48: with an earlier closing, the Tag account step works the balance out
  * itself (opening + top-ups − usage) and the user confirms it.
- * Numbers: week of 28 Sep 2026 — opening 5,969, top-up 5,000, tolls 1,755 → 9,214.
+ * Made-up numbers, week of 28 Sep 2026 — opening 6,240, top-up 5,000, tolls 1,755 → 9,485.
  */
 import React from 'react';
 import { afterEach, describe, expect, it, vi } from 'vitest';
@@ -32,11 +32,11 @@ function roll(over: Record<string, unknown> = {}) {
   return {
     weekKey: '2026-09-28',
     priorWeekKey: '2026-09-21',
-    openingMinor: 596900,
+    openingMinor: 624000,
     topUpsMinor: 500000,
     tagUsageMinor: 175500,
     statementClosingMinor: null,
-    expectedClosingMinor: 921400,
+    expectedClosingMinor: 948500,
     varianceMinor: null,
     ties: false,
     ...over,
@@ -68,17 +68,17 @@ describe('Tag account — worked-out balance (WRA-48)', () => {
     renderStep();
 
     const confirm = await screen.findByTestId('tag-confirm-balance');
-    expect(confirm.textContent).toContain('9,214.00');
+    expect(confirm.textContent).toContain('9,485.00');
 
     fetchRoll.mockResolvedValue(
-      roll({ statementClosingMinor: 921400, varianceMinor: 0, ties: true, statementConfirmedFromExpected: true }),
+      roll({ statementClosingMinor: 948500, varianceMinor: 0, ties: true, statementConfirmedFromExpected: true }),
     );
     await user.click(confirm);
 
     expect(postEvent).toHaveBeenCalledWith('rideshare', '2026-09-28', {
       kind: 'tag_account_statement_closing',
       expectedVersion: 7,
-      payload: { statementClosingMinor: 921400, confirmedExpected: true },
+      payload: { statementClosingMinor: 948500, confirmedExpected: true },
     });
     await screen.findByTestId('tag-confirmed-card');
   });
@@ -105,8 +105,8 @@ describe('Tag account — worked-out balance (WRA-48)', () => {
     fetchRoll.mockResolvedValue(
       roll({
         tagUsageMinor: 214500,
-        expectedClosingMinor: 882400,
-        statementClosingMinor: 921400,
+        expectedClosingMinor: 909500,
+        statementClosingMinor: 948500,
         varianceMinor: 39000,
         ties: false,
         statementConfirmedFromExpected: true,
@@ -115,6 +115,6 @@ describe('Tag account — worked-out balance (WRA-48)', () => {
     renderStep();
 
     const stale = await screen.findByTestId('tag-stale-confirm');
-    expect(stale.textContent).toContain('8,824.00');
+    expect(stale.textContent).toContain('9,095.00');
   });
 });

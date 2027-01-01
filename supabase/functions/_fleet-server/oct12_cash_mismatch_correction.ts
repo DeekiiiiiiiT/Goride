@@ -1,6 +1,6 @@
 /**
- * §1.5 — optional +3,201.27 correction when Uber cash report matches trip sum
- * (19,269.38) rather than the ledger statement (22,470.65). Posts to the open
+ * §1.5 — optional correction when Uber cash report matches trip sum
+ * rather than the ledger statement. Posts to the open
  * week (Oct 19). Idempotent. Do not run unless the owner confirms Uber agrees
  * with the trip sum.
  */

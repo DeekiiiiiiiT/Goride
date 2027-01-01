@@ -30,7 +30,7 @@ describe('business statement', () => {
 
   it('spreads a year of insurance across the days it covers', () => {
     const week = amortisedPrepaid({
-      premium: 120504.08,
+      premium: 103111.72,
       coverStart: '2026-10-15',
       coverEnd: '2027-10-14',
       periodStart: '2026-10-12',

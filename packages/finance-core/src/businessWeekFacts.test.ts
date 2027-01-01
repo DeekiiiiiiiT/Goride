@@ -22,18 +22,18 @@ describe('business week facts', () => {
   });
 
   it('keeps an overpayment out of cash held', () => {
-    expect(cashHeldExcludingReceivable(23491.88, 13191.88)).toBe(10300);
+    expect(cashHeldExcludingReceivable(21310.28, 11010.28)).toBe(10300);
   });
 
   it('uses the sealed company share only when the week is closed', () => {
     expect(companyFuelCost({
       sealed: true,
-      sealedCompanyShare: 17191.88,
+      sealedCompanyShare: 17490.91,
       engineCompanyShare: 19000,
-    })).toBe(17191.88);
+    })).toBe(17490.91);
     expect(companyFuelCost({
       sealed: false,
-      sealedCompanyShare: 17191.88,
+      sealedCompanyShare: 17490.91,
       engineCompanyShare: 18000,
     })).toBe(18000);
   });
@@ -53,19 +53,19 @@ describe('business week facts', () => {
     expect(profitAfterCompanyFuel({
       operatingProfit: 100,
       fuelInProfit: 21500,
-      companyFuel: 17191.88,
+      companyFuel: 17490.91,
       fixedInProfit: 0,
       fixedReplacement: null,
       cashBasis: false,
       payoutsInProfit: 0,
       movementPays: 0,
-    })).toBe(4408.12);
+    })).toBe(4109.09);
   });
 
   it('fails a week when the books do not match the statement', () => {
     const [revenue] = agreementChecks({
-      ledgerGross: 62797.4,
-      sealedEarningsGross: 63479.4,
+      ledgerGross: 52412.32,
+      sealedEarningsGross: 53094.32,
       earningsHeld: false,
       ledgerFuel: 1,
       sealedFuelSpend: 1,
@@ -108,7 +108,7 @@ describe('business week facts', () => {
   });
 
   it('does not treat company fuel share as driver cash', () => {
-    expect(settlementFuelCreditMajor({ amount: 17191.88, companyShare: 17191.88 })).toBe(0);
-    expect(settlementFuelCreditMajor({ amount: 17191.88, driverPaidFuel: 1808.12 })).toBe(1808.12);
+    expect(settlementFuelCreditMajor({ amount: 17490.91, companyShare: 17490.91 })).toBe(0);
+    expect(settlementFuelCreditMajor({ amount: 17490.91, driverPaidFuel: 1509.09 })).toBe(1509.09);
   });
 });

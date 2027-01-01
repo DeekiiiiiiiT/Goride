@@ -7,18 +7,18 @@ import {
 } from './driverFuelCredit.ts';
 
 const oct12 = {
-  driverShare: 15770.42,
-  fuelDeduction: 1808.12,
-  cashCollected: 23970.65,
+  driverShare: 17770.45,
+  fuelDeduction: 1815.40,
+  cashCollected: 25742.46,
   cashReturned: 10000,
   driverPaidFuel: 4000,
-  companyFuelShare: 17191.88,
-  settlementPaid: 17183.53,
+  companyFuelShare: 17040.60,
+  settlementPaid: 17253.19,
 };
 
 describe('driver fuel credit', () => {
-  it('Oct 12–18 owes 3991.65 when only the driver cash fills are credited', () => {
-    expect(owedWithDriverPaidFuel(oct12)).toBeCloseTo(3991.65, 2);
+  it('Oct 12–18 owes 4212.59 when only the driver cash fills are credited', () => {
+    expect(owedWithDriverPaidFuel(oct12)).toBeCloseTo(4212.59, 2);
   });
 
   it('a gas-card-only week does not increase what the company owes', () => {
@@ -37,17 +37,17 @@ describe('driver fuel credit', () => {
     expect(cardOnly).toBeCloseTo(noFuel, 2);
   });
 
-  it('books 13191.88 still owed by the driver after the cash payout', () => {
-    expect(fuelCreditOverpayment(oct12)).toBeCloseTo(13191.88, 2);
+  it('books 13040.60 still owed by the driver after the cash payout', () => {
+    expect(fuelCreditOverpayment(oct12)).toBeCloseTo(13040.60, 2);
   });
 
   it('recognises the company-share jump on fuel finalize', () => {
     expect(
       isCompanyFuelShareCreditJump({
-        owedBeforeFuelFinalize: 1799.77,
-        owedAfterFuelFinalize: 17183.53,
-        companyFuelShare: 17191.88,
-        driverFuelDeduction: 1808.12,
+        owedBeforeFuelFinalize: 2027.99,
+        owedAfterFuelFinalize: 17253.19,
+        companyFuelShare: 17040.60,
+        driverFuelDeduction: 1815.40,
         driverPaidFuel: 4000,
       }),
     ).toBe(true);
@@ -64,15 +64,15 @@ describe('driver fuel credit', () => {
 
   it('refuses a draft restatement and a payment that is not the closed amount', () => {
     expect(
-      reviewSettlementPay({ amount: 17183.53, closedResidual: 3991.65, hasPendingRestatement: true }),
+      reviewSettlementPay({ amount: 17253.19, closedResidual: 4212.59, hasPendingRestatement: true }),
     ).toMatchObject({ ok: false, code: 'PENDING_RESTATEMENT' });
     expect(
-      reviewSettlementPay({ amount: 17183.53, closedResidual: 3991.65, hasPendingRestatement: false }),
+      reviewSettlementPay({ amount: 17253.19, closedResidual: 4212.59, hasPendingRestatement: false }),
     ).toMatchObject({ ok: false, code: 'AMOUNT_MISMATCH' });
     expect(
       reviewSettlementPay({
-        amount: 3991.65,
-        closedResidual: 3991.65,
+        amount: 4212.59,
+        closedResidual: 4212.59,
         hasPendingRestatement: false,
         threshold: 50_000,
       }),

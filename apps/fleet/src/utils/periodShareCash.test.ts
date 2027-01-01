@@ -119,7 +119,7 @@ describe('computeWeekCashBase', () => {
       trips: [],
       transactions: [
         {
-          amount: 1043.65,
+          amount: 1120.35,
           category: 'Driver Payouts',
           type: 'Payout',
           paymentMethod: 'Cash',
@@ -137,6 +137,6 @@ describe('computeWeekCashBase', () => {
       ],
     });
     expect(r.cashReturned).toBe(0);
-    expect(r.settlementPaid).toBeCloseTo(1043.65, 2);
+    expect(r.settlementPaid).toBeCloseTo(1120.35, 2);
   });
 });

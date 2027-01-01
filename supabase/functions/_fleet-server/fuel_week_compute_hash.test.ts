@@ -115,8 +115,8 @@ Deno.test("same fuel totals stay lockable when only the fingerprint moved", () =
     reports: [{
       vehicleId: "5138KT",
       totalGasCardCost: 30300,
-      driverShare: 2631.694703810315,
-      companyShare: 27668.305296189686,
+      driverShare: 2714.824703810315,
+      companyShare: 27585.175296189686,
       miscellaneousCost: 0,
     }],
   };
@@ -125,8 +125,8 @@ Deno.test("same fuel totals stay lockable when only the fingerprint moved", () =
     reports: [{
       vehicleId: "5138KT",
       totalGasCardCost: "30300",
-      driverShare: 2631.69,
-      companyShare: 27668.31,
+      driverShare: 2714.82,
+      companyShare: 27585.18,
       miscellaneousCost: 0,
     }],
   };

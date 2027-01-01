@@ -149,7 +149,7 @@ export function fuelShareDeltaForSourceWeek(
   if (fuelLine) return round2(num(fuelLine.amount));
   // No fuel_share line = no fuel fix for this week. The 25 Oct tool posted a line for every week it
   // fixed; recomputing here applies today's formula to an old (often legacy half) balance and invents
-  // a gap (live 17 Nov: Dec 29 −16,229.74, Jan 12 −2,580 false blockers).
+  // a gap (17 Nov: it raised two false blockers).
   void source;
   void sealedResidual;
   return 0;

@@ -22,12 +22,12 @@ export type BalanceCheckTarget = {
   bonusBalance: number;
 };
 
-/** "−J$1,567.46" / "J$300.00" (the one money formatter). */
+/** "−J$1,234.56" / "J$300.00" (the one money formatter). */
 export function signedMoney(n: number): string {
   return wj(n);
 }
 
-/** Text typed as "-1,567.46" / "J$300" → number (NaN when empty or not a number). Keeps a leading minus. */
+/** Text typed as "-1,234.56" / "J$300" → number (NaN when empty or not a number). Keeps a leading minus. */
 export function typedAmount(text: string): number {
   const raw = String(text ?? '').trim();
   if (!raw) return NaN;

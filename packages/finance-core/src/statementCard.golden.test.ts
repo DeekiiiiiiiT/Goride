@@ -7,35 +7,35 @@ import { classifyStatementControl, KNOWN_FARE_DRIFT_WEEKS } from './statementCon
 const OCT_12: StatementTripRollup = {
   driverId: 'keron',
   platform: 'Uber',
-  totalEarnings: 53693.27,
-  fare: 48517.41,
+  totalEarnings: 58271.37,
+  fare: 52809.92,
   cancellation: 52.5,
-  timeAtStop: 1750.44,
-  priority: 1538.37,
-  waitTime: 1074.55,
-  tips: 760,
+  timeAtStop: 1889.06,
+  priority: 1660.22,
+  waitTime: 1159.67,
+  tips: 700,
   otherFare: 0,
-  tollRefundTrips: 2535,
-  cashCollectedTrips: 22470.65,
+  tollRefundTrips: 2410,
+  cashCollectedTrips: 24250.24,
   completedTrips: 45,
-  distanceKm: 526.44,
+  distanceKm: 568.14,
 };
 
 const OCT_5: StatementTripRollup = {
   driverId: 'keron',
   platform: 'Uber',
-  totalEarnings: 81613.19,
-  fare: 76784.71,
+  totalEarnings: 88725.50,
+  fare: 83651.69,
   cancellation: 63,
-  timeAtStop: 119.63,
-  priority: 1820.31,
-  waitTime: 1915.54,
-  tips: 910,
+  timeAtStop: 129.07,
+  priority: 1964.47,
+  waitTime: 2067.27,
+  tips: 850,
   otherFare: 0,
-  tollRefundTrips: 4910,
-  cashCollectedTrips: 19139.16,
+  tollRefundTrips: 4650,
+  cashCollectedTrips: 20654.92,
   completedTrips: 61,
-  distanceKm: 857.1,
+  distanceKm: 924.97,
 };
 
 function doubledWeek(args: {
@@ -126,35 +126,35 @@ describe('Uber statement golden weeks', () => {
       rollup: OCT_12,
       scope: 'fleet',
       events: doubledWeek({
-        cash: 22470.65,
-        bank: 33757.62,
-        tollStatement: 2535,
+        cash: 24250.24,
+        bank: 36431.13,
+        tollStatement: 2410,
         fileHash: 'e041e5abc',
         periodStart: '2026-10-12',
         periodEnd: '2026-10-18',
         depositDate: '2026-10-19',
-        decoyAmount: 67384.03,
+        decoyAmount: 72720.58,
         decoyDate: '2026-10-12',
       }),
     });
-    expect(card.totalEarnings).toBe(53693.27);
-    expect(card.fare).toBe(48517.41);
+    expect(card.totalEarnings).toBe(58271.37);
+    expect(card.fare).toBe(52809.92);
     expect(card.cancellation).toBe(52.5);
-    expect(card.timeAtStop).toBe(1750.44);
-    expect(card.priority).toBe(1538.37);
-    expect(card.waitTime).toBe(1074.55);
-    expect(card.tips).toBe(760);
-    expect(card.tollRefund).toBe(2535);
-    expect(card.cashCollected).toBe(22470.65);
+    expect(card.timeAtStop).toBe(1889.06);
+    expect(card.priority).toBe(1660.22);
+    expect(card.waitTime).toBe(1159.67);
+    expect(card.tips).toBe(700);
+    expect(card.tollRefund).toBe(2410);
+    expect(card.cashCollected).toBe(24250.24);
     expect(card.cashSource).toBe('payout_cash');
-    expect(card.totalPayout).toBe(56228.27);
-    expect(card.netEarnings).toBe(33757.62);
+    expect(card.totalPayout).toBe(60681.37);
+    expect(card.netEarnings).toBe(36431.13);
     expect(card.tieOutDifference).toBe(0);
     expect(card.ties).toBe(true);
     expect(card.tripCount).toBe(45);
     expect(card.promotions).toBe(0);
     expect(card.importFileHash).toBe('e041e5abc');
-    expect(card.actualDeposit).toBe(33757.62);
+    expect(card.actualDeposit).toBe(36431.13);
     expect(card.actualDepositDate).toBe('2026-10-19');
     expect(card.tieState).toBe('ties');
   });
@@ -164,12 +164,12 @@ describe('Uber statement golden weeks', () => {
       platform: 'Uber',
       periodStart: '2026-10-05',
       periodEnd: '2026-10-11',
-      rollup: { ...OCT_5, tollRefundTrips: 4980 },
+      rollup: { ...OCT_5, tollRefundTrips: 4720 },
       scope: 'fleet',
       events: doubledWeek({
-        cash: 19139.16,
-        bank: 67384.03,
-        tollStatement: 4910,
+        cash: 20654.92,
+        bank: 72720.58,
+        tollStatement: 4650,
         extraFareRows: 1,
         fileHash: 'oct5',
         periodStart: '2026-10-05',
@@ -177,17 +177,17 @@ describe('Uber statement golden weeks', () => {
         depositDate: '2026-10-12',
       }),
     });
-    expect(card.totalEarnings).toBe(81613.19);
-    expect(card.fare).toBe(76784.71);
+    expect(card.totalEarnings).toBe(88725.50);
+    expect(card.fare).toBe(83651.69);
     expect(card.cancellation).toBe(63);
-    expect(card.timeAtStop).toBe(119.63);
-    expect(card.priority).toBe(1820.31);
-    expect(card.waitTime).toBe(1915.54);
-    expect(card.tips).toBe(910);
-    expect(card.tollRefund).toBe(4910);
+    expect(card.timeAtStop).toBe(129.07);
+    expect(card.priority).toBe(1964.47);
+    expect(card.waitTime).toBe(2067.27);
+    expect(card.tips).toBe(850);
+    expect(card.tollRefund).toBe(4650);
     expect(card.tollRefundDifference).toBe(70);
-    expect(card.cashCollected).toBe(19139.16);
-    expect(card.netEarnings).toBe(67384.03);
+    expect(card.cashCollected).toBe(20654.92);
+    expect(card.netEarnings).toBe(72720.58);
     expect(card.ties).toBe(true);
     expect(card.tripCount).toBe(61);
     expect(card.payoutReconciliationGap).toBe(0);
@@ -195,9 +195,9 @@ describe('Uber statement golden weeks', () => {
 
   it('does not add next week’s bank row to this week’s tie', () => {
     const events = doubledWeek({
-      cash: 19139.16,
-      bank: 67384.03,
-      tollStatement: 4910,
+      cash: 20654.92,
+      bank: 72720.58,
+      tollStatement: 4650,
       fileHash: 'oct5',
       periodStart: '2026-10-05',
       periodEnd: '2026-10-11',
@@ -205,7 +205,7 @@ describe('Uber statement golden weeks', () => {
     });
     events.push({
       eventType: 'payout_bank',
-      netAmount: 33757.62,
+      netAmount: 36431.13,
       driverId: 'org-bank',
       date: '2026-10-13',
       periodStart: '2026-10-12',
@@ -220,10 +220,10 @@ describe('Uber statement golden weeks', () => {
       scope: 'fleet',
       events,
     });
-    expect(card.netEarnings).toBe(67384.03);
+    expect(card.netEarnings).toBe(72720.58);
     expect(card.tieState).toBe('ties');
     expect(card.tieOutDifference).toBe(0);
-    expect(card.actualDeposit).toBe(67384.03);
+    expect(card.actualDeposit).toBe(72720.58);
     expect(card.actualDepositDate).toBe('2026-10-12');
   });
 
@@ -234,9 +234,9 @@ describe('Uber statement golden weeks', () => {
       periodEnd: '2026-10-18',
       rollup: { ...OCT_12, priority: null },
       events: doubledWeek({
-        cash: 22470.65,
-        bank: 33757.62,
-        tollStatement: 2535,
+        cash: 24250.24,
+        bank: 36431.13,
+        tollStatement: 2410,
         fileHash: 'e041e5abc',
         periodStart: '2026-10-12',
         periodEnd: '2026-10-18',
@@ -244,7 +244,7 @@ describe('Uber statement golden weeks', () => {
       }),
     });
     expect(card.prioritySource).toBe('residual');
-    expect(card.priority).toBe(1538.37);
+    expect(card.priority).toBe(1660.22);
   });
 
   it('keeps the two weeks with a toll slice lost to an Uber correction as history, and still flags any other week', () => {
@@ -299,19 +299,19 @@ describe('Uber statement golden weeks', () => {
       events: [
         {
           eventType: 'payout_cash',
-          netAmount: 22470.65,
+          netAmount: 24250.24,
           driverId: '52ff47da-uber',
           metadata: { platform: 'Uber' },
         },
         {
           eventType: 'payout_bank',
-          netAmount: 33757.62,
+          netAmount: 36431.13,
           driverId: '52ff47da-uber',
           metadata: { bankRole: 'driver_share' },
         },
       ],
     });
-    expect(card.cashCollected).toBe(22470.65);
+    expect(card.cashCollected).toBe(24250.24);
     expect(card.cashSource).toBe('payout_cash');
     expect(card.tieState).toBe('ties');
     expect(card.driverName).toBe('Keron');
@@ -326,7 +326,7 @@ describe('Uber statement golden weeks', () => {
       scope: 'fleet',
       events: [{
         eventType: 'payout_bank',
-        netAmount: 33757.62,
+        netAmount: 36431.13,
         driverId: '73dfc14d-3798-4a00-8d86-b2a3eb632f54',
         date: '2026-10-12',
         metadata: {},

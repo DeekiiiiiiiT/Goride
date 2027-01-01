@@ -43,12 +43,12 @@ function row(partial: Partial<TestFuelPeriodRow> & { weekStart: string }): TestF
     version: 1,
     vehicleCount: partial.vehicleCount ?? 1,
     driverCount: 1,
-    totalSpend: partial.totalSpend ?? 34_996.6,
-    gasCardSpend: partial.totalSpend ?? 34_996.6,
+    totalSpend: partial.totalSpend ?? 28_522.26,
+    gasCardSpend: partial.totalSpend ?? 28_522.26,
     cashFromEarnings: 0,
     companyShare: partial.companyShare ?? 0,
     driverShare: partial.driverShare ?? 0,
-    unexplained: partial.unexplained ?? 34_996.6,
+    unexplained: partial.unexplained ?? 28_522.26,
     computedAt: partial.computedAt ?? '2026-09-01T00:00:00Z',
     ...partial,
   };
@@ -60,8 +60,8 @@ describe('fuelPeriodServerMerge landing SoT', () => {
       row({ weekStart: '2026-08-24', weekEnd: '2026-08-30' }),
     ]);
     expect(cards).toHaveLength(1);
-    expect(cards[0].totalSpend).toBeCloseTo(34_996.6, 1);
-    expect(cards[0].netLeakage).toBeCloseTo(34_996.6, 1);
+    expect(cards[0].totalSpend).toBeCloseTo(28_522.26, 1);
+    expect(cards[0].netLeakage).toBeCloseTo(28_522.26, 1);
     expect(cards[0].counts['leakage-gap'].actionable).toBeGreaterThan(0);
   });
 
@@ -216,7 +216,7 @@ describe('fuelPeriodServerMerge landing SoT', () => {
         status: 'reopened',
         lockedAt: null,
         leakageReviewedAt: null,
-        unexplained: 2071.74,
+        unexplained: 1688.46,
         totalSpend: 74500,
         counts: {},
       }),
@@ -277,7 +277,7 @@ describe('fuelPeriodServerMerge landing SoT', () => {
         status: 'locked',
         lockedAt: '2026-02-01T00:00:00Z',
         leakageReviewedAt: '2026-02-01T00:00:00Z',
-        unexplained: 2071.74,
+        unexplained: 1688.46,
         totalSpend: 74500,
       }),
     ]);
@@ -309,8 +309,8 @@ describe('fuelPeriodServerMerge landing SoT', () => {
         status: 'outstanding',
         locked: false,
         vehicleCount: 1,
-        totalSpend: 49_690.8,
-        netLeakage: 49_690.8,
+        totalSpend: 40_498.06,
+        netLeakage: 40_498.06,
         companyShare: 0,
         driverShare: 0,
         actionableTotal: 2,
@@ -323,7 +323,7 @@ describe('fuelPeriodServerMerge landing SoT', () => {
     const merged = mergeServerFirstLandingPeriods([hollow], derived);
     expect(merged).toHaveLength(1);
     expect(merged[0].startDate).toBe('2026-09-14');
-    expect(merged[0].totalSpend).toBeCloseTo(49_690.8, 1);
+    expect(merged[0].totalSpend).toBeCloseTo(40_498.06, 1);
   });
 
   it('prepared open week with $0 spend stays on the landing list', () => {

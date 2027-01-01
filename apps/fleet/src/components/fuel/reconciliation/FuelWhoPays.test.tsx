@@ -15,7 +15,7 @@ const rule = {
   rideShareCoverage: 80, deadheadCoverage: 50, companyUsageCoverage: 100, personalCoverage: 0, miscCoverage: 50,
 } as unknown as FuelV3Input['rule'];
 const v3 = priceFuelWeekV3({
-  spendWithOdometer: 24_500, spendNoOdometer: 0, odometerKm: 1_503, chainUsable: true,
+  spendWithOdometer: 26_300, spendNoOdometer: 0, odometerKm: 1_503, chainUsable: true,
   km: { trips: 1_320, pickups: 150, companyErrands: 0, personal: 0, commute: 18 },
   rule, commuteCompanyPct: 100, leftover: { mode: 'percentage', driverPct: 50 } as never,
 });
@@ -23,9 +23,9 @@ const v3 = priceFuelWeekV3({
 function weekFor(meta: Record<string, unknown>) {
   const report = {
     id: 'r1', weekStart: '2026-11-16', weekEnd: '2026-11-22', vehicleId: 'v1', driverId: 'keron',
-    totalGasCardCost: 24_500, totalTripDistance: 1_320, rideShareCost: 23_621.4, companyMiscDistance: 0,
-    companyUsageCost: 0, personalDistance: 0, personalUsageCost: 0, deadheadDistance: 150, deadheadCost: 2_684.21,
-    miscellaneousCost: 0, companyShare: 18_433.59, driverShare: 6_066.41, status: 'Draft',
+    totalGasCardCost: 26_300, totalTripDistance: 1_320, rideShareCost: 25_310.6, companyMiscDistance: 0,
+    companyUsageCost: 0, personalDistance: 0, personalUsageCost: 0, deadheadDistance: 150, deadheadCost: 2_862.40,
+    miscellaneousCost: 0, companyShare: 19_819.65, driverShare: 6_480.35, status: 'Draft',
     metadata: {
       scenarioName: 'Standard Fleet Rule', fuelPolicyVersion: { effectiveFrom: '2026-08-03' },
       spanStartOdometer: 198_250, spanEndOdometer: 199_753, referenceKmPerLiter: 12, engineVersion: 'fuel-chain-v2.2',
@@ -36,8 +36,8 @@ function weekFor(meta: Record<string, unknown>) {
     report,
     vehicles: [{ id: 'v1', licensePlate: '5138KT', make: 'Toyota', model: 'Roomy' }],
     fills: [
-      { vehicleId: 'v1', amount: 10_000, gasCard: true },
-      { vehicleId: 'v1', amount: 14_500, gasCard: false },
+      { vehicleId: 'v1', amount: 10_500, gasCard: true },
+      { vehicleId: 'v1', amount: 15_800, gasCard: false },
     ],
     driverName: 'Keron Gabriel Rowland',
   });
@@ -60,14 +60,14 @@ describe('FuelWhoPaysSection', () => {
       />,
     );
     expect(screen.getByTestId('who-pays-chip')).toHaveTextContent('Charged');
-    expect(screen.getByText('Gas card J$10,000.00 · Cash J$14,500.00')).toBeInTheDocument();
+    expect(screen.getByText('Gas card J$10,500.00 · Cash J$15,800.00')).toBeInTheDocument();
     expect(screen.getByText('Odometer 198,250 → 199,753')).toBeInTheDocument();
     expect(screen.getByText(/Standard Fleet Rule · from 3 Aug 2026/)).toBeInTheDocument();
     const trips = screen.getByTestId('who-pays-row-uber_trips');
-    expect(trips).toHaveTextContent('1,320 km × J$16.30');
+    expect(trips).toHaveTextContent('1,320 km × J$17.50');
     expect(trips).toHaveTextContent('Driver 20%');
     expect(screen.getAllByText('0 km · nothing to split')).toHaveLength(2);
-    expect(screen.getByTestId('who-pays-adds-up')).toHaveTextContent('= J$24,500.00 fuel bought.');
+    expect(screen.getByTestId('who-pays-adds-up')).toHaveTextContent('= J$26,300.00 fuel bought.');
     expect(screen.getByTestId('who-pays-s2s')).toHaveTextContent('6 / 6 checked');
     expect(screen.queryByTestId('who-pays-comparison')).toBeNull();
     for (const word of INVENTED) expect(document.body.textContent).not.toContain(word);
@@ -91,7 +91,7 @@ describe('FuelWhoPaysSection', () => {
     render(<FuelWhoPaysSection weeks={[weekFor({ fuelV3: v3 })]} review={null} chainReview={null} stopToStopFor={() => null} />);
     expect(screen.queryByTestId('who-pays-chip')).toBeNull();
     const cmp = screen.getByTestId('who-pays-comparison');
-    expect(cmp).toHaveTextContent('J$6,066.41');
+    expect(cmp).toHaveTextContent('J$6,480.35');
     expect(cmp).toHaveTextContent("Priced at the car's usual 12.0 km per litre");
     expect(cmp).toHaveTextContent('less for the driver');
     expect(cmp).not.toHaveTextContent('moved most');
@@ -106,7 +106,7 @@ describe('FuelWhoPaysSection', () => {
     const panel = await screen.findByTestId('why-this-charge');
     expect(panel).toHaveTextContent(/Why Keron pays J\$/);
     expect(panel).toHaveTextContent('What the car cost to run');
-    expect(panel).toHaveTextContent('J$24,500.00 fuel bought ÷ 1,503 km on the odometer = J$16.30 per km');
+    expect(panel).toHaveTextContent('J$26,300.00 fuel bought ÷ 1,503 km on the odometer = J$17.50 per km');
     expect(panel).toHaveTextContent('Adds up to 1,503 km, the same as the odometer.');
     expect(panel).toHaveTextContent('The company pays all of it');
     expect(panel).toHaveTextContent('Preview — not charged');
