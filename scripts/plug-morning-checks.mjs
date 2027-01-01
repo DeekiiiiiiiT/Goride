@@ -35,10 +35,10 @@ create temp table m as select id, row_number() over (order by id) - 1 as n, coun
 insert into auth.users (id, email) select u, 'zzmorning-' || n || '@local.test' from z;
 insert into explorer.profile (user_id) select u from z on conflict do nothing;
 insert into explorer.user_vehicle (id, user_id, catalog_variant_id, starting_odometer, created_at, make, model, label_state) select z.v, z.u, m.id, 48210, now() - interval '30 days', 'Toyota', 'Test', 'confirmed' from z join m on m.n = z.n % m.all_of;
-insert into explorer.odometer_reading (user_id, vehicle_id, reading, source, recorded_at) select u, v, 48300, 'manual', now() - interval '20 days' from z;
-insert into explorer.odometer_reading (user_id, vehicle_id, reading, source, recorded_at) select u, v, case when ${DUE} then 50100 else 48400 end, 'manual', now() - interval '1 day' from z;
+insert into explorer.odometer_reading (user_id, vehicle_id, reading, source, recorded_at) select u, v, 48300, 'fuel', now() - interval '20 days' from z;
+insert into explorer.odometer_reading (user_id, vehicle_id, reading, source, recorded_at) select u, v, case when ${DUE} then 50100 else 48400 end, 'fuel', now() - interval '1 day' from z;
 insert into explorer.reminder (user_id, vehicle_id, kind, due_on, remind_days) select u, v, 'fitness', (now() at time zone 'utc')::date + 7, '{30,7,0}' from z where ${PAPER};
-insert into explorer.fuel_log (user_id, vehicle_id, litres, amount, odometer, created_at) select u, v, 30, 6000, 48210 + d, now() - make_interval(days => 30 - d) from z, unnest(array[0, 4, 8]) d where ${FUEL};`);
+insert into explorer.fuel_log (user_id, vehicle_id, litres, amount, odometer, client_id, created_at) select u, v, 30, 6000, 48210 + d, gen_random_uuid()::text, now() - make_interval(days => 30 - d) from z, unnest(array[0, 4, 8]) d where ${FUEL};`);
 }
 const who = (kind, where) => num(`select count(*) from (select split_part(substr(u.email, 11), '@', 1)::int as n, (select count(*) from explorer.notification x where x.user_id = u.id and x.kind = '${kind}') as got from auth.users u where u.email like 'zzmorning-%@local.test') t where ${where}`);
 const all = () => sql("select coalesce((select done::text from explorer.morning_work where day = (now() at time zone 'utc')::date and what = 'all'), 'none')");
