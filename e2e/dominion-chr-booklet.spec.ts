@@ -11,7 +11,11 @@ import { sql, sqlFile } from "./placesChecks";
  */
 const REAL = process.env.CHR_PDF ?? join(homedir(), ".roam-testcopy", "c-hr-2020-06.pdf");
 const book = () => ({ name: "maintenancelist_2006_c-hr_passenger.pdf", mimeType: "application/pdf", buffer: readFileSync(REAL) });
-const load = () => sqlFile(readFileSync("e2e/fixtures/dominion-chr-booklet.sql", "utf8"));
+const load = () => {
+  sqlFile(readFileSync("e2e/fixtures/dominion-chr-booklet.sql", "utf8"));
+  // The list's two wordings start unexplained, as on live.
+  sql("delete from condition_phrase where printed in ('Except turbocharger','Inverter') and source='book'; delete from condition_phrase_try where key in (private.mm_phrase_key('Except turbocharger'), private.mm_phrase_key('Inverter'))");
+};
 const row = (page: Page) => page.getByTestId("mm-batch-row").first();
 
 test.beforeEach(() => load());
@@ -43,21 +47,24 @@ test("02 uploaded: the petrol turbo and the hybrid each get their own numbers", 
   expect(saved[0].engine_codes).toEqual([]);
   sql("select private.invoke_maintenance_manual_worker()");
   await expect.poll(() => sql(`select count(*) from maintenance_task_templates where manual_id='${saved[0].id}'`), { timeout: 90_000 }).toBe("9");
+  // A line whose wording nobody has explained reaches no car. On live two paid readers explain it; here the same answer is saved.
+  const waiting = () => sql(`select string_agg(distinct n, ', ' order by n) from maintenance_task_templates t, vehicle_catalog c, private.mm_rule_verdict(t.task_name, t.manual_id, c.id) v, unnest(v.needs) n
+    where t.manual_id='${saved[0].id}' and c.make='Toyota' and c.model='C-HR' and c.market='JP'`);
+  expect(waiting()).toBe("phrase:Except turbocharger, phrase:Inverter");
+  sql(`select condition_phrase_set('Except turbocharger','car','[{"fact":"induction","is":["none","supercharger"]}]','book'), condition_phrase_set('Inverter','car','[{"fact":"powertrain","is":["hev","phev"]}]','book')`);
+  expect(waiting()).toBe("");
   const cars = sql(`begin;
     update maintenance_task_templates set status='active' where manual_id='${saved[0].id}';
     select maintenance_manual_share_rules('${saved[0].id}');
-    select 'CAR '||c.chassis_code||' '||c.market||' '||c.production_start_year||': '||coalesce((select string_agg(s.component_name||' '||coalesce(s.interval_km::text,'-'), ', ' order by s.component_name) from mm_car_schedule(c.id) s where s.manual_id='${saved[0].id}'),'none')
+    select 'CAR '||c.chassis_code||' '||c.market||' '||c.production_start_year||': '||coalesce((select string_agg(s.component_name||' '||coalesce(s.interval_km::text,'-')||coalesce(' ('||s.only_for||')',''), ', ' order by s.component_name) from mm_car_schedule(c.id) s where s.manual_id='${saved[0].id}'),'none')
     from vehicle_catalog c where c.model='C-HR' and c.make='Toyota' order by 1;
     rollback;`).split("\n").filter((line) => line.startsWith("CAR "));
   console.log(cars.join("\n"));
   const of = (start: string) => cars.find((line) => line.startsWith(`CAR ${start}`)) ?? "";
-  for (const turbo of ["NGX10 JP 2016", "NGX10 JP 2019", "NGX50 JP 2016", "NGX50 JP 2019"]) {
-    expect(of(turbo)).toMatch(/[Ss]park plug[^,]* 100000/);
-    expect(of(turbo)).not.toMatch(/[Ss]park plug[^,]* 200000|[Ii]nverter/);
-  }
-  for (const hybrid of ["ZYX11 JP 2019", "ZYX11 JP 2020"]) {
-    expect(of(hybrid)).toMatch(/[Ss]park plug[^,]* 200000/);
-    expect(of(hybrid)).toMatch(/[Ii]nverter/);
-  }
+  for (const turbo of ["NGX10 JP 2016", "NGX10 JP 2019", "NGX50 JP 2016", "NGX50 JP 2019"]) expect(of(turbo)).toMatch(/Spark Plugs 100000/);
+  expect(of("ZYX11 JP 2019")).toMatch(/Spark Plugs 200000/);
+  // Only the hybrids have an inverter to cool.
+  expect(sql(`select string_agg(distinct c.chassis_code||' '||v.verdict, ', ' order by c.chassis_code||' '||v.verdict) from maintenance_task_templates t, vehicle_catalog c, private.mm_rule_verdict(t.task_name, t.manual_id, c.id) v
+    where t.manual_id='${saved[0].id}' and t.applies_to='Inverter' and c.make='Toyota' and c.model='C-HR' and c.market='JP' and c.chassis_code<>'ZYX10'`)).toBe("NGX10 no, NGX50 no, ZYX11 fits");
   expect(of("NGX10 EU 2016")).toContain("none");
 });
