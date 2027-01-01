@@ -1,5 +1,7 @@
 import type { Page } from "@playwright/test";
-import { as, call, expect, isPhone, lit, look, open, person, PLUG_KEY, roamPerson, sBtn, sheet, sql, store, test, toast, type Person, type Store } from "./partnersCheckHelpers";
+import { as, call, expect, isPhone, lit, look, open as openPartners, person, PLUG_KEY, roamPerson, sBtn, sheet, sql, store, test, toast, type Person, type Store } from "./partnersCheckHelpers";
+import { chromium } from "@playwright/test";
+import { PHONE } from "./plugPhone";
 import { randomUUID } from "node:crypto";
 import { hoursNow, type Shop, shop, customer, ask } from "./plugHoldsKit";
 import { TESTCOPY_API, testcopyUrl } from "./testcopySlot";
@@ -14,8 +16,10 @@ const said = (page: Page, text: string | RegExp) => expect(page.locator(".rp-toa
 const state = (page: Page) => page.locator("article[data-live-row=hold]");
 const plug = async (page: Page, who: Person | null, path: string) => { if (who) { await page.goto(`${PLUG}/#/welcome`); await page.evaluate(([k, s]) => localStorage.setItem(k, s), [PLUG_KEY, JSON.stringify(who.session)]); await page.goto("about:blank"); } await page.goto(`${PLUG}/#${path}`); };
 const askFor = async (page: Page, s: Shop, name = "Front brake pads") => { await btn(page, `Ask to hold ${name} ${s.tag}`).click(); await expect(sheet(page).getByRole("heading", { name: "Ask to hold" })).toBeVisible(); };
-/** Partners in its own window. */
-const partners = async (page: Page, who: Person, path = "/") => { const v = page.viewportSize()!; const ctx = await page.context().browser()!.newContext({ viewport: v, hasTouch: v.width < 1000, isMobile: v.width < 500, serviceWorkers: "block", baseURL: PARTNERS }); const p = await ctx.newPage(); await open(p, who, path); return p; };
+/** The test's own page shows Partners. On a phone that page is the Roam Plug app. */
+const open: typeof openPartners = async (...a) => { test.skip(PHONE, "Partners' own screens: not in the Roam Plug app"); return openPartners(...a); };
+/** Partners in its own window; on the computer when Roam Plug is on a phone. */
+const partners = async (page: Page, who: Person, path = "/") => { const v = page.viewportSize()!; const ctx = await (PHONE ? await chromium.launch() : page.context().browser()!).newContext({ viewport: v, hasTouch: v.width < 1000, isMobile: v.width < 500, serviceWorkers: "block", baseURL: PARTNERS }); const p = await ctx.newPage(); await openPartners(p, who, path); return p; };
 test.beforeEach(async ({ page }) => {
   const ip = `10.${[0, 0, 0].map(() => Math.floor(Math.random() * 250)).join(".")}`;
   await page.context().route("**/functions/v1/**", async (r) => { await r.continue({ headers: { ...r.request().headers(), "cf-connecting-ip": ip, "x-forwarded-for": ip } }).catch(() => undefined); });

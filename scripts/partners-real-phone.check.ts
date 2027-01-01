@@ -150,6 +150,14 @@ test("m3: no signal on Jobs: says so, a step isn't lost in silence, and it comes
     signal(true); await page.context().setOffline(false); await expect(yes).toBeEnabled({ timeout: 30_000 }); await yes.click(); await expect.poll(() => stateOf(id), { timeout: 20_000 }).toBe("accepted");
   } finally { putAway([g]); }
 });
+test("m4: Reorder alerts off in Android's settings: orders still ring; New orders off: the page says so", async () => {
+  test.setTimeout(120_000); const g = await garage({}); const kind = async (id: string) => { sh("am force-stop com.android.settings"); sh(`am start -W -a android.settings.CHANNEL_NOTIFICATION_SETTINGS --es android.provider.extra.APP_PACKAGE ${PKG} --es android.provider.extra.CHANNEL_ID ${id}`); await wait(1500); await tap(/^(Show notifications|Allow notifications)|switch_widget|android:id\/checkbox/); await wait(800); sh(`am start -n ${PKG}/co.roam.plug.partners.MainActivity`); await wait(1500); };
+  const on = (channel: string) => page.evaluate(async (c) => ((await (window as any).Capacitor.Plugins.PhoneBars.alertsOn({ channel: c })) as { on: boolean }).on, channel); try {
+    sh(`pm grant ${PKG} android.permission.POST_NOTIFICATIONS`); await signIn(g.owner); await expect(page.getByText("No new orders")).toBeVisible(); expect([await on("reorder"), await on("jobs")]).toEqual([true, true]);
+    await kind("reorder"); expect([await on("reorder"), await on("jobs"), await on("")]).toEqual([false, true, true]); await expect(page.getByText(/Order alerts are off/)).toHaveCount(0);
+    await kind("jobs"); expect(await on("jobs")).toBe(false); await expect(page.getByText(/Order alerts are off/)).toBeVisible();
+  } finally { putAway([g]); }
+});
 /** Only with UPDATE=1: installs the last built app over this one. The phone may ask "Install via USB?": tap Install. */
 test("r36: an update over the top: still signed in, the waiting sale kept and sent", async () => {
   test.skip(process.env.UPDATE !== "1", "UPDATE=1 installs the app again"); test.setTimeout(150_000);

@@ -1,3 +1,4 @@
+import { testcopyUrl } from "./testcopySlot";
 import { spawnSync } from "node:child_process";
 import { existsSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -37,9 +38,9 @@ export async function shareShut() {
   for (let i = 0; ; i++) { const f = inFront(); if (f && !f.startsWith(PKG)) break; if (i > 40) throw new Error("The share window didn't open"); await wait(250); }
   await wait(900); sh("input keyevent 4"); for (let i = 0; !inFront().startsWith(PKG); i++) { if (i > 40) throw new Error("Back didn't return to the app"); await wait(250); }
 }
-/** A file the app handed to the share window: what's in it. */
+/** A file the app handed to the share window: what's in it. Null: this build is closed like the one in the Play Store, so only the share window was seen. */
 export async function handedFile(name: RegExp) {
-  await shareShut(); const file = sh(`run-as ${PKG} ls cache/files`).split(/\s+/).find((f) => name.test(f)); if (!file) throw new Error(`No file like ${name}`); return { name: file, text: sh(`run-as ${PKG} cat cache/files/${file}`) };
+  await shareShut(); if (/not debuggable/.test(sh(`run-as ${PKG} ls cache 2>&1`))) return null; const file = sh(`run-as ${PKG} ls cache/files`).split(/\s+/).find((f) => name.test(f)); if (!file) throw new Error(`No file like ${name}`); return { name: file, text: sh(`run-as ${PKG} cat cache/files/${file}`) };
 }
 /** Scrolled to its end, the last button or box of a page or sheet that lies under the phone's own Back and Home. */
 export const underButtons = (page: Page) => page.evaluate(() => {
@@ -57,9 +58,11 @@ export const phoneTest = base.extend<object>({
     const size = await page.evaluate(() => ({ width: innerWidth, height: innerHeight })); page.viewportSize = () => size;
     // The phone's own picture: the whole screen, with its clock and buttons. Never another app's.
     page.screenshot = async (o) => { const pic = inFront().startsWith(PKG) ? spawnSync(ADB, ["exec-out", "screencap", "-p"], { maxBuffer: 3e7 }).stdout : Buffer.alloc(0); if (o?.path && pic.length) writeFileSync(o.path, pic); return pic; };
-    const visit = page.goto.bind(page); page.goto = (url, o) => visit(url.startsWith("/") ? ORIGIN + url : url.replace(/^null\//, `${ORIGIN}/`), o);
+    const visit = page.goto.bind(page); page.goto = (url, o) => visit(url.startsWith("/") ? ORIGIN + url : url.replace(testcopyUrl("plug"), ORIGIN).replace(/^null\//, `${ORIGIN}/`), o);
     const zone = async (id?: string) => { if (id) await cdp.send("Emulation.setTimezoneOverride", { timezoneId: id }); };
     await zone(timezoneId);
+    // The app opened on the phone's own clock and may have kept its country.
+    if (timezoneId) await page.evaluate(() => localStorage.clear());
     // Location is off until a test places the phone somewhere, as in a fresh browser.
     await page.addInitScript(() => {
       const w = window as any, g = navigator.geolocation, no = (bad?: PositionErrorCallback | null) => setTimeout(() => bad?.({ code: 1, message: "off", PERMISSION_DENIED: 1, POSITION_UNAVAILABLE: 2, TIMEOUT: 3 } as GeolocationPositionError), 0);

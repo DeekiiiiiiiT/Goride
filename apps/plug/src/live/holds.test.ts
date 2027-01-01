@@ -11,7 +11,7 @@ describe('holds', () => {
     expect([stateNow(w, at('2026-12-28T15:29:59Z')), stateNow(w, at('2026-12-28T16:00:00Z'))]).toEqual(['waiting', 'waiting']);
     const h = { state: 'held' as const, answerBy: null, until: '2026-12-29T05:00:00Z' };
     expect([stateNow(h, at('2026-12-29T04:59:59Z')), stateNow(h, at('2026-12-29T05:00:00Z'))]).toEqual(['held', 'ran_out']);
-    expect([minutesLeft(w, at('2026-12-28T15:00:00Z')), minutesLeft(w, at('2026-12-28T15:29:50Z'))]).toEqual([30, 1]);
+    expect([minutesLeft(w, at('2026-12-28T15:00:00Z')), minutesLeft(w, at('2026-12-28T15:29:50Z')), minutesLeft(w, at('2026-12-28T14:59:58Z'))]).toEqual([30, 1, 30]);
   });
   it('until: when the shop closes that day, by the shop’s clock', () => {
     const now = at('2026-12-28T15:00:00Z'); // Monday, 10 in the morning in Jamaica

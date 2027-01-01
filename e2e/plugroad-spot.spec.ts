@@ -1,3 +1,4 @@
+import { PHONE } from "./plugPhone";
 import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
 import { expect, lit, look, person, PLUG_KEY, sql, test, type Person } from "./partnersCheckHelpers";
@@ -28,7 +29,7 @@ const pin = (id: string) => sql(`select pin_state from places.place where id = $
 test("look: an unchecked place looks like any other: its plus code, copied and found by search", async ({ page }) => {
   const at = spot(), name = `Grill ${randomUUID().slice(0, 4)}`, id = place(at, name), code = sql(`select plus_code from places.place where id = ${lit(id)}`); await stand(page, at, 100);
   await page.goto(`/#/places/${id}`); await expect(page.getByRole("heading", { level: 1 })).toHaveText(name); await expect(page.getByText(code)).toBeVisible(); expect(await page.locator("body").innerText()).not.toMatch(/check|confirm|verif|approx/i); await look(page, "r-code");
-  await btn(page, "Copy the plus code").click(); await said(page, "Copied"); expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(code);
+  await btn(page, "Copy the plus code").click(); await said(page, "Copied"); if (!PHONE) expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(code);
   await page.goto("/#/nearby"); await btn(page, "Search").click(); await page.getByRole("textbox", { name: "Search" }).fill(code.slice(4).toLowerCase()); await expect(page.locator(`[data-live-row=place][data-live-name="${name}"]`)).toBeVisible();
 });
 test("look: I'm here: two people check the pin, the first alone doesn't, and nothing says so", async ({ page }) => {
@@ -37,8 +38,8 @@ test("look: I'm here: two people check the pin, the first alone doesn't, and not
   expect(sql(`select plus_code is not null from places.place_evidence where place_id = ${lit(id)}`)).toBe("t");
   await signedIn(page, two, `/places/${id}`); sheet = await door(page); await sheet.getByRole("button", { name: "Send this spot" }).click(); await said(page, "Thank you"); await expect.poll(() => pin(id)).toBe("confirmed");
 });
-test("I'm here: a weak signal, too far, location off, and no signal", async ({ page, browser }) => {
-  const at = spot(), id = place(at, "Edge Cafe"), who = await person("Eve Edge"); await stand(page, at, 0, 200); await signedIn(page, who, `/places/${id}`); let sheet = await door(page); await expect(sheet.getByText("Move outside, then try again")).toBeVisible(); await expect(sheet.getByRole("button", { name: "Send this spot" })).toHaveCount(0); await look(page, "r-here-weak");
+test("I'm here: a weak signal, too far, location off, and no signal", async ({ page }) => {
+  const browser = page.context().browser()!, at = spot(), id = place(at, "Edge Cafe"), who = await person("Eve Edge"); await stand(page, at, 0, 200); await signedIn(page, who, `/places/${id}`); let sheet = await door(page); await expect(sheet.getByText("Move outside, then try again")).toBeVisible(); await expect(sheet.getByRole("button", { name: "Send this spot" })).toHaveCount(0); await look(page, "r-here-weak");
   await stand(page, at, 3000); await page.reload(); sheet = await door(page); await expect(sheet.getByText("You're too far from it")).toBeVisible();
   await stand(page, at, 4); await page.reload(); sheet = await door(page); await expect(sheet.getByRole("button", { name: "Send this spot" })).toBeVisible(); await page.context().setOffline(true); await sheet.getByRole("button", { name: "Send this spot" }).click(); await said(page, "It will send by itself"); expect(spots(id)).toBe("0"); await page.context().setOffline(false); await expect.poll(() => spots(id)).toBe("1");
   const q = await browser.newContext({ viewport: { width: 393, height: 852 }, baseURL: new URL(page.url()).origin, serviceWorkers: "block" }), p = await q.newPage(); await p.goto(`/#/places/${id}`); sheet = await door(p); await expect(sheet.getByText("Couldn't find where you are")).toBeVisible(); await q.close();

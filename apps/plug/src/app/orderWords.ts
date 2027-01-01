@@ -84,7 +84,7 @@ export function stopsDone(o: Pick<Order, 'state' | 'offer'>): number | null {
   return { asked: 0, offered: 0, accepted: 1, at_shop: 2, working: 3, ready: 4, done: 5 }[o.state as 'asked'] ?? null;
 }
 /** Whole minutes left to answer, never less than 1 while it's open. */
-export const minutesLeft = (until: string, now: number) => Math.max(1, Math.ceil((Date.parse(until) - now) / 60_000));
+export const minutesLeft = (until: string, now: number) => Math.max(1, Math.ceil((Date.parse(until) - now - 5000) / 60_000));
 
 export const URGENT = { unsafe: { kind: 'bad', text: 'Unsafe to drive' }, soon: { kind: '', text: 'Soon' }, wait: { kind: '', text: 'Can wait' } } as const;
 export const PART = { new: 'New part', used: 'Used part', rebuilt: 'Rebuilt part', bring: 'You bring the part' } as const;

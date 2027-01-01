@@ -85,8 +85,8 @@ test("look: start again asks which one, and never touches the vehicle", async ({
   await dBtn(page, "Start again").click(); await dBtn(page, "Driver").click(); await expect.poll(() => listed(page)).toEqual(["Fuel", "Tolls", "Mechanic"]); await dBtn(page, "Done").click(); await expect(btn(page, "Vehicle")).toBeVisible();
 });
 
-test("22 the Home goes with the account: another phone has it, signing out clears it, the next person never sees it", async ({ page, browser }) => {
-  const p = await joined(); await signedIn(page, p, "/home", FOOT); await btn(page, "Add").click(); await dBtn(page, "Add Hotel").click(); await dBtn(page, "Done").click(); await expect.poll(async () => (await api(p, "GET", "/me/home")).body.home?.ids).toEqual(["taxi", "bus", "atm", "hotel"]);
+test("22 the Home goes with the account: another phone has it, signing out clears it, the next person never sees it", async ({ page }) => {
+  const browser = page.context().browser()!, p = await joined(); await signedIn(page, p, "/home", FOOT); await btn(page, "Add").click(); await dBtn(page, "Add Hotel").click(); await dBtn(page, "Done").click(); await expect.poll(async () => (await api(p, "GET", "/me/home")).body.home?.ids).toEqual(["taxi", "bus", "atm", "hotel"]);
   const q = await browser.newContext({ viewport: { width: 393, height: 852 }, baseURL: new URL(page.url()).origin, serviceWorkers: "block" }), other = await q.newPage(); await other.goto("/"); await btn(other, "Sign in").click(); await signIn(other, p); await atHome(other); await expect.poll(() => buttons(other)).toEqual(["Taxi", "Bus", "ATM", "Hotel", "Add"]); await q.close();
   await go(page, "/me"); await btn(page, "Sign out").click(); await expect(page).toHaveURL(/welcome/); await go(page, "/home"); await expect(btn(page, "Driver")).toBeVisible(); expect(await page.evaluate(() => localStorage.getItem("plug-mine-home"))).toBeNull();
 });

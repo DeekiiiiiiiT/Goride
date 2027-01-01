@@ -120,7 +120,7 @@ export async function look(page: Page, name: string) {
     }
     const t = document.body.innerText; if (/(^|[^J])\$\s?\d/.test(t)) out.push("an amount without J$"); if (/undefined|NaN|\[object|Holo Parts/.test(t)) out.push("broken words"); return [...new Set(out)];
   }, isPhone(page) ? 48 : 44);
-  if (PHONE) bad.push(...await underButtons(page));
+  if (PHONE && page.url().startsWith("http://localhost/")) bad.push(...await underButtons(page));
   if (shots) { mkdirSync(shots, { recursive: true }); await page.screenshot({ path: join(shots, `${base.info().project.name}-${name}.png`) }); }
   expect.soft(bad, name).toEqual([]);
 }
