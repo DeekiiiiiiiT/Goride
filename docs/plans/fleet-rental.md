@@ -6,8 +6,17 @@ Written 31 Dec 2026. Built 31 Dec 2026, not live.
 - **All six slices are built** (31 Dec 2026), on branch `fleet-rental-plan`, tried on the test copy only. Nothing is live, pushed or in a pull request.
 - Second opinion (48 points) worked in: section 14. Drawings (53 phone, 47 desktop): build checklist in section 16.
 - Code reviewed twice; every finding is fixed and has its own check.
-- **Next:** the owner tries it on the test copy, then says when to put it live.
-- **Going live, in this order:** the five migrations `20261231210624` to `20261231213107` (with their logbook lines), the server secret `RENTAL_LICENCE_KEY` (32 characters or more, never changed afterwards or the stored licence numbers can't be read), the server, then the app. Section 14 lists what is needed from outside before the first real renter.
+- **Next:** go live, on the owner's word. Live was checked read-only on 31 Dec 2026: the existing functions and rules these files change are the versions they expect, and no rental table is there yet.
+
+### Going live
+1. Push the branch and open a pull request. Every GitHub check has to be green.
+2. Set the server secret `RENTAL_LICENCE_KEY`: 32 characters or more, random, kept in a safe place. Never change it afterwards, or stored licence numbers can't be read.
+3. Run the five database files in order, each with its logbook line: `20261231210624`, `20261231211034`, `20261231211430`, `20261231212443`, `20261231213107`. Each stops by itself, with nothing changed, if live isn't what it expects.
+4. Check: no rights for anon or authenticated on any rental table or function, the nightly job is listed, and the nightly money and toll checks still agree.
+5. Merge. The server and the app go out from main.
+6. Look at: an existing company's menus and profit (unchanged), **Add Rental** in Settings, and sign-up offering Rental.
+
+**Undo:** no company has Rental until its owner adds it, so the quick way back is to revert the merge. The new tables can stay, empty and unused. The older functions these files changed give the same answers for a company without rentals, so they can stay too.
 
 ### Built differently from the plan (this wins)
 - Reads are POST calls (`fleet-ops/rentals/read/:what`), so no name, phone or licence ending is ever in an address or a log.
