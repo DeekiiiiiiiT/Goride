@@ -1,7 +1,7 @@
 {
   "slug": "fleet-core",
-  "generatedAt": "2026-12-31T15:04:22.996Z",
-  "routeCount": 827,
+  "generatedAt": "2027-01-01T12:35:32.089Z",
+  "routeCount": 826,
   "routes": [
     "ALL /make-server-37f42386/webhooks/wipay-fleet-modules",
     "DELETE ${ADMIN_CAT}/:id",
@@ -615,7 +615,6 @@
     "POST /make-server-37f42386/admin/catalog/universal-parts",
     "POST /make-server-37f42386/admin/catalog/universal-parts/delete",
     "POST /make-server-37f42386/admin/feature-flags/:name",
-    "POST /make-server-37f42386/admin/feature-flags/emergency-disable",
     "POST /make-server-37f42386/admin/feature-flags/initialize",
     "POST /make-server-37f42386/admin/fix-anomaly-flags",
     "POST /make-server-37f42386/admin/fix-corrupted-types",

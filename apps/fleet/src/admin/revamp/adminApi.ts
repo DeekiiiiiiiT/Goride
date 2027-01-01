@@ -165,14 +165,15 @@ export function staffRoleKind(role: string | null | undefined): StaffRoleKind {
   }
 }
 
-/** Roles that let a login change things in Fleet Admin (same list the server's guard uses). */
-const FLEET_ADMIN_CHANGE_ROLES = new Set(['superadmin', 'platform_owner', 'platform_support', 'platform_analyst', 'fleet_admin', 'fleet_ops']);
+/** Roles that let a login change things in Fleet Admin, and roles that only look (same lists as the server's product_admin_guard.ts). */
+const FLEET_ADMIN_CHANGE_ROLES = new Set(['superadmin', 'platform_owner', 'platform_support', 'fleet_admin', 'fleet_ops']);
+const FLEET_ADMIN_LOOK_ROLES = new Set(['fleet_admin_viewer', 'platform_analyst']);
 
-/** Look-only staff: has the Viewer role and no role that can change things (the server decides the same way). */
+/** Look-only staff: has a look-only role and no role that can change things (the server decides the same way). */
 export function isViewOnlyLogin(user: { app_metadata?: Record<string, unknown> | null } | null | undefined): boolean {
   const app = user?.app_metadata ?? {};
   const roles = Array.isArray(app.roles) && app.roles.length ? app.roles.map(String) : app.role ? [String(app.role)] : [];
-  return roles.includes('fleet_admin_viewer') && !roles.some((r) => FLEET_ADMIN_CHANGE_ROLES.has(r));
+  return roles.some((r) => FLEET_ADMIN_LOOK_ROLES.has(r)) && !roles.some((r) => FLEET_ADMIN_CHANGE_ROLES.has(r));
 }
 
 export const STAFF_ROLE_LABEL: Record<StaffRoleKind, string> = { owner: 'Owner', support: 'Support', viewer: 'Viewer' };

@@ -5,7 +5,7 @@ import type { Hono } from "npm:hono@4.3.11";
 import * as kv from "./kv_store.tsx";
 import * as fuelLogic from "./fuel_logic.ts";
 import { fromKvStore } from "./fleet_sql_bridge.ts";
-import { requireAuth, requirePermission, requirePlatformStaff } from "./rbac_middleware.ts";
+import { requireAuth, requirePermission, requirePlatformStaff, requirePlatformStaffToChange } from "./rbac_middleware.ts";
 import { belongsToOrg, getOrgId, seesEveryCompany, stampOrg } from "./org_scope.ts";
 import { recalculateVehicleFuelEntries } from "./fuel_cycle_stamp.ts";
 
@@ -57,7 +57,7 @@ export function registerFuelAuditRoutes(app: Hono) {
       }
   });
 
-  app.post("/make-server-37f42386/admin/fuel-audit/resolve", requireAuth({ strict: true }), requirePlatformStaff(), async (c) => {
+  app.post("/make-server-37f42386/admin/fuel-audit/resolve", requireAuth({ strict: true }), requirePlatformStaffToChange(), async (c) => {
       try {
           const { transactionId, status, note } = await c.req.json();
           const tx = await kv.get(`transaction:${transactionId}`);

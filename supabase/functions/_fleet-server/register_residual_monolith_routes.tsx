@@ -89,7 +89,6 @@ import {
   getFeatureFlagStats,
   getAllFeatureFlagStats,
   initializeDefaultFlags,
-  emergencyDisableAll,
   FEATURE_FLAGS,
 } from "./feature_flags.ts";
 import {
@@ -11394,6 +11393,10 @@ export function registerResidualMonolithRoutes(app: Hono) {
       if (!auth.allowed) {
         return c.json({ error: auth.reason || "Forbidden" }, 403);
       }
+      // A removed address, not a switch: an old guide's call must not save one under this name.
+      if (flagName === "emergency-disable") {
+        return c.json({ error: "This address was removed. Turn off the one switch that is causing trouble instead." }, 410);
+      }
 
       const body = await c.req.json();
       const { enabled, enabledForOrgs, disabledForOrgs, description } = body;
@@ -11443,7 +11446,6 @@ export function registerResidualMonolithRoutes(app: Hono) {
 
 
   // POST /admin/feature-flags/initialize — Initialize default flags (one-time setup)
-  // NOTE: Also allows fleet_owner (admin) for initial setup by product owner
   // Uses strict: false to skip feature flag check during initialization (chicken-egg problem)
   app.post("/make-server-37f42386/admin/feature-flags/initialize", requireAuth({ strict: false }), async (c) => {
     try {
@@ -11453,8 +11455,9 @@ export function registerResidualMonolithRoutes(app: Hono) {
       }
       const mfaBlock = platformMfaRequiredResponse(c, rbacUser);
       if (mfaBlock) return mfaBlock;
-      if (!hasPlatformOwnerAccess(rbacUser) && rbacUser.resolvedRole !== 'fleet_owner') {
-        return c.json({ error: "Forbidden — platform owner or fleet owner required" }, 403);
+      const { canChangeFeatureSwitches } = await import("./rush_rollout_admin.ts");
+      if (!canChangeFeatureSwitches(rbacUser)) {
+        return c.json({ error: "Only the platform owner and support can change feature switches." }, 403);
       }
 
       await initializeDefaultFlags();
@@ -11472,37 +11475,6 @@ export function registerResidualMonolithRoutes(app: Hono) {
       return c.json({ success: true, flags });
     } catch (e: any) {
       console.error("[FeatureFlags] initialize error:", e);
-      return c.json({ error: e.message }, 500);
-    }
-  });
-
-  // POST /admin/feature-flags/emergency-disable — EMERGENCY: Disable all strict flags
-  app.post("/make-server-37f42386/admin/feature-flags/emergency-disable", requireAuth(), async (c) => {
-    try {
-      const rbacUser = c.get('rbacUser') as RbacUser;
-      const mfaBlock = platformMfaRequiredResponse(c, rbacUser);
-      if (mfaBlock) return mfaBlock;
-      if (!hasPlatformOwnerAccess(rbacUser) && rbacUser.resolvedRole !== 'fleet_owner') {
-        return c.json({ error: "Forbidden — platform owner or fleet owner required" }, 403);
-      }
-
-      console.warn(`[FeatureFlags] EMERGENCY DISABLE triggered by ${rbacUser.email || rbacUser.userId}`);
-
-      await emergencyDisableAll(rbacUser.email || rbacUser.userId);
-
-      await logAdminAction({
-        actorId: rbacUser.userId,
-        actorName: rbacUser.email || "Platform Admin",
-        action: "emergency_disable_feature_flags",
-        targetId: "all",
-        targetEmail: "",
-        details: "EMERGENCY: Disabled all strict feature flags",
-      });
-
-      const flags = await getAllFeatureFlags();
-      return c.json({ success: true, message: "All strict feature flags have been disabled", flags });
-    } catch (e: any) {
-      console.error("[FeatureFlags] emergency-disable error:", e);
       return c.json({ error: e.message }, 500);
     }
   });

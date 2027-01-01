@@ -429,6 +429,9 @@ jobs:
       - name: Deno test platform MFA gate
         run: deno test --no-check --allow-read --allow-env supabase/functions/_fleet-server/platform_mfa_gate.test.ts supabase/functions/_fleet-server/dominion_gates.test.ts
 
+      - name: Deno test who may change what in Fleet Admin
+        run: deno test --no-check --allow-read --allow-env --allow-net supabase/functions/_fleet-server/fleet_admin_look_only.test.ts
+
       - name: Deno test who may do what, and money that must reach the books
         run: >
           deno test --no-check --allow-read --allow-env --allow-net

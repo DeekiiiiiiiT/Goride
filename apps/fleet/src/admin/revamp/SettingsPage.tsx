@@ -16,7 +16,7 @@ import {
   type SecurityPolicies,
 } from '@roam/platform-settings';
 import type { AdminRoute, SettingsTab } from './adminRoute';
-import { Button, Card, Chip, cx, dateLabel, ErrorState, Field, FilterPills, Icon, IconCircle, inputCls, LoadingRows, Overlay, PageHeader, type Tone } from './ui';
+import { Button, Card, Chip, cx, dateLabel, ErrorState, Field, FilterPills, Icon, IconCircle, inputCls, LoadingRows, Overlay, PageHeader, useViewOnly, type Tone } from './ui';
 
 type Settings = FleetProductSettings;
 
@@ -108,6 +108,7 @@ const TABS: Array<{ id: SettingsTab; label: string }> = [
 ];
 
 export function SettingsPage({ token, tab, go }: { token: string; tab: SettingsTab; go: (r: AdminRoute) => void }) {
+  const viewOnly = useViewOnly();
   const [settings, setSettings] = useState<Settings>(DEFAULTS);
   const [loading, setLoading] = useState(true);
   const [loadError, setLoadError] = useState<string | null>(null);
@@ -204,7 +205,7 @@ export function SettingsPage({ token, tab, go }: { token: string; tab: SettingsT
       ) : loadError ? (
         <ErrorState title={loadError} onRetry={() => void load()} />
       ) : (
-        <>
+        <fieldset disabled={viewOnly} className="m-0 min-w-0 border-0 p-0">
           {tab === 'general' ? <GeneralTab s={settings} set={set} /> : null}
           {tab === 'features' ? <FeaturesTab s={settings} set={set} /> : null}
           {tab === 'sign-up' ? <SignUpTab s={settings} set={set} /> : null}
@@ -215,7 +216,7 @@ export function SettingsPage({ token, tab, go }: { token: string; tab: SettingsT
             <Icon name="info" className="text-[18px]" />
             Saving changes it for every company.{settings.updatedAt ? ` Last saved ${dateLabel(settings.updatedAt)}.` : ''}
           </p>
-        </>
+        </fieldset>
       )}
     </div>
   );

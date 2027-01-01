@@ -89,7 +89,7 @@ export function UploadPicker({ phone, pick, setPick, busy, error, onCheck, onClo
     </div>
   );
   const check = (
-    <Button kind="primary" disabled={!pick.file || busy} onClick={onCheck} className={phone ? 'w-full' : undefined}>
+    <Button change kind="primary" disabled={!pick.file || busy} onClick={onCheck} className={phone ? 'w-full' : undefined}>
       {busy ? 'Reading…' : summary ? 'Save summary' : 'Check file'}
     </Button>
   );
