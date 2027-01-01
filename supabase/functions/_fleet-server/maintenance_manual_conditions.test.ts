@@ -50,8 +50,7 @@ function fake(words: UnknownWords[], answers: Record<string, unknown>, fail?: st
   };
   return {
     calls,
-    // deno-lint-ignore no-explicit-any
-    deps: { supabase: supabase as any, model: "m", pagePdf: () => Promise.resolve(new Uint8Array()), checkGuardsFor: () => Promise.resolve(), now: () => new Date(0),
+    deps: { supabase: supabase as unknown as Parameters<typeof runConditionsPass>[0]["supabase"], model: "m", pagePdf: () => Promise.resolve(new Uint8Array()), checkGuardsFor: () => Promise.resolve(), now: () => new Date(0),
       readPage: (reader: string) => fail ? Promise.reject(new Error(fail)) : Promise.resolve(answers[reader]) },
   };
 }
