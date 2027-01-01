@@ -268,7 +268,7 @@
     "eslint": "^10.17.0",
     "eslint-plugin-react-hooks": "^7.1.1",
     "globals": "^17.15.1",
-    "sharp": "^0.35.3",
+    "sharp": "^0.35.5",
     "supabase": "3.0.0",
     "typescript": "^5.4.0",
     "typescript-eslint": "^8.79.0"
