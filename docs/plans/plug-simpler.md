@@ -70,6 +70,7 @@ The server must be live before the new app is uploaded to Play. People with toda
 All 19 changes built and committed on `plug-fuel-near`, not pushed, not live.
 - Every Roam Plug scenario at four sizes: 566 of 578 passed, 11 don't apply at that size, 1 failed (the daily fuel reminder, see below; it passes once the leftover fake cars are gone). After the review fixes, Spending and holds were run again: 77 passed.
 - App-only scenarios: 42 passed, 3 don't apply. Screen checker: 298 of 312; the rest are the three search pages (a search box in place of the title, on purpose) and Parts on the smallest phone.
+- On a real phone, in the installed app: 301 of 308 passed, 1 skipped, 6 failed. All 6 pass after: Vehicle made 21px shorter, two checks brought up to date, and the alerts file put in the test build (copy `google-services.json` from the main folder before building, or the three alert checks fail).
 - The daily alerts job goes through every car in one go and is cut off somewhere above several hundred cars. Live has 2. It needs to work in batches before then. Not part of this job.
 
 Going live, in order: migration `20270101202705_plug_car_costs.sql`, the `explorer` and `platform-catalog` servers, the privacy page, then the new Play build.
