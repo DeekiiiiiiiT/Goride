@@ -324,18 +324,22 @@ export function carChoicesOf(args: {
   };
 }
 
-/** Words that say what a booklet is or what runs on, never which car it is for. */
+/** Words that say what a booklet is or what it runs on, never which car it is for. A bare "Note" is a Nissan. */
 const NOT_A_CAR_NAME =
-  /maintenance|service|schedule|guide|booklet|note|gasoline|petrol|hybrid|e:?hev|passenger|private|vehicles?|cars?|models?|all|general|various|multiple|メンテナンス|ガイド|ノート|ガソリン|ハイブリッド|自家用|乗用|車/gi;
+  /maintenance(?: notes?)?|service|schedule|guide|booklet|gasoline|petrol|hybrid|e:?hev|passenger|private|vehicles?|cars?|models?|all|general|various|multiple|メンテナンス(?:ノート)?|ガイド|ガソリン|ハイブリッド|自家用|乗用|車/gi;
 
-/** True for a schedule that prints its maker and no car at all: no name, no model code and no engine. */
+/**
+ * True for a schedule whose cover says it is for all its maker's petrol cars or all its hybrids, and that prints no car:
+ * no name, no model code and no engine. A schedule whose car could not be read is not one: it is placed by hand.
+ */
 export function namesNoCar(answer: {
   doc_type?: string | null;
   make?: string | null;
   model?: string | null;
   model_codes?: string[] | null;
   engine_codes?: string[] | null;
-}): boolean {
+}, cover: string | null | undefined): boolean {
+  if (!coverPowertrain(cover)) return false;
   if (answer.doc_type !== "schedule" || !words(answer.make)) return false;
   if ((answer.model_codes ?? []).length || (answer.engine_codes ?? []).length) return false;
   const make = String(answer.make).normalize("NFKC").trim().toLowerCase();
@@ -505,7 +509,9 @@ export function resolveCarChoice(args: {
         date: choices.date,
         confirmed,
         // A version waiting for a fact was never the owner's to leave out: the book covers it once the fact is filled in.
-        left_out: choices.cars.filter((car) => !confirmed.includes(car.id) && !waitsForFacts(car)).map((car) => car.id),
+        // A booklet that names no car covers the ticked versions only, so there is nothing to leave out: a list here would
+        // shut out the car kept when a ticked copy is joined into one that was not ticked.
+        left_out: noName ? [] : choices.cars.filter((car) => !confirmed.includes(car.id) && !waitsForFacts(car)).map((car) => car.id),
         ...(noName ? { owners_manuals: [...new Set(ticked.flatMap((car) => car.owners_manuals ?? []))] } : {}),
         missing_names: missing,
         confirmed_by: args.actor ?? null,

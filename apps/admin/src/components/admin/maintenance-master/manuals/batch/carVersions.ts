@@ -96,6 +96,7 @@ export function carVersionsQuestion(choices: CarChoices, answer: CarVersionsAnsw
   const { main, others } = versionLines(choices, market);
   if (!main.some((car) => !car.locked)) {
     const blank = [...main, ...others].filter((car) => car.state === "not_ready" || (car.can_tick && !car.market));
+    if (noName && blank.length) return blank[0].why;
     if (blank.length) {
       const what = blank.some((car) => car.state === "not_ready") ? "model family" : "country";
       return `Your catalogue has no ${what} for these cars yet. Fill it in under Vehicles, then add this file again.`;

@@ -298,14 +298,19 @@ const stateOf = (choices: ReturnType<typeof petrol>, n: number) => {
   return one ? [one.state, one.can_tick, one.ticked] : null;
 };
 
+/** What Honda's petrol booklet prints on its cover. */
+const COVER = "Maintenance Guide Gasoline - メ ン テ ナ ン ス ガ イ ド - 自家用乗用車";
+
 Deno.test("no car named: only a schedule with no name, code or engine; the fuel and the booklet's own words are no name", () => {
   const book = { doc_type: "schedule", make: "Honda", model: null as string | null, model_codes: [] as string[], engine_codes: [] as string[] };
-  for (const model of [null, "", "Gasoline", "Honda Hybrid", "Passenger cars (Gasoline)", "メンテナンスガイド", "自家用乗用車", "e:HEV"]) assertEquals(namesNoCar({ ...book, model }), true, String(model));
-  for (const model of ["Fit", "Integra", "Civic Hybrid", "フィット", "N-BOX", "3"]) assertEquals(namesNoCar({ ...book, model }), false, model);
-  assertEquals(namesNoCar({ ...book, doc_type: "owners_manual" }), false);
-  assertEquals(namesNoCar({ ...book, make: null }), false);
-  assertEquals(namesNoCar({ ...book, model_codes: ["GR3"] }), false);
-  assertEquals(namesNoCar({ ...book, engine_codes: ["L15Z"] }), false);
+  for (const model of [null, "", "Gasoline", "Honda Hybrid", "Passenger cars (Gasoline)", "メンテナンスガイド", "自家用乗用車", "e:HEV"]) assertEquals(namesNoCar({ ...book, model }, COVER), true, String(model));
+  for (const model of ["Note", "ノート", "Nissan Note", "Fit", "Integra", "Civic Hybrid", "フィット", "N-BOX", "3"]) assertEquals(namesNoCar({ ...book, model }, COVER), false, model);
+  // No cover that says so: the car was only not read, and the owner places the booklet by hand.
+  for (const cover of [null, "", "Maintenance Schedule", "NOTE Maintenance Guide"]) assertEquals(namesNoCar({ ...book, model: null }, cover), false, String(cover));
+  assertEquals(namesNoCar({ ...book, doc_type: "owners_manual" }, COVER), false);
+  assertEquals(namesNoCar({ ...book, make: null }, COVER), false);
+  assertEquals(namesNoCar({ ...book, model_codes: ["GR3"] }, COVER), false);
+  assertEquals(namesNoCar({ ...book, engine_codes: ["L15Z"] }, COVER), false);
 });
 
 Deno.test("the cover says petrol or hybrid, and nothing else does", () => {
@@ -343,6 +348,7 @@ Deno.test("saved for the ticked cars only, with no build dates, their manuals an
   const limit = scopeLimitOf({ car_scope: saved.value.scope });
   assertEquals([id(51), id(56), id(90)].map((one) => withinLimit(limit, one)), [true, false, false], "a Fit added next year is not covered");
   assertEquals(withinLimit(limit, id(90), [id(52)]), true, "unless a ticked copy was joined into it");
+  assertEquals([saved.value.scope.left_out, withinLimit(limit, id(56), [id(51)])], [[], true], "also into one that was on the list and not ticked");
   for (const bad of [[], [id(53)], [id(58)]]) assertEquals(resolveCarChoice({ choices: petrol(), market: "JP", confirmed: bad }).ok, false);
 });
 

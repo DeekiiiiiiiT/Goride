@@ -1384,7 +1384,8 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
       );
 
       // A schedule that names no car is for the cars the owner ticks. What the reader put there ("Gasoline") is no model.
-      const noCar = namesNoCar(answer);
+      const cover = pages.find((page) => page.pdf_page === 1)?.text;
+      const noCar = namesNoCar(answer, cover);
       if (noCar) answer.model = null;
 
       // Which catalogue family this is, and the years the printed date covers.
@@ -1435,7 +1436,7 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
           ? `${edition.year}-${String(edition.month).padStart(2, "0")}`
           : answer.first_edition_date,
         names_no_car: noCar,
-        powertrain: coverPowertrain(pages.find((page) => page.pdf_page === 1)?.text),
+        powertrain: coverPowertrain(cover),
       });
       const choiceRun = carChoices ? runOfChoice(carChoices, answer.market, defaultTicks(carChoices, answer.market)) : null;
       const run = choiceRun ?? match.run;
