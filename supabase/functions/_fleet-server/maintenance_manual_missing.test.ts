@@ -287,6 +287,7 @@ function fakeClient(rows: { cars: CatalogCar[]; specs: Array<Record<string, unkn
       select: () => api,
       eq: () => api,
       is: () => api,
+      or: () => api,
       ilike: () => api,
       in: () => api,
       not: () => api,
