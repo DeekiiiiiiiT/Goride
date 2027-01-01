@@ -66,7 +66,8 @@ end $$;
 do $$
 declare
   n integer;
-  soon constant timestamptz := now() + interval '30 minutes';
+  -- In half an hour, never past midnight in Jamaica: a car cannot go out before the day of its pickup.
+  soon constant timestamptz := least(now() + interval '30 minutes', (date_trunc('day', now() at time zone 'America/Jamaica') + interval '23 hours 45 minutes') at time zone 'America/Jamaica');
   -- Later today in Jamaica, never past midnight.
   tonight constant timestamptz := least(date_trunc('hour', now()) + interval '3 hours', (date_trunc('day', now() at time zone 'America/Jamaica') + interval '23 hours 45 minutes') at time zone 'America/Jamaica');
   r record;
