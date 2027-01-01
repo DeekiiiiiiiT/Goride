@@ -5,7 +5,8 @@
  * never an ad-hoc update that could race a second run. Reads name their columns explicitly: these tables are
  * server-only, so a `select('*')` would silently start returning anything added later.
  */
-import { carsForBooks, hiddenForNoManual } from "./cars_for_books.ts";
+import { carsForBooks, hiddenForNoManual, joinedCopiesOf } from "./cars_for_books.ts";
+import { withinLimit, type ScopeLimit } from "./maintenance_manual_car_choice.ts";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import type { DraftRuleRow } from "./maintenance_manual_draft.ts";
 import type { CategoryRow } from "./maintenance_manual_match.ts";
@@ -173,7 +174,7 @@ export type ManualJobDb = {
   /** The catalogue versions of the families a book covers, for pre-ticking a spec row's "applies to". */
   loadVersions(
     platformIds: string | string[],
-    only?: { make?: string | null; model?: string | null; models?: string[] | null; leftOut?: string[] | null },
+    only?: { make?: string | null; model?: string | null; models?: string[] | null } & Partial<ScopeLimit>,
   ): Promise<SpecVersion[]>;
 };
 
@@ -523,14 +524,15 @@ export function createManualJobDb(supabase: SupabaseClient): ManualJobDb {
       // Only the book's own vehicle(s): a badge twin (Tank, Thor, Justy for the Roomy) has its own book. ilike is a
       // pattern match, so the exact words are checked again here ("C-HR" must not match "C_HR").
       const same = (a: unknown, b: unknown) => String(a ?? "").trim().toLowerCase() === String(b ?? "").trim().toLowerCase();
+      const joined = only?.onlyCars ? await joinedCopiesOf(supabase, only.onlyCars) : new Map<string, string[]>();
       const rows = data
         .filter((row) => !make || (same(row.make, make) && wanted.some((m) => same(row.model, m))))
         // BU-ENG-63: a retired copy (merged into a kept car) is never a car a book may be placed on. The kept car is
         // its own row in this same scope, so the book's cars do not shrink; only the retired duplicate leaves.
         // A car hidden only for want of a manual stays: this may be the book that brings it back (carsForBooks).
         .filter((row) => row.merged_into_id == null && (hiddenForNoManual(row) || String(row.status ?? "active") !== "retired"))
-        // The versions the owner left out of a two-name booklet are not its cars (the gate in the database says the same).
-        .filter((row) => !(only?.leftOut ?? []).includes(String(row.id)));
+        // The versions the owner left out of a booklet are not its cars (the gate in the database says the same).
+        .filter((row) => withinLimit(only, String(row.id), joined.get(String(row.id))));
       return rows.map((row) => {
         const from = row.production_start_year == null ? null : Number(row.production_start_year);
         const to = row.production_end_year == null ? null : Number(row.production_end_year);

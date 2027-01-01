@@ -147,3 +147,49 @@ describe("the words", () => {
     expect(missingNamesLine(choices())).toBe("");
   });
 });
+
+describe("a schedule that names no car (Honda's Maintenance Guide)", () => {
+  const honda = (id: string, model: string, over: Partial<CarChoice> = {}) => car(id, { make: "Honda", model, year_to: null, month_to: null, ticked: false, ...over });
+  const guide = (cars: CarChoice[], over: Partial<IdentifyResult> = {}) =>
+    read({
+      make: "Honda", model: null, title: "Honda Maintenance Guide 2025", printed_date: "2025-09-01", families: [], match_problem: "not_in_catalogue", engines: [],
+      year_from: null, month_from: null, year_to: null, month_to: null, car_choices: choices({ basis: "owners_manuals", date: "2025-09-01", names: [], cars }), ...over,
+    });
+  const CARS = [
+    honda("fit", "Fit", { platform_id: "p1" }), honda("vezel", "Vezel", { platform_id: "p2" }), honda("old", "Fit", { state: "ended_before" }),
+    honda("crv", "CR-V", { state: "started_after", reason: "Started February 2026, after the booklet was printed (September 2025)." }),
+    honda("has", "WR-V", { state: "has_newer", can_tick: false, reason: "It already has the schedule printed September 2025." }),
+  ];
+
+  it("ticks nothing, asks which cars, and never offers to add a car or asks for an engine", () => {
+    const row = guide(CARS);
+    expect([row.status, row.reason]).toEqual(["needs_you", "This booklet names no car. Tick the cars it goes with."]);
+    expect([row.carVersions?.ticks, needsPlacement(row), engineAsks(row), rowBuiltRun(row)]).toEqual([[], false, false, ""]);
+    const { main, others } = versionLines(row.book!.car_choices!, "JP");
+    expect([main.map((one) => one.id), others.map((one) => one.id)]).toEqual([["fit", "vezel", "crv"], ["old", "has"]]);
+    expect(basisLine(row.book!.car_choices!)).toBe("This booklet names no car. Tick the cars whose owner's manual goes with it.");
+  });
+
+  it("is sent for the ticked cars of every model", () => {
+    const row = guide(CARS);
+    confirmCarVersions(row);
+    expect(confirmedCarIds(row)).toBeUndefined();
+    for (const id of ["fit", "vezel", "has"]) toggleCarVersion(row, id);
+    confirmCarVersions(row);
+    expect(confirmedCarIds(row)).toEqual(["fit", "vezel"]);
+    expect(versionFamilies(row).map((one) => one.platform_id)).toEqual(["p1", "p2"]);
+    const checked = preview(["fit", "vezel"]);
+    applyScopePreview(row, { ...checked, confirmed: { ...checked.confirmed!, basis: "owners_manuals", year_from: null, month_from: null, year_to: null, month_to: null } });
+    expect([canUpload(row), rowBuiltRun(row)]).toEqual([true, ""]);
+  });
+
+  it("says what to do when no car can be ticked", () => {
+    expect(guide([]).reason).toBe("This booklet names no car, and no owner's manual on file fits it. Add the cars' owner's manuals first.");
+    expect(guide([CARS[4]]).reason).toBe("Every car this booklet could be for already has a schedule from the same day or later.");
+    expect(needsPlacement(guide([]))).toBe(false);
+    // Another country has none of these cars: never "they all have a schedule".
+    const abroad = guide(CARS);
+    setCountry(abroad, "AU");
+    expect(abroad.reason).toContain("no owner's manual on file fits it");
+  });
+});

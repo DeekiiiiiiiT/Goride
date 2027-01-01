@@ -21,6 +21,8 @@ on:
       - 'supabase/tests/vehicle_database_rebuild_checks.sql'
       - 'supabase/tests/vehicles_one_ledger_checks.sql'
       - 'supabase/tests/vehicle_quality_checks.sql'
+      - 'supabase/tests/mm_booklet_many_models_checks.sql'
+      - 'supabase/migrations/*_booklet_for_many_models.sql'
       - 'supabase/migrations/*_vehicle_quality_*.sql'
       - 'supabase/migrations/*_vehicles_*.sql'
       - 'supabase/tests/places_checks.sql'
@@ -646,3 +648,5 @@ jobs:
           docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/fleet_rental_checks.sql
           docker cp supabase/tests/vehicle_quality_checks.sql "$db_container":/tmp/vehicle_quality_checks.sql
           docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/vehicle_quality_checks.sql
+          docker cp supabase/tests/mm_booklet_many_models_checks.sql "$db_container":/tmp/mm_booklet_many_models_checks.sql
+          docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/mm_booklet_many_models_checks.sql

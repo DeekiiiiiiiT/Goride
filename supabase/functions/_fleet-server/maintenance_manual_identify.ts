@@ -474,6 +474,8 @@ export function buildIdentifyPrompt(args: {
     "  保証規定, 保証期間, 無償修理), a document that is not about a car at all. A scanned owner's manual (its pages",
     "  are pictures) IS a manual: read it from the pictures. Say why in fields.doc_type.reason, in one plain line. A brochure or catalogue that",
     "  prints a real car specifications chapter is NOT this: it is read as the car document it is.",
+    "- model is the car the document names. A maker's booklet written for many of its cars (Honda's \"Maintenance Guide\",",
+    "  Gasoline or Hybrid) names none: answer null, never the file's name, the fuel or the booklet's own code.",
     "- model_codes is every chassis or model code the document prints for the car it covers (for example M900A,",
     "  M910A, DBA-M900A). A book that covers 2WD and 4WD prints both. Answer [] when it prints none; never guess.",
     "- printed_date is the date PRINTED ON the document, not today's date and not the model year. A Japanese",

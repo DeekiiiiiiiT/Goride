@@ -16,6 +16,31 @@ export function carsForBooks(supabase: SupabaseClient, columns: string) {
     .or(`status.is.null,status.neq.retired,status_reason.like."${HIDDEN_FOR_NO_MANUAL}*"`);
 }
 
+/** For each car kept when copies were joined: the ids among `ids` that ended up in it, however many joins ago. */
+export async function joinedCopiesOf(supabase: SupabaseClient, ids: string[]): Promise<Map<string, string[]>> {
+  const out = new Map<string, string[]>();
+  // Where each of `ids` has got to so far. A kept car can itself be joined into another one later.
+  let at = new Map(ids.map((id) => [id, [id]]));
+  while (at.size) {
+    const here = [...at.keys()];
+    const next = new Map<string, string[]>();
+    for (let from = 0; from < here.length; from += 100) {
+      const { data, error } = await supabase.from("vehicle_catalog").select("id, merged_into_id").in("id", here.slice(from, from + 100)).not("merged_into_id", "is", null);
+      if (error) throw error;
+      for (const row of (data ?? []) as Array<{ id: string; merged_into_id: string | null }>) {
+        if (!row.merged_into_id) continue;
+        const kept = String(row.merged_into_id);
+        const copies = [...new Set([...(out.get(kept) ?? []), ...(at.get(String(row.id)) ?? [])])];
+        if (copies.length === (out.get(kept) ?? []).length) continue;
+        out.set(kept, copies);
+        next.set(kept, copies);
+      }
+    }
+    at = next;
+  }
+  return out;
+}
+
 /** Hidden only because it had no manual yet: still a car a book may be for. */
 export function hiddenForNoManual(car: Record<string, unknown>): boolean {
   return String(car.status_reason ?? "").startsWith(HIDDEN_FOR_NO_MANUAL);
