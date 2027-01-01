@@ -43,7 +43,7 @@ BRAND IDENTITY:
 - How sure Roam is about a suggestion is said in words, never as a number or a percent: "Sure match" (green), "Likely match" (blue), "Two trips fit" (amber).
 - Sample data (REAL, from Roam's week of 24 Aug 2026, Rideshare):
   - Driver: Keron Gabriel Rowland. Car: Toyota Roomy · 5138KT.
-  - 12 tag tolls, J$4,250.00. Uber paid back 11 of them, J$3,975.00 (8 card trips, 3 cash trips).
+  - 12 tag tolls, J$•••. Uber paid back 11 of them, J$••• (8 card trips, 3 cash trips).
   - The 12 tolls and their Uber trips:
     - 25 Aug 3:02 PM Portmore East J$370.00 → Uber trip 2:42 PM–3:12 PM, card
     - 26 Aug 7:43 PM Portmore West J$370.00 → Uber trip 7:25 PM–7:52 PM, card
@@ -57,8 +57,8 @@ BRAND IDENTITY:
     - 28 Aug 2:50 PM Portmore West J$370.00 → two trips fit: 2:09 PM–2:55 PM card, and 2:47 PM–3:23 PM cash
     - 28 Aug 3:08 PM Portmore East J$370.00 → Uber trip 2:47 PM–3:23 PM, cash
     - 28 Aug 6:05 PM Spanish Town West J$275.00 → Uber trip 5:05 PM–6:22 PM, card
-  - Tag top-up: 24 Aug, TransJam, J$5,000.00. Tag account: opening J$0.00 + top-ups J$5,000.00 − usage J$4,250.00 = closing J$750.00.
-  - A cash toll receipt from the driver app: 29 Aug, 4:10 PM, Portmore West, lane R07, J$400.00, receipt number 004512.
+  - Tag top-up: 24 Aug, TransJam, J$•••. Tag account: opening J$0.00 + top-ups J$••• − usage J$••• = closing J$•••.
+  - A cash toll receipt from the driver app: 29 Aug, 4:10 PM, Portmore West, lane R07, J$•••, receipt number 004512.
   - The decider: "Deeki T".
 
 
@@ -77,9 +77,9 @@ DESIGN PRINCIPLES:
 SCREEN 1: STEP 1 UPLOAD INPUTS — THE TOLL FILES AND WHAT WAS READ
 - The desk with "1. Upload inputs" active in the left rail. Title "Upload inputs", "Step 1 of 8", subtitle "Which files does this week need?".
 - A list of white file cards, each with an icon, a name, a status chip and a result line:
-  - "Tag usage statement" — green chip "Received", file "Aug 24 – Aug 30 2026 - usage.csv", result "12 tolls read · J$4,250.00 · 0 problems".
-  - "Tag top-ups" — green chip "Received", file "Aug 24 – Aug 30 2026 - top up.csv", result "1 top-up read · J$5,000.00".
-  - "Uber weekly reports" — amber chip "2 rows couldn't be used", "2 files: payments and trip activity", result "74 trips read · 11 toll paybacks · J$3,975.00". This card is open and lists two problem rows: "Row 14 · A driver on this file isn't set up in Roam Fleet" with a secondary button "Fix driver", and "Row 31 · Car 9042PX isn't in your fleet" with a secondary button "Add car". Under them a primary button "Read the file again".
+  - "Tag usage statement" — green chip "Received", file "Aug 24 – Aug 30 2026 - usage.csv", result "12 tolls read · J$••• · 0 problems".
+  - "Tag top-ups" — green chip "Received", file "Aug 24 – Aug 30 2026 - top up.csv", result "1 top-up read · J$•••".
+  - "Uber weekly reports" — amber chip "2 rows couldn't be used", "2 files: payments and trip activity", result "74 trips read · 11 toll paybacks · J$•••". This card is open and lists two problem rows: "Row 14 · A driver on this file isn't set up in Roam Fleet" with a secondary button "Fix driver", and "Row 31 · Car 9042PX isn't in your fleet" with a secondary button "Add car". Under them a primary button "Read the file again".
   - "Cash toll receipts" — slate chip "From the driver app", result "1 receipt sent this week".
 - Each green card has two secondary buttons: "See what was read" and "Replace file".
 - A muted note under the toll cards: "Uploading the same file twice changes nothing."
@@ -89,27 +89,27 @@ SCREEN 1: STEP 1 UPLOAD INPUTS — THE TOLL FILES AND WHAT WAS READ
 SCREEN 2: STEP 3 TOLLS — HALF-WAY THROUGH THE WEEK
 - The desk with "3. Tolls" active ("In progress" chip). Title "Tolls", "Step 3 of 8", subtitle "Who pays each toll this week?".
 - This screen is one moment: the 5 sure matches are already confirmed and 7 tolls are left.
-- Five money tiles in a row: "TOLL SPEND J$4,250.00", "PAID BACK BY UBER J$1,755.00" (green), "DRIVER PAYS J$0.00", "FLEET PAYS J$0.00", "STILL TO DECIDE J$2,495.00" (amber).
+- Five money tiles in a row: "TOLL SPEND J$•••", "PAID BACK BY UBER J$•••" (green), "DRIVER PAYS J$0.00", "FLEET PAYS J$0.00", "STILL TO DECIDE J$•••" (amber).
 - A thin progress bar under the tiles: "5 of 12 tolls decided · 7 left".
 - Collapsible section cards, in this order, each with a title, a count chip, a J$ total and a one-line plain explanation:
-  1. "Suggested matches" — "4 tolls" — J$1,480.00 — "The toll happened during an Uber trip, and Uber paid it back." Four rows. Each row: a tag icon, date and time, plaza, plate chip "5138KT", "Keron Gabriel Rowland", "J$370.00", chip "Tag", then a grey-outline trip pill "Uber trip 2:02 PM–2:59 PM · card · paid back J$370.00", a blue chip "Likely match", a primary "Confirm" button and a secondary "Pick another trip" button. Rows: 27 Aug 2:37 PM Portmore West (trip 2:02 PM–2:59 PM card); 27 Aug 3:32 PM Portmore East (trip 3:09 PM–3:44 PM cash); 28 Aug 12:58 PM Portmore East (trip 12:23 PM–1:30 PM card); 28 Aug 3:08 PM Portmore East (trip 2:47 PM–3:23 PM cash).
-  2. "Pick the right trip" — "2 tolls" — J$740.00 — "Two trips fit this toll. Choose the one it belongs to." Row "28 Aug, 12:22 PM · Portmore West · J$370.00" with an amber chip "Two trips fit" and two secondary choice buttons "11:50 AM–12:28 PM · cash trip" and "12:23 PM–1:30 PM · card trip". Row "28 Aug, 2:50 PM · Portmore West · J$370.00" with "2:09 PM–2:55 PM · card trip" and "2:47 PM–3:23 PM · cash trip".
+  1. "Suggested matches" — "4 tolls" — J$••• — "The toll happened during an Uber trip, and Uber paid it back." Four rows. Each row: a tag icon, date and time, plaza, plate chip "5138KT", "Keron Gabriel Rowland", "J$370.00", chip "Tag", then a grey-outline trip pill "Uber trip 2:02 PM–2:59 PM · card · paid back J$370.00", a blue chip "Likely match", a primary "Confirm" button and a secondary "Pick another trip" button. Rows: 27 Aug 2:37 PM Portmore West (trip 2:02 PM–2:59 PM card); 27 Aug 3:32 PM Portmore East (trip 3:09 PM–3:44 PM cash); 28 Aug 12:58 PM Portmore East (trip 12:23 PM–1:30 PM card); 28 Aug 3:08 PM Portmore East (trip 2:47 PM–3:23 PM cash).
+  2. "Pick the right trip" — "2 tolls" — J$••• — "Two trips fit this toll. Choose the one it belongs to." Row "28 Aug, 12:22 PM · Portmore West · J$370.00" with an amber chip "Two trips fit" and two secondary choice buttons "11:50 AM–12:28 PM · cash trip" and "12:23 PM–1:30 PM · card trip". Row "28 Aug, 2:50 PM · Portmore West · J$370.00" with "2:09 PM–2:55 PM · card trip" and "2:47 PM–3:23 PM · cash trip".
   3. "Tolls with no trip" — "1 toll" — J$275.00 — "No Uber trip at this time. Who pays?" Row "27 Aug, 12:50 PM · Spanish Town East · 5138KT · Keron Gabriel Rowland · J$275.00 · Tag" with secondary buttons "Driver pays" and "Fleet pays", and a muted hint "Personal driving is usually paid by the driver."
-  4. "Cash receipts to check" — "1 receipt" — "The driver paid cash and sent a photo. It doesn't count until it's checked." Row: a 48px receipt photo thumbnail with a camera badge, "29 Aug, 4:10 PM · Portmore West · J$400.00 · Keron Gabriel Rowland", amber chip "Photo to check", primary button "Check receipt".
+  4. "Cash receipts to check" — "1 receipt" — "The driver paid cash and sent a photo. It doesn't count until it's checked." Row: a 48px receipt photo thumbnail with a camera badge, "29 Aug, 4:10 PM · Portmore West · J$••• · Keron Gabriel Rowland", amber chip "Photo to check", primary button "Check receipt".
   5. "Possible duplicates" — "0" — one muted line with a green check "Nothing to review".
   6. "Uber paybacks with no toll" — "0" — one muted line with a green check "Nothing to review".
-  7. "Decided" — "5 tolls" — J$1,755.00 — open. Five rows, each with a green "Matched" chip, the trip it was matched to, muted "Deeki T · 13 Nov, 9:40 AM" and a red-outline "Undo" button: 25 Aug 3:02 PM Portmore East J$370.00 · Uber trip 2:42 PM–3:12 PM; 26 Aug 7:43 PM Portmore West J$370.00 · Uber trip 7:25 PM–7:52 PM; 27 Aug 7:20 AM Portmore East J$370.00 · Uber trip 7:07 AM–7:31 AM; 28 Aug 9:49 AM Portmore East J$370.00 · Uber trip 9:07 AM–10:00 AM; 28 Aug 6:05 PM Spanish Town West J$275.00 · Uber trip 5:05 PM–6:22 PM.
-- At the bottom, the "Seal tolls" box: the sum line "Spend J$4,250.00 = Paid back J$1,755.00 + Driver pays J$0.00 + Fleet pays J$0.00 + Still to decide J$2,495.00"; an amber list "Before you can seal: 7 tolls to decide · 1 receipt to check", each item with a small secondary "Show" button; the primary "Seal tolls" button disabled with the text "7 tolls left to decide".
-- Right column: a "Driver toll charges" card ("KR Keron Gabriel Rowland J$0.00", divider, "Total to charge drivers J$0.00"), and a "Tag account" card ("Opening J$0.00", "+ Top-ups J$5,000.00", "− Usage J$4,250.00", "= Closing J$750.00") with a secondary button "Go to Tag account".
+  7. "Decided" — "5 tolls" — J$••• — open. Five rows, each with a green "Matched" chip, the trip it was matched to, muted "Deeki T · 13 Nov, 9:40 AM" and a red-outline "Undo" button: 25 Aug 3:02 PM Portmore East J$370.00 · Uber trip 2:42 PM–3:12 PM; 26 Aug 7:43 PM Portmore West J$370.00 · Uber trip 7:25 PM–7:52 PM; 27 Aug 7:20 AM Portmore East J$370.00 · Uber trip 7:07 AM–7:31 AM; 28 Aug 9:49 AM Portmore East J$370.00 · Uber trip 9:07 AM–10:00 AM; 28 Aug 6:05 PM Spanish Town West J$275.00 · Uber trip 5:05 PM–6:22 PM.
+- At the bottom, the "Seal tolls" box: the sum line "Spend J$••• = Paid back J$••• + Driver pays J$0.00 + Fleet pays J$0.00 + Still to decide J$•••"; an amber list "Before you can seal: 7 tolls to decide · 1 receipt to check", each item with a small secondary "Show" button; the primary "Seal tolls" button disabled with the text "7 tolls left to decide".
+- Right column: a "Driver toll charges" card ("KR Keron Gabriel Rowland J$0.00", divider, "Total to charge drivers J$0.00"), and a "Tag account" card ("Opening J$0.00", "+ Top-ups J$•••", "− Usage J$•••", "= Closing J$•••") with a secondary button "Go to Tag account".
 
 
 SCREEN 3: STEP 3 TOLLS — EVERYTHING DECIDED, READY TO SEAL
 - The same desk and week at the end of the review.
-- Tiles: "TOLL SPEND J$4,250.00", "PAID BACK BY UBER J$3,975.00" (green), "DRIVER PAYS J$275.00", "FLEET PAYS J$0.00", "STILL TO DECIDE J$0.00" with a green check.
+- Tiles: "TOLL SPEND J$•••", "PAID BACK BY UBER J$•••" (green), "DRIVER PAYS J$275.00", "FLEET PAYS J$0.00", "STILL TO DECIDE J$0.00" with a green check.
 - Progress bar full: "12 of 12 tolls decided".
 - Sections 1–6 each show one muted line with a green check: "Nothing to confirm", "Nothing to pick", "Nothing to decide", "Nothing to check", "Nothing to review", "Nothing to review".
-- "Decided" — "13" — collapsed, with three rows peeking: a green "Matched" row; a "Driver pays" row "27 Aug, 12:50 PM · Spanish Town East · J$275.00"; and a red chip "Receipt rejected · Photo unreadable" row "29 Aug, 4:10 PM · Portmore West · J$400.00 · not counted". Each row has a red-outline "Undo".
-- "Seal tolls" box: "Spend J$4,250.00 = Paid back J$3,975.00 + Driver pays J$275.00 + Fleet pays J$0.00", a green check "Everything adds up", and the primary "Seal tolls" button enabled.
+- "Decided" — "13" — collapsed, with three rows peeking: a green "Matched" row; a "Driver pays" row "27 Aug, 12:50 PM · Spanish Town East · J$275.00"; and a red chip "Receipt rejected · Photo unreadable" row "29 Aug, 4:10 PM · Portmore West · J$••• · not counted". Each row has a red-outline "Undo".
+- "Seal tolls" box: "Spend J$••• = Paid back J$••• + Driver pays J$275.00 + Fleet pays J$0.00", a green check "Everything adds up", and the primary "Seal tolls" button enabled.
 - Right column: "Driver toll charges": "Keron Gabriel Rowland J$275.00", total "J$275.00"; the Tag account card as on Screen 2.
 
 
@@ -124,7 +124,7 @@ SCREEN 4: PICK THE RIGHT TRIP — DIALOG
 SCREEN 5: CHECK A CASH RECEIPT — DIALOG
 - The Tolls step dimmed behind a centred white in-app dialog, 720px wide, in two halves.
 - Left half: a photo of a paper toll receipt from "Portmore West" (a printed slip showing the plaza, lane, date and amount), large, with three 32px bordered icon buttons under it: zoom in, zoom out, rotate.
-- Right half: title "Check this receipt", then editable boxes filled from the photo: "Date 29 Aug 2026", "Time 4:10 PM", "Plaza Portmore West", "Lane R07", "Amount J$400.00", "Receipt number 004512".
+- Right half: title "Check this receipt", then editable boxes filled from the photo: "Date 29 Aug 2026", "Time 4:10 PM", "Plaza Portmore West", "Lane R07", "Amount J$•••", "Receipt number 004512".
 - Muted line: "Sent by Keron Gabriel Rowland · car 5138KT · from the driver app, 30 Aug, 9:02 AM".
 - Muted line: "Once checked, this toll counts in the week and needs a decision like any other."
 - Footer: red-outline "Reject receipt", primary "Receipt is fine".
@@ -141,7 +141,7 @@ SCREEN 6: REJECT A RECEIPT — DIALOG
 SCREEN 7: POSSIBLE DUPLICATE — DIALOG
 - The Tolls step dimmed behind a centred white in-app dialog, 640px wide.
 - Title "Is this the same toll twice?"
-- Two cards side by side. Left: tag icon, "From the tag statement", "28 Aug, 2:50 PM", "Portmore West · lane R09", "J$370.00". Right: banknote icon, "Cash receipt from the driver", "28 Aug, 2:52 PM", "Portmore West", "J$400.00", a 48px receipt thumbnail.
+- Two cards side by side. Left: tag icon, "From the tag statement", "28 Aug, 2:50 PM", "Portmore West · lane R09", "J$370.00". Right: banknote icon, "Cash receipt from the driver", "28 Aug, 2:52 PM", "Portmore West", "J$•••", a 48px receipt thumbnail.
 - Muted line: "Same car, same plaza, 2 minutes apart."
 - Footer: red-outline "Cancel", secondary "Different tolls — keep both", primary "Same toll — keep the tag one".
 
@@ -156,11 +156,11 @@ SCREEN 8: UNDO A DECISION — DIALOG
 
 SCREEN 9: A SEALED WEEK WITH LATE ITEMS
 - The desk, "3. Tolls" in the rail with a padlock. Beside the title a dark slate badge "Sealed 13 Nov".
-- Tiles with a small padlock: "TOLL SPEND J$4,250.00", "PAID BACK BY UBER J$3,975.00", "DRIVER PAYS J$275.00", "FLEET PAYS J$0.00".
+- Tiles with a small padlock: "TOLL SPEND J$•••", "PAID BACK BY UBER J$•••", "DRIVER PAYS J$275.00", "FLEET PAYS J$0.00".
 - At the top of the middle card, a card with an amber outline: title "Arrived after this week was sealed", chip "3", muted line "These belong to this week but came in late. They move into the week that's open now, so this week's numbers never change." Three rows:
   - chip "Arrived late", "A toll the provider sent late · 29 Aug, 8:14 AM · Portmore East · J$370.00", primary button "Move to week of 9 Nov".
   - "Uber took back a toll payment · trip 27 Aug, 2:02 PM–2:59 PM · J$370.00", primary button "Record the take-back".
-  - "Toll amount corrected by the provider · 28 Aug, 6:05 PM · Spanish Town West · J$275.00 → J$250.00", primary button "Move the difference to week of 9 Nov".
+  - "Toll amount corrected by the provider · 28 Aug, 6:05 PM · Spanish Town West · J$275.00 → J$•••", primary button "Move the difference to week of 9 Nov".
 - Below it, the "Decided" section collapsed and read-only (rows have no buttons).
 - At the bottom, a red-outline button "Reopen tolls" with muted text "Owner only".
 - Right column: "Driver toll charges" Keron Gabriel Rowland J$275.00 with a padlock.
@@ -178,10 +178,10 @@ SCREEN 11: TOLL HEALTH (MONEY › TOLLS)
 - The same app frame; breadcrumb "Money › Tolls". No step rail on this page.
 - Title "Toll health", muted sub-line "What needs attention across all weeks".
 - A grid of six tiles (3 × 2), each with an icon, a big count, a J$ amount, the age of the oldest one in muted text, and a secondary "Open week" button:
-  - "Tolls waiting for a decision" — 3 — J$1,015.00 — oldest 9 days
-  - "Cash receipts to check" — 2 — J$690.00 — oldest 4 days
+  - "Tolls waiting for a decision" — 3 — J$••• — oldest 9 days
+  - "Cash receipts to check" — 2 — J$••• — oldest 4 days
   - "Uber paybacks with no toll" — 1 — J$370.00 — oldest 16 days, with an amber chip "Over 14 days"
-  - "Arrived after sealing" — 2 — J$740.00
+  - "Arrived after sealing" — 2 — J$•••
   - "Possible duplicates" — 0 — green check
   - "Uber take-backs not recovered" — 0 — green check
 - A card "Nightly money check" with a green check: "All checks passed last night at 4:25 AM".
@@ -201,7 +201,7 @@ SCREEN 12: STATES OF THE TOLLS STEP
 SCREEN 13: PHONE 390px — TOLLS STEP
 - The Tolls step on a 390px phone, the same half-way moment as Screen 2.
 - Top: a compact header "Week of 24 Aug · Rideshare" and a row of step chips that scrolls sideways, with "3 Tolls" active.
-- Money tiles as a 2 × 2 grid: "Toll spend J$4,250.00", "Paid back J$1,755.00", "Still to decide J$2,495.00", "Driver pays J$0.00".
+- Money tiles as a 2 × 2 grid: "Toll spend J$•••", "Paid back J$•••", "Still to decide J$•••", "Driver pays J$0.00".
 - Progress bar "5 of 12 decided".
 - Section "Suggested matches (4)": each toll is a card — "27 Aug, 2:37 PM · Portmore West" with "J$370.00" on the right, the trip pill "Uber trip 2:02 PM–2:59 PM · card", a blue "Likely match" chip, and two full-width buttons: primary "Confirm" and secondary "Pick another trip".
 - Section "Tolls with no trip (1)": a card "27 Aug, 12:50 PM · Spanish Town East · J$275.00" with two full-width secondary buttons "Driver pays" and "Fleet pays".

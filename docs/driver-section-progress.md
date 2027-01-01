@@ -144,7 +144,7 @@ Only when the owner says so: save to GitHub, run a code review, put it live, the
 1. **Couriers list** in the new look: cards on phone, table on tablet/desktop, loading / couldn't load / empty / no match states. Drivers/Couriers switch now shows which side is picked.
 2. **Total trips** now means completed trips on both the list and the driver page (Keron: 3,529 completed; the list said 4,230 because it counted 697 cancelled + 4 processing). Server file `_fleet-server/drivers_roster.ts` changed; **fleet-core deployed 14 Dec (owner yes) from this branch with latest main merged — deployed but NOT on main**. List and driver page both show 3,529.
 3. **Licence picture:** the files were lost in the August bulk import (they never reached the new file store; see `docs/cloudflare-r2-storage-migration-audit.md` "Dead links"). Can't be recovered. The pop-up now says "This picture is missing" with **Upload again** (opens Update licence).
-4. **Pay driver:** greyed out correctly when the fleet owes nothing (Keron holds J$5,800 cash). Added a line saying why.
+4. **Pay driver:** greyed out correctly when the fleet owes nothing (Keron holds J$••• cash). Added a line saying why.
 5. ~~Desktop left menu~~ **dropped (owner: the desktop top bar stays as it is).** Layout files back to main.
 6. **Code review:** done. Today's trips now counts completed trips only (DB function changed on prod 14 Dec + migration 20261214122659, server fallback same rule). A missing PDF now shows the missing-file state (link checked first).
 

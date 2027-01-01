@@ -5,7 +5,7 @@
 
 **Scope:** Every screen in `apps/fleet` that displays money, and the server code that produces those numbers.
 **Perspective:** Senior accountant + systems engineer. Read-only audit. **No code was changed.**
-**Trigger:** Driver Settlements shows Keron Gabriel Rowland owing $18,867.05 for Aug 3–9 2026, which the owner believes is wrong; and the Driver Overview cards show figures whose origin is unclear.
+**Trigger:** Driver Settlements shows Keron Gabriel Rowland owing $••• for Aug 3–9 2026, which the owner believes is wrong; and the Driver Overview cards show figures whose origin is unclear.
 
 ---
 
@@ -79,7 +79,7 @@ if (t === 'payout_cash' || t === 'driver_payout') {
 
 The P&L is the only consumer that reads it as an expense.
 
-**Accounting impact:** operating profit is understated by the full amount of passenger cash collected in the period. For Keron's week alone that is on the order of **$30,927** of Uber cash being booked as an expense that never occurred. Across the fleet this is the largest single distortion in the app.
+**Accounting impact:** operating profit is understated by the full amount of passenger cash collected in the period. For Keron's week alone that is on the order of **$•••** of Uber cash being booked as an expense that never occurred. Across the fleet this is the largest single distortion in the app.
 
 **Compounding issue:** the driver's **commission share** — the actual, real cost of revenue, typically 25–33% of gross — is **never expensed anywhere in the P&L**. The P&L goes gross → less platform fees → less fuel/tolls/maintenance/overhead → less "driver payouts". There is no `driverShare` line. So the P&L simultaneously books a phantom expense and omits the single largest real one.
 
@@ -95,7 +95,7 @@ ${fmtMoney((resolvedFinancials.periodEarnings || 0) + (resolvedFinancials.totalT
 
 `periodEarnings` **already includes tips**. In [`accumulateWindow`](apps/fleet/src/utils/ledgerMoneyAggregate.ts#L286-L293), statement mode does `pEarnings += netFareStatement + tipsStatement + promotions − refunds`, and trip mode does `pEarnings += net` for every `tip` event. `pTips` is a *memo* of the same tips, not an additional amount.
 
-Your screenshot confirms it exactly: `$86,020.68 + $580.00 = $86,600.68`. The caption printed directly underneath even admits it — *"Sum of platform trip earnings lines: $86,020.68 (includes tips on fare lines)"*.
+Your screenshot confirms it exactly: `$••• + $••• = $•••`. The caption printed directly underneath even admits it — *"Sum of platform trip earnings lines: $••• (includes tips on fare lines)"*.
 
 **Impact:** the modal's headline subtotal overstates driver earnings by the full tips amount.
 
@@ -105,7 +105,7 @@ Your screenshot confirms it exactly: `$86,020.68 + $580.00 = $86,600.68`. The ca
 
 **File:** [OverviewMetricsGrid.tsx:975-982](apps/fleet/src/components/drivers/OverviewMetricsGrid.tsx#L975-L982)
 
-This is the $14,404.07 you circled. It is rendered between "Tips (all platforms)" and "Net fare + tips", which reads unambiguously as a component of that subtotal. It is not one — and correctly so. The aggregator deliberately keeps it out:
+This is the $••• you circled. It is rendered between "Tips (all platforms)" and "Net fare + tips", which reads unambiguously as a component of that subtotal. It is not one — and correctly so. The aggregator deliberately keeps it out:
 
 ```ts
 } else if (et === "toll_support_adjustment" || et === "dispute_refund") {
@@ -114,11 +114,11 @@ This is the $14,404.07 you circled. It is rendered between "Tips (all platforms)
 }
 ```
 
-The **logic is right**; the **placement is wrong**. A dispute recovery is a toll reimbursement, not fare income. Putting it in the fare section under a running subtotal it does not belong to is exactly the kind of thing that makes you distrust every other number on the page. It belongs in the Toll Refunded card only — which, correctly, is where the same $14,404.07 already appears.
+The **logic is right**; the **placement is wrong**. A dispute recovery is a toll reimbursement, not fare income. Putting it in the fare section under a running subtotal it does not belong to is exactly the kind of thing that makes you distrust every other number on the page. It belongs in the Toll Refunded card only — which, correctly, is where the same $••• already appears.
 
 ---
 
-#### 1.4 The mystery "Other $95.76" is money with no platform tag
+#### 1.4 The mystery "Other $•••" is money with no platform tag
 
 **File:** [ledgerMoneyAggregate.ts:56-70](apps/fleet/src/utils/ledgerMoneyAggregate.ts#L56-L70)
 
@@ -130,7 +130,7 @@ function effectivePlatform(e: CanonicalMoneyEvent): string {
 }
 ```
 
-"Other" is not a business category. It is **the bucket for canonical ledger events whose `platform` field is blank or unrecognised**. Your $95.76 is real money in the ledger that no import or writer stamped with a platform.
+"Other" is not a business category. It is **the bucket for canonical ledger events whose `platform` field is blank or unrecognised**. Your $••• is real money in the ledger that no import or writer stamped with a platform.
 
 **Impact:** small in dollars, large in trust — and it is a silent data-quality alarm that currently renders as a legitimate-looking platform row. There is no validation anywhere that rejects or flags a money event with no platform.
 
@@ -138,7 +138,7 @@ function effectivePlatform(e: CanonicalMoneyEvent): string {
 
 #### 1.5 "Cash Collected" on the Overview and "Passenger cash" on the Settlement desk are different quantities
 
-Your screenshots show **$55,147.05** (Overview) versus **$84,172.52** (Settlement desk) for the same driver, same week — a $29,025 gap. Both are "correct" for their own definition:
+Your screenshots show **$•••** (Overview) versus **$•••** (Settlement desk) for the same driver, same week — a $••• gap. Both are "correct" for their own definition:
 
 **Settlement desk** ([periodShareCash.ts:190-192](apps/fleet/src/utils/periodShareCash.ts#L190-L192)):
 ```ts
@@ -165,9 +165,9 @@ The Collect queue merges rows from two different endpoints:
 - `driver-owes` → `amountOwed = |settlementAmount|` — a **fully settled, post-fuel-finalization net position**
 - `cash-held` → `amountOwed = cashStillHeld` — **cash physically held on weeks that are not yet finalized**, before earnings are netted off
 
-These are then summed into one "Driver owes" figure. That total is neither a receivable nor a cash-on-hand balance; it is a mixture. A single driver could appear with a $5,000 *settled debt* and another driver with $40,000 of *unfinalized float*, and the KPI presents $45,000 as one comparable number.
+These are then summed into one "Driver owes" figure. That total is neither a receivable nor a cash-on-hand balance; it is a mixture. A single driver could appear with a $••• *settled debt* and another driver with $••• of *unfinalized float*, and the KPI presents $••• as one comparable number.
 
-For Keron's Aug 3–9 row the status chip reads "Driver owes", so his $18,867.05 comes from the `driver_owes` branch (`|settlementAmount|`) — a real settled position. But the KPI it rolls into is not a clean receivable.
+For Keron's Aug 3–9 row the status chip reads "Driver owes", so his $••• comes from the `driver_owes` branch (`|settlementAmount|`) — a real settled position. But the KPI it rolls into is not a clean receivable.
 
 ---
 
@@ -462,15 +462,15 @@ The KPI totals loop over **every period in range** (`for (const p of inRange)`),
 
 ## 4. Direct answers to your three screenshots
 
-**"Driver Settlements says I'm owed $18,867.05 for Aug 3–9 and I know it's wrong."**
+**"Driver Settlements says I'm owed $••• for Aug 3–9 and I know it's wrong."**
 
-The number is *internally consistent* — it is `|settlementAmount|` from the persisted `driver_financial_periods` row, produced by the well-tested shared formula. But it rests on `cashCollected = $84,172.52`, and the Overview screen computes the same week's cash as `$55,147.05` (Finding 1.5). At least one of those two is wrong, and they were produced by different pipelines with different date rules. **Reconciling those two cash figures for this one week is the highest-value thing you can do**, because whichever is wrong will be wrong for every driver and every week. My prior is that the settlement desk is closer to correct — it is the only one bucketing by fleet timezone rather than the ±14-day grace band.
+The number is *internally consistent* — it is `|settlementAmount|` from the persisted `driver_financial_periods` row, produced by the well-tested shared formula. But it rests on `cashCollected = $•••`, and the Overview screen computes the same week's cash as `$•••` (Finding 1.5). At least one of those two is wrong, and they were produced by different pipelines with different date rules. **Reconciling those two cash figures for this one week is the highest-value thing you can do**, because whichever is wrong will be wrong for every driver and every week. My prior is that the settlement desk is closer to correct — it is the only one bucketing by fleet timezone rather than the ±14-day grace band.
 
-**"Other — $95.76 — where does that come from?"**
+**"Other — $••• — where does that come from?"**
 
 Canonical ledger events with a blank or unrecognised `platform` field (Finding 1.4). Real money, no platform tag, no validation to catch it.
 
-**"Dispute recoveries $14,404.07 in the fare & tips block."**
+**"Dispute recoveries $••• in the fare & tips block."**
 
 Correctly excluded from the earnings total, incorrectly *placed* under a subtotal it does not belong to (Finding 1.3). While you are in that modal, note that the "Net fare + tips" line right beneath it double-counts tips (Finding 1.2).
 
@@ -567,7 +567,7 @@ This is the highest-leverage structural change and it unlocks everything after i
 | 3.2 One `periodKeyFor(event, fleetTz)` | Implements D2. Strict fleet-calendar Mon–Sun. The ±14-day grace band, the span-5-to-10 heuristic, and the naive string compare are all replaced by calls to this function. Statements that span weeks are **split at import time** into per-week postings — never re-interpreted at read time. |
 | 3.3 Typed vocabulary | Export the §5 table below as actual types: `WeekKey`, `Money` (2dp), `Basis = 'accrual' \| 'cash'`, and a `DriverWeekStatement` interface. `resolvedFinancials: any` gets replaced by a real type — the compiler starts catching field-name bugs like 1.7. |
 | 3.4 Kill the copies | `apps/driver` and `apps/admin` import from the package; their local `driverPeriodSettlement` / `driverSettlementMath` / `cashSettlementCalc` copies are deleted. The driver app now computes the driver's balance with the **fleet's** definitions (D7) — closes Finding 2.3. |
-| 3.5 Platform required at write | Canonical event writers and import builders reject a money event with a blank/unknown `platform`. One-off backfill job tags or quarantines existing blank-platform rows (your $95.76). Closes Finding 1.4 for all future data. |
+| 3.5 Platform required at write | Canonical event writers and import builders reject a money event with a blank/unknown `platform`. One-off backfill job tags or quarantines existing blank-platform rows (your $•••). Closes Finding 1.4 for all future data. |
 
 The canonical vocabulary, enforced in types, not comments:
 
@@ -598,7 +598,7 @@ Now demote the recompute engines. `driver_financial_periods` (Engine A) becomes 
 | 4.3 Cut over screen by screen | After N clean shadow days per screen (suggest 7), flip the flag: render the projection, keep legacy compute available for one release as the rollback path. Order: Payout/Settlement tabs (closest already) → Cash Wallet → Driver Overview cards → driver app. |
 | 4.4 Delete Engine C's fuzzy window | Once Overview reads the projection, `canonicalEventInSelectedWindow`'s grace band and the statement/trip silent switching (Findings 2.5, 2.7) become dead paths on driver screens. The completeness block gets a real implementation while you're in there: `totalTrips` from trips, `ledgerTrips` from fare rows, actually compared. |
 
-Closes: 1.5 (the $29,025 gap becomes structurally impossible — both screens read the same row), 2.1, 2.3, 2.5, 2.7, and the remainder of §2's week-rule drift.
+Closes: 1.5 (the $••• gap becomes structurally impossible — both screens read the same row), 2.1, 2.3, 2.5, 2.7, and the remainder of §2's week-rule drift.
 
 **Exit gate per screen:** 7 consecutive shadow days with zero unexplained deltas; flag flipped; recon report shows screen == projection == postings.
 **Rollback per screen:** flip the flag back — legacy path still present until Phase 7.
@@ -671,10 +671,10 @@ Pick Keron, Aug 3–9 2026, and fill this in by hand from the raw data. Do not p
 |---|---|---|---|---|---|
 | Gross fares | canonical `fare_earning` | | Overview | Settlement | |
 | Tips | canonical `tip` | | Overview | Settlement | |
-| Uber passenger cash | `payout_cash` **or** trip cash — pick one and record which | | Overview $30,927.05 | Settlement | |
-| InDrive passenger cash | trip physical cash | | Overview $13,720.00 | Settlement | |
-| Roam passenger cash | trip physical cash | | Overview $10,500.00 | Settlement | |
-| **Total passenger cash** | | | **$55,147.05** | **$84,172.52** | **✗ $29,025.47** |
+| Uber passenger cash | `payout_cash` **or** trip cash — pick one and record which | | Overview $••• | Settlement | |
+| InDrive passenger cash | trip physical cash | | Overview $••• | Settlement | |
+| Roam passenger cash | trip physical cash | | Overview $••• | Settlement | |
+| **Total passenger cash** | | | **$•••** | **$•••** | **✗ $•••** |
 | Cash returned | Log Cash tagged to week | | Cash Wallet | Settlement | |
 | Fleet fuel credit | fuel report `companyShare` | | Fuel Recon | Settlement | |
 | Cash toll wash | toll disposition | | Toll Recon | Settlement | |
@@ -684,9 +684,9 @@ Pick Keron, Aug 3–9 2026, and fill this in by hand from the raw data. Do not p
 | Driver share | gross × tier % | | Financials | Settlement | |
 | Fuel driver share | fuel report `driverShare` | | Fuel Recon | Settlement | |
 | **Net payout** | derived | | | | |
-| **Settlement** | net payout − still held | | | **−$18,867.05** | |
+| **Settlement** | net payout − still held | | | **−$•••** | |
 
-The $29,025.47 cash gap on row 6 is the thread to pull. Everything below it inherits the error.
+The $••• cash gap on row 6 is the thread to pull. Everything below it inherits the error.
 
 ---
 
@@ -694,7 +694,7 @@ The $29,025.47 cash gap on row 6 is the thread to pull. Everything below it inhe
 
 The plan in §5 is the map; this is Monday morning.
 
-1. **Run the §6 worksheet for Keron Aug 3–9 by hand.** (Phase 1 / D1.) The $29,025 passenger-cash gap decides which source is truth for Uber cash; every settlement number inherits it.
+1. **Run the §6 worksheet for Keron Aug 3–9 by hand.** (Phase 1 / D1.) The $••• passenger-cash gap decides which source is truth for Uber cash; every settlement number inherits it.
 2. **Write the Phase 0 characterization goldens and the recon script.** Nothing else may ship before this exists — it is what makes every later change provable.
 3. **Fix the P&L `payout_cash` expensing and add the commission COGS line** (2.1). This is the one change that materially corrects how you judge business health today.
 4. **Delete the admin `driverSettlementMath` copy** (2.8) — thirty seconds, defuses the sign-inverted landmine.
@@ -722,38 +722,38 @@ You did not build a jungle. You built seven correct answers to seven slightly di
 
 Phases 0–7 were landed in a single commit on 2026-08-18. This section is the independent check of that implementation, including **live database queries** against `ledger.entries` and `ledger.driver_financial_periods`. Verdict up front:
 
-> **The code implementation is ~80% faithful and includes genuinely good work — the Keron worksheet found the true root cause of the $18,867.05. But the process gates were skipped, the stored projections were never rebuilt, the projection overlay is not actually live, and the inflated Toll Refunded card is caused by two pre-existing data bugs that the plan's Phase 0 goldens would have caught if they had been run before the cutover instead of alongside it.**
+> **The code implementation is ~80% faithful and includes genuinely good work — the Keron worksheet found the true root cause of the $•••. But the process gates were skipped, the stored projections were never rebuilt, the projection overlay is not actually live, and the inflated Toll Refunded card is caused by two pre-existing data bugs that the plan's Phase 0 goldens would have caught if they had been run before the cutover instead of alongside it.**
 
-### 9.1 The $18,867.05 mystery is solved — and the true number has the opposite sign
+### 9.1 The $••• mystery is solved — and the true number has the opposite sign
 
-The implementation's worksheet (`docs/finance-recon/keron-aug-3-worksheet.md`) found it: **two `payout_cash` rows for the same $29,976.26**, one tagged to Keron's Uber UUID, one untagged, both dated 2026-08-04. The rebuild summed both:
+The implementation's worksheet (`docs/finance-recon/keron-aug-3-worksheet.md`) found it: **two `payout_cash` rows for the same $•••**, one tagged to Keron's Uber UUID, one untagged, both dated 2026-08-04. The rebuild summed both:
 
 ```
-29,976.26 × 2 + 13,720 (InDrive) + 10,500 (Roam) = 84,172.52   ← stored cash_collected
+••• × 2 + ••• (InDrive) + ••• (Roam) = •••   ← stored cash_collected
 ```
 
-With the duplicate removed, Keron's Aug 3–9 settlement is **+$11,109.21 — the fleet owes Keron**, not Keron owing $18,867.05. The sign flips.
+With the duplicate removed, Keron's Aug 3–9 settlement is **+$••• — the fleet owes Keron**, not Keron owing $•••. The sign flips.
 
-**But the stored row was never rebuilt.** The baseline dump shows `2026-08-03 · cash 84,172.52 · settlement −18,867.05 · driver_owes` still persisted. The de-dupe (`foldPayoutCashByWeek`) only takes effect when `rebuildDriverFinancialPeriod` re-runs — and nothing triggered a rebuild. Worse, the new client-side overlays (§9.4) now push this stale wrong row onto **more** screens than before.
+**But the stored row was never rebuilt.** The baseline dump shows `2026-08-03 · cash ••• · settlement −••• · driver_owes` still persisted. The de-dupe (`foldPayoutCashByWeek`) only takes effect when `rebuildDriverFinancialPeriod` re-runs — and nothing triggered a rebuild. Worse, the new client-side overlays (§9.4) now push this stale wrong row onto **more** screens than before.
 
-> ⚠️ **Do not collect $18,867.05 from Keron.** The correct position per the implementation's own worksheet is the fleet owing him $11,109.21 (before the tips-quota question in §9.5).
+> ⚠️ **Do not collect $••• from Keron.** The correct position per the implementation's own worksheet is the fleet owing him $••• (before the tips-quota question in §9.5).
 
-### 9.2 The Toll Refunded card ($29,904.89) — live-data decomposition
+### 9.2 The Toll Refunded card ($•••) — live-data decomposition
 
 Queried `ledger.entries` for Keron, Aug 10–16, event types `toll_charge` / `toll_support_adjustment` / `dispute_refund`:
 
 | Component | Rows | Amount | What it actually is |
 |---|---|---|---|
-| `toll_charge`, platform **Roam**, source `toll_ledger:*` | 13 | $4,620.00 | Real plaza passages (the tag/receipt ledger) |
-| `toll_charge`, platform **Uber**, source `trip:*` | 13 | $4,620.00 | **The same physical passages again**, posted from Uber trips' toll fields — created 2026-08-17 |
-| `toll_support_adjustment`, "trip completed order" | 13 | $20,649.89 | **Full Uber trip fares mislabeled as toll adjustments** — created 2026-08-17 |
-| `toll_support_adjustment`, case 91bae090 | 2 | $30.00 | One genuine $15 support adjustment, posted twice by two different writers |
+| `toll_charge`, platform **Roam**, source `toll_ledger:*` | 13 | $••• | Real plaza passages (the tag/receipt ledger) |
+| `toll_charge`, platform **Uber**, source `trip:*` | 13 | $••• | **The same physical passages again**, posted from Uber trips' toll fields — created 2026-08-17 |
+| `toll_support_adjustment`, "trip completed order" | 13 | $••• | **Full Uber trip fares mislabeled as toll adjustments** — created 2026-08-17 |
+| `toll_support_adjustment`, case 91bae090 | 2 | $••• | One genuine $••• support adjustment, posted twice by two different writers |
 
-The honest card value for this week is roughly **$4,620 + $15 ≈ $4,635**, not $29,904.89. Two distinct bugs:
+The honest card value for this week is roughly **$••• + $••• ≈ $•••**, not $•••. Two distinct bugs:
 
-**Bug A — full fares posted as toll adjustments.** [`buildPaymentLedgerCanonicalEvents.ts:14-30`](apps/fleet/src/utils/buildPaymentLedgerCanonicalEvents.ts#L14-L30) (last modified 2026-08-10, *before* this implementation) promotes any payment-CSV line with a non-zero `fareBreakdown.tollRefund` to `toll_support_adjustment` — and then `primaryAmount()` prefers `line.earningsGross` (the whole fare) over the toll-refund component. A "trip completed order" for $2,010.76 that happens to include a $370 toll refund becomes a $2,010.76 "toll support adjustment". The CSV re-import on Aug 17 materialized 13 of these. They feed `pDisputeRefunds` in Engine C, which is the "Dispute Recoveries $20,664.89" line on the card.
+**Bug A — full fares posted as toll adjustments.** [`buildPaymentLedgerCanonicalEvents.ts:14-30`](apps/fleet/src/utils/buildPaymentLedgerCanonicalEvents.ts#L14-L30) (last modified 2026-08-10, *before* this implementation) promotes any payment-CSV line with a non-zero `fareBreakdown.tollRefund` to `toll_support_adjustment` — and then `primaryAmount()` prefers `line.earningsGross` (the whole fare) over the toll-refund component. A "trip completed order" for $••• that happens to include a $••• toll refund becomes a $••• "toll support adjustment". The CSV re-import on Aug 17 materialized 13 of these. They feed `pDisputeRefunds` in Engine C, which is the "Dispute Recoveries $•••" line on the card.
 
-**Bug B — trip-sourced toll charges double the plaza ledger.** The `trip:*|toll_charge` rows created Aug 17 duplicate the `toll_ledger:*|toll_charge` rows for the same passages. Business Finance already knows about this pair and nets it ([`sumExpenseRowsFromEvents`](apps/fleet/src/components/business-finance/businessFinancePnL.ts) treats trip-sourced toll charges as reimbursement credits) — **but Engine C's driver-overview aggregation has no such netting** and sums every `toll_charge` at face value. Hence Uber $4,620 + Roam $4,620 for identical passages.
+**Bug B — trip-sourced toll charges double the plaza ledger.** The `trip:*|toll_charge` rows created Aug 17 duplicate the `toll_ledger:*|toll_charge` rows for the same passages. Business Finance already knows about this pair and nets it ([`sumExpenseRowsFromEvents`](apps/fleet/src/components/business-finance/businessFinancePnL.ts) treats trip-sourced toll charges as reimbursement credits) — **but Engine C's driver-overview aggregation has no such netting** and sums every `toll_charge` at face value. Hence Uber $••• + Roam $••• for identical passages.
 
 Neither bug was *introduced* by the implementation — but the implementation's own Phase 0 said to pin baselines and run recon *before* changing read paths, which would have caught both on day one.
 
@@ -767,14 +767,14 @@ Neither bug was *introduced* by the implementation — but the implementation's 
 | Phase 2 hotfixes (P&L payout_cash, COGS, tips double-count, KPI split, org_id, 80-cap, silent catches, floors, admin copy) | ✅ Verified faithful in the diffs — this tranche is solid |
 | Phase 3 `finance-core` package, one `periodKeyFor` | ✅ Real package, tested; copies re-exported |
 | Phase 3: statement **splitting at import** before strict window | ❌ **Not built.** `buildCanonicalImportEvents` untouched, yet the ±14-day grace band was deleted read-side. Legacy statement/payout rows dated by pay/posting day now land in whatever week the posting date falls in |
-| Phase 3: platform backfill/quarantine of blank rows | ❌ Not done — "Other" still renders ($1,756.20 this week); `toll_charge`/`toll_support_adjustment` not in the required-platform set |
+| Phase 3: platform backfill/quarantine of blank rows | ❌ Not done — "Other" still renders ($••• this week); `toll_charge`/`toll_support_adjustment` not in the required-platform set |
 | Phase 4: shadow mode, 7 clean days per screen, then flip | ❌ **Skipped entirely.** Server flags default ON day one; the Cash Wallet / payout-tab overlays are client-side and **have no flag at all** — the documented `FIN_READ_PROJECTION_*=0` rollback does not exist for them, and the cash-wallet / payout / driver-app flags in `flags.ts` are wired to nothing |
 | Phase 4: rebuild projections before screens read them | ❌ Stored rows still carry pre-fix values (§9.1) |
 | Phase 6: recon job formula | ❌ **Wrong identity.** `finance-recon` asserts `held = collected − returned − writtenOff`, omitting charged tolls, toll wash, and fuel credits — it will flag essentially every real week as drift, which makes the control useless noise |
 | Phase 6: signed-week import gate | ✅ Implemented (imports only; note rebuilds can still silently change settled weeks) |
 | Phase 7: repo hygiene, migration note | ✅ Temp files removed |
 
-**Also: the overview overlay is not live.** The Aug 10–16 headline ($99,328.46) exactly equals the sum of Engine C's platform rows (85,525.25 + 11,547.01 + 500 + 1,756.20) and does **not** equal the stored projection's `earnings_gross` (100,931.45). Either the edge function wasn't redeployed or the overlay path is erroring and silently falling back. And when it does go live it has a basis bug: it swaps the card to gross-fares+tips while `prevPeriod` stays on the old net basis (the "−2.1% vs prev" becomes meaningless) and the per-platform rows aren't overlaid, so the card will no longer foot.
+**Also: the overview overlay is not live.** The Aug 10–16 headline ($•••) exactly equals the sum of Engine C's platform rows (••• + ••• + ••• + •••) and does **not** equal the stored projection's `earnings_gross` (•••). Either the edge function wasn't redeployed or the overlay path is erroring and silently falling back. And when it does go live it has a basis bug: it swaps the card to gross-fares+tips while `prevPeriod` stays on the old net basis (the "−2.1% vs prev" becomes meaningless) and the per-platform rows aren't overlaid, so the card will no longer foot.
 
 ### 9.4 New defects introduced by the implementation
 
@@ -789,15 +789,15 @@ Neither bug was *introduced* by the implementation — but the implementation's 
 
 ADRs 0006–0012 were machine-authored and self-accepted. Most are reasonable codifications, but two **change real money policy** and must be explicitly confirmed or reverted by you:
 
-- **ADR 0008 (tips quota):** "Driver receives 100% of tips only if the $100,000 weekly quota is met; otherwise the fleet keeps them." This is now live math in `computeWeekCommissionShare` → `computePeriodSettlement`. If this is not your actual policy, drivers' balances will be wrong in a direction that hurts them. Keron's corrected Aug 3–9 (+$11,109.21) currently *excludes* his $580 of tips on this rule.
-- **ADR 0006 (Uber cash source):** ledger `payout_cash` wins; CSV disagreements ($950.79 for Keron's week) only warn. Reasonable — but it's your call which source is the auditable truth.
+- **ADR 0008 (tips quota):** "Driver receives 100% of tips only if the $100,000 weekly quota is met; otherwise the fleet keeps them." This is now live math in `computeWeekCommissionShare` → `computePeriodSettlement`. If this is not your actual policy, drivers' balances will be wrong in a direction that hurts them. Keron's corrected Aug 3–9 (+$•••) currently *excludes* his $••• of tips on this rule.
+- **ADR 0006 (Uber cash source):** ledger `payout_cash` wins; CSV disagreements ($••• for Keron's week) only warn. Reasonable — but it's your call which source is the auditable truth.
 
 ### 9.6 Ordered repair list
 
-1. **Data first — reverse the fake toll rows.** Delete or post reversals for the 13 `toll_support_adjustment` "trip completed order" rows (full-fare amounts, created 2026-08-17, `reference_id` = trip UUIDs) and one of the two duplicate $15.00 case-91bae090 rows. Fix `mapDescriptionToEventType` / `primaryAmount` so a toll-refund promotion posts the **toll-refund component**, never `earningsGross`.
+1. **Data first — reverse the fake toll rows.** Delete or post reversals for the 13 `toll_support_adjustment` "trip completed order" rows (full-fare amounts, created 2026-08-17, `reference_id` = trip UUIDs) and one of the two duplicate $••• case-91bae090 rows. Fix `mapDescriptionToEventType` / `primaryAmount` so a toll-refund promotion posts the **toll-refund component**, never `earningsGross`.
 2. **Stop the toll double-count in Engine C**: either apply the same trip-offset netting Business Finance uses to the driver-overview toll aggregation, or stop emitting `trip:*` `toll_charge` rows where a `toll_ledger:*` row exists for the same passage.
 3. **Ratify or reject ADRs 0006–0012** — especially 0008 (tips). Ten minutes of your time; everything downstream depends on it.
-4. **Rebuild all `driver_financial_periods`** (after 1–3), then re-verify Keron Aug 3–9 lands at the worksheet's +$11,109.21 (± the tips decision). Update the Settlements desk expectations — the desk will flip that week from Collect to Pay.
+4. **Rebuild all `driver_financial_periods`** (after 1–3), then re-verify Keron Aug 3–9 lands at the worksheet's +$••• (± the tips decision). Update the Settlements desk expectations — the desk will flip that week from Collect to Pay.
 5. **Fix the recon identity** to the full formula (`collected + tollPersonal − returned − tollWash − fuelCredits − writtenOff`) and re-run; it should go green on real weeks before you trust it.
 6. **Restore a rollback path**: put the client overlays behind the flags that already exist for them, default OFF, and go through the shadow-soak week per screen as originally specified. Redeploy the edge functions and confirm the overview overlay actually activates (headline should change basis — fix the prev-period/platform-row mismatch first).
 7. **Build statement splitting at import** (the missing half of the one-week rule), then keep the strict window. Until then, expect misweeked legacy Uber rows on the Overview.
@@ -842,12 +842,12 @@ The honest answer to the second question was **no — until this section**. Sect
 
 | Class | What | Rows | Dollars | Span | Status |
 |---|---|---|---|---|---|
-| **C1** | `payout_cash` duplicates (same day+amount posted twice) | 2 clusters (4 rows) | **$80,944.06** posted vs $40,472.03 real *(corrected 2026-08-18; first version halved both figures)* | May 18 + Aug 4 2026 | Enumerated — reverse one copy of each. **Root mechanism (verified): idempotency keys embed the batch id, so re-importing the same statement under a new batch always creates a fresh copy.** Aug 4 pair = same per-driver door, two batches; May 18 pair = per-driver door + org-fallback door |
-| **C2** | Trip-sourced `toll_charge` shadowing plaza `toll_ledger` rows | 194 rows | **$72,710.00** | Dec 2025 – Aug 2026 | Every overview toll figure since inception is inflated. **Correction (owner, 2026-08-18): these are Uber toll reimbursements, not junk — reclassify/offset them (plaza charge minus Uber credit), do NOT reverse.** Reversing would erase real reimbursements and overstate toll cost by ~$72k. The original R2 advice to reverse them was wrong |
-| **C3** | Full fares mislabeled `toll_support_adjustment` ("trip completed order") | 22 rows | **$35,023.96** | Aug 4 – 15 2026 | Fake "Dispute Recoveries" on BOTH screenshots ($14,404.07 and $20,664.89 were both this) — reverse all 22 |
-| **C4** | Blank/unknown-platform money rows (the "Other" bucket) | **5 rows total** | $73,327.12 | — | Fully enumerable: untagged `payout_bank` $37,838.90; untagged `payout_cash` $29,976.26 (C1's Keron duplicate); `statement_line` $3,660.00; `fare_earning` $1,756.20 (this week's "Other"); `promotion` $95.76 (the original "Other") — tag or reverse each |
+| **C1** | `payout_cash` duplicates (same day+amount posted twice) | 2 clusters (4 rows) | **$•••** posted vs $••• real *(corrected 2026-08-18; first version halved both figures)* | May 18 + Aug 4 2026 | Enumerated — reverse one copy of each. **Root mechanism (verified): idempotency keys embed the batch id, so re-importing the same statement under a new batch always creates a fresh copy.** Aug 4 pair = same per-driver door, two batches; May 18 pair = per-driver door + org-fallback door |
+| **C2** | Trip-sourced `toll_charge` shadowing plaza `toll_ledger` rows | 194 rows | **$•••** | Dec 2025 – Aug 2026 | Every overview toll figure since inception is inflated. **Correction (owner, 2026-08-18): these are Uber toll reimbursements, not junk — reclassify/offset them (plaza charge minus Uber credit), do NOT reverse.** Reversing would erase real reimbursements and overstate toll cost by ~$•••k. The original R2 advice to reverse them was wrong |
+| **C3** | Full fares mislabeled `toll_support_adjustment` ("trip completed order") | 22 rows | **$•••** | Aug 4 – 15 2026 | Fake "Dispute Recoveries" on BOTH screenshots ($••• and $••• were both this) — reverse all 22 |
+| **C4** | Blank/unknown-platform money rows (the "Other" bucket) | **5 rows total** | $••• | — | Fully enumerable: untagged `payout_bank` $•••; untagged `payout_cash` $••• (C1's Keron duplicate); `statement_line` $•••; `fare_earning` $••• (this week's "Other"); `promotion` $••• (the original "Other") — tag or reverse each |
 | **C5** | Uber statement + per-trip fare rows in the same week (double basis) | **0 weeks** | $0 | — | ✅ Clean — the read-side switching logic never actually had duplicated data to fight |
-| **C6** | Duplicate support-adjustment writers (same case, two doors) | 2 rows | $30.00 | Aug 10 | Reverse one |
+| **C6** | Duplicate support-adjustment writers (same case, two doors) | 2 rows | $••• | Aug 10 | Reverse one |
 
 Perspective: this is a **small, fully repairable dataset** — roughly 36 weeks, 4 drivers with money, and the corruption concentrates in ~225 rows across four classes. This is not a rebuild-from-scratch situation. It is one focused remediation phase.
 
@@ -860,7 +860,7 @@ Stop the trip→`toll_charge` emission where a `toll_ledger` row covers the same
 Turn the six class queries from §10.3 into a permanent `finance-doctor` script/edge function that reports per-class row lists with dollar impact. It must return zero rows before any screen work continues, and it runs nightly forever after (folded into `finance-recon` once that job's identity formula is fixed).
 
 **R2 — Reversal batches, owner-approved (1 day).**
-For each class: post explicit reversal entries (or hard-delete with a dated backup table, matching the `kv_money_backup_20260811` pattern you already used). Never silently mutate. Each batch gets a memo row so future-you can see what was corrected and why. C1: one copy of each cluster. C2: the 194 trip copies (after R0 stops new ones). C3: all 22. C4: tag the 3 legitimately-attributable rows (the $95.76 promotion, $1,756.20 fare, $3,660 statement line), reverse the 2 that are C1 duplicates. C6: one copy.
+For each class: post explicit reversal entries (or hard-delete with a dated backup table, matching the `kv_money_backup_20260811` pattern you already used). Never silently mutate. Each batch gets a memo row so future-you can see what was corrected and why. C1: one copy of each cluster. C2: the 194 trip copies (after R0 stops new ones). C3: all 22. C4: tag the 3 legitimately-attributable rows (the $••• promotion, $••• fare, $••• statement line), reverse the 2 that are C1 duplicates. C6: one copy.
 
 **R3 — Full-history projection rebuild (half a day, mostly compute).**
 `rebuildAllPeriodsForDriver` for every driver from the first week (Dec 2025). This is the step the 2026-08-18 implementation skipped — projections must be rebuilt *after* the ledger is clean, or the screens faithfully display garbage.
@@ -894,8 +894,8 @@ The owner turned §10 into an execution plan ("Permanent financial lock": freeze
 
 The plan's ordering, scope, and "done" criteria are sound, and it corrects two genuine errors in this audit (both now fixed in §10.3):
 
-1. **C2 — reclassify, don't reverse.** The 194 trip-sourced toll rows are Uber toll *reimbursements* (what Uber credited), not duplicate bills. The plaza tag receipt is the charge; the pair nets to a small real loss (e.g. $380 paid vs $370 credited). Reversing them — this audit's original R2 advice — would have erased ~$72,710 of real credits and overstated toll cost. The plan's netting approach (the same one `tollFleetLossNetting.ts` already applies in Business Finance) is the correct books.
-2. **C1 dollars** — the audit's first version halved both figures; live truth is $80,944.06 posted vs $40,472.03 real.
+1. **C2 — reclassify, don't reverse.** The 194 trip-sourced toll rows are Uber toll *reimbursements* (what Uber credited), not duplicate bills. The plaza tag receipt is the charge; the pair nets to a small real loss (e.g. $••• paid vs $••• credited). Reversing them — this audit's original R2 advice — would have erased ~$••• of real credits and overstated toll cost. The plan's netting approach (the same one `tollFleetLossNetting.ts` already applies in Business Finance) is the correct books.
+2. **C1 dollars** — the audit's first version halved both figures; live truth is $••• posted vs $••• real.
 
 Safe to execute **after** amending the items below.
 
@@ -915,7 +915,7 @@ Safe to execute **after** amending the items below.
 
 ### 11.4 Gaps in the plan
 
-**F. C4 addresses 4 of 5 rows.** The untagged `payout_bank` **$37,838.90** — the largest blank-platform row — has no disposition. It is probably the org wire (fleet bank), not driver money: tag it to the org or reverse it, but decide.
+**F. C4 addresses 4 of 5 rows.** The untagged `payout_bank` **$•••** — the largest blank-platform row — has no disposition. It is probably the org wire (fleet bank), not driver money: tag it to the org or reverse it, but decide.
 
 **G. The rebuild restates weeks for three different reasons with no attribution.** The Dec-2025→now rebuild applies (a) data cleanup, (b) the newly ratified tips-quota rule (ADR 0008), and (c) the month-boundary tier change (ADR 0009) simultaneously. Snapshot `driver_financial_periods` before the rebuild (the `kv_money_backup` pattern) and produce a per-week delta report attributing each change to its cause. This is not hygiene: the **May 18 week may have been settled on doubled cash** — if the driver paid against a wrong number, the restatement report is the artifact that surfaces money the fleet owes back. That is a real liability with no owner-facing artifact in the plan as written.
 
@@ -928,7 +928,7 @@ Safe to execute **after** amending the items below.
 - Run finance-doctor once **before** Phase 0 as the frozen baseline.
 - Keep C5 as a permanent doctor check even though it is clean today.
 - Engine A settlements never double-counted tolls — the rebuild reads the KV toll store with its own wash logic, not `ledger.entries` toll rows. C2's blast radius is Overview / BF / Expense Hub only; do not "fix" rebuild toll logic in this pass.
-- Tips: quota-missed weeks withhold tips ($580 for Keron Aug 3–9). The **driver app** must show that line explicitly — a withheld amount invisible to the driver is a dispute waiting to happen.
+- Tips: quota-missed weeks withhold tips ($••• for Keron Aug 3–9). The **driver app** must show that line explicitly — a withheld amount invisible to the driver is a dispute waiting to happen.
 
 With A, D, and G folded in, the plan is fit to execute in its stated order.
 
@@ -942,17 +942,17 @@ Independent check of the completed implementation: code diffs reviewed, **live l
 
 | Class | Before | After (live) | Verdict |
 |---|---|---|---|
-| C1 payout_cash duplicates | 2 clusters, $80,944.06 posted | **0 clusters** | ✅ |
-| C2 trip toll_charge shadows | 194 charge rows | **0 charges; 194 `toll_reimbursement` rows, $72,710 preserved as credits** | ✅ reclassified, not reversed |
-| C3 fake toll adjustments | 22 rows, $35,023.96 | **0 rows** | ✅ |
+| C1 payout_cash duplicates | 2 clusters, $••• posted | **0 clusters** | ✅ |
+| C2 trip toll_charge shadows | 194 charge rows | **0 charges; 194 `toll_reimbursement` rows, $••• preserved as credits** | ✅ reclassified, not reversed |
+| C3 fake toll adjustments | 22 rows, $••• | **0 rows** | ✅ |
 | C4 blank-platform money | 6 rows | **0 rows** | ✅ tagged/reversed per baseline doc |
 | C5 double-basis weeks | 0 | 0 | ✅ permanent check kept |
-| C6 duplicate case rows | 3 rows | **1 row** (the genuine $15) | ✅ |
+| C6 duplicate case rows | 3 rows | **1 row** (the genuine $•••) | ✅ |
 
 ### 12.2 Restatement — verified in `ledger.driver_financial_periods`
 
-- Keron **Aug 3–9**: cash $84,172.52 → **$54,196.26**; `driver_owes $18,867.05` → **`company_owes $5,808.10`** (gross ~$11,109 less $5,301 already paid). Matches the worksheet.
-- Keron **May 18**: cash → $31,535.77; settled → **`company_owes $8,011.87`** — the fleet owes money back on a previously settled week, exactly the liability §11.4-G predicted.
+- Keron **Aug 3–9**: cash $••• → **$•••**; `driver_owes $•••` → **`company_owes $•••`** (gross ~$••• less $••• already paid). Matches the worksheet.
+- Keron **May 18**: cash → $•••; settled → **`company_owes $•••`** — the fleet owes money back on a previously settled week, exactly the liability §11.4-G predicted.
 - `ledger.driver_financial_periods_backup_20260818` exists; `docs/finance-recon/2026-08-18-rebuild-delta.md` attributes every changed week to **cleanup / tips / tier** — item G delivered in full.
 
 ### 12.3 §11 amendment scorecard
@@ -964,7 +964,7 @@ Independent check of the completed implementation: code diffs reviewed, **live l
 | C — pairing via KV toll store | ✅ reclassification done; plaza writer now copies `tripId` forward |
 | D — alias not in key derivation | ✅ keys derive from file hash + raw ids |
 | E — readers before reclassify | ✅ Engine C, `tollFleetLossNetting`, expense categories all consume `toll_reimbursement`; legacy-collision skip in the trip writer |
-| F — $37,838.90 payout_bank | ✅ tagged as Uber org bank |
+| F — $••• payout_bank | ✅ tagged as Uber org bank |
 | G — restatement attribution | ✅ backup + delta doc |
 | H — overlay earnings/prev-period basis | ✅ prevPeriod overlaid with same basis; headline cash = saved week, chips no longer smash it |
 | I — toll card semantics | ✅ card reworked around `tollReimbursed` with dynamic subtext |
@@ -980,10 +980,10 @@ Everything below is what stands between the current state and "done". Items 1–
 - [x] **2. Backfill `sourceFileHash` onto historical import rows.** 283 of 286 stamped from `fleet.import_batches.contentFingerprint`. 3 leftover KV-era rows have no batch record (promotion / org bank / statement line) — not cash, so they cannot recreate C1.
 - [x] **3. Broaden the doctor's C1 check.** Flags any same-driver / same-day / same-amount `payout_cash` pair from different idempotency keys. Live scan: **0 clusters**.
 - [x] **4. Nightly schedule fires.** `fleet-finance-recon-nightly` at 04:00 UTC and `fleet-finance-doctor-nightly` at 04:10 UTC. Confirmed run 2026-08-18: recon ok (0 drift), doctor ok (not blocking, C1=0) in `ledger.finance_recon_runs` / `ledger.finance_doctor_runs`.
-- [x] **5. Deploy check.** `_fleet-server`, `finance-doctor`, and `finance-recon` redeployed. Keron Aug 3–9 saved week still **cash $54,196.26**, fleet owes **$5,808.10**.
-- [ ] **6. Settle the two restated driver liabilities.** May 18: fleet owes Keron **$8,011.87** (previously marked settled). Aug 3–9: fleet owes Keron **$5,808.10**. Both now appear on the Pay side of the Settlements desk — pay or formally acknowledge them so the books and reality match.
+- [x] **5. Deploy check.** `_fleet-server`, `finance-doctor`, and `finance-recon` redeployed. Keron Aug 3–9 saved week still **cash $•••**, fleet owes **$•••**.
+- [ ] **6. Settle the two restated driver liabilities.** May 18: fleet owes Keron **$•••** (previously marked settled). Aug 3–9: fleet owes Keron **$•••**. Both now appear on the Pay side of the Settlements desk — pay or formally acknowledge them so the books and reality match.
 - [ ] **7. Re-import drill (final acceptance test).** After items 1–5: re-import one already-posted CSV end-to-end and confirm zero new rows appear and the doctor stays green. That drill passing is the "permanent" in Permanent financial lock.
 
 ### 12.5 Verdict
 
-The system is **materially sound**: the ledger is clean on every measured class, one week rule and one-door writers are in place, restatement is documented with attribution, the two known driver liabilities (May 18 $8,011.87; Aug 3–9 $5,808.10 — both *fleet owes driver*) are on the books, and the controls now run nightly. Remaining owner work is pay/acknowledge those two weeks, then re-import one old CSV to prove the hash guard.
+The system is **materially sound**: the ledger is clean on every measured class, one week rule and one-door writers are in place, restatement is documented with attribution, the two known driver liabilities (May 18 $•••; Aug 3–9 $••• — both *fleet owes driver*) are on the books, and the controls now run nightly. Remaining owner work is pay/acknowledge those two weeks, then re-import one old CSV to prove the hash guard.

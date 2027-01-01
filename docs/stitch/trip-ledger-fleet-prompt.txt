@@ -8,7 +8,7 @@ HOW TO USE THIS FILE
 
 NOTES FOR THE OWNER (do not paste)
 - This redesigns the Trips tab of Business Finance > Ledgers, and the way trips are typed in. The Fuel and Statement Summary tabs are not part of this round.
-- Real numbers behind it (2026 so far): 395 trips were typed in by hand, almost all InDrive, all cash, about 5–6 a day. Uber trips (3,158) only come from the Uber upload; nobody types them in.
+- What is behind it (2026 so far): trips typed in by hand are almost all InDrive, all cash, a few a day. Uber trips only come from the Uber upload; nobody types them in.
 - The big change: a fast "Log trips" sheet. Pick the driver and the day once (the car fills itself), then type each trip as one line: time, Ride / Courier / Cancelled, fare, what InDrive kept, km. The InDrive fee works itself out. One button saves the whole day.
 - The full form stays for a single trip with a route (pickup, stops, dropoff, map) and for cancelled trips, in clear sections instead of one long scroll.
 - "Uber" is removed from typing in (it could count an uploaded trip twice). Platforms you can type: InDrive and Roam.

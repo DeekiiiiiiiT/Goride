@@ -162,7 +162,7 @@ BEGIN
     END IF;
 
     IF v_res ? 'line' THEN v_line := (v_res ->> 'line')::int; END IF;
-    -- P3-R4: each report row carries its amount, so Step 1 can show "12 tolls read · J$4,250.00".
+    -- P3-R4: each report row carries its amount, so Step 1 can show "12 tolls read · J$•••".
     v_report := v_report || jsonb_build_array((v_res - 'line') || jsonb_build_object('row', v_i,
                   'ref', coalesce(r ->> 'source_ref', r ->> 'reference', r ->> 'platform_trip_id'))
                   || CASE WHEN v_res ? 'amount_minor' THEN '{}'::jsonb

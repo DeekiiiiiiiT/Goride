@@ -23,9 +23,9 @@
 ## First things to do when we restart
 1. **Commit R5** (toll files only): the new `toll_v2_import_*` server files and tests, `fleet-toll/src/main.ts`, `scripts/build-edge-bundle.mjs` (papaparse external), the driver app toll files (`syncCashToll*`, `buildCashTollQueuePayload*`, `DriverExpenses.tsx`, `OfflineProvider.tsx`, `OfflineSyncManager.tsx`, `offlineStorage.ts`, `types/offline.ts`, `services/api.ts`), `apps/fleet/src/services/api.ts`, the `driverCashReceipt` reader + test, `supabase/tests/toll_v2_import.sql`, the two R5 prompts and this page. Include the rebuilt `fleet-toll/index.ts` (earlier toll commits kept it in git).
 2. **P2-R6 step 1 DONE (13 Nov): real week 24–30 Aug 2026** (owner's files in `Desktop\New folder`), run locally (test company `f1aaaaaa-…`):
-   - **Bug found + fixed:** `toMinor` rejected `JMD -370.00` / `JMD 5,000.00` (every tag row + top-up). Fixed in `adapters/common.ts` + test (**not committed**).
-   - **New system:** 12 tag crossings $4,250; top-up $5,000; 11 Uber paybacks $3,975 (= Uber's summary); 27 Aug 12:50 Spanish Town East $275 has no trip → driver_pays (owner confirmed: personal); 2 competing pairs left for a person; nightly checks all pass. Part E #3 confirmed on 3 cash trips (paid = earnings + toll − cash).
-   - **Old system (closed statement v12):** the same 12 crossings and 11 paybacks. But it marks trip 1d4a29d3 Cash (the file says card: cash collected 0), links trip 94908b46 to two crossings and a47521e7 to none (it put a47521e7 on a 30 Aug cash toll), counts $5,920 all as **tag** spend (incl. cash), and charged the driver $2,190, which is $245 more than the tolls Uber didn't pay ($1,945; `netLoss −245`). Old-system issue, separate from v2; the owner decides whether to look at it.
+   - **Bug found + fixed:** `toMinor` rejected `JMD -370.00` / `JMD •••` (every tag row + top-up). Fixed in `adapters/common.ts` + test (**not committed**).
+   - **New system:** 12 tag crossings $•••; top-up $•••; 11 Uber paybacks $••• (= Uber's summary); 27 Aug 12:50 Spanish Town East $275 has no trip → driver_pays (owner confirmed: personal); 2 competing pairs left for a person; nightly checks all pass. Part E #3 confirmed on 3 cash trips (paid = earnings + toll − cash).
+   - **Old system (closed statement v12):** the same 12 crossings and 11 paybacks. But it marks trip 1d4a29d3 Cash (the file says card: cash collected 0), links trip 94908b46 to two crossings and a47521e7 to none (it put a47521e7 on a 30 Aug cash toll), counts $••• all as **tag** spend (incl. cash), and charged the driver $•••, which is $••• more than the tolls Uber didn't pay ($•••; `netLoss −245`). Old-system issue, separate from v2; the owner decides whether to look at it.
    - **Cash tolls (driver app) that week:** 6 in the old ledger: 2 rejected, 1 reconciled, 3 still pending in a closed week. v2 would block the seal until they're decided.
 3. **P2-R6 step 2 — `/code-review` (13 Nov, `512492ff..HEAD`): 10 findings, all real.** Reader fix committed `323fa548`.
    - **#8 fixed by Claude:** a re-imported trip no longer blanks stored fields, edited in place in `20261113001948_toll_v2_import_core.sql` (never live). Not committed; `pnpm test:toll` all ok.
@@ -96,14 +96,14 @@
   - **Rows and labels:** the three-line row (no wrapping for long plazas); "0 receipts" / "payback" count words; "1 toll · Keron Gabriel Rowland" (name from the rows; `week_result` has ids only).
   - **Phone:** the sticky seal bar is rendered on `document.body` (it used to overflow and wrap).
   - **Step 3 completion:** one path for both lines (an effect once the week is sealed; the seal button no longer completes it), so a refused completion is retried on the next page load.
-  - **Click-through on the real week** (5 sure, 4 likely, picks auto-resolved, driver pays, seal): every number right (J$3,975 Uber + J$275 driver = J$4,250).
+  - **Click-through on the real week** (5 sure, 4 likely, picks auto-resolved, driver pays, seal): every number right (J$••• Uber + J$275 driver = J$•••).
   - **Local-only gap:** the period rebuild fails for the test-copy driver id (not a uuid), so the close check shows a toll mismatch there. Live driver ids are uuids.
   - **Tests:** 68 vitest pass, 0 tsc errors in touched files. **Uncommitted.**
 - **Next:** commit, `/code-review` (Phase 3), live SQL for `20261113162537`, deploy.
 
 ## P3-R4 click-through (13 Nov, later) — done, fixes uncommitted
 - R4a work committed `ac3c2eb0`.
-- Click-through on the test copy: every Tolls-step button run on the real 24 Aug week plus seeded cases (cash receipt fine / reject, auto duplicate, review pair, kept payback, match to a toll, undo three ways, seal, late items moved, reopen paid / unpaid). Numbers agree: J$3,975 Uber + J$275 driver + J$350 fleet = J$4,600.
+- Click-through on the test copy: every Tolls-step button run on the real 24 Aug week plus seeded cases (cash receipt fine / reject, auto duplicate, review pair, kept payback, match to a toll, undo three ways, seal, late items moved, reopen paid / unpaid). Numbers agree: J$••• Uber + J$275 driver + J$••• fleet = J$•••.
 - **14 fixes R4-01…R4-14** — list in `docs/toll-phase3-screens-audit.md` (section "Click-through, Rev 4"). Two touch the **not-live** reads migration `20261113162537` (report amounts, duplicate decider) — rebuild the live SQL file from it. One touches `fleet-core` (`recon_import_routes.ts`: an upload queues a week refresh) and one `toll-core` (receipt number kept) → `fleet-core` and `fleet-toll` both need deploying.
 - Test-copy setup: `docs/toll-build/p3r4-testcopy-setup.sql`.
 - **Next:** commit the toll files; the four left-over click-through items (audit "Still to do" 3); `/code-review`; live SQL; deploy.

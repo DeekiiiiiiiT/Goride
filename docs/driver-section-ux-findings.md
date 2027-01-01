@@ -56,7 +56,7 @@ These are broken behaviour, not design choices. They can go to code-reviewer now
 
 | # | What was seen | Codes |
 |---|---|---|
-| C-01 | "Period Earnings" shows 2 different numbers for the same week: J$56,980 on Overview, J$70,130 in Earnings History. | COPY (outside) |
+| C-01 | "Period Earnings" shows 2 different numbers for the same week: J$••• on Overview, J$••• in Earnings History. | COPY (outside) |
 | C-02 | Earnings "Breakdown by Platform" says "No completed trips" while Earnings History shows 28 trips. This could be the loading problem in R-07. | FORM (outside), PERF-09 |
 | C-03 | A cash entry marked "Untagged — Edit to tag" can't be tagged: no week picker shows, and Update only says "Select a Settlement Week". This may come from the known Cash Wallet direct-link gap below. | FORM-03 |
 | C-04 | "Couldn't load driver overview KPIs" and "Couldn't load driver trips" warnings appear on every driver page. The test copy's server was failing at the time. | LAY/NAV (outside) |
@@ -265,7 +265,7 @@ These are broken behaviour, not design choices. They can go to code-reviewer now
   - The card title is the heading, not the number.
 
 **R-31 The KPI card's hidden name hides the amount.** Medium · A11Y-21
-- **Fix:** a screen reader hears "Period earnings: J$5,519.63. Open breakdown".
+- **Fix:** a screen reader hears "Period earnings: J$•••. Open breakdown".
 - Move the small ⓘ out of the clickable card.
 
 ### 3.6 Financials, Service Quality, Cash Wallet, Profile

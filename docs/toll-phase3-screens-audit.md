@@ -24,4 +24,4 @@
 - Sealed-ribbon text wraps awkwardly at 390px (cosmetic).
 
 ## Rules that still apply when changing these screens
-Stitch decides the look; content only from the reads; no ids or codes on screen; Undo / Cancel / Reject / Reopen = red outline; no browser pop-ups; times "28 Aug, 12:22 PM"; money "J$4,250.00"; a company not on `tolls_v2` keeps today's screens.
+Stitch decides the look; content only from the reads; no ids or codes on screen; Undo / Cancel / Reject / Reopen = red outline; no browser pop-ups; times "28 Aug, 12:22 PM"; money "J$•••"; a company not on `tolls_v2` keeps today's screens.

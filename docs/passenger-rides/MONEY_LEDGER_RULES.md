@@ -112,7 +112,7 @@ Fleet-wide collect + pay runs from **Business Finance → Driver Settlements** (
 
 ## 6. Keron case (explicit)
 
-Keron completes four **Manual Entry / Start Trip** trips in a week → Fleet Ops shows ~$6,500 cash/earnings in Layer B.
+Keron completes four **Manual Entry / Start Trip** trips in a week → Fleet Ops shows ~$••• cash/earnings in Layer B.
 
 Driver Roam Earnings shows **$0** Cash-in-Hand / Total — **correct**. Those trips never entered Layer A.
 

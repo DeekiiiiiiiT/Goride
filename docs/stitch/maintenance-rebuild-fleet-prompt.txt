@@ -32,7 +32,7 @@ BRAND IDENTITY:
   - Page #1c1c1e, cards #2a2a2d, border #3a3a3d, text #fafafa, muted #a1a1aa, primary buttons white #fafafa with near-black text
   - Green #34d399 on #064e3b; amber #fbbf24 on #451a03; red #f87171 on #450a0a; violet #a78bfa on #2e1065; slate #94a3b8 on #1e293b; indigo #818cf8 on #1e1b4b
 - Shapes: cards 16px corner radius, buttons and inputs 12px, chips fully rounded.
-- Typography: Inter. Card title 20px semibold, subtitle 15px muted, body 15px, helper text 13px. Km, dates and money in tabular figures. Distances always "km" with commas (200,932 km). Money "J$" with 2 decimals (J$8,000.00).
+- Typography: Inter. Card title 20px semibold, subtitle 15px muted, body 15px, helper text 13px. Km, dates and money in tabular figures. Distances always "km" with commas (200,932 km). Money "J$" with 2 decimals (J$•••).
 - Car plates are always in a small grey rounded box: "5138KT". Cars are named in plain words: "Toyota Roomy 2018". Never chassis codes, part numbers or VINs.
 - Dates in plain words: "26 Nov 2026", "22 Aug 2026". Never "2026-11-26".
 - Status chips (fully rounded, icon + word, never colour alone): "Overdue" red · "Due soon" amber · "OK" green · "History unknown" violet with a help icon · "Waiting for odometer" slate with a speed icon · "Hard use" slate outline with a local_taxi icon · "Custom" indigo.
@@ -50,7 +50,7 @@ BRAND IDENTITY:
 - No gradients, glassmorphism or 3D. No AI badges. No telematics, sensors, "telemetry", health scores or percentages.
 - Sample data (cars, plates, readings, garages and past services are REAL from Roam's database; future due numbers are worked out from them):
   - Cars: "Toyota Roomy 2018 · 5138KT" (driver Keron Gabriel Rowland), last reading 200,932 km on 26 Nov 2026; "Honda Fit 2015 · 1482PA", no reading yet; "Toyota C-HR 2019 · 5462LB", no reading yet.
-  - Past services on 5138KT: 22 Aug 2026 at 180,088 km, Whol-Hearted Car Service Ltd, J$8,000.00 (tires rotated); 10 Mar 2026 at 145,651 km, Amigo Auto Parts, J$12,000.00.
+  - Past services on 5138KT: 22 Aug 2026 at 180,088 km, Whol-Hearted Car Service Ltd, J$••• (tires rotated); 10 Mar 2026 at 145,651 km, Amigo Auto Parts, J$•••.
   - Due on 5138KT after history is filled in: Rotate tires — last 22 Aug 2026 at 180,088 km, every 10,000 km → 10,844 km overdue. Engine oil — last 1 Nov 2026 at 196,800 km, every 5,000 km (hard use) → 868 km left. Air filter — last 1 Nov 2026 at 196,800 km, every 20,000 km → 15,868 km left. Brake fluid — history unknown. Coolant — history unknown. Spark plugs — history unknown.
 
 
@@ -117,8 +117,8 @@ Same Roam Fleet app frame, colours, cards and style as the earlier screens in th
   - Work order card: plate "5138KT", "Toyota Roomy 2018", amber chip "At the garage", garage "Whol-Hearted Car Service Ltd", "At the garage since 26 Nov, 9:30 AM · 1 day off the road", job chips "Rotate tires", "Engine oil", "Brake fluid check"; muted "From Keron's request: 'Squeak from the front when braking'"; buttons secondary "Open", primary "Mark done".
   - Work order card: plate "1482PA", "Honda Fit 2015", blue chip "Waiting to go in", garage "Amigo Auto Parts", "Booked for 2 Dec 2026", job chip "Air filter"; buttons secondary "Open", danger "Cancel".
 - Section "DONE RECENTLY":
-  - "5138KT · Toyota Roomy 2018 · Whol-Hearted Car Service Ltd · 22 Aug 2026 · 180,088 km · J$8,000.00" — green chip "Done" — secondary "View service".
-  - "5138KT · Toyota Roomy 2018 · Amigo Auto Parts · 10 Mar 2026 · 145,651 km · J$12,000.00" — green "Done" — "View service".
+  - "5138KT · Toyota Roomy 2018 · Whol-Hearted Car Service Ltd · 22 Aug 2026 · 180,088 km · J$•••" — green chip "Done" — secondary "View service".
+  - "5138KT · Toyota Roomy 2018 · Amigo Auto Parts · 10 Mar 2026 · 145,651 km · J$•••" — green "Done" — "View service".
 
 SCREEN 5: ONE WORK ORDER — PANEL
 Same Roam Fleet app frame, colours, cards and style as the earlier screens in this project. Behind the drawer, dimmed 40%: the Work orders tab list. Draw tall enough to show everything, no inner scrolling.

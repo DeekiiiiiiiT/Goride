@@ -77,13 +77,13 @@ The owner tries the done-tests below by hand once it's live.
 ## Done-tests (on the local test copy first, then by hand on live)
 
 1. **Tabs:** the tabs are exactly Overview, Stock, Vehicle kits, Assets, Movements and Alerts. There's no grey "not switched on" banner anywhere.
-2. **Receive:** receive 2 Tyre pumps at J$ 6,500 → the store shows 2, worth J$ 13,000, and Movements shows RECEIVE +2.
+2. **Receive:** receive 2 Tyre pumps at J$ ••• → the store shows 2, worth J$ •••, and Movements shows RECEIVE +2.
 3. **Issue:** click 5138KT's red Tyre pump cell → Issue → the cell turns ✓, the store goes 2 → 1, and Movements shows ISSUE −1.
 4. **Reverse:** reverse that issue with a reason → a REVERSAL row appears, the numbers go back, and nothing is deleted.
 5. **Register:** register a Car Jack unit with serial "JACK-01" into 5138KT → it shows on the Assets tab and in 5138KT's kit, and its history starts with "Installed in 5138KT".
 6. **Move:** move JACK-01 to 1482PA → its history shows "Moved from 5138KT to 1482PA by <your name>", Movements shows the move, and 5138KT's jack cell turns red.
 7. **Who has it:** give JACK-01 to a driver → the unit shows that driver, and the history records it.
-8. **Condition and repair:** mark JACK-01 Faulty with a note and photo → Overview and Alerts show it. Log a repair (J$ 2,000) and set it back to In a car → both are in the history.
+8. **Condition and repair:** mark JACK-01 Faulty with a note and photo → Overview and Alerts show it. Log a repair (J$ •••) and set it back to In a car → both are in the history.
 9. **Write off:** write off one item with a reason → the stock drops and Movements shows WRITE_OFF. There's no approval step.
 10. **Driver report:** the driver reports the Warning triangle missing, with a photo → Fleet Alerts shows it within a minute. A tracked unit gets a history entry.
 11. **Fix the report:** the fleet marks it fixed from stock → the driver sees "1 report fixed".

@@ -25,9 +25,9 @@ What's not committed or deployed:
 ## Verified this pass
 
 - **Aug 24–30 (Keron) is corrected in production.**
-  - 68 trips and J$96,442.57 gross, which matches the trips table.
-  - Driver share J$33,474.90 and fleet share J$62,167.67. The driver share dropped J$2,275, which is 35% of J$6,500.
-  - Still owed J$5,268.32. J$8,277.32 already paid stays applied, and the week is still closed.
+  - 68 trips and J$••• gross, which matches the trips table.
+  - Driver share J$••• and fleet share J$•••. The driver share dropped J$•••, which is 35% of J$•••.
+  - Still owed J$•••. J$••• already paid stays applied, and the week is still closed.
   - Earnings statement v10 (`probe-trips-removed-after-close`) holds those amounts; v9 is kept as `restated`.
 - **All 12 open pay weeks still match the trips table exactly.**
 

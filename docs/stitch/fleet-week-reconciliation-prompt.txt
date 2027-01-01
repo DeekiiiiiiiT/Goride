@@ -30,7 +30,7 @@ BRAND IDENTITY:
   - Text #fafafa, muted #a1a1aa, primary buttons white #fafafa with near-black text
   - Green #34d399 on #064e3b; amber #fbbf24 on #451a03; red #f87171 on #450a0a; blue #60a5fa on #172554
 - Shapes: cards 20px corner radius, buttons and inputs 12px, chips and badges fully rounded.
-- Typography: Inter. Page titles 28px semibold, step titles 22px semibold, card titles 18px semibold, body 15px, muted helper text 13px. Money uses tabular figures, right-aligned, always with "J$" and 2 decimals (for example J$17,183.53).
+- Typography: Inter. Page titles 28px semibold, step titles 22px semibold, card titles 18px semibold, body 15px, muted helper text 13px. Money uses tabular figures, right-aligned, always with "J$" and 2 decimals (for example J$•••).
 - Dates are always written in plain words: "Week of 12 Oct 2026", "2–8 Nov 2026". Never "2026-11-02". Never raw codes like "rush_delivery", "SOURCE_MISSING" or "TOLL_ENGINE_DRIFT".
 - Buttons always look like buttons:
   - Primary = solid near-black with white text.
@@ -43,7 +43,7 @@ BRAND IDENTITY:
   - **Drivers:** Keron Gabriel Rowland, Patrick Bowen, Shamar Anthony Thomas.
   - **Car:** Toyota Roomy · 5138KT.
   - **Weeks:** Rideshare weeks of 2 Nov, 26 Oct, 19 Oct, 5 Oct, 28 Sep, 21 Sep 2026 are open. 12 Oct, 14 Sep and 7 Sep 2026 are closed. The oldest open week is 8 Dec 2025.
-  - **A real paid amount:** Keron Gabriel Rowland, week of 12 Oct 2026, fleet paid J$17,183.53.
+  - **A real paid amount:** Keron Gabriel Rowland, week of 12 Oct 2026, fleet paid J$•••.
   - **Sources for a Rideshare week:** Uber weekly reports, InDrive trip export, Roam app trips, Tag account usage statement, Tag account top-ups, Cash tolls (optional), Roam fuel card statement, Cash fuel / receipts (optional).
   - All other money amounts on the screens are layout samples only.
 
@@ -80,7 +80,7 @@ SCREEN 1: WEEK LIST — OUTSTANDING
 SCREEN 2: WEEK LIST — RECONCILED
 - Same header, toggle and KPI tiles as Screen 1, with the "Reconciled 3" tab active.
 - Cards NEWEST FIRST: Week of 12 Oct 2026, Week of 14 Sep 2026, Week of 7 Sep 2026.
-- Each card: a dark "Closed" badge, "Closed 23 Oct 2026 by Deeki T", small totals "Fleet paid J$17,183.53 · Drivers paid J$0.00", and a secondary button "View week".
+- Each card: a dark "Closed" badge, "Closed 23 Oct 2026 by Deeki T", small totals "Fleet paid J$••• · Drivers paid J$0.00", and a secondary button "View week".
 - One card (14 Sep) also shows an amber badge "Correction waiting to be signed" and a primary button "Review correction".
 
 
@@ -125,7 +125,7 @@ SCREEN 4: STEP 2 ASSIGN SERVICE LINES
 
 SCREEN 5: STEP 3 TOLLS — WHO PAYS EACH TOLL?
 - Same desk, step 3 active. Question: "Who pays each toll this week?"
-- A top strip of four money tiles: "Toll spend J$4,620.00", "Paid back by Uber J$2,100.00", "Charged to drivers J$900.00", "Fleet cost J$1,620.00".
+- A top strip of four money tiles: "Toll spend J$•••", "Paid back by Uber J$•••", "Charged to drivers J$•••", "Fleet cost J$•••".
 - Seven collapsible sections, in this exact order, each with a title, a count, a J$ total and its rows:
   1. "Reimbursed" — on a trip, and the platform paid the full toll back. Read-only rows with a green "Done" chip.
   2. "Underpaid" — on a trip, but the platform paid back less. Row button "Open claim".
@@ -143,19 +143,19 @@ SCREEN 5: STEP 3 TOLLS — WHO PAYS EACH TOLL?
 SCREEN 6: STEP 4 TAG ACCOUNT — DOES THE TOLL WALLET BALANCE?
 - Same desk, step 4 active. Question: "Does the prepaid toll wallet balance?"
 - A clear sum card, laid out like a receipt:
-  - "Opening balance (from last closed week)" J$12,000.00
-  - "+ Top-ups this week" J$5,000.00
-  - "− Usage this week" J$4,620.00
-  - "= Expected closing" J$12,380.00 (bold)
+  - "Opening balance (from last closed week)" J$•••
+  - "+ Top-ups this week" J$•••
+  - "− Usage this week" J$•••
+  - "= Expected closing" J$••• (bold)
 - Under it, a muted note: "Usage is the total on the tag usage statement — every tag on every vehicle."
-- An input "Closing balance on the provider's statement" with the value J$12,300.00 and a secondary button "Save".
-- A variance row in amber: "Difference J$80.00". The question "What explains it?", then three secondary buttons "Missing top-up", "Provider fee", "Investigate".
+- An input "Closing balance on the provider's statement" with the value J$••• and a secondary button "Save".
+- A variance row in amber: "Difference J$•••". The question "What explains it?", then three secondary buttons "Missing top-up", "Provider fee", "Investigate".
 - A small waiting version: "Waiting for the tag usage statement — upload it in Upload inputs" with a secondary button "Go to Upload inputs".
 
 
 SCREEN 7: STEP 5 FUEL — WHO PAYS FOR THE FUEL?
 - Same desk, step 5 active. Question: "How was the car driven, and who pays for the fuel?"
-- A top strip: "Fuel spend J$18,450.00", "Fleet share J$11,070.00", "Driver share J$7,380.00".
+- A top strip: "Fuel spend J$•••", "Fleet share J$•••", "Driver share J$•••".
 - A km category table: Category · km · J$ · Who pays. Rows in this order: "Ride share (with a passenger)", "Company work", "Deadhead (no passenger)", "Personal", "Commute (home ↔ work)", "Left over (unexplained)". A small stacked bar shows the split.
 - Three boxes side by side:
   - "Fuel policy" — a plain summary ("Fleet pays 100% of ride share and company work; driver pays personal") and a secondary button "Open policy".
@@ -168,17 +168,17 @@ SCREEN 8: STEP 6 TRIPS & EARNINGS — DO TRIPS, EARNINGS AND CASH AGREE?
 - Same desk, step 6 active.
 - A status card "Earnings sealed" with a green check, "Sealed 21 Oct 2026", and a secondary button "Reseal".
 - A line "Gross = driver share + company share + tips" with a green check.
-- A table "Cash mismatches": Driver · Statement cash · Trip cash · Difference · button. One row: "Patrick Bowen · J$6,200.00 · J$5,900.00 · J$300.00" with the secondary button "Accept statement cash", which opens a small dialog asking for a reason.
+- A table "Cash mismatches": Driver · Statement cash · Trip cash · Difference · button. One row: "Patrick Bowen · J$••• · J$••• · J$•••" with the secondary button "Accept statement cash", which opens a small dialog asking for a reason.
 - A small card "Activity vs trips" per driver: "Online 31 h · On trips 24 h", read-only.
 
 
 SCREEN 9: STEP 7 SETTLEMENT PREVIEW — WHO OWES WHOM?
 - Same desk, step 7 active.
-- Three money tiles: "Fleet owes drivers J$17,183.53", "Drivers owe fleet J$2,450.00", "Cash still held J$800.00".
+- Three money tiles: "Fleet owes drivers J$•••", "Drivers owe fleet J$•••", "Cash still held J$•••".
 - A driver table: Driver · Driver owes · Fleet owes · Cash held · Actions.
-  - Row 1, Keron Gabriel Rowland: fleet owes J$17,183.53; primary button "Pay".
-  - Row 2, Patrick Bowen: driver owes J$2,450.00; secondary button "Collect".
-  - Row 3, Shamar Anthony Thomas: cash held J$800.00; secondary button "Settle from balance" and red button "Write off".
+  - Row 1, Keron Gabriel Rowland: fleet owes J$•••; primary button "Pay".
+  - Row 2, Patrick Bowen: driver owes J$•••; secondary button "Collect".
+  - Row 3, Shamar Anthony Thomas: cash held J$•••; secondary button "Settle from balance" and red button "Write off".
 - An empty-state version: "Nothing left to pay or collect for this week."
 
 
@@ -186,8 +186,8 @@ SCREEN 10: STEP 8 CLOSE WEEK — OPEN WEEK
 - Same desk, step 8 active. Question: "Is this week ready to lock?"
 - An "Evidence" card: each source with its status ("Uber weekly reports · Received", "Cash tolls · No activity — confirmed by Deeki T").
 - A "Fix before closing" card: two red rows, each with the step name, a plain description and the amount, and a secondary button "Go to step":
-  - "Tolls · 1 toll needs a decision · J$320.00"
-  - "Settlement · Fleet still owes Keron Gabriel Rowland · J$17,183.53"
+  - "Tolls · 1 toll needs a decision · J$•••"
+  - "Settlement · Fleet still owes Keron Gabriel Rowland · J$•••"
 - A disabled primary button "Close week" with the line "Fix 2 items to close".
 - A second version where the list says "Nothing blocks closing" with a green check and an active primary button "Close week".
 
@@ -195,7 +195,7 @@ SCREEN 10: STEP 8 CLOSE WEEK — OPEN WEEK
 SCREEN 11: STEP 8 — CLOSED WEEK, CORRECTIONS AND HISTORY
 - Same desk for the week of 14 Sep 2026; all steps show "Complete"; a dark "Closed" badge in the header.
 - A "Corrections" card:
-  - One amber row "Raised automatically — Uber weekly reports uploaded 3 Nov 2026 14:22", with the before → after money ("Earnings J$41,200.00 → J$41,560.00").
+  - One amber row "Raised automatically — Uber weekly reports uploaded 3 Nov 2026 14:22", with the before → after money ("Earnings J$••• → J$•••").
   - The note "The closed figures stay until someone signs."
   - The primary button "Sign correction".
 - A red-outlined button "Reopen week" (approver only).
@@ -211,7 +211,7 @@ SCREEN 11: STEP 8 — CLOSED WEEK, CORRECTIONS AND HISTORY
 SCREEN 12: APPROVALS
 - The approval dialog, opened from "Close week" (and the same for Waive, Accept statement cash, Write off, Reopen, Sign restatement):
   - Title "Close the week of 2–8 Nov 2026?"
-  - A short summary: "3 drivers · Fleet owes J$17,183.53 · Locks every step."
+  - A short summary: "3 drivers · Fleet owes J$••• · Locks every step."
   - Two choices as large option cards:
     - "Send for approval" — "Another approver reviews and approves it."
     - "Approve it myself" — "This is logged as self-approved." When chosen, a required text box "Why are you approving your own change?" appears.

@@ -1,4 +1,5 @@
 {
+  "note": "Amounts are made up (the repo is public); fields and reasons are real.",
   "ranAt": "2026-09-07T14:00:00.000Z",
   "project": "csfllzzastacofsvcdsc",
   "organizationId": "8cfa606a-f6ea-4ccb-a2b2-1d2cc323a823",
@@ -14,41 +15,41 @@
         {
           "kind": "fuel",
           "field": "driverShare",
-          "statementMajor": 5784.98,
+          "statementMajor": 1000,
           "projectionMajor": 0,
-          "deltaMajor": 5784.98,
+          "deltaMajor": 1000,
           "closeReason": "fuel_week_seal:consumption_strip"
         },
         {
           "kind": "fuel",
           "field": "companyShare",
-          "statementMajor": 29211.62,
-          "projectionMajor": 14213.32,
-          "deltaMajor": 14998.3,
+          "statementMajor": 5000,
+          "projectionMajor": 3000,
+          "deltaMajor": 2000,
           "closeReason": "fuel_week_seal:consumption_strip"
         },
         {
           "kind": "toll",
           "field": "totalSpend",
-          "statementMajor": 5920,
-          "projectionMajor": 6210,
-          "deltaMajor": -290,
+          "statementMajor": 1200,
+          "projectionMajor": 1300,
+          "deltaMajor": -100,
           "closeReason": "toll_week_seal_events"
         },
         {
           "kind": "toll",
           "field": "chargedToDriver",
-          "statementMajor": 2190,
+          "statementMajor": 400,
           "projectionMajor": 0,
-          "deltaMajor": 2190,
+          "deltaMajor": 400,
           "closeReason": "toll_week_seal_events"
         },
         {
           "kind": "toll",
           "field": "reimbursed",
-          "statementMajor": 8350,
-          "projectionMajor": 3605,
-          "deltaMajor": 4745,
+          "statementMajor": 1500,
+          "projectionMajor": 900,
+          "deltaMajor": 600,
           "closeReason": "toll_week_seal_events"
         }
       ],
