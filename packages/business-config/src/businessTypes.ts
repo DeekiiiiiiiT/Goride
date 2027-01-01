@@ -13,6 +13,7 @@ export const BUSINESS_TYPE_KEYS = [
   'shipping',
   'freight_forwarding',
   'warehouse',
+  'rental',
 ] as const satisfies readonly BusinessType[];
 
 export const BUSINESS_TYPES = [
@@ -59,6 +60,12 @@ export const BUSINESS_TYPES = [
       'Freight Forwarder product — US/origin receive floor that connects to Courier companies',
     icon: 'Package',
   },
+  {
+    key: 'rental' as BusinessType,
+    label: 'Car rental',
+    description: 'Cars rented to the public by the day, week or month',
+    icon: 'KeyRound',
+  },
 ] as const;
 
 /** Business types shown/toggleable on the Enterprise product line (self-serve). */
@@ -87,6 +94,7 @@ export const ENTERPRISE_ALL_BUSINESS_TYPES: BusinessType[] = [
 export const ENTERPRISE_EXCLUDED_BUSINESS_TYPES: BusinessType[] = [
   'rideshare',
   'taxi',
+  'rental',
 ];
 
 export const DEFAULT_BUSINESS_TYPE: BusinessType = 'rideshare';
@@ -131,6 +139,7 @@ export function isInvitationOnlyEnterpriseBusinessType(
 export const SIDEBAR_VISIBILITY: Record<string, BusinessType[]> = {
   dashboard: [
     'rideshare',
+    'rental',
     'delivery',
     'taxi',
     'trucking',
@@ -140,6 +149,7 @@ export const SIDEBAR_VISIBILITY: Record<string, BusinessType[]> = {
   ],
   imports: [
     'rideshare',
+    'rental',
     'delivery',
     'taxi',
     'trucking',
@@ -156,6 +166,7 @@ export const SIDEBAR_VISIBILITY: Record<string, BusinessType[]> = {
   ],
   vehicles: [
     'rideshare',
+    'rental',
     'delivery',
     'taxi',
     'trucking',
@@ -164,6 +175,7 @@ export const SIDEBAR_VISIBILITY: Record<string, BusinessType[]> = {
   ],
   fleet: [
     'rideshare',
+    'rental',
     'delivery',
     'taxi',
     'trucking',
@@ -172,6 +184,7 @@ export const SIDEBAR_VISIBILITY: Record<string, BusinessType[]> = {
   ],
   'fuel-management': [
     'rideshare',
+    'rental',
     'delivery',
     'taxi',
     'trucking',
@@ -188,6 +201,7 @@ export const SIDEBAR_VISIBILITY: Record<string, BusinessType[]> = {
   ],
   reports: [
     'rideshare',
+    'rental',
     'delivery',
     'taxi',
     'trucking',
@@ -196,6 +210,7 @@ export const SIDEBAR_VISIBILITY: Record<string, BusinessType[]> = {
   ],
   settings: [
     'rideshare',
+    'rental',
     'delivery',
     'taxi',
     'trucking',
@@ -208,6 +223,7 @@ export const SIDEBAR_VISIBILITY: Record<string, BusinessType[]> = {
   performance: ['rideshare', 'taxi', 'delivery'],
   'toll-management': [
     'rideshare',
+    'rental',
     'delivery',
     'taxi',
     'trucking',

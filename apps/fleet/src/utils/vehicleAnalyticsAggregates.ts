@@ -142,6 +142,8 @@ export function aggregateLedgerCosts(
       if (isCleaningCategory(e)) fleetCleaning += amt;
       else fleetOperating += amt;
     } else if (type === 'other_income') otherIncome += amt;
+    // Rental hire and charges; a discount or a charge taken off comes back out.
+    else if (type === 'rental_income') otherIncome += String(e.direction || '') === 'outflow' ? -amt : amt;
     else if (type === 'driver_payout') driverPayouts += amt;
   }
 

@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Hand over - Step 1 of 6 | Roam Fleet</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-tertiary-container": "#e3d5ff",
+            "on-primary-container": "#dad7ff",
+            "on-secondary": "#ffffff",
+            "on-secondary-fixed": "#001e2f",
+            "on-tertiary": "#ffffff",
+            "primary-fixed-dim": "#c3c0ff",
+            "primary": "#3525cd",
+            "tertiary-container": "#6f3dd9",
+            "inverse-surface": "#2a2f47",
+            "outline": "#777587",
+            "inverse-on-surface": "#f0efff",
+            "on-secondary-fixed-variant": "#004c6e",
+            "on-error": "#ffffff",
+            "surface-container-low": "#f3f2ff",
+            "on-surface-variant": "#464555",
+            "on-secondary-container": "#004666",
+            "secondary": "#006591",
+            "on-primary-fixed": "#0f0069",
+            "on-primary": "#ffffff",
+            "surface-bright": "#fbf8ff",
+            "surface": "#fbf8ff",
+            "secondary-fixed": "#c9e6ff",
+            "surface-variant": "#dde1ff",
+            "on-background": "#151a31",
+            "surface-container-high": "#e5e7ff",
+            "tertiary-fixed": "#e9ddff",
+            "surface-container": "#ececff",
+            "secondary-fixed-dim": "#89ceff",
+            "on-tertiary-fixed": "#23005c",
+            "surface-container-lowest": "#ffffff",
+            "surface-tint": "#4d44e3",
+            "tertiary": "#571ac0",
+            "tertiary-fixed-dim": "#d0bcff",
+            "inverse-primary": "#c3c0ff",
+            "primary-container": "#4f46e5",
+            "secondary-container": "#39b8fd",
+            "on-tertiary-fixed-variant": "#5516be",
+            "outline-variant": "#c7c4d8",
+            "surface-dim": "#d4d8f7",
+            "error-container": "#ffdad6",
+            "surface-container-highest": "#dde1ff",
+            "primary-fixed": "#e2dfff",
+            "background": "#fbf8ff",
+            "on-error-container": "#93000a",
+            "on-primary-fixed-variant": "#3323cc",
+            "on-surface": "#151a31",
+            "error": "#ba1a1a"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-md": "1rem",
+            "space-lg": "1.25rem",
+            "margin": "1.25rem",
+            "space-sm": "0.5rem",
+            "space-xs": "0.25rem",
+            "space-xl": "1.5rem",
+            "gutter": "1rem"
+          },
+          "fontFamily": {
+            "headline-lg": ["Plus Jakarta Sans"],
+            "top-bar-title": ["Plus Jakarta Sans"],
+            "title-sm": ["Plus Jakarta Sans"],
+            "body-md": ["Inter"],
+            "label-lg": ["Plus Jakarta Sans"],
+            "body-sm": ["Inter"],
+            "small-print": ["Inter"],
+            "card-title": ["Plus Jakarta Sans"],
+            "display-lg": ["Plus Jakarta Sans"],
+            "label-chip": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "headline-lg": ["24px", { "lineHeight": "30px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "top-bar-title": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "title-sm": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "small-print": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "card-title": ["17px", { "lineHeight": "22px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "display-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "label-chip": ["13px", { "lineHeight": "16px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .roam-canvas {
+      background-color: #f7f8fc;
+      background-image: radial-gradient(circle at 15% 5%, rgba(79, 70, 229, 0.08) 0%, transparent 45%),
+                        radial-gradient(circle at 85% 15%, rgba(14, 165, 233, 0.08) 0%, transparent 40%);
+    }
+    .roam-dusk-gradient {
+      background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
+    }
+    .card-ambient {
+      border-radius: 24px;
+      border: 1px solid #eef0f6;
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .btn-primary-roam {
+      height: 52px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
+      box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+    }
+    .emerald-icon {
+      color: #10b981;
+    }
+    .emerald-badge-bg {
+      background-color: #ecfdf5;
+    }
+    .hairline-divider {
+      border-color: #e9ecf5;
+    }
+    .mobile-shell {
+      width: 100%;
+      max-width: 390px;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased flex justify-center min-h-screen">
+<div class="mobile-shell roam-canvas min-h-screen flex flex-col justify-between pb-space-xl">
+<!-- Top Step Frame Header -->
+<div>
+<header class="px-margin pt-space-lg pb-space-md">
+<div class="flex items-center gap-space-md">
+<button aria-label="Go back" class="w-10 h-10 -ml-2 flex items-center justify-center rounded-full text-on-surface hover:bg-surface-container-low transition-colors active:scale-95" type="button">
+<span class="material-symbols-outlined">arrow_back</span>
+</button>
+<div class="flex flex-col">
+<h1 class="font-top-bar-title text-top-bar-title text-on-surface">Hand over</h1>
+<p class="font-small-print text-small-print text-on-surface-variant">Step 1 of 6</p>
+</div>
+</div>
+<!-- 6-Step Progress Indicator -->
+<div aria-valuemax="6" aria-valuemin="1" aria-valuenow="1" class="grid grid-cols-6 gap-1.5 mt-space-md" role="progressbar">
+<div class="h-1.5 rounded-full roam-dusk-gradient"></div>
+<div class="h-1.5 rounded-full bg-surface-container-high"></div>
+<div class="h-1.5 rounded-full bg-surface-container-high"></div>
+<div class="h-1.5 rounded-full bg-surface-container-high"></div>
+<div class="h-1.5 rounded-full bg-surface-container-high"></div>
+<div class="h-1.5 rounded-full bg-surface-container-high"></div>
+</div>
+</header>
+<!-- Main Content Stack -->
+<main class="px-margin flex flex-col gap-gutter">
+<!-- Compact Rental Summary Strip/Card -->
+<section class="bg-surface-container-lowest card-ambient p-space-md">
+<div class="flex flex-col gap-space-xs">
+<div class="flex items-center justify-between">
+<span class="font-title-sm text-title-sm text-on-surface">R-1042 · Shanice Morgan</span>
+</div>
+<div class="flex items-center gap-1.5 text-on-surface-variant">
+<span class="material-symbols-outlined text-base">directions_car</span>
+<span class="font-body-sm text-body-sm">5138KT · Toyota Roomy 2019</span>
+</div>
+<div class="flex items-center gap-1.5 text-on-surface-variant">
+<span class="material-symbols-outlined text-base">calendar_today</span>
+<span class="font-small-print text-small-print">Mon 11 Jan 2:00 PM – Thu 14 Jan 2:00 PM · 3 days</span>
+</div>
+</div>
+</section>
+<!-- Hero Status Section -->
+<section class="flex flex-col items-center justify-center py-space-md text-center">
+<div class="w-16 h-16 rounded-full emerald-badge-bg flex items-center justify-center mb-space-sm">
+<span class="material-symbols-outlined emerald-icon text-4xl" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</div>
+<h2 class="font-headline-lg text-headline-lg text-on-surface">Ready to go</h2>
+</section>
+<!-- Renter Card -->
+<section class="bg-surface-container-lowest card-ambient p-space-lg">
+<h3 class="font-card-title text-card-title text-on-surface mb-space-md">Renter</h3>
+<ul class="flex flex-col divide-y hairline-divider">
+<li class="flex items-center gap-space-sm py-2.5 first:pt-0 last:pb-0">
+<span class="material-symbols-outlined emerald-icon text-xl shrink-0">check_circle</span>
+<span class="font-body-md text-body-md text-on-surface">Licence good to 12 Aug 2029</span>
+</li>
+<li class="flex items-center gap-space-sm py-2.5 first:pt-0 last:pb-0">
+<span class="material-symbols-outlined emerald-icon text-xl shrink-0">check_circle</span>
+<span class="font-body-md text-body-md text-on-surface">Age 29</span>
+</li>
+<li class="flex items-center gap-space-sm py-2.5 first:pt-0 last:pb-0">
+<span class="material-symbols-outlined emerald-icon text-xl shrink-0">check_circle</span>
+<span class="font-body-md text-body-md text-on-surface">Nothing owed from before</span>
+</li>
+<li class="flex items-center gap-space-sm py-2.5 first:pt-0 last:pb-0">
+<span class="material-symbols-outlined emerald-icon text-xl shrink-0">check_circle</span>
+<span class="font-body-md text-body-md text-on-surface">No do-not-rent mark</span>
+</li>
+</ul>
+</section>
+<!-- Car Card -->
+<section class="bg-surface-container-lowest card-ambient p-space-lg">
+<h3 class="font-card-title text-card-title text-on-surface mb-space-md">Car</h3>
+<ul class="flex flex-col divide-y hairline-divider">
+<li class="flex items-center gap-space-sm py-2.5 first:pt-0 last:pb-0">
+<span class="material-symbols-outlined emerald-icon text-xl shrink-0">check_circle</span>
+<span class="font-body-md text-body-md text-on-surface">Safe to drive</span>
+</li>
+<li class="flex items-center gap-space-sm py-2.5 first:pt-0 last:pb-0">
+<span class="material-symbols-outlined emerald-icon text-xl shrink-0">check_circle</span>
+<span class="font-body-md text-body-md text-on-surface">Fitness and registration to 30 Sep 2027</span>
+</li>
+<li class="flex items-center gap-space-sm py-2.5 first:pt-0 last:pb-0">
+<span class="material-symbols-outlined emerald-icon text-xl shrink-0">check_circle</span>
+<span class="font-body-md text-body-md text-on-surface">Insurance to 14 Jun 2027, covers renting</span>
+</li>
+<li class="flex items-center gap-space-sm py-2.5 first:pt-0 last:pb-0">
+<span class="material-symbols-outlined emerald-icon text-xl shrink-0">check_circle</span>
+<span class="font-body-md text-body-md text-on-surface">No driver on this car</span>
+</li>
+<li class="flex items-center gap-space-sm py-2.5 first:pt-0 last:pb-0">
+<span class="material-symbols-outlined emerald-icon text-xl shrink-0">check_circle</span>
+<span class="font-body-md text-body-md text-on-surface">Not in the shop</span>
+</li>
+</ul>
+</section>
+</main>
+</div>
+<!-- Bottom Action Bar -->
+<footer class="px-margin pt-space-xl">
+<button class="w-full btn-primary-roam font-label-lg text-label-lg text-on-primary flex items-center justify-center transition-transform active:scale-95" type="button">
+        Next
+      </button>
+</footer>
+</div>
+</body></html>

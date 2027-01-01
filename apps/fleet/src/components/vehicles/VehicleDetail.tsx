@@ -75,6 +75,8 @@ import { VehicleDetailPerformanceTab } from './detail/VehicleDetailPerformanceTa
 import { VehicleDetailOdometerTab } from './detail/VehicleDetailOdometerTab';
 import { VehicleDetailKmTrackingTab } from './detail/VehicleDetailKmTrackingTab';
 import { VehicleDetailProfileTab } from './detail/VehicleDetailProfileTab';
+import { VehicleDetailRentalTab } from './detail/VehicleDetailRentalTab';
+import { usePermissions } from '../../hooks/usePermissions';
 import { useIsMobile } from '../ui/use-mobile';
 import { useActiveTabInView } from '../drivers/look/useActiveTabInView';
 import { PhoneActions, PhoneFixed, PhoneTitle } from '../phone/PhoneFrame';
@@ -109,7 +111,9 @@ export function VehicleDetail({ vehicle, trips, onBack, onAssignDriver, onUpdate
     window.scrollTo(0, 0);
   }, [vehicle.id]);
   const queryClient = useQueryClient();
-  const { serviceLines: orgServiceLines } = useServiceLineScope();
+  const { serviceLines: orgServiceLines, rentalVisible } = useServiceLineScope();
+  const { can: canDo } = usePermissions();
+  const showRental = rentalVisible && canDo('rentals.view');
   // Centralised hook handles window-focus refetch + conditional polling.
   const { data: myPendingCatalog, isSuccess: requestsKnown } = useMyPendingCatalogRequests();
 
@@ -1183,6 +1187,7 @@ export function VehicleDetail({ vehicle, trips, onBack, onAssignDriver, onUpdate
               <TabsTrigger value="odometer">Odometer</TabsTrigger>
               <TabsTrigger value="km-tracking">Km tracking</TabsTrigger>
               <TabsTrigger value="profile">Profile</TabsTrigger>
+              {showRental ? <TabsTrigger value="rental">Rental</TabsTrigger> : null}
           </TabsList>
           </div>
           </PhoneFixed>
@@ -1212,6 +1217,8 @@ export function VehicleDetail({ vehicle, trips, onBack, onAssignDriver, onUpdate
           />
 
           <VehicleDetailKmTrackingTab analytics={analytics} vehicle={vehicle} period={phone ? periodRow : null} />
+
+          {showRental ? <VehicleDetailRentalTab vehicleId={vehicle.id} /> : null}
 
           <VehicleDetailProfileTab
             generalInfoFields={generalInfoFields}

@@ -3,11 +3,11 @@
  * else the screen's Back arrow, else go to the Dashboard. Returns false there, where Back leaves the app.
  * It works from the page itself, so a new screen needs nothing, as long as:
  *  - everything opened on top has role="dialog", "alertdialog" or "menu", and a Back or Close button, or closes on Escape;
- *  - the screen's Back arrow is a button named "Back" (PhoneTitle does this);
+ *  - the screen's Back arrow is a button named "Back", or has data-page-back (PhoneTitle does this);
  *  - Dashboard in the bottom bar has data-home, and aria-current="page" while open.
  * While the "Working…" cover (data-busy-cover) is on top, Back does nothing: leaving would look like a cancel.
  */
-const BACK = 'button[aria-label="Back"]:not([disabled])';
+const BACK = 'button[aria-label="Back"]:not([disabled]), button[data-page-back]:not([disabled])';
 const CLOSE = ['[aria-label="Close"]', '[aria-label="Close dialog"]', '[aria-label="Close drawer"]', '[aria-label="Close kit editor"]', '[data-close]']
   .map((what) => `button${what}:not([disabled])`)
   .join(', ');

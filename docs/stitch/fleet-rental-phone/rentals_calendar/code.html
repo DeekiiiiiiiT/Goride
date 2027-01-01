@@ -1,0 +1,369 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet - Rentals: Calendar</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-background": "#151a31",
+            "on-surface": "#151a31",
+            "on-primary": "#ffffff",
+            "inverse-surface": "#2a2f47",
+            "surface": "#fbf8ff",
+            "primary": "#3525cd",
+            "on-tertiary-fixed-variant": "#5516be",
+            "on-secondary-fixed": "#001e2f",
+            "on-tertiary-container": "#e3d5ff",
+            "surface-container-low": "#f3f2ff",
+            "tertiary-container": "#6f3dd9",
+            "surface-variant": "#dde1ff",
+            "error": "#ba1a1a",
+            "tertiary-fixed-dim": "#d0bcff",
+            "on-primary-fixed": "#0f0069",
+            "outline-variant": "#c7c4d8",
+            "on-secondary-fixed-variant": "#004c6e",
+            "tertiary-fixed": "#e9ddff",
+            "on-tertiary-fixed": "#23005c",
+            "surface-container-highest": "#dde1ff",
+            "surface-dim": "#d4d8f7",
+            "secondary-fixed": "#c9e6ff",
+            "on-error": "#ffffff",
+            "inverse-primary": "#c3c0ff",
+            "secondary": "#006591",
+            "on-secondary-container": "#004666",
+            "surface-container-high": "#e5e7ff",
+            "primary-fixed": "#e2dfff",
+            "surface-tint": "#4d44e3",
+            "on-surface-variant": "#464555",
+            "surface-bright": "#fbf8ff",
+            "outline": "#777587",
+            "primary-container": "#4f46e5",
+            "error-container": "#ffdad6",
+            "on-secondary": "#ffffff",
+            "inverse-on-surface": "#f0efff",
+            "surface-container": "#ececff",
+            "background": "#fbf8ff",
+            "secondary-container": "#39b8fd",
+            "on-tertiary": "#ffffff",
+            "on-error-container": "#93000a",
+            "on-primary-container": "#dad7ff",
+            "tertiary": "#571ac0",
+            "surface-container-lowest": "#ffffff",
+            "on-primary-fixed-variant": "#3323cc",
+            "primary-fixed-dim": "#c3c0ff",
+            "secondary-fixed-dim": "#89ceff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin": "1.25rem",
+            "space-md": "1rem",
+            "space-xs": "0.25rem",
+            "space-xl": "1.5rem",
+            "gutter": "1rem",
+            "space-sm": "0.5rem",
+            "space-lg": "1.25rem"
+          },
+          "fontFamily": {
+            "label-lg": ["Plus Jakarta Sans"],
+            "card-title": ["Plus Jakarta Sans"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "top-bar-title": ["Plus Jakarta Sans"],
+            "display-lg": ["Plus Jakarta Sans"],
+            "small-print": ["Inter"],
+            "label-chip": ["Plus Jakarta Sans"],
+            "title-sm": ["Plus Jakarta Sans"],
+            "body-md": ["Inter"],
+            "body-sm": ["Inter"]
+          },
+          "fontSize": {
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "card-title": ["17px", { "lineHeight": "22px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "headline-lg": ["24px", { "lineHeight": "30px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "top-bar-title": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "display-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "small-print": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "label-chip": ["13px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "title-sm": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .roam-dusk-gradient {
+      background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
+    }
+    .roam-card-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .roam-btn-glow {
+      box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+    }
+    .roam-top-wash {
+      background: linear-gradient(135deg, rgba(224, 231, 255, 0.9) 0%, rgba(224, 242, 254, 0.85) 50%, rgba(252, 231, 243, 0.7) 100%);
+      mask-image: linear-gradient(to bottom, black 40%, transparent 100%);
+      -webkit-mask-image: linear-gradient(to bottom, black 40%, transparent 100%);
+    }
+    .roam-violet-glow {
+      background: radial-gradient(circle at 90% 10%, rgba(139, 92, 246, 0.12) 0%, transparent 55%);
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="bg-surface-container-low min-h-screen flex justify-center items-start py-0 sm:py-6 antialiased">
+<div class="relative w-[390px] bg-surface min-h-screen sm:min-h-0 sm:rounded-[32px] overflow-hidden shadow-2xl flex flex-col">
+<div class="absolute top-0 left-0 right-0 h-[280px] roam-top-wash pointer-events-none z-0"></div>
+<div class="absolute top-0 left-0 right-0 h-[280px] roam-violet-glow pointer-events-none z-0"></div>
+<header class="relative z-10 bg-surface-container-lowest dark:bg-inverse-surface flex justify-between items-center w-full h-16 px-margin max-w-md mx-auto">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-primary dark:text-inverse-primary text-[24px]">directions_car</span>
+<h1 class="text-top-bar-title font-top-bar-title text-on-surface dark:text-inverse-on-surface tracking-tight">Rentals</h1>
+</div>
+<div class="flex items-center gap-1">
+<button aria-label="Search" class="w-12 h-12 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low transition-all duration-200 active:scale-95">
+<span class="material-symbols-outlined text-[22px]">search</span>
+</button>
+<button aria-label="Notifications" class="relative w-12 h-12 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low transition-all duration-200 active:scale-95">
+<span class="material-symbols-outlined text-[22px]">notifications</span>
+<span class="absolute top-2.5 right-2.5 min-w-[16px] h-4 px-1 rounded-full bg-amber-500 text-on-primary font-label-chip text-[10px] leading-4 flex items-center justify-center tabular-nums">3</span>
+</button>
+</div>
+</header>
+<div class="relative z-10 px-margin pt-3 pb-2">
+<div class="bg-surface-container-low p-1 rounded-full flex items-center justify-between border border-outline-variant/40">
+<button class="flex-1 py-2 px-3 rounded-full roam-dusk-gradient text-on-primary font-label-chip text-label-chip text-center shadow-sm transition-all">Calendar</button>
+<button class="flex-1 py-2 px-3 rounded-full text-on-surface-variant font-label-chip text-label-chip text-center hover:text-on-surface transition-all">Bookings</button>
+<button class="flex-1 py-2 px-3 rounded-full text-on-surface-variant font-label-chip text-label-chip text-center hover:text-on-surface transition-all">Renters</button>
+<button class="flex-1 py-2 px-3 rounded-full text-on-surface-variant font-label-chip text-label-chip text-center hover:text-on-surface transition-all">Prices</button>
+</div>
+</div>
+<main class="relative z-10 px-margin pt-2 pb-6 flex flex-col gap-space-md flex-1">
+<section class="grid grid-cols-3 gap-2.5">
+<button class="bg-surface-container-lowest rounded-2xl p-3 border border-outline-variant/50 roam-card-shadow flex flex-col items-start gap-1.5 text-left active:scale-[0.98] transition-all">
+<div class="flex items-center justify-between w-full">
+<span class="font-headline-lg text-headline-lg text-primary tabular-nums">1</span>
+<span class="material-symbols-outlined text-primary text-[18px]">key</span>
+</div>
+<span class="font-small-print text-small-print text-on-surface-variant leading-tight">Going out today</span>
+</button>
+<button class="bg-surface-container-lowest rounded-2xl p-3 border border-outline-variant/50 roam-card-shadow flex flex-col items-start gap-1.5 text-left active:scale-[0.98] transition-all">
+<div class="flex items-center justify-between w-full">
+<span class="font-headline-lg text-headline-lg text-secondary tabular-nums">1</span>
+<span class="material-symbols-outlined text-secondary text-[18px]">assignment_return</span>
+</div>
+<span class="font-small-print text-small-print text-on-surface-variant leading-tight">Due back today</span>
+</button>
+<button class="bg-surface-container-lowest rounded-2xl p-3 border border-outline-variant/50 roam-card-shadow flex flex-col items-start gap-1.5 text-left active:scale-[0.98] transition-all">
+<div class="flex items-center justify-between w-full">
+<span class="font-headline-lg text-headline-lg text-error tabular-nums">1</span>
+<span class="material-symbols-outlined text-error text-[18px]">alarm</span>
+</div>
+<span class="font-small-print text-small-print text-on-surface-variant leading-tight">Overdue</span>
+</button>
+</section>
+<section class="flex flex-col gap-2.5">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-1.5">
+<h2 class="font-card-title text-card-title text-on-surface">January 2027</h2>
+<button aria-label="Previous week" class="w-7 h-7 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-high transition-colors">
+<span class="material-symbols-outlined text-[18px]">chevron_left</span>
+</button>
+<button aria-label="Next week" class="w-7 h-7 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-high transition-colors">
+<span class="material-symbols-outlined text-[18px]">chevron_right</span>
+</button>
+</div>
+<button aria-label="Filter" class="w-12 h-12 rounded-full bg-surface-container-lowest border border-outline-variant/50 flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low transition-all active:scale-95">
+<span class="material-symbols-outlined text-[20px]">tune</span>
+</button>
+</div>
+<div class="grid grid-cols-7 gap-1.5">
+<button class="roam-dusk-gradient text-on-primary rounded-2xl py-2.5 flex flex-col items-center justify-center gap-0.5 roam-btn-glow">
+<span class="font-small-print text-[11px] opacity-90">Mon</span>
+<span class="font-title-sm text-title-sm tabular-nums">11</span>
+</button>
+<button class="bg-surface-container-lowest text-on-surface border border-outline-variant/40 rounded-2xl py-2.5 flex flex-col items-center justify-center gap-0.5 hover:bg-surface-container-low transition-colors">
+<span class="font-small-print text-[11px] text-on-surface-variant">Tue</span>
+<span class="font-title-sm text-title-sm tabular-nums">12</span>
+</button>
+<button class="bg-surface-container-lowest text-on-surface border border-outline-variant/40 rounded-2xl py-2.5 flex flex-col items-center justify-center gap-0.5 hover:bg-surface-container-low transition-colors">
+<span class="font-small-print text-[11px] text-on-surface-variant">Wed</span>
+<span class="font-title-sm text-title-sm tabular-nums">13</span>
+</button>
+<button class="bg-surface-container-lowest text-on-surface border border-outline-variant/40 rounded-2xl py-2.5 flex flex-col items-center justify-center gap-0.5 hover:bg-surface-container-low transition-colors">
+<span class="font-small-print text-[11px] text-on-surface-variant">Thu</span>
+<span class="font-title-sm text-title-sm tabular-nums">14</span>
+</button>
+<button class="bg-surface-container-lowest text-on-surface border border-outline-variant/40 rounded-2xl py-2.5 flex flex-col items-center justify-center gap-0.5 hover:bg-surface-container-low transition-colors">
+<span class="font-small-print text-[11px] text-on-surface-variant">Fri</span>
+<span class="font-title-sm text-title-sm tabular-nums">15</span>
+</button>
+<button class="bg-surface-container-lowest text-on-surface border border-outline-variant/40 rounded-2xl py-2.5 flex flex-col items-center justify-center gap-0.5 hover:bg-surface-container-low transition-colors">
+<span class="font-small-print text-[11px] text-on-surface-variant">Sat</span>
+<span class="font-title-sm text-title-sm tabular-nums">16</span>
+</button>
+<button class="bg-surface-container-lowest text-on-surface border border-outline-variant/40 rounded-2xl py-2.5 flex flex-col items-center justify-center gap-0.5 hover:bg-surface-container-low transition-colors">
+<span class="font-small-print text-[11px] text-on-surface-variant">Sun</span>
+<span class="font-title-sm text-title-sm tabular-nums">17</span>
+</button>
+</div>
+</section>
+<section class="flex flex-col gap-gutter">
+<div class="bg-surface-container-lowest rounded-[24px] border border-outline-variant/50 roam-card-shadow h-[84px] px-3.5 flex items-center justify-between gap-2.5">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-11 h-11 rounded-2xl bg-surface-container-low flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-on-surface-variant text-[22px]">directions_car</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1.5">
+<span class="px-1.5 py-0.5 rounded bg-surface-container-lowest border border-outline-variant text-on-surface font-label-chip text-[11px] tabular-nums shrink-0">5138KT</span>
+<span class="font-title-sm text-title-sm text-on-surface truncate">Toyota Roomy 2019</span>
+</div>
+<span class="font-small-print text-small-print text-on-surface-variant truncate">Shanice Morgan, from 2:00 PM</span>
+</div>
+</div>
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-chip text-label-chip whitespace-nowrap shrink-0">
+<span class="material-symbols-outlined text-[15px]">calendar_today</span>
+            Booked
+          </span>
+</div>
+<div class="bg-surface-container-lowest rounded-[24px] border border-outline-variant/50 roam-card-shadow h-[84px] px-3.5 flex items-center justify-between gap-2.5">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-11 h-11 rounded-2xl bg-surface-container-low flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-on-surface-variant text-[22px]">directions_car</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1.5">
+<span class="px-1.5 py-0.5 rounded bg-surface-container-lowest border border-outline-variant text-on-surface font-label-chip text-[11px] tabular-nums shrink-0">1482PA</span>
+<span class="font-title-sm text-title-sm text-on-surface truncate">Toyota Probox 2020</span>
+</div>
+<span class="font-small-print text-small-print text-on-surface-variant truncate">Omar Fletcher, until 10:00 AM</span>
+</div>
+</div>
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant font-label-chip text-label-chip whitespace-nowrap shrink-0">
+<span class="material-symbols-outlined text-[15px]">key</span>
+            Out
+          </span>
+</div>
+<div class="bg-surface-container-lowest rounded-[24px] border border-outline-variant/50 roam-card-shadow h-[84px] px-3.5 flex items-center justify-between gap-2.5">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-11 h-11 rounded-2xl bg-surface-container-low flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-on-surface-variant text-[22px]">directions_car</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1.5">
+<span class="px-1.5 py-0.5 rounded bg-surface-container-lowest border border-outline-variant text-on-surface font-label-chip text-[11px] tabular-nums shrink-0">4023CD</span>
+<span class="font-title-sm text-title-sm text-on-surface truncate">Toyota Axio 2019</span>
+</div>
+<span class="font-small-print text-small-print text-on-surface-variant truncate">Kerry-Ann Douglas, due Sun 10 Jan</span>
+</div>
+</div>
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-error-container text-on-error-container font-label-chip text-label-chip whitespace-nowrap shrink-0">
+<span class="material-symbols-outlined text-[15px]">alarm</span>
+            Overdue
+          </span>
+</div>
+<div class="bg-surface-container-lowest rounded-[24px] border border-outline-variant/50 roam-card-shadow h-[84px] px-3.5 flex items-center justify-between gap-2.5">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-11 h-11 rounded-2xl bg-surface-container-low flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-on-surface-variant text-[22px]">directions_car</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1.5">
+<span class="px-1.5 py-0.5 rounded bg-surface-container-lowest border border-outline-variant text-on-surface font-label-chip text-[11px] tabular-nums shrink-0">6218FY</span>
+<span class="font-title-sm text-title-sm text-on-surface truncate">Toyota Voxy 2017</span>
+</div>
+<span class="font-small-print text-small-print text-on-surface-variant truncate">Devon Pryce, until Sat 16 Jan</span>
+</div>
+</div>
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed-variant font-label-chip text-label-chip whitespace-nowrap shrink-0">
+<span class="material-symbols-outlined text-[15px]">key</span>
+            Out
+          </span>
+</div>
+<div class="bg-surface-container-lowest rounded-[24px] border border-outline-variant/50 roam-card-shadow h-[84px] px-3.5 flex items-center justify-between gap-2.5">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-11 h-11 rounded-2xl bg-surface-container-low flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-on-surface-variant text-[22px]">directions_car</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1.5">
+<span class="px-1.5 py-0.5 rounded bg-surface-container-lowest border border-outline-variant text-on-surface font-label-chip text-[11px] tabular-nums shrink-0">7710QT</span>
+<span class="font-title-sm text-title-sm text-on-surface truncate">Honda Fit 2021</span>
+</div>
+<span class="font-small-print text-small-print text-on-surface-variant truncate">Free until Wed 13 Jan</span>
+</div>
+</div>
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full border border-secondary text-secondary bg-surface-container-lowest font-label-chip text-label-chip whitespace-nowrap shrink-0">
+<span class="material-symbols-outlined text-[15px]">check_circle</span>
+            Free
+          </span>
+</div>
+<div class="bg-surface-container-lowest rounded-[24px] border border-outline-variant/50 roam-card-shadow h-[84px] px-3.5 flex items-center justify-between gap-2.5">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-11 h-11 rounded-2xl bg-surface-container-low flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-on-surface-variant text-[22px]">directions_car</span>
+</div>
+<div class="flex flex-col min-w-0">
+<div class="flex items-center gap-1.5">
+<span class="px-1.5 py-0.5 rounded bg-surface-container-lowest border border-outline-variant text-on-surface font-label-chip text-[11px] tabular-nums shrink-0">2841GH</span>
+<span class="font-title-sm text-title-sm text-on-surface truncate">Nissan Note 2018</span>
+</div>
+<span class="font-small-print text-small-print text-on-surface-variant truncate">Back Tue 12 Jan, 5:00 PM</span>
+</div>
+</div>
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-tertiary-fixed text-on-tertiary-fixed-variant font-label-chip text-label-chip whitespace-nowrap shrink-0">
+<span class="material-symbols-outlined text-[15px]">build</span>
+            In the shop
+          </span>
+</div>
+</section>
+<div class="pt-1">
+<button class="w-full h-[52px] rounded-[14px] roam-dusk-gradient text-on-primary font-label-lg text-label-lg flex items-center justify-center gap-2 roam-btn-glow active:scale-[0.98] transition-all">
+<span class="material-symbols-outlined text-[20px]">add</span>
+          New booking
+        </button>
+</div>
+</main>
+<nav class="relative z-50 w-full flex justify-around items-center px-2 py-2 bg-surface-container-lowest dark:bg-inverse-surface shadow-[0_-4px_20px_-6px_rgba(21,26,49,0.08)]">
+<button class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant px-3 py-1.5 hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface rounded-xl transition-all duration-200 active:scale-95">
+<span class="material-symbols-outlined text-[22px]">dashboard</span>
+<span class="font-label-chip text-[11px] mt-0.5">Dashboard</span>
+</button>
+<button class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant px-3 py-1.5 hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface rounded-xl transition-all duration-200 active:scale-95">
+<span class="material-symbols-outlined text-[22px]">badge</span>
+<span class="font-label-chip text-[11px] mt-0.5">Drivers</span>
+</button>
+<button class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant px-3 py-1.5 hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface rounded-xl transition-all duration-200 active:scale-95">
+<span class="material-symbols-outlined text-[22px]">directions_car</span>
+<span class="font-label-chip text-[11px] mt-0.5">Vehicles</span>
+</button>
+<button class="flex flex-col items-center justify-center bg-primary-container dark:bg-primary text-on-primary-container dark:text-on-primary rounded-xl px-3 py-1.5 transition-all duration-200 active:scale-95">
+<span class="material-symbols-outlined text-[22px]">more_horiz</span>
+<span class="font-label-chip text-[11px] mt-0.5">More</span>
+</button>
+</nav>
+</div>
+</body></html>

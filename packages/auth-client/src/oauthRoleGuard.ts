@@ -23,6 +23,7 @@ export const PRIVILEGED_METADATA_ROLES = new Set([
   'fleet_owner',
   'fleet_manager',
   'fleet_accountant',
+  'fleet_rental_desk',
   'fleet_viewer',
   'superadmin',
   'admin',

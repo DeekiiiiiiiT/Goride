@@ -69,6 +69,7 @@ import {
 } from "./bank_driver_lines.ts";
 import { payAccountError, readPayAccount, savePayAccount } from "./pay_account.ts";
 import { declineNotice } from "./driver_payment_notices.ts";
+import { rentalCommand, rentalFail, rentalPerms, rentalRead } from "./rental_routes.ts";
 import { clearPayout, driverMoney, otherMoneyIds, settleTransfer, type MoneyContext } from "./settlement_money_actions.ts";
 import { fromMinor, SettlementCommandError, toMinor } from "./settlement_commands.ts";
 
@@ -516,6 +517,8 @@ async function linkLabels(orgId: string, rows: Row[]): Promise<Map<string, LineL
       }
     } else if (lt === "cash_lodged") {
       out.set(id, { label: "Cash you lodged" });
+    } else if (lt === "rental_money") {
+      out.set(id, { label: "Rental money" });
     } else if (r.status === "transfer") {
       const other = rows.find((o) => String(o.id) === li);
       const acct = other ? accounts.get(String(other.account_id)) : null;
@@ -1385,6 +1388,23 @@ export function registerBankCardsRoutes(app: Hono) {
     return ok ? c.json({ success: true }) : bad(c, "This payment was already handled.", 409);
   }));
 
+  /** Rental payments that could be on this line (docs/plans/fleet-rental.md 7.7). The rental money is already counted, so this only ties the two together. */
+  app.get(`${PREFIX}/lines/:id/rental-options`, ...edit, requirePermission("rentals.money"), lineAction(async (c, orgId, line) => {
+    try {
+      return c.json(await rentalRead(orgId, "bank_choices", { postedOn: line.posted_on }));
+    } catch (e) {
+      return rentalFail(c, e, "bank-options");
+    }
+  }));
+  app.post(`${PREFIX}/lines/:id/rental-money`, ...edit, requirePermission("rentals.money"), lineAction(async (c, orgId, line, b) => {
+    try {
+      await rentalCommand(orgId, UUID.test(actor(c)) ? actor(c) : null, UUID.test(String(b.commandId)) ? String(b.commandId) : crypto.randomUUID(), "bank_match", { lineId: String(line.id), paymentIds: Array.isArray(b.paymentIds) ? b.paymentIds.map(String).slice(0, 100) : [] }, rentalPerms(c));
+      return c.json({ success: true });
+    } catch (e) {
+      return rentalFail(c, e, "bank-match");
+    }
+  }));
+
   /** Back to To review. A recorded bill must be voided in Expense Hub first. */
   app.post(`${PREFIX}/lines/:id/restore`, ...edit, lineAction(async (c, orgId, line) => {
     if (line.status === "to_review" && !line.link_id) return c.json({ success: true });
@@ -1398,6 +1418,15 @@ export function registerBankCardsRoutes(app: Hono) {
     }
     if (line.link_type === "transfer_line" && line.link_id) {
       await setLine(orgId, String(line.link_id), { status: "to_review", link_type: null, link_id: null, decided_by: null, decided_at: null }, { statuses: ["transfer"] });
+    }
+    if (line.link_type === "rental_money") {
+      try {
+        await rentalCommand(orgId, UUID.test(actor(c)) ? actor(c) : null, crypto.randomUUID(), "bank_unmatch", { lineId: String(line.id) }, rentalPerms(c));
+      } catch (e) {
+        return rentalFail(c, e, "bank-unmatch");
+      }
+      await logLineChange(c, orgId, line, "bank_line_restored", "Unlinked from the rental money by hand.");
+      return c.json({ success: true });
     }
     if (["driver_transfer", "driver_payout", "driver_return", "driver_sent_back"].includes(String(line.link_type))) {
       // The logged payment stays. Money a line handed back is kept for the driver again.

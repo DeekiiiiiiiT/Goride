@@ -15,6 +15,8 @@ import { AlertButton } from './AlertButton';
 interface BarEntry {
   title?: string;
   back: boolean;
+  /** A full-screen job: an X that closes it instead of a Back arrow. */
+  cross?: boolean;
   nav: boolean;
   level: number;
 }
@@ -54,6 +56,7 @@ const FrameContext = createContext<Frame | null>(null);
 interface Shell {
   title?: string;
   onBack?: () => void;
+  cross?: boolean;
   nav: boolean;
   alerts: PageAlert[];
   /** Read when the sheet opens, so it always shows the latest. Null: the name is just a name. */
@@ -109,6 +112,7 @@ export function PhoneFrameProvider({ children }: { children: React.ReactNode }) 
     () => ({
       title: top?.[1].title,
       onBack: top?.[1].back && topId ? () => backs.current.get(topId)?.() : undefined,
+      cross: top?.[1].cross,
       nav: bars.every(([, b]) => b.nav),
       alerts: alerts.map(([, a]) => a),
       place: places.length
@@ -142,7 +146,7 @@ export function usePhoneFrame(): Frame | null {
  * Names the screen in the top bar and gives it a Back arrow. Draws nothing itself.
  * `level`: a screen inside another screen uses a higher number, so its name wins.
  */
-export function PhoneTitle({ title, onBack, nav = true, level = 0 }: { title?: string; onBack?: () => void; nav?: boolean; level?: number }) {
+export function PhoneTitle({ title, onBack, cross, nav = true, level = 0 }: { title?: string; onBack?: () => void; /** A full-screen job: an X instead of the arrow. */ cross?: boolean; nav?: boolean; level?: number }) {
   const frame = usePhoneFrame();
   const id = useId();
   const back = useRef(onBack);
@@ -151,9 +155,9 @@ export function PhoneTitle({ title, onBack, nav = true, level = 0 }: { title?: s
   const setBar = frame?.setBar;
   useLayoutEffect(() => {
     if (!setBar) return;
-    setBar(id, { title, back: hasBack, nav, level }, hasBack ? () => back.current?.() : undefined);
+    setBar(id, { title, back: hasBack, cross, nav, level }, hasBack ? () => back.current?.() : undefined);
     return () => setBar(id, null);
-  }, [setBar, id, title, hasBack, nav, level]);
+  }, [setBar, id, title, hasBack, cross, nav, level]);
   return null;
 }
 
@@ -296,7 +300,7 @@ export const BarIcon = React.forwardRef<HTMLButtonElement, React.ButtonHTMLAttri
   },
 );
 
-export const BackIcon = ({ onClick }: { onClick: () => void }) => <BarIcon label="Back" icon={ArrowLeft} onClick={onClick} />;
+export const BackIcon = ({ onClick, cross }: { onClick: () => void; cross?: boolean }) => <BarIcon label={cross ? 'Close' : 'Back'} icon={cross ? X : ArrowLeft} onClick={onClick} data-page-back />;
 
 /**
  * Search: on a phone an icon in the top bar that opens the box; elsewhere `children` (the page's own box).

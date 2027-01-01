@@ -34,6 +34,8 @@ import { invalidateSettlementQueries } from '../../../hooks/useSettlementCommand
 import { jamaicaDay } from '../../toll-tags/tagDetail/tagActivityModel';
 import { DriverPaidDialog } from './DriverPaidDialog';
 import { DriverPayoutDialog } from './DriverPayoutDialog';
+import { RentalMoneyDialog } from './RentalMoneyDialog';
+import { useServiceLineScope } from '../../../contexts/ServiceLineScopeContext';
 import {
   DifferenceFields,
   DriverChoiceCard,
@@ -91,7 +93,7 @@ export function LinePanel({
   const line = q.data;
   const account = accounts.find((a) => a.id === line?.accountId);
   const [busy, setBusy] = React.useState(false);
-  const [ask, setAsk] = React.useState<null | 'ignore' | 'transfer' | 'driver' | 'payout'>(null);
+  const [ask, setAsk] = React.useState<null | 'ignore' | 'transfer' | 'driver' | 'payout' | 'rental'>(null);
   const qc = useQueryClient();
   /** Where "A driver paid me" starts when it opens from a suggestion. */
   const [driverStart, setDriverStart] = React.useState<{ driverId: string; weeks: Array<{ week: string; amount: number }> } | undefined>();
@@ -268,6 +270,7 @@ export function LinePanel({
                 line={line}
                 fromBank={account?.kind === 'bank'}
                 onDriverPayout={() => setAsk('payout')}
+                onRental={() => setAsk('rental')}
                 accounts={accounts}
                 busy={busy}
                 canEdit={canEdit}
@@ -345,6 +348,18 @@ export function LinePanel({
           }}
         />
       ) : null}
+      {ask === 'rental' && line ? (
+        <RentalMoneyDialog
+          line={line}
+          onClose={() => setAsk(null)}
+          onDone={(message) => {
+            setAsk(null);
+            toast.success(message);
+            onChanged();
+            onClose();
+          }}
+        />
+      ) : null}
       {ask === 'transfer' && line ? (
         <TransferDialog
           line={line}
@@ -373,6 +388,7 @@ function RecordForm({
   line,
   fromBank,
   onDriverPayout,
+  onRental,
   accounts,
   busy,
   canEdit,
@@ -388,6 +404,7 @@ function RecordForm({
   /** Drivers are paid from a bank account, never a card. */
   fromBank: boolean;
   onDriverPayout: () => void;
+  onRental: () => void;
   accounts: MoneyAccount[];
   busy: boolean;
   canEdit: boolean;
@@ -400,6 +417,8 @@ function RecordForm({
   onGasTopup: () => void;
 }) {
   const { can } = usePermissions();
+  const { rentalVisible, rideshareVisible, rushVisible } = useServiceLineScope();
+  const showRental = rentalVisible && can('rentals.money'), hasDrivers = rideshareVisible || rushVisible;
   const canRecord = canEdit && can('expenses.create');
   const categoriesQuery = useExpenseHubCategories();
   const carsQuery = useHubCars();
@@ -430,12 +449,19 @@ function RecordForm({
   if (moneyIn) {
     return (
       <div className="flex flex-1 flex-col gap-5">
-        <InfoPanel>Money came in that Roam could not match to an Uber, InDrive or Roam week. Tell Roam what it is.</InfoPanel>
+        <InfoPanel>{hasDrivers ? 'Money came in that Roam could not match to an Uber, InDrive or Roam week. Tell Roam what it is.' : 'Money came in. Tell Roam what it is.'}</InfoPanel>
         {canEdit ? (
           <div className="flex flex-col gap-3 pb-6">
-            <button type="button" className={btn.secondary} disabled={busy} onClick={onDriverPaid}>
-              A driver paid me
-            </button>
+            {showRental ? (
+              <button type="button" className={btn.secondary} disabled={busy} onClick={onRental}>
+                Rental money
+              </button>
+            ) : null}
+            {hasDrivers ? (
+              <button type="button" className={btn.secondary} disabled={busy} onClick={onDriverPaid}>
+                A driver paid me
+              </button>
+            ) : null}
             <button type="button" className={btn.secondary} disabled={busy} onClick={onCashLodged}>
               Cash I lodged
             </button>
@@ -520,7 +546,12 @@ function RecordForm({
       ) : (
         <InfoPanel tone="rose">Roam couldn't find this payment in your books. Record it as a paid expense, or tell Roam what it is.</InfoPanel>
       )}
-      {canEdit && fromBank ? (
+      {canEdit && showRental ? (
+        <button type="button" className={cn(btn.secondary, 'w-full')} disabled={busy} onClick={onRental}>
+          Money given back to a renter
+        </button>
+      ) : null}
+      {canEdit && fromBank && hasDrivers ? (
         <button type="button" className={cn(btn.secondary, 'w-full')} disabled={busy} onClick={onDriverPayout}>
           I paid a driver
         </button>
@@ -895,8 +926,8 @@ function Settled({
     return null;
   })();
   const heading =
-    line.linkType === 'cash_lodged'
-      ? 'Cash you lodged'
+    line.linkType === 'cash_lodged' || line.linkType === 'rental_money'
+      ? line.linkType === 'rental_money' ? 'Rental money' : 'Cash you lodged'
       : line.linkType === 'driver_transfer'
         ? 'Driver payment'
         : line.linkType === 'driver_payout'
@@ -967,7 +998,7 @@ function Settled({
               <p className={cn('mt-3', bc.text, bc.body)}>{jd(line.driver.givenBack)} given back</p>
             ) : null}
           </div>
-        ) : line.linkLabel ? (
+        ) : line.linkLabel && line.linkType !== 'rental_money' ? (
           <p className={cn('mt-2 text-[16px] font-semibold', bc.ink)}>{line.linkLabel}</p>
         ) : null}
         {line.billStatus ? <p className={cn('mt-1', bc.small, bc.muted)}>Bill status: {line.billStatus}</p> : null}

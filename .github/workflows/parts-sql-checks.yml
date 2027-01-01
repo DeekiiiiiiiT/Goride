@@ -13,6 +13,8 @@ on:
       - 'supabase/tests/access_lockdown_checks.sql'
       - 'supabase/tests/finance_nightly_checks.sql'
       - 'supabase/tests/business_money_safety_checks.sql'
+      - 'supabase/tests/fleet_rental_checks.sql'
+      - 'supabase/migrations/*_rental_*.sql'
       - 'supabase/tests/job_alerts_checks.sql'
       - 'supabase/tests/server_function_fixes_checks.sql'
       - 'supabase/tests/parts_readiness_by_car_checks.sql'
@@ -154,6 +156,7 @@ on:
       - 'supabase/tests/fleet_car_requests_checks.sql'
       - 'supabase/migrations/*_fleet_car_requests.sql'
       - 'supabase/tests/car_jobs_checks.sql'
+      - 'supabase/tests/mm_reading_take_off_checks.sql'
       - 'supabase/migrations/*_car_jobs.sql'
       - 'supabase/tests/plug_car_pictures_checks.sql'
       - 'supabase/tests/plug_label_checks.sql'
@@ -191,6 +194,8 @@ on:
       - 'supabase/tests/access_lockdown_checks.sql'
       - 'supabase/tests/finance_nightly_checks.sql'
       - 'supabase/tests/business_money_safety_checks.sql'
+      - 'supabase/tests/fleet_rental_checks.sql'
+      - 'supabase/migrations/*_rental_*.sql'
       - 'supabase/tests/job_alerts_checks.sql'
       - 'supabase/tests/server_function_fixes_checks.sql'
       - 'supabase/tests/parts_readiness_by_car_checks.sql'
@@ -328,6 +333,7 @@ on:
       - 'supabase/tests/fleet_car_requests_checks.sql'
       - 'supabase/migrations/*_fleet_car_requests.sql'
       - 'supabase/tests/car_jobs_checks.sql'
+      - 'supabase/tests/mm_reading_take_off_checks.sql'
       - 'supabase/migrations/*_car_jobs.sql'
       - 'supabase/tests/plug_car_pictures_checks.sql'
       - 'supabase/tests/plug_label_checks.sql'
@@ -614,6 +620,8 @@ jobs:
           docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/fleet_car_requests_checks.sql
           docker cp supabase/tests/car_jobs_checks.sql "$db_container":/tmp/car_jobs_checks.sql
           docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/car_jobs_checks.sql
+          docker cp supabase/tests/mm_reading_take_off_checks.sql "$db_container":/tmp/mm_reading_take_off_checks.sql
+          docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/mm_reading_take_off_checks.sql
           docker cp supabase/tests/plug_car_pictures_checks.sql "$db_container":/tmp/plug_car_pictures_checks.sql
           docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/plug_car_pictures_checks.sql
           docker cp supabase/tests/plug_label_checks.sql "$db_container":/tmp/plug_label_checks.sql
@@ -634,5 +642,7 @@ jobs:
           docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/parts_readiness_by_car_checks.sql
           docker cp supabase/tests/business_money_safety_checks.sql "$db_container":/tmp/business_money_safety_checks.sql
           docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/business_money_safety_checks.sql
+          docker cp supabase/tests/fleet_rental_checks.sql "$db_container":/tmp/fleet_rental_checks.sql
+          docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/fleet_rental_checks.sql
           docker cp supabase/tests/vehicle_quality_checks.sql "$db_container":/tmp/vehicle_quality_checks.sql
           docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/vehicle_quality_checks.sql

@@ -73,7 +73,7 @@ function todayJamaica(): string {
 
 function scopeFrom(c: Context): string | null {
   const raw = String(c.req.query("scope") || "");
-  return raw === "rideshare" || raw === "rush_delivery" ? raw : null;
+  return raw === "rideshare" || raw === "rush_delivery" || raw === "rental" ? raw : null;
 }
 
 /** ?period=month&from=2026-11-01&to=2026-11-30 → the period, or null when the dates are bad. */

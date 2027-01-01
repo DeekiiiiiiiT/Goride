@@ -30,7 +30,7 @@ export const STATUS_CHIP: Record<CompanyStatus, { tone: Tone; label: string }> =
   rejected: { tone: 'neutral', label: 'Rejected' },
 };
 
-export const LINE_LABEL: Record<string, string> = { rideshare: 'Rideshare', rush_delivery: 'Delivery' };
+export const LINE_LABEL: Record<string, string> = { rideshare: 'Rideshare', rush_delivery: 'Delivery', rental: 'Rental' };
 
 type Filter = 'all' | 'active' | 'waiting' | 'suspended';
 
@@ -106,6 +106,7 @@ export function CompaniesPage({ go }: { go: (r: AdminRoute) => void }) {
             { value: 'all', label: 'Service line: All' },
             { value: 'rideshare', label: 'Service line: Rideshare' },
             { value: 'rush_delivery', label: 'Service line: Delivery' },
+            { value: 'rental', label: 'Service line: Rental' },
           ]}
         />
       </section>

@@ -5,6 +5,8 @@ import { supabase } from '../../utils/supabase/client';
 import { endFleetSignIn } from '../../utils/fleetSignOut';
 import { resolveRole, Role } from '../../utils/permissions';
 import { clearSignupKind } from '../../utils/signupKind';
+import { clearRentalDrafts } from '../../utils/rentalDrafts';
+import { clearChecks } from '../rentals/checkStore';
 import { needsFleetOwnerProvision } from '../../utils/fleetOwnerUser';
 import { fetchTeamAccess, type TeamAccess } from '../../services/teamAccess';
 import { toast } from 'sonner';
@@ -196,6 +198,8 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
 
     // The next person on this device picks for themself.
     clearSignupKind();
+    clearRentalDrafts();
+    clearChecks();
 
     // 2. Supabase sign out; a new sign-in waits for it (see fleetSignOut)
     await endFleetSignIn();

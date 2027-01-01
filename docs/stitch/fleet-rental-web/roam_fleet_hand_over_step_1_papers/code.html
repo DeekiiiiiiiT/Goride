@@ -1,0 +1,301 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Hand over</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-error": "#ffffff",
+            "primary-fixed": "#e2dfff",
+            "secondary": "#006591",
+            "on-primary-container": "#dad7ff",
+            "surface-tint": "#4d44e3",
+            "on-primary-fixed": "#0f0069",
+            "primary-fixed-dim": "#c3c0ff",
+            "background": "#f8f9fd",
+            "on-secondary-fixed-variant": "#004c6e",
+            "surface-bright": "#f8f9fd",
+            "surface-variant": "#e1e2e6",
+            "error-container": "#ffdad6",
+            "error": "#ba1a1a",
+            "surface-container-lowest": "#ffffff",
+            "surface-dim": "#d9dade",
+            "surface-container-highest": "#e1e2e6",
+            "secondary-fixed-dim": "#89ceff",
+            "on-secondary-fixed": "#001e2f",
+            "tertiary-fixed-dim": "#d0bcff",
+            "inverse-surface": "#2e3134",
+            "on-tertiary-fixed": "#23005c",
+            "primary": "#3525cd",
+            "inverse-on-surface": "#eff1f5",
+            "tertiary": "#571ac0",
+            "surface-container": "#edeef2",
+            "on-primary": "#ffffff",
+            "surface-container-low": "#f2f3f7",
+            "primary-container": "#4f46e5",
+            "secondary-container": "#39b8fd",
+            "on-secondary": "#ffffff",
+            "on-surface": "#191c1f",
+            "on-tertiary-container": "#e3d5ff",
+            "on-tertiary": "#ffffff",
+            "secondary-fixed": "#c9e6ff",
+            "on-error-container": "#93000a",
+            "tertiary-container": "#6f3dd9",
+            "surface-container-high": "#e7e8ec",
+            "on-secondary-container": "#004666",
+            "on-tertiary-fixed-variant": "#5516be",
+            "outline": "#777587",
+            "inverse-primary": "#c3c0ff",
+            "tertiary-fixed": "#e9ddff",
+            "on-primary-fixed-variant": "#3323cc",
+            "on-surface-variant": "#464555",
+            "on-background": "#191c1f",
+            "surface": "#f8f9fd",
+            "outline-variant": "#c7c4d8"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-sm": "0.5rem",
+            "margin": "2rem",
+            "space-xs": "0.25rem",
+            "space-xl": "1.75rem",
+            "space-md": "1rem",
+            "gutter": "1.5rem",
+            "space-lg": "1.5rem"
+          },
+          "fontFamily": {
+            "label-pill": ["Plus Jakarta Sans"],
+            "page-title-mobile": ["Plus Jakarta Sans"],
+            "body-md-semibold": ["Inter"],
+            "page-title": ["Plus Jakarta Sans"],
+            "numeric-lg": ["Plus Jakarta Sans"],
+            "numeric-md": ["Plus Jakarta Sans"],
+            "small-print": ["Inter"],
+            "numeric-sm": ["Plus Jakarta Sans"],
+            "card-title": ["Plus Jakarta Sans"],
+            "section-title": ["Plus Jakarta Sans"],
+            "body-md": ["Inter"]
+          },
+          "fontSize": {
+            "label-pill": ["13px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "page-title-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "body-md-semibold": ["15px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "page-title": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "numeric-lg": ["22px", { "lineHeight": "28px", "fontWeight": "700" }],
+            "numeric-md": ["15px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "small-print": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "numeric-sm": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "card-title": ["17px", { "lineHeight": "24px", "fontWeight": "700" }],
+            "section-title": ["22px", { "lineHeight": "30px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .roam-canvas-wash {
+      background-color: #f8f9fd;
+      background-image:
+        radial-gradient(ellipse 80% 360px at 15% 0%, rgba(79, 70, 229, 0.08), transparent 70%),
+        radial-gradient(ellipse 70% 320px at 85% 0%, rgba(14, 165, 233, 0.09), transparent 70%);
+      background-repeat: no-repeat;
+    }
+    .roam-dusk {
+      background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
+    }
+    .roam-dusk-glow {
+      box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+    }
+    .roam-card-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .emerald-icon {
+      color: #10b981;
+    }
+    .emerald-badge {
+      background-color: #ecfdf5;
+      color: #059669;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="roam-canvas-wash text-on-surface antialiased min-h-screen">
+<header class="bg-surface-container-lowest dark:bg-inverse-surface border-b border-outline-variant dark:border-outline sticky top-0 z-30 w-full h-14">
+<div class="flex justify-between items-center w-full max-w-7xl mx-auto px-8 h-14">
+<div class="flex items-center gap-8">
+<a class="font-section-title text-section-title text-on-surface dark:text-inverse-on-surface tracking-tight" href="#">Roam Fleet</a>
+<nav class="hidden md:flex items-center gap-6 h-14">
+<a class="text-on-surface-variant dark:text-surface-variant font-body-md text-body-md hover:text-on-surface dark:hover:text-inverse-on-surface transition-colors" href="#">Dashboard</a>
+<a class="text-primary dark:text-inverse-primary font-body-md-semibold text-body-md-semibold border-b-2 border-primary dark:border-inverse-primary pb-1" href="#">Fleet Operations</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-body-md text-body-md hover:text-on-surface dark:hover:text-inverse-on-surface transition-colors" href="#">Driver Operations</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-body-md text-body-md hover:text-on-surface dark:hover:text-inverse-on-surface transition-colors" href="#">Money</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-body-md text-body-md hover:text-on-surface dark:hover:text-inverse-on-surface transition-colors" href="#">Vehicle Operations</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-body-md text-body-md hover:text-on-surface dark:hover:text-inverse-on-surface transition-colors" href="#">Analytics</a>
+</nav>
+</div>
+<div class="flex items-center gap-4">
+<button aria-label="Notifications" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+</button>
+<div class="w-9 h-9 rounded-full bg-primary-fixed text-on-primary-fixed flex items-center justify-center font-label-pill text-label-pill select-none">
+          MB
+        </div>
+</div>
+</div>
+</header>
+<main class="max-w-7xl mx-auto px-8 py-8">
+<div class="flex items-center gap-4 mb-8">
+<button aria-label="Close" class="w-10 h-10 rounded-full bg-surface-container-lowest border border-outline-variant/60 flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+<h1 class="font-page-title text-page-title text-on-surface">Hand over</h1>
+</div>
+<div class="flex items-start gap-6">
+<aside class="w-[280px] shrink-0 bg-surface-container-lowest rounded-[24px] border border-outline-variant/40 roam-card-shadow p-4">
+<nav aria-label="Hand over steps" class="flex flex-col gap-1.5">
+<a class="roam-dusk roam-dusk-glow text-on-primary rounded-[14px] px-4 py-3 flex items-center justify-between font-body-md-semibold text-body-md-semibold transition-all duration-150" href="#">
+<span>1 Papers</span>
+<span class="material-symbols-outlined text-[18px]">arrow_forward</span>
+</a>
+<a class="text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low rounded-[14px] px-4 py-3 flex items-center justify-between font-body-md text-body-md transition-all duration-150" href="#">
+<span>2 Photos</span>
+</a>
+<a class="text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low rounded-[14px] px-4 py-3 flex items-center justify-between font-body-md text-body-md transition-all duration-150" href="#">
+<span>3 Km and fuel</span>
+</a>
+<a class="text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low rounded-[14px] px-4 py-3 flex items-center justify-between font-body-md text-body-md transition-all duration-150" href="#">
+<span>4 Marks</span>
+</a>
+<a class="text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low rounded-[14px] px-4 py-3 flex items-center justify-between font-body-md text-body-md transition-all duration-150" href="#">
+<span>5 Money</span>
+</a>
+<a class="text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low rounded-[14px] px-4 py-3 flex items-center justify-between font-body-md text-body-md transition-all duration-150" href="#">
+<span>6 Sign</span>
+</a>
+</nav>
+</aside>
+<section class="flex-1 min-w-0 bg-surface-container-lowest rounded-[24px] border border-outline-variant/40 roam-card-shadow p-7 flex flex-col gap-6">
+<div class="flex items-center gap-3.5">
+<div class="w-10 h-10 rounded-full emerald-badge flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[24px] emerald-icon" style="font-variation-settings: 'FILL' 1, 'wght' 600;">check_circle</span>
+</div>
+<h2 class="font-section-title text-section-title text-on-surface">Ready to go</h2>
+</div>
+<div class="bg-surface-container-low rounded-[16px] p-5 flex flex-col gap-3.5">
+<h3 class="font-card-title text-card-title text-on-surface">Renter</h3>
+<ul class="flex flex-col gap-3">
+<li class="flex items-center gap-3 font-body-md text-body-md text-on-surface">
+<span class="material-symbols-outlined text-[20px] emerald-icon shrink-0">check</span>
+<span class="tabular-nums">Licence good to 12 Aug 2029</span>
+</li>
+<li class="flex items-center gap-3 font-body-md text-body-md text-on-surface">
+<span class="material-symbols-outlined text-[20px] emerald-icon shrink-0">check</span>
+<span class="tabular-nums">Age 29</span>
+</li>
+<li class="flex items-center gap-3 font-body-md text-body-md text-on-surface">
+<span class="material-symbols-outlined text-[20px] emerald-icon shrink-0">check</span>
+<span>Nothing owed from before</span>
+</li>
+<li class="flex items-center gap-3 font-body-md text-body-md text-on-surface">
+<span class="material-symbols-outlined text-[20px] emerald-icon shrink-0">check</span>
+<span>No do-not-rent mark</span>
+</li>
+</ul>
+</div>
+<div class="bg-surface-container-low rounded-[16px] p-5 flex flex-col gap-3.5">
+<h3 class="font-card-title text-card-title text-on-surface">Car</h3>
+<ul class="flex flex-col gap-3">
+<li class="flex items-center gap-3 font-body-md text-body-md text-on-surface">
+<span class="material-symbols-outlined text-[20px] emerald-icon shrink-0">check</span>
+<span>Safe to drive</span>
+</li>
+<li class="flex items-center gap-3 font-body-md text-body-md text-on-surface">
+<span class="material-symbols-outlined text-[20px] emerald-icon shrink-0">check</span>
+<span class="tabular-nums">Fitness and registration to 30 Sep 2027</span>
+</li>
+<li class="flex items-center gap-3 font-body-md text-body-md text-on-surface">
+<span class="material-symbols-outlined text-[20px] emerald-icon shrink-0">check</span>
+<span class="tabular-nums">Insurance to 14 Jun 2027, covers renting</span>
+</li>
+<li class="flex items-center gap-3 font-body-md text-body-md text-on-surface">
+<span class="material-symbols-outlined text-[20px] emerald-icon shrink-0">check</span>
+<span>No driver on this car</span>
+</li>
+<li class="flex items-center gap-3 font-body-md text-body-md text-on-surface">
+<span class="material-symbols-outlined text-[20px] emerald-icon shrink-0">check</span>
+<span>Not in the shop</span>
+</li>
+</ul>
+</div>
+<div class="flex justify-end pt-2">
+<button class="roam-dusk roam-dusk-glow text-on-primary h-12 px-7 rounded-[14px] font-body-md-semibold text-body-md-semibold inline-flex items-center justify-center active:scale-95 transition-all duration-150" type="button">
+            Next
+          </button>
+</div>
+</section>
+<aside class="w-[320px] shrink-0 bg-surface-container-lowest rounded-[24px] border border-outline-variant/40 roam-card-shadow overflow-hidden">
+<div class="roam-dusk p-6 text-on-primary flex flex-col gap-3">
+<div class="flex items-center justify-between gap-2">
+<span class="bg-surface-container-lowest text-on-surface border border-outline-variant/50 rounded-lg px-2.5 py-1 font-numeric-sm text-numeric-sm tabular-nums">5138KT</span>
+<span class="bg-surface-container-lowest/20 text-on-primary rounded-full px-3 py-1 font-label-pill text-label-pill tabular-nums">R-1042</span>
+</div>
+<h2 class="font-section-title text-section-title text-on-primary">Toyota Roomy 2019</h2>
+</div>
+<div class="p-6">
+<div class="flex items-center justify-between gap-2">
+<div class="flex flex-col">
+<span class="font-small-print text-small-print text-on-surface-variant">Out</span>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface tabular-nums">Mon 11 Jan</span>
+<span class="font-small-print text-small-print text-on-surface-variant tabular-nums">2:00 PM</span>
+</div>
+<div class="flex flex-col items-center gap-1 px-2">
+<span class="material-symbols-outlined text-[18px] text-primary">directions_car</span>
+<span class="font-label-pill text-label-pill text-primary tabular-nums whitespace-nowrap">3 days</span>
+</div>
+<div class="flex flex-col text-right">
+<span class="font-small-print text-small-print text-on-surface-variant">Back</span>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface tabular-nums">Thu 14 Jan</span>
+<span class="font-small-print text-small-print text-on-surface-variant tabular-nums">2:00 PM</span>
+</div>
+</div>
+</div>
+<div class="relative flex items-center">
+<div class="w-4 h-8 bg-background rounded-r-full border-y border-r border-outline-variant/40 -ml-px"></div>
+<div class="flex-1 border-t-2 border-dashed border-outline-variant/60 mx-1"></div>
+<div class="w-4 h-8 bg-background rounded-l-full border-y border-l border-outline-variant/40 -mr-px"></div>
+</div>
+<div class="p-6 flex items-center gap-3.5">
+<div class="w-11 h-11 rounded-full bg-primary-fixed text-on-primary-fixed flex items-center justify-center font-card-title text-card-title shrink-0">
+            SM
+          </div>
+<div class="flex flex-col">
+<span class="font-small-print text-small-print text-on-surface-variant">Renter</span>
+<span class="font-card-title text-card-title text-on-surface">Shanice Morgan</span>
+</div>
+</div>
+</aside>
+</div>
+</main>
+</body></html>

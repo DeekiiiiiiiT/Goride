@@ -198,8 +198,12 @@ export function AppTopNav({
             />
           ) : null}
 
-          {nav.fleetOps.visible && (nav.fleetOps.fuel || nav.fleetOps.toll) ? (
+          {nav.fleetOps.visible && (nav.fleetOps.rentals || nav.fleetOps.fuel || nav.fleetOps.toll) ? (
             <TopMenu label="Fleet Operations" active={fleetOpsIsActive}>
+              {nav.fleetOps.rentals ? (
+                <LeafItems items={[nav.fleetOps.rentals]} currentPage={currentPage} onNavigate={go} />
+              ) : null}
+              {nav.fleetOps.rentals && (nav.fleetOps.fuel || nav.fleetOps.toll) ? <DropdownMenuSeparator /> : null}
               {nav.fleetOps.fuel ? (
                 <>
                   <DropdownMenuLabel>{nav.fleetOps.fuel.label}</DropdownMenuLabel>

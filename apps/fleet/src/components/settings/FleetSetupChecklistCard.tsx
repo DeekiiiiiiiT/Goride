@@ -8,7 +8,7 @@ import { OnPhone } from '../phone/PhoneFrame';
 
 const STORAGE_KEY = 'roam_fleet_setup_checklist';
 
-type ChecklistItem = { id: string; label: string; lines: Array<'rideshare' | 'rush_delivery' | 'both'> };
+type ChecklistItem = { id: string; label: string; lines: Array<'rideshare' | 'rush_delivery' | 'both' | 'rental'> };
 
 const ITEMS: ChecklistItem[] = [
   { id: 'import-trips', label: 'Import first rideshare trip batch', lines: ['rideshare', 'both'] },
@@ -17,6 +17,8 @@ const ITEMS: ChecklistItem[] = [
   { id: 'invite-courier', label: 'Invite your first courier', lines: ['rush_delivery', 'both'] },
   { id: 'assign-vehicles', label: 'Assign vehicles to drivers or couriers', lines: ['rideshare', 'rush_delivery', 'both'] },
   { id: 'scope-switcher', label: 'Check that the Rideshare / Delivery switch filters reports', lines: ['both'] },
+  { id: 'rental-price', label: 'Offer your first car for rent', lines: ['rental'] },
+  { id: 'rental-agreement', label: 'Add your rental agreement wording', lines: ['rental'] },
   { id: 'recon-week', label: 'Check one week by hand before settling', lines: ['rush_delivery', 'both'] },
 ];
 
@@ -57,6 +59,7 @@ export function FleetSetupChecklistCard() {
     const hasRush = serviceLines.includes('rush_delivery');
     if (hasRide && hasRush) return 'both' as const;
     if (hasRush) return 'rush_delivery' as const;
+    if (!hasRide && serviceLines.includes('rental')) return 'rental' as const;
     return 'rideshare' as const;
   }, [serviceLines]);
 

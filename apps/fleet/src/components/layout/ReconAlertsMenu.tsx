@@ -18,6 +18,7 @@ import {
 import { approvalErrorMessage, useReconApprovals } from '../fleet-financials/recon/useReconApprovals';
 import { formatWeekRange } from '../fleet-financials/recon/weekListFormat';
 import { Button } from '../ui/button';
+import { useServiceLineScope } from '../../contexts/ServiceLineScopeContext';
 import { usePermissions } from '../../hooks/usePermissions';
 import { useAuth } from '../auth/AuthContext';
 import { noticeWords, openCheckPayment, useDriverNotices } from '../fleet-financials/settlements/DriverNotices';
@@ -45,7 +46,9 @@ export function bellGroup(
 
 export function useCanSeeReconAlerts(): boolean {
   const { permissions } = usePermissions();
-  return permissions.some((p) => String(p) === 'recon.view' || String(p) === 'recon.approve' || String(p) === 'recon.prepare');
+  // A company that only rents cars out has no driver weeks to reconcile.
+  const { rideshareVisible, rushVisible } = useServiceLineScope();
+  return (rideshareVisible || rushVisible) && permissions.some((p) => String(p) === 'recon.view' || String(p) === 'recon.approve' || String(p) === 'recon.prepare');
 }
 
 /** Desktop top bar. Shown only to people who can see Week Reconciliation. Phones and tablets have one bell (PhoneTopBar). */

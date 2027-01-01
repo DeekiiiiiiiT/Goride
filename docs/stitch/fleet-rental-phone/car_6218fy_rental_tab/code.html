@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Car - 6218FY (Rental Tab)</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-error": "#ffffff",
+            "inverse-on-surface": "#f0efff",
+            "on-secondary-container": "#004666",
+            "on-primary-container": "#dad7ff",
+            "surface": "#fbf8ff",
+            "outline-variant": "#c7c4d8",
+            "primary-container": "#4f46e5",
+            "on-error-container": "#93000a",
+            "on-surface-variant": "#464555",
+            "on-secondary-fixed": "#001e2f",
+            "on-tertiary-fixed": "#23005c",
+            "surface-container-low": "#f3f2ff",
+            "primary": "#3525cd",
+            "surface-container-lowest": "#ffffff",
+            "tertiary": "#571ac0",
+            "error-container": "#ffdad6",
+            "surface-dim": "#d4d8f7",
+            "secondary-fixed-dim": "#89ceff",
+            "inverse-primary": "#c3c0ff",
+            "tertiary-container": "#6f3dd9",
+            "surface-container-high": "#e5e7ff",
+            "outline": "#777587",
+            "secondary-container": "#39b8fd",
+            "background": "#fbf8ff",
+            "surface-container": "#ececff",
+            "secondary-fixed": "#c9e6ff",
+            "secondary": "#006591",
+            "tertiary-fixed": "#e9ddff",
+            "on-background": "#151a31",
+            "surface-bright": "#fbf8ff",
+            "on-tertiary": "#ffffff",
+            "on-surface": "#151a31",
+            "on-primary-fixed": "#0f0069",
+            "on-tertiary-container": "#e3d5ff",
+            "on-secondary-fixed-variant": "#004c6e",
+            "error": "#ba1a1a",
+            "on-primary": "#ffffff",
+            "on-secondary": "#ffffff",
+            "primary-fixed-dim": "#c3c0ff",
+            "primary-fixed": "#e2dfff",
+            "on-tertiary-fixed-variant": "#5516be",
+            "surface-variant": "#dde1ff",
+            "tertiary-fixed-dim": "#d0bcff",
+            "surface-container-highest": "#dde1ff",
+            "inverse-surface": "#2a2f47",
+            "surface-tint": "#4d44e3",
+            "on-primary-fixed-variant": "#3323cc"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-md": "1rem",
+            "margin": "1.25rem",
+            "space-xs": "0.25rem",
+            "gutter": "1rem",
+            "space-sm": "0.5rem",
+            "space-lg": "1.25rem",
+            "space-xl": "1.5rem"
+          },
+          "fontFamily": {
+            "small-print": ["Inter"],
+            "label-chip": ["Plus Jakarta Sans"],
+            "top-bar-title": ["Plus Jakarta Sans"],
+            "display-lg": ["Plus Jakarta Sans"],
+            "card-title": ["Plus Jakarta Sans"],
+            "title-sm": ["Plus Jakarta Sans"],
+            "body-md": ["Inter"],
+            "label-lg": ["Plus Jakarta Sans"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "body-sm": ["Inter"]
+          },
+          "fontSize": {
+            "small-print": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "label-chip": ["13px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "top-bar-title": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "display-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "card-title": ["17px", { "lineHeight": "22px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "title-sm": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "headline-lg": ["24px", { "lineHeight": "30px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    .roam-card-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .roam-dusk-gradient {
+      background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
+      box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+    }
+    .roam-canvas-wash {
+      background: radial-gradient(circle at 85% 5%, #ececff 0%, #fbf8ff 45%, #f3f2ff 100%);
+    }
+  </style>
+</head>
+<body class="bg-background text-on-background antialiased">
+<div class="w-full max-w-[390px] mx-auto min-h-screen roam-canvas-wash pb-space-xl">
+<!-- 1. Detail Top Bar -->
+<header class="flex items-center justify-between h-16 px-margin bg-surface-container-lowest/80 backdrop-blur-md">
+<div class="flex items-center gap-3">
+<button aria-label="Back" class="w-10 h-10 -ml-2 flex items-center justify-center rounded-full text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[24px]">arrow_back</span>
+</button>
+<h1 class="font-top-bar-title text-top-bar-title text-on-surface tracking-tight">6218FY</h1>
+</div>
+</header>
+<main class="px-margin pt-space-sm flex flex-col gap-gutter">
+<!-- 2. Slim Car Header -->
+<section class="flex items-center gap-3.5 py-1">
+<div class="w-12 h-12 rounded-[16px] bg-surface-container flex items-center justify-center shrink-0 border border-outline-variant/40">
+<span class="material-symbols-outlined text-[24px] text-on-surface-variant">directions_car</span>
+</div>
+<div class="flex flex-col">
+<h2 class="font-card-title text-card-title text-on-surface">Toyota Voxy 2017</h2>
+</div>
+</section>
+<!-- 3. Tab Row -->
+<nav aria-label="Vehicle sections" class="flex items-center justify-between p-1 rounded-[16px] bg-surface-container-low border border-outline-variant/30">
+<button class="flex-1 py-2 px-2 rounded-xl font-label-chip text-label-chip text-on-surface-variant hover:text-on-surface transition-colors text-center" type="button">
+          Overview
+        </button>
+<button class="flex-1 py-2 px-2 rounded-xl font-label-chip text-label-chip text-on-surface-variant hover:text-on-surface transition-colors text-center" type="button">
+          Papers
+        </button>
+<button class="flex-1 py-2 px-2 rounded-xl font-label-chip text-label-chip text-on-surface-variant hover:text-on-surface transition-colors text-center" type="button">
+          Service
+        </button>
+<button aria-current="page" class="flex-1 py-2 px-2 rounded-xl font-label-chip text-label-chip bg-primary-container text-on-primary shadow-sm text-center" type="button">
+          Rental
+        </button>
+</nav>
+<!-- 4. "Now" Card -->
+<section class="bg-surface-container-lowest rounded-[24px] p-space-lg border border-surface-container-high roam-card-shadow flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<h3 class="font-card-title text-card-title text-on-surface">Now</h3>
+</div>
+<!-- Boarding-pass style sub-card -->
+<div class="bg-surface-container-low rounded-[16px] p-space-md flex flex-col gap-3">
+<div class="flex items-center justify-between gap-2">
+<span class="font-title-sm text-title-sm text-on-surface">Devon Pryce</span>
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-label-chip text-label-chip bg-secondary-fixed text-on-secondary-fixed-variant">
+<span class="material-symbols-outlined text-[16px]">directions_car</span>
+              Out
+            </span>
+</div>
+<div class="h-px bg-outline-variant/40 border-dashed"></div>
+<div class="flex items-center gap-1.5 text-on-surface-variant">
+<span class="material-symbols-outlined text-[16px]">schedule</span>
+<span class="font-body-sm text-body-sm">Back Sat 16 Jan, 8:00 AM</span>
+</div>
+</div>
+<button class="w-full h-[52px] rounded-[14px] roam-dusk-gradient font-label-lg text-label-lg text-on-primary flex items-center justify-center active:scale-[0.98] transition-all duration-200" type="button">
+          Open rental
+        </button>
+</section>
+<!-- 5. "For rent" Card -->
+<section class="bg-surface-container-lowest rounded-[24px] p-space-lg border border-surface-container-high roam-card-shadow flex flex-col gap-space-md">
+<div class="flex items-center justify-between">
+<h3 class="font-card-title text-card-title text-on-surface">For rent</h3>
+<!-- Green toggle switch in "On" state -->
+<button aria-checked="true" aria-label="For rent toggle" class="relative inline-flex h-7 w-12 shrink-0 cursor-pointer items-center rounded-full transition-colors duration-200 focus:outline-none" id="forRentToggle" role="switch" style="background-color: #16a34a;" type="button">
+<span class="inline-block h-5 w-5 transform rounded-full bg-surface-container-lowest shadow-sm transition duration-200 translate-x-6"></span>
+</button>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant">
+          Day <span class="font-title-sm text-title-sm text-on-surface">J$9,500</span> · Week <span class="font-title-sm text-title-sm text-on-surface">J$56,000</span> · 30 days <span class="font-title-sm text-title-sm text-on-surface">J$205,000</span>
+</p>
+<button class="w-full h-[52px] rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant font-label-lg text-label-lg text-on-surface flex items-center justify-center hover:bg-surface-container-low active:scale-[0.98] transition-all duration-200" type="button">
+          Change price
+        </button>
+</section>
+<!-- 6. "Past rentals" Card -->
+<section class="bg-surface-container-lowest rounded-[24px] p-space-lg border border-surface-container-high roam-card-shadow flex flex-col gap-space-md">
+<h3 class="font-card-title text-card-title text-on-surface">Past rentals</h3>
+<div class="flex flex-col">
+<!-- Row 1 -->
+<div class="flex items-center justify-between py-3 border-b border-outline-variant/40">
+<span class="font-body-sm text-body-sm text-on-surface">Rohan Bailey · <span class="text-on-surface-variant">20 – 27 Dec</span></span>
+<span class="font-title-sm text-title-sm text-on-surface">J$56,000</span>
+</div>
+<!-- Row 2 -->
+<div class="flex items-center justify-between py-3 border-b border-outline-variant/40">
+<span class="font-body-sm text-body-sm text-on-surface">Paul Hinds · <span class="text-on-surface-variant">5 – 8 Dec</span></span>
+<span class="font-title-sm text-title-sm text-on-surface">J$28,500</span>
+</div>
+<!-- Row 3 -->
+<div class="flex items-center justify-between pt-3 pb-1">
+<span class="font-body-sm text-body-sm text-on-surface">Simone Clarke · <span class="text-on-surface-variant">14 – 16 Nov</span></span>
+<span class="font-title-sm text-title-sm text-on-surface">J$19,000</span>
+</div>
+</div>
+</section>
+</main>
+</div>
+</body></html>

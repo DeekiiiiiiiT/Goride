@@ -20,7 +20,7 @@ export type PnlCategory = { kind: string; category: string; amount: number };
 export type PnlPeriodInput = {
   platforms: FinanceTotalsPlatform[];
   categories: PnlCategory[];
-  moneyIn: { fares: number; tips: number; otherIncome: number; total: number };
+  moneyIn: { fares: number; tips: number; otherIncome: number; rentalIncome?: number; total: number };
   moneyOut: {
     fuel: number;
     tolls: number;
@@ -46,6 +46,7 @@ export type PnlLineKey =
   | 'platformFees'
   | 'tips'
   | 'otherIncome'
+  | 'rentalIncome'
   | 'driverPay'
   | 'fuel'
   | 'tolls'
@@ -154,6 +155,7 @@ type Pieces = {
   platformFees: number;
   tips: number;
   otherIncome: number;
+  rentalIncome: number;
   driverPay: number;
   fuel: number;
   tolls: number;
@@ -168,7 +170,7 @@ type Pieces = {
 };
 
 /**
- * Split one period into statement pieces. Fares − fees + tips + other = Overview money in,
+ * Split one period into statement pieces. Fares − fees + tips + other + rental = Overview money in,
  * and the cost lines add up to Overview money out (insurance takes whatever of "fixed" is not
  * licences or other bills, so the spread-over-months fix in fixed stays exact).
  */
@@ -203,6 +205,7 @@ export function pnlPieces(p: PnlPeriodInput): Pieces {
     platformFees: fees,
     tips: r2(n(p.moneyIn.tips)),
     otherIncome: r2(n(p.moneyIn.otherIncome)),
+    rentalIncome: r2(n(p.moneyIn.rentalIncome)),
     driverPay: r2(n(p.moneyOut.driverPay)),
     fuel: r2(n(p.moneyOut.fuel)),
     tolls: r2(n(p.moneyOut.tolls)),
@@ -218,7 +221,7 @@ export function pnlPieces(p: PnlPeriodInput): Pieces {
 }
 
 function totalsOf(x: Pieces) {
-  const revenue = r2(x.fares - x.platformFees + x.tips + x.otherIncome);
+  const revenue = r2(x.fares - x.platformFees + x.tips + x.otherIncome + x.rentalIncome);
   const grossProfit = r2(revenue - x.driverPay - x.fuel - x.tolls);
   const beforeDepreciation = r2(grossProfit - x.maintenance - x.insurance + (x.insuranceShare ?? 0) - x.licences - x.otherCosts);
   const profitBeforeTax = r2(beforeDepreciation - (x.depreciation ?? 0) - (x.loanInterest ?? 0) + (x.carSale ?? 0));
@@ -242,11 +245,19 @@ export function buildProfitLoss(current: PnlPeriodInput, compare: PnlPeriodInput
     page: string | null,
   ): PnlLine => ({ key, label, note, amount, compare: p ? prev : null, page });
 
-  const revenueLines: PnlLine[] = [
+  const has = (v: number | undefined) => Math.abs(v ?? 0) > 0.005;
+  const hasRental = has(c.rentalIncome) || has(p?.rentalIncome);
+  // A company that only rents cars has no fares and no drivers to pay, so those lines would only be J$0.
+  const rentalOnly = hasRental && ![c, p].some((x) => x && (has(x.fares) || has(x.platformFees) || has(x.tips) || has(x.driverPay)));
+
+  const revenueLines: PnlLine[] = rentalOnly ? [] : [
     line('fares', 'Fares', c.faresNote, c.fares, p?.fares ?? null, 'reports'),
     line('platformFees', 'Platform fees', 'What Uber and InDrive kept', neg(c.platformFees), neg(p?.platformFees ?? null), 'reports'),
     line('tips', 'Tips', null, c.tips, p?.tips ?? null, 'reports'),
   ];
+  if (hasRental) {
+    revenueLines.push(line('rentalIncome', 'Rental income', 'Hire and charges, less discounts', c.rentalIncome, p?.rentalIncome ?? null, 'rentals'));
+  }
   if (Math.abs(c.otherIncome) > 0.005 || Math.abs(p?.otherIncome ?? 0) > 0.005) {
     revenueLines.push(line('otherIncome', 'Other income', null, c.otherIncome, p?.otherIncome ?? null, 'fleet-financials'));
   }
@@ -272,7 +283,7 @@ export function buildProfitLoss(current: PnlPeriodInput, compare: PnlPeriodInput
       key: 'carCosts',
       title: 'Costs of running the cars',
       lines: [
-        line('driverPay', 'Driver pay', "Drivers' share of fares, plus tips they kept", neg(c.driverPay), neg(p?.driverPay ?? null), 'driver-settlements'),
+        ...(rentalOnly ? [] : [line('driverPay', 'Driver pay', "Drivers' share of fares, plus tips they kept", neg(c.driverPay), neg(p?.driverPay ?? null), 'driver-settlements')]),
         line('fuel', 'Fuel', 'Company share', neg(c.fuel), neg(p?.fuel ?? null), 'reports'),
         line('tolls', 'Tolls', 'After refunds and paybacks', neg(c.tolls), neg(p?.tolls ?? null), 'reports'),
       ],

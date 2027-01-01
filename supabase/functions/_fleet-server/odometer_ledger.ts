@@ -15,7 +15,8 @@ export type OdometerLedgerSource =
   | "service"
   | "import"
   | "correction"
-  | "pre_shift";
+  | "pre_shift"
+  | "rental";
 
 export type OdometerReferenceType =
   | "fuel_entry"
@@ -24,7 +25,8 @@ export type OdometerReferenceType =
   | "manual"
   | "import_batch"
   | "correction"
-  | "inspection";
+  | "inspection"
+  | "rental_handover";
 
 export type ProjectOdometerInput = {
   organizationId?: string | null;

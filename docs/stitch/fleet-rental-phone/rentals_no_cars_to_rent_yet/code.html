@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Rentals - No cars to rent yet | Roam Fleet</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "secondary-container": "#39b8fd",
+            "secondary-fixed": "#c9e6ff",
+            "tertiary-fixed-dim": "#d0bcff",
+            "outline-variant": "#c7c4d8",
+            "inverse-surface": "#2a2f47",
+            "surface-container-lowest": "#ffffff",
+            "primary-container": "#4f46e5",
+            "error-container": "#ffdad6",
+            "tertiary-container": "#6f3dd9",
+            "on-tertiary": "#ffffff",
+            "surface-container-high": "#e5e7ff",
+            "on-primary-fixed": "#0f0069",
+            "on-primary-container": "#dad7ff",
+            "on-secondary-container": "#004666",
+            "secondary": "#006591",
+            "background": "#fbf8ff",
+            "on-surface-variant": "#464555",
+            "outline": "#777587",
+            "on-primary-fixed-variant": "#3323cc",
+            "on-primary": "#ffffff",
+            "on-error-container": "#93000a",
+            "on-secondary-fixed-variant": "#004c6e",
+            "primary-fixed-dim": "#c3c0ff",
+            "surface-dim": "#d4d8f7",
+            "on-secondary-fixed": "#001e2f",
+            "on-tertiary-container": "#e3d5ff",
+            "inverse-on-surface": "#f0efff",
+            "secondary-fixed-dim": "#89ceff",
+            "surface-container": "#ececff",
+            "on-tertiary-fixed-variant": "#5516be",
+            "error": "#ba1a1a",
+            "surface": "#fbf8ff",
+            "tertiary-fixed": "#e9ddff",
+            "primary-fixed": "#e2dfff",
+            "on-background": "#151a31",
+            "surface-variant": "#dde1ff",
+            "surface-tint": "#4d44e3",
+            "surface-container-low": "#f3f2ff",
+            "on-secondary": "#ffffff",
+            "surface-container-highest": "#dde1ff",
+            "tertiary": "#571ac0",
+            "primary": "#3525cd",
+            "on-tertiary-fixed": "#23005c",
+            "on-surface": "#151a31",
+            "inverse-primary": "#c3c0ff",
+            "on-error": "#ffffff",
+            "surface-bright": "#fbf8ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "margin": "1.25rem",
+            "space-lg": "1.25rem",
+            "space-xl": "1.5rem",
+            "gutter": "1rem",
+            "space-md": "1rem"
+          },
+          "fontFamily": {
+            "small-print": ["Inter"],
+            "card-title": ["Plus Jakarta Sans"],
+            "label-chip": ["Plus Jakarta Sans"],
+            "label-lg": ["Plus Jakarta Sans"],
+            "display-lg": ["Plus Jakarta Sans"],
+            "top-bar-title": ["Plus Jakarta Sans"],
+            "title-sm": ["Plus Jakarta Sans"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "body-md": ["Inter"],
+            "body-sm": ["Inter"]
+          },
+          "fontSize": {
+            "small-print": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "card-title": ["17px", { "lineHeight": "22px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "label-chip": ["13px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "display-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "top-bar-title": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "title-sm": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "headline-lg": ["24px", { "lineHeight": "30px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface antialiased overflow-hidden">
+<div class="relative w-full max-w-[390px] mx-auto h-screen flex flex-col bg-background">
+<!-- Top App Bar -->
+<header class="bg-surface-container-lowest dark:bg-inverse-surface flex justify-between items-center w-full h-16 px-margin max-w-md mx-auto shrink-0">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-primary dark:text-inverse-primary" data-icon="directions_car">directions_car</span>
+<h1 class="text-top-bar-title font-top-bar-title text-on-surface dark:text-inverse-on-surface font-extrabold tracking-tight">Rentals</h1>
+</div>
+<button aria-label="Notifications" class="p-2 rounded-full text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+</button>
+</header>
+<!-- Main Content Canvas -->
+<main class="flex-1 flex flex-col justify-between px-margin pt-3 pb-24">
+<!-- Segmented Tab Control -->
+<nav aria-label="Rentals sections" class="bg-surface-container-low p-1 rounded-full flex items-center justify-between shrink-0">
+<button class="flex-1 py-2 px-2 rounded-full font-label-chip text-label-chip text-on-surface-variant hover:text-on-surface transition-all duration-200 text-center" type="button">
+          Bookings
+        </button>
+<button aria-current="page" class="flex-1 py-2 px-2 rounded-full font-label-chip text-label-chip bg-gradient-to-r from-primary-container to-secondary-container text-on-primary shadow-[0_6px_16px_-6px_rgba(79,70,229,0.45)] text-center transition-all duration-200" type="button">
+          Calendar
+        </button>
+<button class="flex-1 py-2 px-2 rounded-full font-label-chip text-label-chip text-on-surface-variant hover:text-on-surface transition-all duration-200 text-center" type="button">
+          Renters
+        </button>
+<button class="flex-1 py-2 px-2 rounded-full font-label-chip text-label-chip text-on-surface-variant hover:text-on-surface transition-all duration-200 text-center" type="button">
+          Prices
+        </button>
+</nav>
+<!-- Centered Empty State -->
+<section class="flex-1 flex flex-col items-center justify-center text-center px-2">
+<div class="w-44 h-44 flex items-center justify-center mb-5">
+<svg class="w-full h-full" fill="none" viewbox="0 0 180 180" xmlns="http://www.w3.org/2000/svg">
+<!-- Soft atmospheric circle -->
+<circle cx="90" cy="90" fill="#ececff" r="72"></circle>
+<circle cx="90" cy="90" fill="#e2dfff" opacity="0.6" r="56"></circle>
+<!-- Blank boarding pass / ticket -->
+<g transform="rotate(-8 90 92)">
+<rect fill="#ffffff" height="72" rx="14" stroke="#4f46e5" stroke-width="2.5" width="112" x="34" y="54"></rect>
+<!-- Ticket notches -->
+<circle cx="34" cy="90" fill="#ececff" r="6"></circle>
+<circle cx="146" cy="90" fill="#ececff" r="6"></circle>
+<path d="M40 90H140" stroke="#c7c4d8" stroke-dasharray="4 4" stroke-linecap="round" stroke-width="1.75"></path>
+<!-- Subtle blank placeholder bars -->
+<rect fill="#e2dfff" height="6" rx="3" width="44" x="48" y="68"></rect>
+<rect fill="#e2dfff" height="6" rx="3" width="60" x="48" y="102"></rect>
+<rect fill="#ececff" height="5" rx="2.5" width="32" x="48" y="112"></rect>
+</g>
+<!-- Car key resting on ticket -->
+<g transform="rotate(14 106 86)">
+<!-- Key fob body -->
+<rect fill="#ffffff" height="44" rx="10" stroke="#0ea5e9" stroke-width="2.5" width="34" x="88" y="52"></rect>
+<circle cx="105" cy="64" fill="#e2dfff" r="4" stroke="#4f46e5" stroke-width="2"></circle>
+<rect fill="#0ea5e9" height="5" opacity="0.45" rx="2.5" width="16" x="97" y="75"></rect>
+<rect fill="#4f46e5" height="5" opacity="0.35" rx="2.5" width="16" x="97" y="83"></rect>
+<!-- Key blade -->
+<path d="M101 96V124C101 126.209 102.791 128 105 128C107.209 128 109 126.209 109 124V96" fill="#ffffff" stroke="#4f46e5" stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5"></path>
+<path d="M109 112H114M109 119H113" stroke="#4f46e5" stroke-linecap="round" stroke-width="2.5"></path>
+</g>
+</svg>
+</div>
+<h2 class="font-headline-lg text-headline-lg font-extrabold text-on-surface tracking-tight">
+          No cars to rent yet
+        </h2>
+</section>
+<!-- Stacked Action Buttons -->
+<div class="flex flex-col gap-3 w-full shrink-0">
+<button class="w-full h-[52px] rounded-[14px] bg-gradient-to-r from-primary-container to-secondary-container text-on-primary font-label-lg text-label-lg flex items-center justify-center gap-2.5 shadow-[0_10px_24px_-8px_rgba(79,70,229,0.45)] active:scale-[0.98] transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="key">key</span>
+<span>Offer a car for rent</span>
+</button>
+<button class="w-full h-[52px] rounded-[14px] bg-surface-container-lowest border border-outline-variant text-on-surface font-label-lg text-label-lg flex items-center justify-center gap-2.5 hover:bg-surface-container-low active:scale-[0.98] transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="add">add</span>
+<span>Add a new car</span>
+</button>
+</div>
+</main>
+<!-- Bottom Navigation Bar -->
+<nav aria-label="Primary navigation" class="bg-surface-container-lowest dark:bg-inverse-surface fixed bottom-0 left-0 right-0 w-full z-50 flex justify-around items-center px-2 py-2 max-w-[390px] mx-auto shadow-[0_-8px_24px_-12px_rgba(79,70,229,0.12)]">
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant px-3 py-1.5 rounded-xl hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined" data-icon="dashboard">dashboard</span>
+<span class="font-label-chip text-label-chip mt-0.5">Dashboard</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant px-3 py-1.5 rounded-xl hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined" data-icon="badge">badge</span>
+<span class="font-label-chip text-label-chip mt-0.5">Drivers</span>
+</a>
+<a aria-current="page" class="flex flex-col items-center justify-center bg-primary-container dark:bg-primary text-on-primary-container dark:text-on-primary rounded-xl px-3 py-1.5 active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined" data-icon="directions_car" data-weight="fill" style="font-variation-settings: 'FILL' 1;">directions_car</span>
+<span class="font-label-chip text-label-chip mt-0.5">Vehicles</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant px-3 py-1.5 rounded-xl hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined" data-icon="more_horiz">more_horiz</span>
+<span class="font-label-chip text-label-chip mt-0.5">More</span>
+</a>
+</nav>
+</div>
+</body></html>

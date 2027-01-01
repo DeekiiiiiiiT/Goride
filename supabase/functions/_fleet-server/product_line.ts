@@ -2,6 +2,7 @@
  * Product line scoping — Roam Fleet (rideshare) vs Roam Enterprise (multi-vertical).
  */
 import type { Context } from "npm:hono@4.3.11";
+import { isFleetBusinessType } from "../_shared/serviceLines.ts";
 
 export type ProductLine = "fleet" | "enterprise";
 
@@ -38,7 +39,7 @@ export function inferProductLineFromUser(meta: Record<string, unknown> | undefin
   const pl = meta?.productLine;
   if (isProductLine(pl)) return pl;
   const bt = meta?.businessType;
-  if (bt === "rideshare") return "fleet";
+  if (isFleetBusinessType(bt)) return "fleet";
   if (typeof bt === "string" && bt.length > 0) return "enterprise";
   return "enterprise";
 }

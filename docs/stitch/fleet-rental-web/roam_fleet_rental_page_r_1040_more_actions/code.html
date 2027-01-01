@@ -1,0 +1,481 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — R-1040</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-surface-variant": "#464555",
+            "on-secondary-fixed": "#001e2f",
+            "tertiary-fixed": "#e9ddff",
+            "tertiary-fixed-dim": "#d0bcff",
+            "inverse-on-surface": "#eff1f5",
+            "background": "#f8f9fd",
+            "on-tertiary": "#ffffff",
+            "on-primary-fixed-variant": "#3323cc",
+            "surface-bright": "#f8f9fd",
+            "error": "#ba1a1a",
+            "on-secondary-container": "#004666",
+            "primary-fixed-dim": "#c3c0ff",
+            "on-error": "#ffffff",
+            "surface-container-high": "#e7e8ec",
+            "primary": "#3525cd",
+            "on-error-container": "#93000a",
+            "on-primary-container": "#dad7ff",
+            "on-secondary": "#ffffff",
+            "on-primary": "#ffffff",
+            "on-surface": "#191c1f",
+            "on-primary-fixed": "#0f0069",
+            "primary-container": "#4f46e5",
+            "surface-container-lowest": "#ffffff",
+            "surface-dim": "#d9dade",
+            "secondary": "#006591",
+            "on-background": "#191c1f",
+            "on-secondary-fixed-variant": "#004c6e",
+            "secondary-fixed": "#c9e6ff",
+            "inverse-primary": "#c3c0ff",
+            "surface-tint": "#4d44e3",
+            "outline-variant": "#c7c4d8",
+            "on-tertiary-fixed": "#23005c",
+            "surface-container-low": "#f2f3f7",
+            "inverse-surface": "#2e3134",
+            "on-tertiary-container": "#e3d5ff",
+            "secondary-fixed-dim": "#89ceff",
+            "tertiary": "#571ac0",
+            "tertiary-container": "#6f3dd9",
+            "outline": "#777587",
+            "surface": "#f8f9fd",
+            "on-tertiary-fixed-variant": "#5516be",
+            "secondary-container": "#39b8fd",
+            "error-container": "#ffdad6",
+            "surface-container": "#edeef2",
+            "surface-container-highest": "#e1e2e6",
+            "primary-fixed": "#e2dfff",
+            "surface-variant": "#e1e2e6"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xl": "1.75rem",
+            "margin": "2rem",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "space-md": "1rem",
+            "space-lg": "1.5rem",
+            "gutter": "1.5rem"
+          },
+          "fontFamily": {
+            "page-title-mobile": ["Plus Jakarta Sans"],
+            "small-print": ["Inter"],
+            "body-md-semibold": ["Inter"],
+            "page-title": ["Plus Jakarta Sans"],
+            "numeric-md": ["Plus Jakarta Sans"],
+            "numeric-sm": ["Plus Jakarta Sans"],
+            "card-title": ["Plus Jakarta Sans"],
+            "label-pill": ["Plus Jakarta Sans"],
+            "section-title": ["Plus Jakarta Sans"],
+            "body-md": ["Inter"],
+            "numeric-lg": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "page-title-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "small-print": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "body-md-semibold": ["15px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "page-title": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "numeric-md": ["15px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "numeric-sm": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "card-title": ["17px", { "lineHeight": "24px", "fontWeight": "700" }],
+            "label-pill": ["13px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "section-title": ["22px", { "lineHeight": "30px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "numeric-lg": ["22px", { "lineHeight": "28px", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+      vertical-align: middle;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .canvas-wash {
+      background-image:
+        radial-gradient(ellipse 80% 50% at 15% -10%, rgba(79, 70, 229, 0.08), transparent 60%),
+        radial-gradient(ellipse 65% 45% at 85% -5%, rgba(57, 184, 253, 0.11), transparent 55%),
+        radial-gradient(ellipse 50% 40% at 50% 10%, rgba(233, 221, 255, 0.25), transparent 60%);
+      background-repeat: no-repeat;
+      background-size: 100% 380px;
+    }
+    .roam-card {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.22);
+    }
+    .roam-dusk-glow {
+      box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface canvas-wash min-h-screen antialiased">
+<!-- Top Navigation Bar -->
+<header class="sticky top-0 z-40 w-full h-14 bg-surface-container-lowest dark:bg-inverse-surface border-b border-outline-variant dark:border-outline">
+<div class="flex justify-between items-center w-full max-w-7xl mx-auto px-8 h-14">
+<div class="flex items-center gap-8 h-full">
+<!-- Brand Logo -->
+<a class="flex items-center gap-2.5 shrink-0" href="#">
+<span class="w-7 h-7 rounded-lg bg-gradient-to-br from-primary-container to-secondary-container flex items-center justify-center text-on-primary">
+<span class="material-symbols-outlined text-[18px]">directions_car</span>
+</span>
+<span class="font-section-title text-section-title text-on-surface dark:text-inverse-on-surface tracking-tight">Roam Fleet</span>
+</a>
+<!-- Navigation Links -->
+<nav class="hidden md:flex items-center gap-6 h-full">
+<a class="text-on-surface-variant dark:text-surface-variant font-body-md text-body-md hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high px-2 py-1 rounded-lg transition-all duration-150" href="#">Dashboard</a>
+<a class="text-primary dark:text-inverse-primary font-body-md-semibold text-body-md-semibold border-b-2 border-primary dark:border-inverse-primary pb-1 pt-1 transition-all duration-150" href="#">Fleet Operations</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-body-md text-body-md hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high px-2 py-1 rounded-lg transition-all duration-150" href="#">Driver Operations</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-body-md text-body-md hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high px-2 py-1 rounded-lg transition-all duration-150" href="#">Money</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-body-md text-body-md hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high px-2 py-1 rounded-lg transition-all duration-150" href="#">Vehicle Operations</a>
+<a class="text-on-surface-variant dark:text-surface-variant font-body-md text-body-md hover:text-on-surface dark:hover:text-inverse-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high px-2 py-1 rounded-lg transition-all duration-150" href="#">Analytics</a>
+</nav>
+</div>
+<!-- Trailing Actions -->
+<div class="flex items-center gap-3">
+<button aria-label="Notifications" class="relative w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+<span class="absolute top-2 right-2 w-2 h-2 rounded-full bg-primary-container"></span>
+</button>
+<div class="w-9 h-9 rounded-full bg-gradient-to-br from-primary-fixed to-secondary-fixed flex items-center justify-center font-label-pill text-label-pill text-on-primary-fixed select-none">
+          MB
+        </div>
+</div>
+</div>
+</header>
+<!-- Main Content Container -->
+<main class="max-w-7xl mx-auto px-8 py-8 space-y-6">
+<!-- Page Header Row -->
+<div class="flex flex-wrap items-center justify-between gap-4">
+<div class="flex items-center gap-4">
+<button aria-label="Back to Fleet Operations" class="w-11 h-11 rounded-full bg-surface-container-lowest border border-outline-variant/70 flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[20px]">arrow_back</span>
+</button>
+<h1 class="font-page-title text-page-title text-on-surface tabular-nums">R-1040</h1>
+</div>
+<div class="flex items-center gap-3">
+<button class="h-12 px-5 rounded-[14px] bg-surface-container-lowest border border-outline-variant text-on-surface font-body-md-semibold text-body-md-semibold hover:bg-surface-container-low active:scale-95 transition-all duration-150" type="button">
+          Take payment
+        </button>
+<div class="relative"><button class="h-12 px-5 rounded-[14px] bg-surface-container-lowest border border-outline-variant text-on-surface font-body-md-semibold text-body-md-semibold inline-flex items-center gap-1.5 hover:bg-surface-container-low active:scale-95 transition-all duration-150" type="button"><span>More</span><span class="material-symbols-outlined text-[18px]">expand_more</span></button><div class="absolute right-0 top-full mt-2 z-50 w-[300px] bg-white rounded-[20px] shadow-[0_12px_32px_rgba(15,23,42,0.12)] border border-slate-100 py-2"><button class="w-full h-[52px] px-4 flex items-center gap-3 text-slate-800 hover:bg-slate-50 transition-colors text-left" type="button"><span class="material-symbols-outlined text-[20px] text-slate-600">account_balance_wallet</span><span class="font-body-md-semibold text-body-md-semibold">Take payment</span></button><button class="w-full h-[52px] px-4 flex items-center gap-3 text-slate-800 hover:bg-slate-50 transition-colors text-left" type="button"><span class="material-symbols-outlined text-[20px] text-slate-600">calendar_today</span><span class="font-body-md-semibold text-body-md-semibold">Change dates</span></button><button class="w-full h-[52px] px-4 flex items-center gap-3 text-slate-800 hover:bg-slate-50 transition-colors text-left" type="button"><span class="material-symbols-outlined text-[20px] text-slate-600">swap_horiz</span><span class="font-body-md-semibold text-body-md-semibold">Change car</span></button><button class="w-full h-[52px] px-4 flex items-center gap-3 text-slate-800 hover:bg-slate-50 transition-colors text-left" type="button"><span class="material-symbols-outlined text-[20px] text-slate-600">add</span><span class="font-body-md-semibold text-body-md-semibold">Add charge</span></button><button class="w-full h-[52px] px-4 flex items-center gap-3 text-slate-800 hover:bg-slate-50 transition-colors text-left" type="button"><span class="material-symbols-outlined text-[20px] text-slate-600">confirmation_number</span><span class="font-body-md-semibold text-body-md-semibold">Add ticket</span></button><button class="w-full h-[52px] px-4 flex items-center gap-3 text-slate-800 hover:bg-slate-50 transition-colors text-left" type="button"><span class="material-symbols-outlined text-[20px] text-slate-600">keyboard_return</span><span class="font-body-md-semibold text-body-md-semibold">Give money back</span></button><button class="w-full h-[52px] px-4 flex items-center gap-3 text-slate-800 hover:bg-slate-50 transition-colors text-left" type="button"><span class="material-symbols-outlined text-[20px] text-slate-600">description</span><span class="font-body-md-semibold text-body-md-semibold">Open agreement</span></button><button class="w-full h-[52px] px-4 flex items-center gap-3 text-slate-800 hover:bg-slate-50 transition-colors text-left" type="button"><span class="material-symbols-outlined text-[20px] text-slate-600">call</span><span class="font-body-md-semibold text-body-md-semibold">Call renter</span></button></div></div>
+<button class="h-12 px-6 rounded-[14px] bg-gradient-to-r from-primary-container to-secondary-container text-on-primary font-body-md-semibold text-body-md-semibold roam-dusk-glow hover:opacity-95 active:scale-95 transition-all duration-150" type="button">
+          Take back
+        </button>
+</div>
+</div>
+<!-- Full-Width Boarding Pass Card -->
+<section class="bg-surface-container-lowest rounded-[24px] border border-outline-variant/40 p-7 roam-card">
+<div class="flex flex-col lg:flex-row lg:items-center justify-between gap-6">
+<!-- Left: Vehicle + Status -->
+<div class="flex items-center gap-4">
+<div class="w-14 h-14 rounded-2xl bg-surface-container-low border border-outline-variant/40 flex items-center justify-center text-on-surface-variant shrink-0">
+<span class="material-symbols-outlined text-[26px]">directions_car</span>
+</div>
+<div class="space-y-1.5">
+<div class="flex flex-wrap items-center gap-2.5">
+<span class="px-2.5 py-0.5 rounded-lg bg-surface-container-lowest border border-outline-variant font-numeric-sm text-numeric-sm text-on-surface tabular-nums">6218FY</span>
+<span class="font-section-title text-section-title text-on-surface">Toyota Voxy 2017</span>
+<span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-pill text-label-pill">
+<span class="material-symbols-outlined text-[16px]">directions_car</span>
+<span>Out</span>
+</span>
+</div>
+<div class="flex flex-wrap items-center gap-x-5 gap-y-1 text-on-surface-variant font-body-md text-body-md">
+<span class="inline-flex items-center gap-1.5">
+<span class="font-small-print text-small-print text-on-surface-variant">Out</span>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface tabular-nums">Sat 9 Jan 8:00 AM</span>
+</span>
+<span class="text-outline-variant">·</span>
+<span class="inline-flex items-center gap-1.5">
+<span class="font-small-print text-small-print text-on-surface-variant">Back</span>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface tabular-nums">Sat 16 Jan 8:00 AM</span>
+</span>
+<span class="px-2.5 py-0.5 rounded-full bg-surface-container-low font-label-pill text-label-pill text-on-surface-variant tabular-nums">7 days</span>
+</div>
+</div>
+</div>
+<!-- Middle: Renter & Call -->
+<div class="flex items-center gap-4 lg:border-l lg:border-outline-variant/40 lg:pl-7">
+<div class="w-11 h-11 rounded-full bg-gradient-to-br from-primary-fixed to-tertiary-fixed flex items-center justify-center font-label-pill text-label-pill text-on-primary-fixed shrink-0">
+            DP
+          </div>
+<div>
+<p class="font-small-print text-small-print text-on-surface-variant">Renter</p>
+<div class="flex items-center gap-2.5">
+<span class="font-card-title text-card-title text-on-surface">Devon Pryce</span>
+<a class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container-low hover:bg-surface-container border border-outline-variant/50 font-numeric-sm text-numeric-sm text-on-surface tabular-nums transition-colors" href="tel:8765550179">
+<span class="material-symbols-outlined text-[15px] text-primary">call</span>
+<span>876 555 0179</span>
+</a>
+</div>
+</div>
+</div>
+<!-- Right: Last seen -->
+<div class="flex items-center gap-2 text-on-surface-variant lg:border-l lg:border-outline-variant/40 lg:pl-7">
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">location_on</span>
+<span class="font-small-print text-small-print">Last seen 9:12 AM, Half Way Tree Road</span>
+</div>
+</div>
+</section>
+<!-- Two-Column Main Grid (2/3 Left, 1/3 Right) -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
+<!-- Left Column (2/3 width) -->
+<div class="lg:col-span-8 space-y-6">
+<!-- 1. Money Card -->
+<section class="bg-surface-container-lowest rounded-[24px] border border-outline-variant/40 p-7 roam-card space-y-5">
+<div class="flex items-center justify-between">
+<h2 class="font-section-title text-section-title text-on-surface">Money</h2>
+</div>
+<div class="space-y-3">
+<div class="flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface">Week</span>
+<span class="font-numeric-md text-numeric-md text-on-surface tabular-nums">J$56,000</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface">Toll, Sun 10 Jan</span>
+<span class="font-numeric-md text-numeric-md text-on-surface tabular-nums">J$390</span>
+</div>
+</div>
+<hr class="border-outline-variant/50"/>
+<div class="space-y-3">
+<div class="flex items-center justify-between">
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Total</span>
+<span class="font-numeric-lg text-numeric-lg text-on-surface tabular-nums">J$56,390</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface-variant">Paid</span>
+<span class="font-numeric-lg text-numeric-lg text-secondary tabular-nums">J$30,000</span>
+</div>
+<div class="flex items-center justify-between pt-1">
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Owes</span>
+<span class="font-page-title-mobile text-page-title-mobile text-error tabular-nums">J$26,390</span>
+</div>
+</div>
+<!-- Violet Deposit Held Strip -->
+<div class="flex items-center justify-between rounded-2xl bg-tertiary-fixed/70 px-4 py-3.5 text-on-tertiary-fixed">
+<div class="flex items-center gap-2.5">
+<span class="material-symbols-outlined text-[20px] text-tertiary">shield</span>
+<span class="font-body-md-semibold text-body-md-semibold">Deposit held</span>
+</div>
+<span class="font-numeric-md text-numeric-md tabular-nums">J$40,000</span>
+</div>
+</section>
+<!-- 2. Payments Card -->
+<section class="bg-surface-container-lowest rounded-[24px] border border-outline-variant/40 p-7 roam-card space-y-4">
+<h2 class="font-section-title text-section-title text-on-surface">Payments</h2>
+<div class="divide-y divide-outline-variant/40">
+<!-- Payment Row 1 -->
+<div class="py-3.5 first:pt-1 last:pb-1 flex items-center justify-between gap-4">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-surface-container-low flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">payments</span>
+</div>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Rent · Cash · Sat 9 Jan</span>
+</div>
+<div class="flex items-center gap-3">
+<span class="font-numeric-md text-numeric-md text-on-surface tabular-nums">J$30,000</span>
+<button aria-label="View receipt" class="w-9 h-9 rounded-full hover:bg-surface-container-low flex items-center justify-center text-on-surface-variant hover:text-on-surface transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px]">receipt_long</span>
+</button>
+<button aria-label="More options" class="w-9 h-9 rounded-full hover:bg-surface-container-low flex items-center justify-center text-on-surface-variant hover:text-on-surface transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px]">more_horiz</span>
+</button>
+</div>
+</div>
+<!-- Payment Row 2 -->
+<div class="py-3.5 first:pt-1 last:pb-1 flex items-center justify-between gap-4">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-surface-container-low flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">account_balance</span>
+</div>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Deposit · Bank transfer · Sat 9 Jan</span>
+</div>
+<div class="flex items-center gap-3">
+<span class="font-numeric-md text-numeric-md text-on-surface tabular-nums">J$40,000</span>
+<button aria-label="View receipt" class="w-9 h-9 rounded-full hover:bg-surface-container-low flex items-center justify-center text-on-surface-variant hover:text-on-surface transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px]">receipt_long</span>
+</button>
+<button aria-label="More options" class="w-9 h-9 rounded-full hover:bg-surface-container-low flex items-center justify-center text-on-surface-variant hover:text-on-surface transition-colors" type="button">
+<span class="material-symbols-outlined text-[18px]">more_horiz</span>
+</button>
+</div>
+</div>
+</div>
+</section>
+<!-- 3. Trip Card (Two Halves) -->
+<section class="bg-surface-container-lowest rounded-[24px] border border-outline-variant/40 p-7 roam-card space-y-5">
+<h2 class="font-section-title text-section-title text-on-surface">Trip</h2>
+<div class="grid grid-cols-1 md:grid-cols-2 gap-6">
+<!-- Left Half: Picked up -->
+<div class="rounded-2xl bg-surface-container-low p-5 space-y-4">
+<div class="flex items-center justify-between">
+<span class="font-card-title text-card-title text-on-surface">Picked up</span>
+<span class="font-small-print text-small-print text-on-surface-variant tabular-nums">Sat 9 Jan, 8:06 AM</span>
+</div>
+<div class="grid grid-cols-2 gap-3">
+<div class="rounded-xl bg-surface-container-lowest p-3 border border-outline-variant/40">
+<p class="font-small-print text-small-print text-on-surface-variant">Odometer</p>
+<p class="font-numeric-md text-numeric-md text-on-surface tabular-nums mt-0.5">72,418 km</p>
+</div>
+<div class="rounded-xl bg-surface-container-lowest p-3 border border-outline-variant/40">
+<p class="font-small-print text-small-print text-on-surface-variant">Fuel</p>
+<p class="font-numeric-md text-numeric-md text-on-surface mt-0.5">Full</p>
+</div>
+</div>
+<div class="flex items-center gap-3 pt-1">
+<div class="w-12 h-12 rounded-xl bg-surface-container-high flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">photo_camera</span>
+</div>
+<div class="flex items-center gap-3 font-body-md-semibold text-body-md-semibold text-on-surface">
+<span>6 photos</span>
+<span class="text-outline-variant">·</span>
+<span>1 mark</span>
+</div>
+</div>
+</div>
+<!-- Right Half: Return -->
+<div class="rounded-2xl bg-surface-container-low/60 border border-dashed border-outline-variant p-5 flex flex-col justify-between space-y-4">
+<div class="flex items-center justify-between">
+<span class="font-card-title text-card-title text-on-surface-variant">Return</span>
+<span class="font-small-print text-small-print text-on-surface-variant/70 tabular-nums">Sat 16 Jan, 8:00 AM</span>
+</div>
+<div class="flex items-center gap-3 py-4">
+<div class="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant/70">
+<span class="material-symbols-outlined text-[20px]">schedule</span>
+</div>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface-variant">Not back yet</span>
+</div>
+</div>
+</div>
+</section>
+</div>
+<!-- Right Column (1/3 width) -->
+<div class="lg:col-span-4 space-y-6">
+<!-- 1. Papers Card -->
+<section class="bg-surface-container-lowest rounded-[24px] border border-outline-variant/40 p-7 roam-card space-y-5">
+<h2 class="font-section-title text-section-title text-on-surface">Papers</h2>
+<!-- Agreement Row -->
+<div class="rounded-2xl bg-surface-container-low p-4 space-y-3.5">
+<div class="flex items-start justify-between gap-3">
+<div class="flex items-start gap-3">
+<div class="w-10 h-10 rounded-xl bg-surface-container-lowest border border-outline-variant/40 flex items-center justify-center text-primary shrink-0">
+<span class="material-symbols-outlined text-[20px]">description</span>
+</div>
+<div>
+<p class="font-card-title text-card-title text-on-surface">Agreement</p>
+<p class="font-small-print text-small-print text-on-surface-variant tabular-nums">Signed Sat 9 Jan, 8:01 AM</p>
+</div>
+</div>
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-secondary-fixed text-on-secondary-fixed font-label-pill text-label-pill shrink-0">
+<span class="material-symbols-outlined text-[14px]">check_circle</span>
+<span>Signed</span>
+</span>
+</div>
+<div class="flex items-center gap-2">
+<button class="flex-1 h-9 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-label-pill text-label-pill hover:bg-surface-container transition-colors" type="button">
+                Open
+              </button>
+<button class="flex-1 h-9 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-label-pill text-label-pill hover:bg-surface-container transition-colors" type="button">
+                Share
+              </button>
+</div>
+</div>
+<!-- Drivers Section -->
+<div class="space-y-3 pt-1">
+<h3 class="font-body-md-semibold text-body-md-semibold text-on-surface-variant">Drivers</h3>
+<div class="flex items-start justify-between gap-3">
+<div class="space-y-0.5">
+<p class="font-body-md-semibold text-body-md-semibold text-on-surface">Devon Pryce</p>
+<p class="font-small-print text-small-print text-on-surface-variant tabular-nums">Licence ends in 715 · good to 30 Nov 2028</p>
+</div>
+<span class="px-2.5 py-1 rounded-full bg-primary-fixed text-on-primary-fixed font-label-pill text-label-pill shrink-0">
+                Renter
+              </span>
+</div>
+</div>
+</section>
+<!-- 2. Tolls and Tickets Card -->
+<section class="bg-surface-container-lowest rounded-[24px] border border-outline-variant/40 p-7 roam-card space-y-5">
+<h2 class="font-section-title text-section-title text-on-surface">Tolls and tickets</h2>
+<!-- Toll Row -->
+<div class="flex items-start gap-3">
+<div class="w-10 h-10 rounded-xl bg-surface-container-low flex items-center justify-center text-on-surface-variant shrink-0">
+<span class="material-symbols-outlined text-[20px]">add_road</span>
+</div>
+<div class="space-y-1 flex-1">
+<p class="font-body-md-semibold text-body-md-semibold text-on-surface">Portmore Toll Plaza</p>
+<p class="font-small-print text-small-print text-on-surface-variant tabular-nums">Sun 10 Jan, 6:42 PM</p>
+<div class="flex flex-wrap items-center gap-x-3 gap-y-1 pt-0.5 font-numeric-sm text-numeric-sm tabular-nums">
+<span class="text-on-surface-variant">Cost J$390</span>
+<span class="text-outline-variant">·</span>
+<span class="text-primary">Renter charged J$390</span>
+</div>
+</div>
+</div>
+<!-- No Tickets Dashed Box -->
+<div class="rounded-2xl border border-dashed border-outline-variant bg-surface-container-low/50 p-4 flex items-center justify-between gap-3">
+<span class="font-body-md text-body-md text-on-surface-variant">No tickets</span>
+<button class="h-9 px-4 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-label-pill text-label-pill hover:bg-surface-container transition-colors" type="button">
+              Add ticket
+            </button>
+</div>
+</section>
+<!-- 3. History Card -->
+<section class="bg-surface-container-lowest rounded-[24px] border border-outline-variant/40 p-7 roam-card space-y-5">
+<h2 class="font-section-title text-section-title text-on-surface">History</h2>
+<ol class="relative border-l border-outline-variant/60 ml-2.5 space-y-5">
+<li class="pl-5 relative">
+<span class="absolute -left-[5px] top-1.5 w-2.5 h-2.5 rounded-full bg-primary-container ring-4 ring-surface-container-lowest"></span>
+<p class="font-body-md-semibold text-body-md-semibold text-on-surface">Toll added, J$390</p>
+<p class="font-small-print text-small-print text-on-surface-variant tabular-nums">Mon 11 Jan, 6:05 AM · Roam</p>
+</li>
+<li class="pl-5 relative">
+<span class="absolute -left-[5px] top-1.5 w-2.5 h-2.5 rounded-full bg-outline-variant ring-4 ring-surface-container-lowest"></span>
+<p class="font-body-md-semibold text-body-md-semibold text-on-surface">Car handed over</p>
+<p class="font-small-print text-small-print text-on-surface-variant tabular-nums">Sat 9 Jan, 8:06 AM · Marcia Bennett</p>
+</li>
+<li class="pl-5 relative">
+<span class="absolute -left-[5px] top-1.5 w-2.5 h-2.5 rounded-full bg-outline-variant ring-4 ring-surface-container-lowest"></span>
+<p class="font-body-md-semibold text-body-md-semibold text-on-surface">Agreement signed</p>
+<p class="font-small-print text-small-print text-on-surface-variant tabular-nums">Sat 9 Jan, 8:01 AM · Devon Pryce</p>
+</li>
+<li class="pl-5 relative">
+<span class="absolute -left-[5px] top-1.5 w-2.5 h-2.5 rounded-full bg-outline-variant ring-4 ring-surface-container-lowest"></span>
+<p class="font-body-md-semibold text-body-md-semibold text-on-surface">J$30,000 and deposit taken</p>
+<p class="font-small-print text-small-print text-on-surface-variant tabular-nums">Sat 9 Jan, 7:55 AM · Marcia Bennett</p>
+</li>
+<li class="pl-5 relative">
+<span class="absolute -left-[5px] top-1.5 w-2.5 h-2.5 rounded-full bg-outline-variant ring-4 ring-surface-container-lowest"></span>
+<p class="font-body-md-semibold text-body-md-semibold text-on-surface">Booked</p>
+<p class="font-small-print text-small-print text-on-surface-variant tabular-nums">Thu 7 Jan, 3:20 PM · Marcia Bennett</p>
+</li>
+</ol>
+</section>
+</div>
+</div>
+</main>
+</body></html>

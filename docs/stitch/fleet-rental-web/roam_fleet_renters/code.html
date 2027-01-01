@@ -1,0 +1,385 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Rentals</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-tertiary-fixed": "#23005c",
+            "surface-tint": "#4d44e3",
+            "on-primary-container": "#dad7ff",
+            "on-secondary-fixed-variant": "#004c6e",
+            "surface-variant": "#e1e2e6",
+            "on-secondary-container": "#004666",
+            "on-tertiary-container": "#e3d5ff",
+            "on-surface-variant": "#464555",
+            "secondary-fixed-dim": "#89ceff",
+            "on-primary": "#ffffff",
+            "secondary": "#006591",
+            "inverse-primary": "#c3c0ff",
+            "on-background": "#191c1f",
+            "tertiary-fixed-dim": "#d0bcff",
+            "on-surface": "#191c1f",
+            "surface-container-highest": "#e1e2e6",
+            "on-primary-fixed": "#0f0069",
+            "error-container": "#ffdad6",
+            "surface": "#f8f9fd",
+            "surface-bright": "#f8f9fd",
+            "tertiary-container": "#6f3dd9",
+            "on-tertiary-fixed-variant": "#5516be",
+            "primary": "#3525cd",
+            "primary-container": "#4f46e5",
+            "tertiary-fixed": "#e9ddff",
+            "on-error": "#ffffff",
+            "secondary-fixed": "#c9e6ff",
+            "on-secondary-fixed": "#001e2f",
+            "primary-fixed": "#e2dfff",
+            "surface-container-low": "#f2f3f7",
+            "background": "#f8f9fd",
+            "surface-container": "#edeef2",
+            "surface-dim": "#d9dade",
+            "surface-container-high": "#e7e8ec",
+            "outline-variant": "#c7c4d8",
+            "on-secondary": "#ffffff",
+            "primary-fixed-dim": "#c3c0ff",
+            "error": "#ba1a1a",
+            "on-tertiary": "#ffffff",
+            "inverse-surface": "#2e3134",
+            "on-error-container": "#93000a",
+            "inverse-on-surface": "#eff1f5",
+            "secondary-container": "#39b8fd",
+            "outline": "#777587",
+            "on-primary-fixed-variant": "#3323cc",
+            "tertiary": "#571ac0",
+            "surface-container-lowest": "#ffffff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xs": "0.25rem",
+            "margin": "2rem",
+            "space-sm": "0.5rem",
+            "gutter": "1.5rem",
+            "space-xl": "1.75rem",
+            "space-md": "1rem",
+            "space-lg": "1.5rem"
+          },
+          "fontFamily": {
+            "small-print": ["Inter"],
+            "body-md-semibold": ["Inter"],
+            "card-title": ["Plus Jakarta Sans"],
+            "numeric-lg": ["Plus Jakarta Sans"],
+            "body-md": ["Inter"],
+            "numeric-sm": ["Plus Jakarta Sans"],
+            "section-title": ["Plus Jakarta Sans"],
+            "numeric-md": ["Plus Jakarta Sans"],
+            "label-pill": ["Plus Jakarta Sans"],
+            "page-title-mobile": ["Plus Jakarta Sans"],
+            "page-title": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "small-print": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "body-md-semibold": ["15px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "card-title": ["17px", { "lineHeight": "24px", "fontWeight": "700" }],
+            "numeric-lg": ["22px", { "lineHeight": "28px", "fontWeight": "700" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "numeric-sm": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "section-title": ["22px", { "lineHeight": "30px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "numeric-md": ["15px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "label-pill": ["13px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "page-title-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "page-title": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "800" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface font-body-md text-body-md antialiased min-h-screen relative">
+<!-- Subtle airy colour-washed sky backdrop across top 360px -->
+<div class="pointer-events-none absolute inset-x-0 top-0 h-[360px] bg-gradient-to-b from-primary-fixed/40 via-secondary-fixed/25 to-transparent"></div>
+<!-- TopNavBar -->
+<header class="sticky top-0 z-30 w-full h-14 bg-surface-container-lowest/90 backdrop-blur-md shadow-[0_4px_20px_-10px_rgba(79,70,229,0.12)]">
+<div class="flex justify-between items-center w-full max-w-7xl mx-auto px-8 h-14">
+<!-- Brand + Nav Links -->
+<div class="flex items-center gap-8">
+<a class="font-section-title text-section-title text-on-surface tracking-tight flex items-center gap-2.5" href="#">
+<span class="w-8 h-8 rounded-xl bg-gradient-to-br from-primary-container to-secondary-container flex items-center justify-center text-on-primary shadow-sm">
+<span class="material-symbols-outlined text-[18px]">directions_car</span>
+</span>
+<span>Roam Fleet</span>
+</a>
+<nav class="hidden md:flex items-center gap-1 h-14">
+<a class="px-3 py-1.5 rounded-lg text-on-surface-variant font-body-md text-body-md hover:text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-150" href="#">Dashboard</a>
+<a class="px-3 py-1.5 text-primary font-body-md-semibold text-body-md-semibold border-b-2 border-primary pb-1 active:scale-95 transition-all duration-150" href="#">Fleet Operations</a>
+<a class="px-3 py-1.5 rounded-lg text-on-surface-variant font-body-md text-body-md hover:text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-150" href="#">Driver Operations</a>
+<a class="px-3 py-1.5 rounded-lg text-on-surface-variant font-body-md text-body-md hover:text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-150" href="#">Money</a>
+<a class="px-3 py-1.5 rounded-lg text-on-surface-variant font-body-md text-body-md hover:text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-150" href="#">Vehicle Operations</a>
+<a class="px-3 py-1.5 rounded-lg text-on-surface-variant font-body-md text-body-md hover:text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-150" href="#">Analytics</a>
+</nav>
+</div>
+<!-- Trailing Actions -->
+<div class="flex items-center gap-3">
+<button aria-label="Notifications" class="relative w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[22px]">notifications</span>
+<span class="absolute top-2.5 right-2.5 w-2 h-2 rounded-full bg-primary-container"></span>
+</button>
+<div class="w-9 h-9 rounded-full bg-gradient-to-br from-primary-fixed to-secondary-fixed flex items-center justify-center font-label-pill text-label-pill text-primary border border-outline-variant/40 select-none">
+          MB
+        </div>
+</div>
+</div>
+</header>
+<!-- Main Content Container (1440px desktop-first centered) -->
+<main class="relative z-10 max-w-[1440px] mx-auto px-8 pt-8 pb-12">
+<!-- Page Header -->
+<div class="flex items-center justify-between mb-6">
+<h1 class="font-page-title text-page-title text-on-surface">Rentals</h1>
+<button class="h-12 px-6 rounded-[14px] bg-gradient-to-r from-primary-container to-secondary-container text-on-primary font-body-md-semibold text-body-md-semibold shadow-[0_10px_24px_-8px_rgba(79,70,229,0.45)] hover:opacity-95 active:scale-95 transition-all duration-150 flex items-center gap-2" type="button">
+<span class="material-symbols-outlined text-[20px]">add</span>
+<span>+ New renter</span>
+</button>
+</div>
+<!-- Sub-navigation Tabs -->
+<div class="flex items-center gap-6 border-b border-surface-container-high mb-6">
+<a class="pb-3 text-on-surface-variant font-body-md text-body-md hover:text-on-surface transition-colors" href="#">Bookings</a>
+<a class="pb-3 text-on-surface-variant font-body-md text-body-md hover:text-on-surface transition-colors" href="#">Calendar</a>
+<a class="pb-3 text-primary font-body-md-semibold text-body-md-semibold border-b-2 border-primary -mb-[1px]" href="#">Renters</a>
+<a class="pb-3 text-on-surface-variant font-body-md text-body-md hover:text-on-surface transition-colors" href="#">Rates</a>
+</div>
+<!-- Main White 24px Rounded Card -->
+<section class="bg-surface-container-lowest rounded-[24px] border border-surface-container-high p-7 shadow-[0_20px_40px_-20px_rgba(79,70,229,0.25)]">
+<!-- Top Toolbar -->
+<div class="flex flex-wrap items-center justify-between gap-4 mb-6">
+<!-- Filter Pills -->
+<div class="flex items-center gap-2.5">
+<button class="px-4 py-2 rounded-full bg-primary-fixed text-primary font-label-pill text-label-pill border border-primary-fixed-dim/60 transition-colors" type="button">
+            All <span class="tabular-nums ml-1">31</span>
+</button>
+<button class="px-4 py-2 rounded-full bg-surface-container-low text-on-surface-variant font-label-pill text-label-pill border border-surface-container-high hover:bg-surface-container hover:text-on-surface transition-colors" type="button">
+            Owes money <span class="tabular-nums ml-1">4</span>
+</button>
+<button class="px-4 py-2 rounded-full bg-surface-container-low text-on-surface-variant font-label-pill text-label-pill border border-surface-container-high hover:bg-surface-container hover:text-on-surface transition-colors" type="button">
+            Do not rent <span class="tabular-nums ml-1">1</span>
+</button>
+</div>
+<!-- Search Box -->
+<div class="relative w-full sm:w-[340px]">
+<span class="material-symbols-outlined text-[20px] text-outline absolute left-3.5 top-1/2 -translate-y-1/2 pointer-events-none">search</span>
+<input class="w-full h-12 pl-10 pr-4 rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant text-on-surface font-body-md text-body-md placeholder:text-outline focus:outline-none focus:border-primary-container focus:ring-0 transition-colors" placeholder="Search name, phone or last 3 of licence" type="text"/>
+</div>
+</div>
+<!-- Table -->
+<div class="w-full overflow-x-auto">
+<table class="w-full text-left border-collapse">
+<thead>
+<tr class="border-b border-surface-container-high">
+<th class="py-3.5 pr-4 font-label-pill text-label-pill text-on-surface-variant">Renter</th>
+<th class="py-3.5 px-4 font-label-pill text-label-pill text-on-surface-variant">Phone</th>
+<th class="py-3.5 px-4 font-label-pill text-label-pill text-on-surface-variant">Licence</th>
+<th class="py-3.5 px-4 font-label-pill text-label-pill text-on-surface-variant">Last rental</th>
+<th class="py-3.5 pl-4 text-right font-label-pill text-label-pill text-on-surface-variant">Money</th>
+</tr>
+</thead>
+<tbody class="divide-y divide-surface-container-high">
+<!-- Row 1 -->
+<tr class="hover:bg-surface-container-low/60 transition-colors">
+<td class="py-4 pr-4">
+<div class="flex items-center gap-3.5">
+<div class="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant shrink-0">
+<span class="material-symbols-outlined text-[20px]">person</span>
+</div>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Shanice Morgan</span>
+</div>
+</td>
+<td class="py-4 px-4 font-numeric-md text-numeric-md text-on-surface-variant tabular-nums">876 555 0148</td>
+<td class="py-4 px-4">
+<span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-surface-container-lowest border border-outline-variant font-numeric-sm text-numeric-sm text-on-surface tabular-nums">
+                  Licence ends in 482
+                </span>
+</td>
+<td class="py-4 px-4">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-fixed/70 text-on-secondary-fixed-variant font-label-pill text-label-pill">
+<span class="material-symbols-outlined text-[16px]">event_available</span>
+                  Rental today
+                </span>
+</td>
+<td class="py-4 pl-4 text-right">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-error-container text-on-error-container font-numeric-sm text-numeric-sm tabular-nums">
+<span class="material-symbols-outlined text-[16px]">payments</span>
+                  owes J$18,000
+                </span>
+</td>
+</tr>
+<!-- Row 2 -->
+<tr class="hover:bg-surface-container-low/60 transition-colors">
+<td class="py-4 pr-4">
+<div class="flex items-center gap-3.5">
+<div class="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant shrink-0">
+<span class="material-symbols-outlined text-[20px]">person</span>
+</div>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Omar Fletcher</span>
+</div>
+</td>
+<td class="py-4 px-4 font-numeric-md text-numeric-md text-on-surface-variant tabular-nums">876 555 0131</td>
+<td class="py-4 px-4">
+<span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-surface-container-lowest border border-outline-variant font-numeric-sm text-numeric-sm text-on-surface tabular-nums">
+                  Licence ends in 207
+                </span>
+</td>
+<td class="py-4 px-4">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-fixed/70 text-primary font-label-pill text-label-pill">
+<span class="material-symbols-outlined text-[16px]">directions_car</span>
+                  Has a car now
+                </span>
+</td>
+<td class="py-4 pl-4 text-right">
+<span class="font-body-md text-body-md text-on-surface-variant">Paid up</span>
+</td>
+</tr>
+<!-- Row 3 -->
+<tr class="hover:bg-surface-container-low/60 transition-colors">
+<td class="py-4 pr-4">
+<div class="flex items-center gap-3.5">
+<div class="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant shrink-0">
+<span class="material-symbols-outlined text-[20px]">person</span>
+</div>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Devon Pryce</span>
+</div>
+</td>
+<td class="py-4 px-4 font-numeric-md text-numeric-md text-on-surface-variant tabular-nums">876 555 0179</td>
+<td class="py-4 px-4">
+<span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-surface-container-lowest border border-outline-variant font-numeric-sm text-numeric-sm text-on-surface tabular-nums">
+                  Licence ends in 715
+                </span>
+</td>
+<td class="py-4 px-4">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-primary-fixed/70 text-primary font-label-pill text-label-pill">
+<span class="material-symbols-outlined text-[16px]">directions_car</span>
+                  Has a car now
+                </span>
+</td>
+<td class="py-4 pl-4 text-right">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-error-container text-on-error-container font-numeric-sm text-numeric-sm tabular-nums">
+<span class="material-symbols-outlined text-[16px]">payments</span>
+                  owes J$26,390
+                </span>
+</td>
+</tr>
+<!-- Row 4 -->
+<tr class="hover:bg-surface-container-low/60 transition-colors">
+<td class="py-4 pr-4">
+<div class="flex items-center gap-3.5">
+<div class="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant shrink-0">
+<span class="material-symbols-outlined text-[20px]">person</span>
+</div>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Kerry-Ann Douglas</span>
+</div>
+</td>
+<td class="py-4 px-4 font-numeric-md text-numeric-md text-on-surface-variant tabular-nums">876 555 0162</td>
+<td class="py-4 px-4">
+<span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-surface-container-lowest border border-outline-variant font-numeric-sm text-numeric-sm text-on-surface tabular-nums">
+                  Licence ends in 069
+                </span>
+</td>
+<td class="py-4 px-4">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-error-container text-on-error-container font-label-pill text-label-pill">
+<span class="material-symbols-outlined text-[16px]">schedule</span>
+                  Overdue
+                </span>
+</td>
+<td class="py-4 pl-4 text-right">
+<span class="font-body-md text-body-md text-on-surface-variant">Paid up</span>
+</td>
+</tr>
+<!-- Row 5 -->
+<tr class="hover:bg-surface-container-low/60 transition-colors">
+<td class="py-4 pr-4">
+<div class="flex items-center gap-3.5">
+<div class="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant shrink-0">
+<span class="material-symbols-outlined text-[20px]">person</span>
+</div>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Paul Hinds</span>
+</div>
+</td>
+<td class="py-4 px-4 font-numeric-md text-numeric-md text-on-surface-variant tabular-nums">876 555 0190</td>
+<td class="py-4 px-4">
+<span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-surface-container-lowest border border-outline-variant font-numeric-sm text-numeric-sm text-on-surface tabular-nums">
+                  Licence ends in 338
+                </span>
+</td>
+<td class="py-4 px-4 font-body-md text-body-md text-on-surface-variant">Last rental 7 Jan</td>
+<td class="py-4 pl-4 text-right">
+<span class="font-body-md text-body-md text-on-surface-variant">Paid up</span>
+</td>
+</tr>
+<!-- Row 6 -->
+<tr class="hover:bg-surface-container-low/60 transition-colors">
+<td class="py-4 pr-4">
+<div class="flex items-center gap-3.5">
+<div class="w-10 h-10 rounded-full bg-surface-container flex items-center justify-center text-on-surface-variant shrink-0">
+<span class="material-symbols-outlined text-[20px]">person</span>
+</div>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Kevin Walters</span>
+</div>
+</td>
+<td class="py-4 px-4 font-numeric-md text-numeric-md text-on-surface-variant tabular-nums">876 555 0107</td>
+<td class="py-4 px-4">
+<span class="inline-flex items-center px-2.5 py-1 rounded-lg bg-surface-container-lowest border border-outline-variant font-numeric-sm text-numeric-sm text-on-surface tabular-nums">
+                  Licence ends in 551
+                </span>
+</td>
+<td class="py-4 px-4">
+<div class="flex items-center gap-2.5">
+<span class="font-body-md text-body-md text-on-surface-variant">Last rental 24 Nov</span>
+<span class="inline-flex items-center gap-1 px-3 py-1 rounded-full bg-error-container text-on-error-container font-label-pill text-label-pill">
+<span class="material-symbols-outlined text-[16px]">block</span>
+                    Do not rent
+                  </span>
+</div>
+</td>
+<td class="py-4 pl-4 text-right">
+<span class="font-body-md text-body-md text-on-surface-variant">Paid up</span>
+</td>
+</tr>
+</tbody>
+</table>
+</div>
+<!-- Footer -->
+<div class="flex items-center justify-between pt-6 mt-2 border-t border-surface-container-high">
+<span class="font-numeric-sm text-numeric-sm text-on-surface-variant tabular-nums">1–25 of 31</span>
+<div class="flex items-center gap-3">
+<button class="h-12 px-5 rounded-[14px] bg-surface-container-low border-[1.5px] border-surface-container-high text-outline font-body-md-semibold text-body-md-semibold cursor-not-allowed" disabled="" type="button">
+            Previous
+          </button>
+<button class="h-12 px-5 rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant text-on-surface font-body-md-semibold text-body-md-semibold hover:bg-surface-container-low active:scale-95 transition-all duration-150" type="button">
+            Next
+          </button>
+</div>
+</div>
+</section>
+</main>
+</body></html>

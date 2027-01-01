@@ -1,0 +1,416 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Hand Over - Marks already there | Roam Fleet</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-container-low": "#f2f3f7",
+            "surface-container": "#edeef2",
+            "primary-container": "#4f46e5",
+            "inverse-surface": "#2e3134",
+            "primary-fixed-dim": "#c3c0ff",
+            "surface-container-lowest": "#ffffff",
+            "surface-variant": "#e1e2e6",
+            "error-container": "#ffdad6",
+            "tertiary-fixed-dim": "#d0bcff",
+            "secondary-fixed-dim": "#89ceff",
+            "inverse-on-surface": "#eff1f5",
+            "on-error": "#ffffff",
+            "secondary": "#006591",
+            "on-surface-variant": "#464555",
+            "on-tertiary": "#ffffff",
+            "on-primary": "#ffffff",
+            "tertiary": "#571ac0",
+            "on-tertiary-fixed-variant": "#5516be",
+            "error": "#ba1a1a",
+            "on-secondary-fixed": "#001e2f",
+            "on-secondary-container": "#004666",
+            "on-surface": "#191c1f",
+            "on-tertiary-fixed": "#23005c",
+            "background": "#f8f9fd",
+            "on-background": "#191c1f",
+            "on-primary-container": "#dad7ff",
+            "on-error-container": "#93000a",
+            "surface-container-highest": "#e1e2e6",
+            "secondary-fixed": "#c9e6ff",
+            "surface-tint": "#4d44e3",
+            "on-primary-fixed": "#0f0069",
+            "on-primary-fixed-variant": "#3323cc",
+            "on-secondary": "#ffffff",
+            "outline-variant": "#c7c4d8",
+            "primary-fixed": "#e2dfff",
+            "on-secondary-fixed-variant": "#004c6e",
+            "tertiary-container": "#6f3dd9",
+            "secondary-container": "#39b8fd",
+            "surface-container-high": "#e7e8ec",
+            "surface": "#f8f9fd",
+            "on-tertiary-container": "#e3d5ff",
+            "surface-dim": "#d9dade",
+            "outline": "#777587",
+            "tertiary-fixed": "#e9ddff",
+            "inverse-primary": "#c3c0ff",
+            "surface-bright": "#f8f9fd",
+            "primary": "#3525cd"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-lg": "1.5rem",
+            "gutter": "1.5rem",
+            "space-sm": "0.5rem",
+            "margin": "2rem",
+            "space-xs": "0.25rem",
+            "space-xl": "1.75rem",
+            "space-md": "1rem"
+          },
+          "fontFamily": {
+            "page-title": [
+              "Plus Jakarta Sans"
+            ],
+            "body-md-semibold": [
+              "Inter"
+            ],
+            "label-pill": [
+              "Plus Jakarta Sans"
+            ],
+            "card-title": [
+              "Plus Jakarta Sans"
+            ],
+            "numeric-sm": [
+              "Plus Jakarta Sans"
+            ],
+            "numeric-lg": [
+              "Plus Jakarta Sans"
+            ],
+            "section-title": [
+              "Plus Jakarta Sans"
+            ],
+            "numeric-md": [
+              "Plus Jakarta Sans"
+            ],
+            "small-print": [
+              "Inter"
+            ],
+            "body-md": [
+              "Inter"
+            ],
+            "page-title-mobile": [
+              "Plus Jakarta Sans"
+            ]
+          },
+          "fontSize": {
+            "page-title": [
+              "36px",
+              {
+                "lineHeight": "44px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "800"
+              }
+            ],
+            "body-md-semibold": [
+              "15px",
+              {
+                "lineHeight": "22px",
+                "fontWeight": "600"
+              }
+            ],
+            "label-pill": [
+              "13px",
+              {
+                "lineHeight": "16px",
+                "fontWeight": "600"
+              }
+            ],
+            "card-title": [
+              "17px",
+              {
+                "lineHeight": "24px",
+                "fontWeight": "700"
+              }
+            ],
+            "numeric-sm": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "fontWeight": "600"
+              }
+            ],
+            "numeric-lg": [
+              "22px",
+              {
+                "lineHeight": "28px",
+                "fontWeight": "700"
+              }
+            ],
+            "section-title": [
+              "22px",
+              {
+                "lineHeight": "30px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "700"
+              }
+            ],
+            "numeric-md": [
+              "15px",
+              {
+                "lineHeight": "22px",
+                "fontWeight": "600"
+              }
+            ],
+            "small-print": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "fontWeight": "400"
+              }
+            ],
+            "body-md": [
+              "15px",
+              {
+                "lineHeight": "22px",
+                "fontWeight": "400"
+              }
+            ],
+            "page-title-mobile": [
+              "28px",
+              {
+                "lineHeight": "36px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "800"
+              }
+            ]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f7f8fc;
+      color: #191c1f;
+    }
+    .canvas-wash {
+      background: linear-gradient(180deg, rgba(224, 231, 255, 0.55) 0%, rgba(224, 242, 254, 0.35) 180px, rgba(247, 248, 252, 0) 360px);
+    }
+    .roam-card {
+      background-color: #ffffff;
+      border-radius: 24px;
+      border: 1px solid #eef0f6;
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .roam-dusk-gradient {
+      background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
+    }
+    .roam-dusk-glow {
+      box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 20;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-background text-on-background antialiased">
+<div class="canvas-wash min-h-screen w-full">
+<div class="max-w-[1440px] mx-auto px-8 py-8">
+<!-- 1. Top Header -->
+<header class="flex items-center gap-4 mb-8">
+<button aria-label="Close hand over" class="w-11 h-11 rounded-full bg-surface-container-lowest border border-outline-variant/60 flex items-center justify-center text-on-surface hover:bg-surface-container-low transition-colors shadow-sm" type="button">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+<h1 class="font-page-title text-page-title text-on-surface">Hand over</h1>
+</header>
+<!-- Main 3-Column Layout -->
+<main class="flex items-start gap-6">
+<!-- 2. Left Step List (280px white card) -->
+<aside class="w-[280px] shrink-0 roam-card p-5">
+<nav aria-label="Hand over steps">
+<ol class="flex flex-col gap-2">
+<!-- Step 1: Papers -->
+<li>
+<div class="flex items-center justify-between px-3.5 py-3 rounded-xl text-on-surface">
+<div class="flex items-center gap-3">
+<span class="w-6 h-6 rounded-full bg-[#dcfce7] text-[#15803d] flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[15px]" style="font-variation-settings: 'FILL' 0, 'wght' 600;">check</span>
+</span>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">1 Papers</span>
+</div>
+</div>
+</li>
+<!-- Step 2: Photos -->
+<li>
+<div class="flex items-center justify-between px-3.5 py-3 rounded-xl text-on-surface">
+<div class="flex items-center gap-3">
+<span class="w-6 h-6 rounded-full bg-[#dcfce7] text-[#15803d] flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[15px]" style="font-variation-settings: 'FILL' 0, 'wght' 600;">check</span>
+</span>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">2 Photos</span>
+</div>
+</div>
+</li>
+<!-- Step 3: Km and fuel -->
+<li>
+<div class="flex items-center justify-between px-3.5 py-3 rounded-xl text-on-surface">
+<div class="flex items-center gap-3">
+<span class="w-6 h-6 rounded-full bg-[#dcfce7] text-[#15803d] flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[15px]" style="font-variation-settings: 'FILL' 0, 'wght' 600;">check</span>
+</span>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">3 Km and fuel</span>
+</div>
+</div>
+</li>
+<!-- Step 4: Marks (Current Active Step) -->
+<li>
+<div class="flex items-center justify-between px-3.5 py-3 rounded-xl roam-dusk-gradient roam-dusk-glow text-on-primary">
+<div class="flex items-center gap-3">
+<span class="w-6 h-6 rounded-full bg-surface-container-lowest/20 text-on-primary font-numeric-sm text-numeric-sm flex items-center justify-center shrink-0">4</span>
+<span class="font-body-md-semibold text-body-md-semibold text-on-primary">Marks</span>
+</div>
+<span class="material-symbols-outlined text-[18px] text-on-primary">arrow_forward</span>
+</div>
+</li>
+<!-- Step 5: Money -->
+<li>
+<div class="flex items-center justify-between px-3.5 py-3 rounded-xl text-on-surface-variant">
+<div class="flex items-center gap-3">
+<span class="w-6 h-6 rounded-full bg-surface-container-low text-on-surface-variant font-numeric-sm text-numeric-sm flex items-center justify-center shrink-0">5</span>
+<span class="font-body-md text-body-md text-on-surface-variant">Money</span>
+</div>
+</div>
+</li>
+<!-- Step 6: Sign -->
+<li>
+<div class="flex items-center justify-between px-3.5 py-3 rounded-xl text-on-surface-variant">
+<div class="flex items-center gap-3">
+<span class="w-6 h-6 rounded-full bg-surface-container-low text-on-surface-variant font-numeric-sm text-numeric-sm flex items-center justify-center shrink-0">6</span>
+<span class="font-body-md text-body-md text-on-surface-variant">Sign</span>
+</div>
+</div>
+</li>
+</ol>
+</nav>
+</aside>
+<!-- 3. Middle Main Card (white 24px rounded card) -->
+<section class="flex-1 roam-card p-7 flex flex-col">
+<!-- Card Heading -->
+<div class="flex items-center gap-3 mb-6">
+<h2 class="font-section-title text-section-title text-on-surface">Marks already there</h2>
+<span class="inline-flex items-center justify-center px-2.5 py-0.5 rounded-full bg-surface-container text-on-surface-variant font-numeric-sm text-numeric-sm tabular-nums">1</span>
+</div>
+<!-- Top-Down Car Diagram Container -->
+<div class="relative w-full h-[260px] rounded-[16px] bg-[#f5f6fe] border border-[#e9ecf5] flex items-center justify-center mb-6 overflow-hidden">
+<!-- Top-down line drawing of a car seen from above -->
+<svg aria-label="Top-down vehicle diagram" class="w-[420px] h-[190px]" fill="none" viewbox="0 0 480 220" xmlns="http://www.w3.org/2000/svg">
+<!-- Car Body Outline (Front on left, Back on right) -->
+<path d="M90 52 C52 52 38 72 38 110 C38 148 52 168 90 168 L392 168 C422 168 436 154 436 110 C436 66 422 52 392 52 Z" fill="#ffffff" stroke="#c7c4d8" stroke-width="2"></path>
+<!-- Side Mirrors -->
+<path d="M148 52 L142 36 C141 33 144 31 148 31 L158 31 C161 31 163 34 162 37 L158 52" fill="#ffffff" stroke="#c7c4d8" stroke-width="1.75"></path>
+<path d="M148 168 L142 184 C141 187 144 189 148 189 L158 189 C161 189 163 186 162 183 L158 168" fill="#ffffff" stroke="#c7c4d8" stroke-width="1.75"></path>
+<!-- Front Windshield -->
+<path d="M132 64 C142 62 162 62 174 64 L188 76 C188 96 188 124 188 144 L174 156 C162 158 142 158 132 156 C126 126 126 94 132 64 Z" fill="#f8f9fd" stroke="#c7c4d8" stroke-width="1.75"></path>
+<!-- Roof -->
+<rect fill="#ffffff" height="76" rx="10" stroke="#c7c4d8" stroke-width="1.5" width="142" x="192" y="72"></rect>
+<!-- Rear Window -->
+<path d="M340 72 L374 66 C382 88 382 132 374 154 L340 148 C340 124 340 96 340 72 Z" fill="#f8f9fd" stroke="#c7c4d8" stroke-width="1.75"></path>
+<!-- Hood Lines -->
+<path d="M56 76 C76 74 102 74 120 76" stroke="#d7dbe8" stroke-linecap="round" stroke-width="1.5"></path>
+<path d="M56 144 C76 146 102 146 120 144" stroke="#d7dbe8" stroke-linecap="round" stroke-width="1.5"></path>
+<!-- Front & Rear Bumper Seams -->
+<path d="M72 56 C66 84 66 136 72 164" stroke="#d7dbe8" stroke-dasharray="3 3" stroke-width="1.5"></path>
+<path d="M408 56 C414 84 414 136 408 164" stroke="#d7dbe8" stroke-dasharray="3 3" stroke-width="1.5"></path>
+<!-- Side Windows -->
+<path d="M188 62 L334 62" stroke="#d7dbe8" stroke-width="1.5"></path>
+<path d="M188 158 L334 158" stroke="#d7dbe8" stroke-width="1.5"></path>
+</svg>
+<!-- Numbered Roam dusk gradient dot "1" on the back bumper at the right -->
+<div class="absolute right-[136px] top-1/2 -translate-y-1/2 flex items-center justify-center">
+<span class="w-8 h-8 rounded-full roam-dusk-gradient roam-dusk-glow text-on-primary font-numeric-sm text-numeric-sm flex items-center justify-center ring-4 ring-surface-container-lowest">1</span>
+</div>
+</div>
+<!-- Existing Mark Row -->
+<div class="flex items-center gap-4 py-4 border-b border-[#e9ecf5] mb-6">
+<!-- Plain light-grey photo box with camera outline icon -->
+<div class="w-14 h-14 rounded-xl bg-surface-container-low border border-[#e9ecf5] flex items-center justify-center shrink-0 text-on-surface-variant">
+<span class="material-symbols-outlined text-[22px]">photo_camera</span>
+</div>
+<div class="flex flex-col">
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">1 · Scratch, back bumper</span>
+<span class="font-small-print text-small-print text-on-surface-variant">From the last return, Thu 7 Jan</span>
+</div>
+</div>
+<!-- Bottom Actions -->
+<div class="flex items-center justify-between pt-2">
+<button class="h-12 px-5 rounded-[14px] bg-surface-container-lowest border-[1.5px] border-[#d7dbe8] text-on-surface font-body-md-semibold text-body-md-semibold inline-flex items-center gap-2 hover:bg-surface-container-low transition-colors" type="button">
+<span class="material-symbols-outlined text-[20px]">add</span>
+<span>Add a mark</span>
+</button>
+<button class="h-12 px-6 rounded-[14px] roam-dusk-gradient roam-dusk-glow text-on-primary font-body-md-semibold text-body-md-semibold inline-flex items-center gap-2 hover:opacity-95 transition-opacity" type="button">
+<span>Next</span>
+<span class="material-symbols-outlined text-[20px]">arrow_forward</span>
+</button>
+</div>
+</section>
+<!-- 4. Right Boarding Pass Card (320px white card) -->
+<aside class="w-[320px] shrink-0 roam-card overflow-hidden">
+<!-- Top Section -->
+<div class="p-7 pb-6">
+<div class="flex items-center gap-2 mb-3">
+<span class="px-2.5 py-1 rounded-lg bg-surface-container-lowest border border-[#d7dbe8] font-numeric-sm text-numeric-sm text-on-surface tabular-nums">5138KT</span>
+<span class="px-2.5 py-1 rounded-lg bg-surface-container text-on-surface-variant font-numeric-sm text-numeric-sm tabular-nums">R-1042</span>
+</div>
+<h3 class="font-card-title text-card-title text-on-surface mb-5">Toyota Roomy 2019</h3>
+<div class="flex flex-col gap-3.5">
+<div class="flex items-center justify-between">
+<span class="font-small-print text-small-print text-on-surface-variant">Out</span>
+<span class="font-numeric-md text-numeric-md text-on-surface tabular-nums">Mon 11 Jan 2:00 PM</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="font-small-print text-small-print text-on-surface-variant">Back</span>
+<span class="font-numeric-md text-numeric-md text-on-surface tabular-nums">Thu 14 Jan 2:00 PM</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="font-small-print text-small-print text-on-surface-variant">Duration</span>
+<span class="font-numeric-md text-numeric-md text-on-surface tabular-nums">3 days</span>
+</div>
+</div>
+</div>
+<!-- Perforated Dashed Divider -->
+<div class="relative flex items-center">
+<div class="w-3.5 h-7 rounded-r-full bg-background border-y border-r border-[#eef0f6] -ml-px"></div>
+<div class="flex-1 border-t border-dashed border-[#d7dbe8] mx-2"></div>
+<div class="w-3.5 h-7 rounded-l-full bg-background border-y border-l border-[#eef0f6] -mr-px"></div>
+</div>
+<!-- Bottom Renter Section -->
+<div class="p-7 pt-6">
+<span class="block font-small-print text-small-print text-on-surface-variant mb-3">Renter</span>
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-gradient-to-br from-primary-fixed to-secondary-fixed text-on-primary-fixed-variant font-label-pill text-label-pill flex items-center justify-center shrink-0">
+                SM
+              </div>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">Shanice Morgan</span>
+</div>
+</div>
+</aside>
+</main>
+</div>
+</div>
+</body></html>

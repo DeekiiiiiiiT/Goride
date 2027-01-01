@@ -314,8 +314,8 @@ BEGIN
     END IF;
   END LOOP;
 
-  IF (SELECT count(*) FROM toll.posting_rules) <> 37 THEN
-    RAISE EXCEPTION 'expected 37 posting rules, got %', (SELECT count(*) FROM toll.posting_rules);
+  IF (SELECT count(*) FROM toll.posting_rules) <> 38 THEN
+    RAISE EXCEPTION 'expected 38 posting rules, got %', (SELECT count(*) FROM toll.posting_rules);
   END IF;
 
   -- 2. Reversal

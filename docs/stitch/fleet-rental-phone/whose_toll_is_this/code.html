@@ -1,0 +1,256 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Whose toll is this?</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "tertiary-fixed": "#e9ddff",
+            "on-secondary-fixed": "#001e2f",
+            "secondary-container": "#39b8fd",
+            "surface": "#fbf8ff",
+            "tertiary": "#571ac0",
+            "on-background": "#151a31",
+            "surface-bright": "#fbf8ff",
+            "on-error-container": "#93000a",
+            "error-container": "#ffdad6",
+            "on-secondary-fixed-variant": "#004c6e",
+            "primary-fixed-dim": "#c3c0ff",
+            "on-tertiary-fixed": "#23005c",
+            "error": "#ba1a1a",
+            "on-surface": "#151a31",
+            "surface-container": "#ececff",
+            "tertiary-fixed-dim": "#d0bcff",
+            "on-primary-fixed": "#0f0069",
+            "primary": "#3525cd",
+            "primary-container": "#4f46e5",
+            "outline": "#777587",
+            "secondary": "#006591",
+            "on-tertiary-fixed-variant": "#5516be",
+            "outline-variant": "#c7c4d8",
+            "secondary-fixed": "#c9e6ff",
+            "on-error": "#ffffff",
+            "on-secondary": "#ffffff",
+            "surface-container-highest": "#dde1ff",
+            "surface-container-lowest": "#ffffff",
+            "on-secondary-container": "#004666",
+            "on-tertiary-container": "#e3d5ff",
+            "on-primary-container": "#dad7ff",
+            "on-tertiary": "#ffffff",
+            "secondary-fixed-dim": "#89ceff",
+            "on-surface-variant": "#464555",
+            "surface-dim": "#d4d8f7",
+            "inverse-on-surface": "#f0efff",
+            "on-primary": "#ffffff",
+            "surface-variant": "#dde1ff",
+            "background": "#fbf8ff",
+            "inverse-surface": "#2a2f47",
+            "surface-container-low": "#f3f2ff",
+            "on-primary-fixed-variant": "#3323cc",
+            "primary-fixed": "#e2dfff",
+            "surface-container-high": "#e5e7ff",
+            "tertiary-container": "#6f3dd9",
+            "inverse-primary": "#c3c0ff",
+            "surface-tint": "#4d44e3"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "gutter": "1rem",
+            "space-sm": "0.5rem",
+            "margin": "1.25rem",
+            "space-md": "1rem",
+            "space-lg": "1.25rem",
+            "space-xl": "1.5rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "label-lg": ["Plus Jakarta Sans"],
+            "label-chip": ["Plus Jakarta Sans"],
+            "top-bar-title": ["Plus Jakarta Sans"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "body-sm": ["Inter"],
+            "small-print": ["Inter"],
+            "title-sm": ["Plus Jakarta Sans"],
+            "card-title": ["Plus Jakarta Sans"],
+            "body-md": ["Inter"],
+            "display-lg": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "label-chip": ["13px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "top-bar-title": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "headline-lg": ["24px", { "lineHeight": "30px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "body-sm": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "small-print": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "title-sm": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "card-title": ["17px", { "lineHeight": "22px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "display-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .roam-dusk-gradient {
+      background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
+    }
+    .roam-card-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .roam-btn-glow {
+      box-shadow: 0 10px 24px -8px rgba(79, 70, 229, 0.45);
+    }
+    .roam-sheet-shadow {
+      box-shadow: 0 -12px 40px -12px rgba(21, 26, 49, 0.16);
+    }
+  </style>
+</head>
+<body class="bg-surface-container-high min-h-screen flex items-center justify-center antialiased">
+<div class="relative w-[390px] min-h-[780px] bg-surface overflow-hidden flex flex-col justify-between shadow-2xl">
+<!-- Background Screen: Rentals - To check -->
+<div aria-hidden="true" class="flex-1 flex flex-col pointer-events-none select-none opacity-85">
+<header class="bg-surface-container-lowest flex justify-between items-center w-full h-16 px-margin">
+<div class="flex items-center gap-3">
+<div class="w-9 h-9 rounded-xl bg-surface-container-low flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[20px]">directions_car</span>
+</div>
+<span class="font-top-bar-title text-top-bar-title text-on-surface tracking-tight font-bold">Rentals</span>
+</div>
+<button class="w-9 h-9 rounded-xl bg-surface-container-low flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">notifications</span>
+</button>
+</header>
+<div class="px-margin pt-4 pb-6 space-y-4">
+<div class="flex items-center justify-between">
+<h2 class="font-headline-lg text-headline-lg text-on-surface">To check</h2>
+<span class="px-3 py-1 rounded-full bg-primary-fixed text-primary font-label-chip text-label-chip">3 tolls</span>
+</div>
+<div class="bg-surface-container-lowest rounded-[24px] p-space-lg border border-outline-variant/40 roam-card-shadow space-y-3">
+<div class="flex items-start justify-between">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-surface-container-low flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">toll</span>
+</div>
+<div>
+<p class="font-title-sm text-title-sm text-on-surface">Portmore Toll Plaza</p>
+<p class="font-small-print text-small-print text-on-surface-variant">Fri 8 Jan 2027 · 1482PA</p>
+</div>
+</div>
+<span class="font-card-title text-card-title text-on-surface">J$390</span>
+</div>
+</div>
+<div class="bg-surface-container-lowest rounded-[24px] p-space-lg border border-outline-variant/40 roam-card-shadow space-y-3">
+<div class="flex items-start justify-between">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-surface-container-low flex items-center justify-center text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]">toll</span>
+</div>
+<div>
+<p class="font-title-sm text-title-sm text-on-surface">Spanish Town Plaza</p>
+<p class="font-small-print text-small-print text-on-surface-variant">Thu 7 Jan 2027 · 4419KL</p>
+</div>
+</div>
+<span class="font-card-title text-card-title text-on-surface">J$250</span>
+</div>
+</div>
+</div>
+</div>
+<!-- Soft Blurred Scrim -->
+<div class="absolute inset-0 bg-on-surface/30 backdrop-blur-[3px] z-10"></div>
+<!-- Foreground Bottom Sheet -->
+<div class="relative z-20 mt-auto bg-surface-container-lowest rounded-t-[24px] px-margin pt-3 pb-7 roam-sheet-shadow">
+<!-- Drag Handle -->
+<div class="w-10 h-1 rounded-full bg-outline-variant/60 mx-auto mb-5"></div>
+<!-- Header -->
+<div class="flex items-center gap-3.5 mb-5">
+<div class="w-11 h-11 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface-variant shrink-0">
+<span class="material-symbols-outlined text-[22px]">add_road</span>
+</div>
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Whose toll is this?</h1>
+</div>
+<!-- Toll Details Lavender Panel -->
+<div class="bg-surface-container-low rounded-2xl p-4 flex items-center justify-between mb-6">
+<div class="space-y-0.5">
+<p class="font-card-title text-card-title text-on-surface">Portmore Toll Plaza</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Fri 8 Jan 2027</p>
+<p class="font-small-print text-small-print text-on-surface-variant">1482PA Toyota Probox</p>
+</div>
+<div class="text-right pl-3">
+<span class="font-headline-lg text-headline-lg text-on-surface">J$390</span>
+</div>
+</div>
+<!-- Section Label & Choice Rows -->
+<div class="mb-6">
+<p class="font-title-sm text-title-sm text-on-surface-variant mb-3">Who had the car that day</p>
+<div class="space-y-3" id="choice-group">
+<!-- Choice 1 (Selected) -->
+<button class="choice-row w-full text-left rounded-2xl p-4 border-2 border-primary-container bg-primary-fixed/30 flex items-center justify-between transition-all duration-150" data-choice="omar" type="button">
+<div>
+<p class="font-title-sm text-title-sm text-on-surface">Omar Fletcher <span class="font-body-sm text-body-sm text-on-surface-variant font-normal">· from 10:00 AM</span></p>
+</div>
+<span class="choice-icon material-symbols-outlined text-[22px] text-primary-container" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</button>
+<!-- Choice 2 (Unselected) -->
+<button class="choice-row w-full text-left rounded-2xl p-4 border border-outline-variant bg-surface-container-lowest flex items-center justify-between transition-all duration-150 hover:bg-surface-container-low/50" data-choice="nobody" type="button">
+<div>
+<p class="font-title-sm text-title-sm text-on-surface">Nobody, before 10:00 AM</p>
+</div>
+<span class="choice-icon w-5 h-5 rounded-full border-2 border-outline-variant shrink-0"></span>
+</button>
+</div>
+</div>
+<!-- Bottom Action Buttons -->
+<div class="flex items-center gap-3">
+<button class="flex-1 h-[52px] rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant text-on-surface font-label-lg text-label-lg flex items-center justify-center active:scale-[0.98] transition-transform" type="button">
+          Cancel
+        </button>
+<button class="flex-[1.6] h-[52px] rounded-[14px] roam-dusk-gradient roam-btn-glow text-on-primary font-label-lg text-label-lg flex items-center justify-center active:scale-[0.98] transition-transform" id="primary-action-btn" type="button">
+          Charge Omar J$390
+        </button>
+</div>
+</div>
+</div>
+<script>
+    const choiceRows = document.querySelectorAll('.choice-row');
+    const primaryBtn = document.getElementById('primary-action-btn');
+
+    choiceRows.forEach(row => {
+      row.addEventListener('click', () => {
+        choiceRows.forEach(r => {
+          r.classList.remove('border-2', 'border-primary-container', 'bg-primary-fixed/30');
+          r.classList.add('border', 'border-outline-variant', 'bg-surface-container-lowest');
+          const iconEl = r.querySelector('.choice-icon');
+          iconEl.outerHTML = '<span class="choice-icon w-5 h-5 rounded-full border-2 border-outline-variant shrink-0"></span>';
+        });
+
+        row.classList.remove('border', 'border-outline-variant', 'bg-surface-container-lowest');
+        row.classList.add('border-2', 'border-primary-container', 'bg-primary-fixed/30');
+        const iconEl = row.querySelector('.choice-icon');
+        iconEl.outerHTML = '<span class="choice-icon material-symbols-outlined text-[22px] text-primary-container" style="font-variation-settings: \'FILL\' 1;">check_circle</span>';
+
+        if (row.dataset.choice === 'omar') {
+          primaryBtn.textContent = 'Charge Omar J$390';
+        } else {
+          primaryBtn.textContent = 'Mark as company toll';
+        }
+      });
+    });
+  </script>
+</body></html>
