@@ -20,6 +20,7 @@ import { runAsMasterActor } from "./master_actor.ts";
 import { requireServiceKey } from "../_shared/serviceKey.ts";
 import { refreshStrictOrgIsolationFlag } from "./org_scope_policy.ts";
 import { companyGate, opensWithoutLogin } from "./company_gate.ts";
+import { planGate } from "./plan_gate.ts";
 
 // ---------------------------------------------------------------------------
 // 1. Types
@@ -632,6 +633,10 @@ export function requireAuth(options?: RequireAuthOptions) {
           message: 'Your account is not associated with an organization. Please contact support.',
         }, 403);
       }
+
+      // Is this in the company's package? (plan_gate.ts)
+      const outsidePlan = await planGate(c, rbacUser.organizationId);
+      if (outsidePlan) return outsidePlan;
 
       await runAsMasterActor(rbacUser.email || rbacUser.userId, () => next());
     } catch (err) {

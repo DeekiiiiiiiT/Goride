@@ -1,0 +1,220 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Change package: Step 3, Price — Roam Fleet Admin</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-surface-variant": "#3d4947",
+            "on-secondary-fixed-variant": "#004c6e",
+            "tertiary": "#00685d",
+            "on-tertiary-fixed-variant": "#005048",
+            "inverse-primary": "#6bd8cb",
+            "on-secondary-container": "#004666",
+            "on-background": "#191c1e",
+            "outline": "#6d7a77",
+            "on-error": "#ffffff",
+            "secondary": "#006591",
+            "inverse-on-surface": "#eff1f4",
+            "surface-container-lowest": "#ffffff",
+            "tertiary-container": "#008376",
+            "surface-dim": "#d8dadd",
+            "background": "#f7f9fc",
+            "on-primary-container": "#f4fffc",
+            "surface": "#f7f9fc",
+            "on-primary-fixed-variant": "#005049",
+            "on-surface": "#191c1e",
+            "error": "#ba1a1a",
+            "on-secondary": "#ffffff",
+            "surface-container-highest": "#e0e3e6",
+            "on-primary-fixed": "#00201d",
+            "surface-container-low": "#f2f4f7",
+            "secondary-fixed-dim": "#89ceff",
+            "error-container": "#ffdad6",
+            "on-tertiary-container": "#f4fffb",
+            "primary": "#00685f",
+            "secondary-container": "#39b8fd",
+            "primary-container": "#008378",
+            "tertiary-fixed": "#71f8e4",
+            "primary-fixed": "#89f5e7",
+            "tertiary-fixed-dim": "#4fdbc8",
+            "surface-tint": "#006a61",
+            "on-tertiary-fixed": "#00201c",
+            "on-primary": "#ffffff",
+            "surface-variant": "#e0e3e6",
+            "inverse-surface": "#2d3133",
+            "on-secondary-fixed": "#001e2f",
+            "on-tertiary": "#ffffff",
+            "primary-fixed-dim": "#6bd8cb",
+            "secondary-fixed": "#c9e6ff",
+            "outline-variant": "#bcc9c6",
+            "surface-bright": "#f7f9fc",
+            "on-error-container": "#93000a",
+            "surface-container-high": "#e6e8eb",
+            "surface-container": "#eceef1"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-sm": "0.5rem",
+            "space-md": "1rem",
+            "gutter": "0.75rem",
+            "space-lg": "1.25rem",
+            "space-xs": "0.25rem",
+            "space-xl": "1.5rem",
+            "margin": "1rem"
+          },
+          "fontFamily": {
+            "body-md": ["Inter"],
+            "body-sm": ["Inter"],
+            "metric-lg": ["Manrope"],
+            "metric-md": ["Manrope"],
+            "headline-lg": ["Manrope"],
+            "body-md-medium": ["Inter"],
+            "label-sm": ["Inter"],
+            "headline-sm": ["Manrope"],
+            "label-md": ["Inter"],
+            "title-md": ["Manrope"],
+            "headline-md": ["Manrope"]
+          },
+          "fontSize": {
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "metric-lg": ["32px", { "lineHeight": "38px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "metric-md": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "headline-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "body-md-medium": ["15px", { "lineHeight": "22px", "fontWeight": "500" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "label-md": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "title-md": ["16px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.015em", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+    .ambient-shadow {
+      box-shadow: 0 16px 36px -16px rgba(13, 148, 136, 0.22);
+    }
+    .receipt-serrated {
+      position: relative;
+    }
+    .receipt-serrated::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -8px;
+      height: 8px;
+      background-image: linear-gradient(135deg, #ffffff 50%, transparent 50%), linear-gradient(225deg, #ffffff 50%, transparent 50%);
+      background-position: top left;
+      background-size: 14px 8px;
+      background-repeat: repeat-x;
+      filter: drop-shadow(0 4px 4px rgba(13, 148, 136, 0.12));
+    }
+  </style>
+</head>
+<body class="bg-surface-container-low min-h-screen flex justify-center items-start font-body-md text-on-surface antialiased">
+<div class="w-full max-w-[390px] min-h-screen bg-background relative flex flex-col justify-between shadow-xl overflow-x-hidden">
+<!-- Atmospheric Top Wash -->
+<div class="pointer-events-none absolute top-0 left-0 right-0 h-56 bg-gradient-to-b from-primary-fixed/25 via-secondary-fixed/15 to-transparent"></div>
+<!-- Top Bar (Step Frame) -->
+<header class="sticky top-0 z-30 h-16 bg-surface-container-lowest/95 backdrop-blur-md px-4 flex items-center justify-between shadow-sm">
+<button aria-label="Back" class="w-10 h-10 -ml-2 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[22px]">arrow_back</span>
+</button>
+<h1 class="font-headline-sm text-headline-sm font-bold text-on-surface tracking-tight">Change package</h1>
+<span class="px-3 py-1 rounded-full bg-surface-container-low text-on-surface-variant font-label-sm text-label-sm">Step 3 of 3</span>
+</header>
+<!-- Main Content -->
+<main class="relative z-10 flex-1 px-4 pt-5 pb-28 space-y-5">
+<!-- Top Summary Card -->
+<section class="bg-surface-container-lowest rounded-[20px] border border-outline-variant/40 p-4 ambient-shadow">
+<div class="flex items-center justify-between gap-2">
+<!-- KR Initials Tile -->
+<div class="w-11 h-11 rounded-xl bg-surface-container-low border border-outline-variant/40 flex items-center justify-center shrink-0">
+<span class="font-title-md text-title-md font-bold text-on-surface">KR</span>
+</div>
+<!-- Standard Package Lid -->
+<div class="flex-1 rounded-xl bg-surface-container-low border border-outline-variant/40 px-3 py-2 flex flex-col items-center justify-center">
+<span class="w-6 h-1 rounded-full bg-outline-variant mb-1.5"></span>
+<span class="font-label-md text-label-md text-on-surface-variant">Standard</span>
+</div>
+<!-- Right Arrow -->
+<span class="material-symbols-outlined text-primary text-[20px] shrink-0">arrow_forward</span>
+<!-- Complete Package Lid -->
+<div class="flex-1 rounded-xl bg-gradient-to-r from-primary to-secondary px-3 py-2 flex flex-col items-center justify-center shadow-sm">
+<span class="w-6 h-1 rounded-full bg-on-primary/60 mb-1.5"></span>
+<span class="font-label-md text-label-md text-on-primary">Complete</span>
+</div>
+</div>
+</section>
+<!-- Price & Reason Fields -->
+<section class="space-y-4">
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1.5" for="car-price">Price for each car, a month</label>
+<input class="w-full h-[50px] px-4 rounded-[14px] bg-surface-container-lowest border border-outline-variant/60 font-body-md-medium text-body-md-medium text-on-surface tabular-nums focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all" id="car-price" type="text" value="J$1,400"/>
+<p class="mt-1.5 font-body-sm text-body-sm text-on-surface-variant">Package price J$1,500</p>
+</div>
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1.5" for="price-reason">Why a different price?</label>
+<input class="w-full h-[50px] px-4 rounded-[14px] bg-surface-container-lowest border border-outline-variant/60 font-body-md text-body-md text-on-surface focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/20 transition-all" id="price-reason" type="text" value="First year offer"/>
+</div>
+</section>
+<!-- Bill Card (Receipt with Serrated Lower Edge) -->
+<section class="bg-surface-container-lowest rounded-t-[20px] border-x border-t border-outline-variant/40 p-5 ambient-shadow receipt-serrated">
+<div class="space-y-3">
+<div class="flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface-variant">11 cars × J$1,400</span>
+<span class="font-body-md-medium text-body-md-medium text-on-surface tabular-nums">J$15,400</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface-variant">Tracking, 4 cars</span>
+<span class="font-body-md-medium text-body-md-medium text-on-surface tabular-nums">J$2,000</span>
+</div>
+<div class="flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface-variant">500 more photo reads</span>
+<span class="font-body-md-medium text-body-md-medium text-on-surface tabular-nums">J$500</span>
+</div>
+</div>
+<div class="my-4 border-t border-dashed border-outline-variant/60"></div>
+<div class="flex items-center justify-between gap-3 pt-1 pb-2">
+<span class="font-metric-lg text-metric-lg font-extrabold text-on-surface tabular-nums">J$17,900</span>
+<span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary-fixed/60 text-on-primary-fixed-variant font-label-md text-label-md">
+<span class="material-symbols-outlined text-[16px]">bolt</span>
+            Starts now
+          </span>
+</div>
+</section>
+</main>
+<!-- Fixed Bottom Bar -->
+<footer class="fixed bottom-0 w-full max-w-[390px] z-30 bg-surface-container-lowest/95 backdrop-blur-md px-4 py-3.5 shadow-[0_-8px_24px_-12px_rgba(15,23,42,0.12)] flex items-center gap-3">
+<button class="flex-1 h-[52px] rounded-[14px] bg-surface-container-lowest border border-outline-variant/70 font-title-md text-title-md text-on-surface hover:bg-surface-container-low active:scale-[0.98] transition-all" type="button">
+        Back
+      </button>
+<button class="flex-[1.6] h-[52px] rounded-[14px] bg-gradient-to-r from-primary to-secondary font-title-md text-title-md text-on-primary shadow-md hover:opacity-95 active:scale-[0.98] transition-all" type="button">
+        Put on Complete
+      </button>
+</footer>
+</div>
+</body></html>

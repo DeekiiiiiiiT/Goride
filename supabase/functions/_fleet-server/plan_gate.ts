@@ -1,0 +1,136 @@
+/**
+ * One check for every signed-in Fleet request: is this in the company's package?
+ * requireAuth() calls it right after the company check. The database works the answer out
+ * (fleet.plan_features); nothing here or on a screen decides it again.
+ *
+ * If the answer can't be read, the stored copy of the last one is used, so a fleet keeps exactly what it had.
+ * With no copy either, only Base works. It never opens everything.
+ */
+import type { Context } from "npm:hono@4.3.11";
+import { routePathOf } from "./company_gate.ts";
+import { reportServerError } from "../_shared/reportServerError.ts";
+import { type FeatureKey, featureOfRecord, planRuleFor } from "./plan_addresses.ts";
+
+export type FeatureState = { state: "on" | "view" | "off"; why: string; paused: boolean };
+export type CompanyPlanState = {
+  mode: "watch" | "on";
+  /** null = packages are not for this company (Enterprise, Delivery). */
+  states: Partial<Record<FeatureKey, FeatureState>> | null;
+  /** live = worked out now, copy = the last answer, none = nothing could be read. */
+  from: "live" | "copy" | "none";
+};
+
+const TTL_MS = 60_000;
+const SHORT_MS = 10_000;
+const cache = new Map<string, { until: number; plan: CompanyPlanState }>();
+
+export type PlanReader = (fn: "svc_plan_state" | "svc_plan_copy", orgId: string) => Promise<{ data: unknown; error: { message: string } | null }>;
+const readPlan: PlanReader = async (fn, orgId) => {
+  const { getServiceClient } = await import("./service_client.ts");
+  return await getServiceClient().rpc(fn, { p_org: orgId });
+};
+
+/** After a change, so this server copy answers with the new plan at once. Others follow within a minute. */
+export function forgetPlan(orgId?: string | null): void {
+  if (orgId) cache.delete(orgId);
+  else cache.clear();
+}
+
+type Raw = { mode?: string; states?: CompanyPlanState["states"] } | null;
+const asPlan = (raw: unknown, from: "live" | "copy"): CompanyPlanState => {
+  const r = raw as Raw;
+  return { mode: r?.mode === "on" ? "on" : "watch", states: r?.states ?? null, from };
+};
+
+export async function companyPlan(orgId: string, read: PlanReader = readPlan): Promise<CompanyPlanState> {
+  const known = cache.get(orgId);
+  if (known && known.until > Date.now()) return known.plan;
+  let plan: CompanyPlanState;
+  let keep = TTL_MS;
+  try {
+    const live = await read("svc_plan_state", orgId);
+    if (live.error) throw new Error(live.error.message);
+    plan = asPlan(live.data, "live");
+  } catch (e) {
+    console.error("[plan] the company's package could not be worked out, using the stored copy:", e instanceof Error ? e.message : e);
+    void reportServerError(e, { where: "fleet-plan" });
+    keep = SHORT_MS;
+    try {
+      const copy = await read("svc_plan_copy", orgId);
+      if (copy.error) throw new Error(copy.error.message);
+      // No row: either not a company packages are for, or never worked out. Only Base is sure.
+      plan = copy.data ? asPlan(copy.data, "copy") : { mode: "on", states: null, from: "none" };
+    } catch (e2) {
+      console.error("[plan] the stored copy could not be read either:", e2 instanceof Error ? e2.message : e2);
+      plan = { mode: "on", states: null, from: "none" };
+    }
+  }
+  cache.set(orgId, { until: Date.now() + keep, plan });
+  return plan;
+}
+
+export type PlanAnswer =
+  | { ok: true; watched?: FeatureKey }
+  | { ok: false; code: "NOT_IN_PLAN" | "VIEW_ONLY" | "PLAN_UNKNOWN" | "OLD_WEEKS"; feature: FeatureKey };
+
+const LOOKING = new Set(["GET", "HEAD", "OPTIONS"]);
+
+/** May this company do this? `record` is the feature of what is being sent, for shared addresses. */
+export function planAnswer(plan: CompanyPlanState, method: string, path: string, record: FeatureKey | null = null): PlanAnswer {
+  const rule = planRuleFor(path);
+  // A test keeps every address on the list, so a missing one is a mistake of ours, not the customer's.
+  if (!rule) return { ok: true };
+  const needs: FeatureKey[] = rule.needs === "always" ? (record ? [record] : []) : record ? [...rule.needs, record] : rule.needs;
+  if (needs.length === 0) return { ok: true };
+  if (!plan.states) return plan.from === "none" ? { ok: false, code: "PLAN_UNKNOWN", feature: needs[0] } : { ok: true };
+  const state = (k: FeatureKey) => plan.states?.[k]?.state ?? "off";
+  const looking = LOOKING.has(method.toUpperCase()) || rule.looks === true;
+  const good = (k: FeatureKey) => state(k) === "on" || (looking && state(k) === "view");
+  if (rule.any ? needs.some(good) : needs.every(good)) return { ok: true };
+  const feature = rule.any ? (needs.find((k) => state(k) === "view") ?? needs[0]) : needs.find((k) => !good(k))!;
+  const refused: PlanAnswer = state(feature) === "view"
+    ? { ok: false, code: rule.oldWeeks ? "OLD_WEEKS" : "VIEW_ONLY", feature }
+    : { ok: false, code: "NOT_IN_PLAN", feature };
+  return plan.mode === "on" ? refused : { ok: true, watched: feature };
+}
+
+const NAMES: Partial<Record<FeatureKey, string>> = {
+  fuel: "Fuel", tolls: "Tolls", driver_pay: "Driver pay", expenses: "Expenses", maintenance: "Maintenance", inventory: "Inventory", bank_cards: "Bank & Cards",
+  statements: "Statements", emailed_reports: "Emailed reports", gas_card_updates: "Automatic gas card updates", tracking: "Tracking", rental: "Rental",
+  trip_analytics: "Trip Analytics", driver_analytics: "Driver Analytics", vehicle_analytics: "Vehicle Analytics", split_fill: "Split fill",
+  fuel_integrity: "Fuel Integrity", fuel_analytics: "Fuel Analytics", tag_pull: "Automatic tag pull", service_papers: "Service papers", find_parts: "Find parts",
+  inspections: "Inspections and driver requests", warranty_claims: "Warranty and claims", driver_car_kit: "Driver's car kit",
+  driver_transfer_check: "Driver transfer check", gps_km: "GPS km", at_the_pump: "Was it at the pump?",
+};
+export const featureName = (k: FeatureKey): string => NAMES[k] ?? "This";
+
+/** null = go on. Otherwise the kind refusal to send back. */
+export async function planGate(c: Context, orgId: string | null | undefined): Promise<Response | null> {
+  if (!orgId) return null;
+  const path = routePathOf(c.req.path || "");
+  const method = c.req.method;
+  const rule = planRuleFor(path);
+  if (!rule) { console.warn(`[plan] ${method} ${path} is not on the packages list`); return null; }
+  let record: FeatureKey | null = null;
+  if (path === "/transactions" && method === "POST") {
+    record = featureOfRecord(path, await c.req.raw.clone().json().catch(() => null));
+  }
+  if (rule.needs === "always" && !record) return null;
+  const plan = await companyPlan(orgId);
+  const answer = planAnswer(plan, method, path, record);
+  if (answer.ok) {
+    if (answer.watched) {
+      console.warn(`[plan] would refuse ${method} ${path} (${answer.watched})`);
+      const { getServiceClient } = await import("./service_client.ts");
+      const { error } = await getServiceClient().rpc("svc_plan_watched", { p_org: orgId, p_address: `${method} ${rule.at}`, p_feature: answer.watched });
+      if (error) console.warn("[plan] the watch note was not saved:", error.message);
+    }
+    return null;
+  }
+  const name = featureName(answer.feature);
+  if (answer.code === "PLAN_UNKNOWN") {
+    return c.json({ error: "Try again in a minute.", code: answer.code, feature: answer.feature }, 503) as unknown as Response;
+  }
+  const error = answer.code === "NOT_IN_PLAN" ? `${name} isn't in your plan.` : `${name} is view only on your plan.`;
+  return c.json({ error, code: answer.code === "OLD_WEEKS" ? "VIEW_ONLY" : answer.code, feature: answer.feature, featureName: name }, 403) as unknown as Response;
+}

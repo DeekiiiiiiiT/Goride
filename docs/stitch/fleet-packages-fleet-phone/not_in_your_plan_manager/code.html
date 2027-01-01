@@ -1,0 +1,213 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Statements - Roam Fleet</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-container-high": "#e5e7ff",
+            "on-surface-variant": "#464555",
+            "primary": "#3525cd",
+            "secondary-fixed-dim": "#89ceff",
+            "surface-tint": "#4d44e3",
+            "tertiary-container": "#6b5c66",
+            "outline": "#777587",
+            "surface-container-highest": "#dde1ff",
+            "surface": "#fbf8ff",
+            "surface-container-low": "#f3f2ff",
+            "on-tertiary-fixed": "#231820",
+            "on-secondary-fixed-variant": "#004c6e",
+            "secondary-fixed": "#c9e6ff",
+            "error-container": "#ffdad6",
+            "on-secondary-container": "#004666",
+            "on-error-container": "#93000a",
+            "on-secondary-fixed": "#001e2f",
+            "surface-container": "#ececff",
+            "on-tertiary-container": "#ead6e2",
+            "on-tertiary": "#ffffff",
+            "tertiary-fixed": "#f1dde9",
+            "inverse-on-surface": "#f0efff",
+            "tertiary-fixed-dim": "#d5c1cd",
+            "surface-dim": "#d4d8f7",
+            "tertiary": "#53454e",
+            "primary-fixed-dim": "#c3c0ff",
+            "outline-variant": "#c7c4d8",
+            "on-background": "#151a31",
+            "on-primary-fixed": "#0f0069",
+            "on-surface": "#151a31",
+            "on-primary": "#ffffff",
+            "surface-bright": "#fbf8ff",
+            "inverse-primary": "#c3c0ff",
+            "error": "#ba1a1a",
+            "surface-container-lowest": "#ffffff",
+            "on-secondary": "#ffffff",
+            "primary-fixed": "#e2dfff",
+            "background": "#fbf8ff",
+            "primary-container": "#4f46e5",
+            "on-tertiary-fixed-variant": "#51434c",
+            "on-primary-container": "#dad7ff",
+            "on-error": "#ffffff",
+            "inverse-surface": "#2a2f47",
+            "on-primary-fixed-variant": "#3323cc",
+            "surface-variant": "#dde1ff",
+            "secondary": "#006591",
+            "secondary-container": "#39b8fd"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "gutter": "0.75rem",
+            "space-lg": "1.25rem",
+            "space-xs": "0.25rem",
+            "space-xl": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-md": "1rem",
+            "margin": "1rem"
+          },
+          "fontFamily": {
+            "body-md": ["Inter"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "label-lg": ["Inter"],
+            "body-lg": ["Inter"],
+            "label-sm": ["Inter"],
+            "title-md": ["Plus Jakarta Sans"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "body-sm": ["Inter"],
+            "label-md": ["Inter"],
+            "title-lg": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "headline-sm": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "title-md": ["16px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "headline-md": ["24px", { "lineHeight": "30px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "headline-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "label-md": ["13px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "title-lg": ["18px", { "lineHeight": "24px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+    .canvas-wash {
+      background:
+        linear-gradient(180deg, rgba(224, 231, 255, 0.75) 0%, rgba(224, 242, 254, 0.55) 14%, rgba(252, 231, 243, 0.45) 28%, rgba(247, 248, 252, 0) 48%),
+        #f7f8fc;
+    }
+    .card-ambient-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .roam-dusk-gradient {
+      background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
+    }
+    @keyframes floatTile {
+      0%, 100% { transform: translateY(0px); }
+      50% { transform: translateY(-6px); }
+    }
+    .animate-float-tile {
+      animation: floatTile 3.2s ease-in-out infinite;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased flex justify-center min-h-screen">
+<!-- Mobile Frame (390px wide) -->
+<div class="w-full max-w-[390px] min-h-screen canvas-wash flex flex-col relative shadow-sm">
+<!-- TopAppBar -->
+<header class="bg-surface-container-lowest dark:bg-inverse-surface sticky top-0 z-20 h-16 w-full flex items-center justify-between px-4 border-b border-outline-variant/40">
+<div class="flex items-center gap-3">
+<button aria-label="Go back" class="w-10 h-10 rounded-full bg-surface-container-low hover:bg-surface-container flex items-center justify-center text-on-surface active:scale-95 transition-transform duration-150" type="button">
+<span class="material-symbols-outlined text-[20px]">arrow_back</span>
+</button>
+<h1 class="font-headline-sm text-headline-sm text-on-surface dark:text-inverse-on-surface">Statements</h1>
+</div>
+<div class="w-10"></div>
+</header>
+<!-- Main Content -->
+<main class="flex-1 px-4 pt-6 pb-28 flex flex-col justify-between gap-6">
+<!-- Central Feature Card -->
+<section class="bg-surface-container-lowest rounded-[24px] border border-surface-container-high card-ambient-shadow p-6 flex flex-col items-center text-center mt-2">
+<!-- Toolbox & Floating Statements Tile Illustration -->
+<div class="relative w-full h-44 flex items-center justify-center mb-4">
+<!-- Soft glow behind -->
+<div class="absolute w-36 h-36 rounded-full bg-primary-fixed/60 blur-2xl"></div>
+<!-- Open Toolbox Base -->
+<div class="relative mt-10 w-52 h-24 rounded-2xl bg-surface-container-low border border-outline-variant/60 flex items-center justify-center px-4 gap-3 shadow-inner">
+<!-- Toolbox Lid (angled back) -->
+<div class="absolute -top-3 left-3 right-3 h-4 rounded-t-xl bg-surface-container border-t border-x border-outline-variant/50"></div>
+<!-- Left Mini Slot -->
+<div class="w-11 h-11 rounded-xl bg-surface-container-lowest border border-outline-variant/40 flex items-center justify-center opacity-70">
+<span class="material-symbols-outlined text-[20px] text-on-surface-variant">receipt_long</span>
+</div>
+<!-- Glowing Empty Slot for Statements -->
+<div class="w-14 h-14 rounded-2xl border-2 border-dashed border-primary-container/60 bg-primary-fixed/40 flex items-center justify-center shadow-[0_0_20px_rgba(79,70,229,0.25)]">
+<div class="w-2 h-2 rounded-full bg-primary-container/50"></div>
+</div>
+<!-- Right Mini Slot -->
+<div class="w-11 h-11 rounded-xl bg-surface-container-lowest border border-outline-variant/40 flex items-center justify-center opacity-70">
+<span class="material-symbols-outlined text-[20px] text-on-surface-variant">account_balance</span>
+</div>
+</div>
+<!-- Floating Statements Tile -->
+<div class="animate-float-tile absolute top-2 w-16 h-16 rounded-2xl bg-[#ede9fe] border border-[#ddd6fe] shadow-lg flex items-center justify-center">
+<span class="material-symbols-outlined text-[32px] text-[#7c3aed]" style="font-variation-settings: 'FILL' 1, 'wght' 600;">bar_chart</span>
+</div>
+</div>
+<!-- Heading -->
+<h2 class="font-headline-sm text-headline-sm text-on-surface mb-5">
+          Statements isn't in your plan
+        </h2>
+<!-- Two Short Lines with Green Checkmarks -->
+<ul class="w-full space-y-3 text-left px-2">
+<li class="flex items-center gap-3">
+<span class="w-6 h-6 rounded-full bg-[#d1fae5] text-[#059669] flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1, 'wght' 700;">check</span>
+</span>
+<span class="font-body-md text-body-md text-on-surface-variant">Profit and loss, ready to print</span>
+</li>
+<li class="flex items-center gap-3">
+<span class="w-6 h-6 rounded-full bg-[#d1fae5] text-[#059669] flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1, 'wght' 700;">check</span>
+</span>
+<span class="font-body-md text-body-md text-on-surface-variant">See what you own and owe</span>
+</li>
+</ul>
+</section>
+<!-- Secondary Button Above Bottom Bar -->
+<div class="w-full">
+<button class="w-full h-[52px] rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant text-on-surface font-label-lg text-label-lg hover:bg-surface-container-low active:scale-[0.98] transition-all duration-150" type="button">
+          Back to dashboard
+        </button>
+</div>
+</main>
+<!-- Fixed Bottom Bar -->
+<footer class="fixed bottom-0 w-full max-w-[390px] bg-surface-container-lowest border-t border-outline-variant/40 px-4 py-3 z-20">
+<button class="w-full h-[52px] rounded-[14px] roam-dusk-gradient text-on-primary font-label-lg text-label-lg shadow-md active:scale-[0.98] transition-transform duration-150" type="button">
+        Ask your owner
+      </button>
+</footer>
+</div>
+</body></html>

@@ -1,0 +1,190 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet Admin — Pause Fuel?</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-secondary-fixed-variant": "#004c6e",
+            "on-tertiary-fixed-variant": "#005048",
+            "on-primary-fixed": "#00201d",
+            "surface-bright": "#f7f9fc",
+            "inverse-primary": "#6bd8cb",
+            "on-tertiary-fixed": "#00201c",
+            "tertiary-fixed-dim": "#4fdbc8",
+            "secondary-fixed": "#c9e6ff",
+            "on-surface-variant": "#3d4947",
+            "on-secondary-fixed": "#001e2f",
+            "secondary-fixed-dim": "#89ceff",
+            "on-tertiary-container": "#f4fffb",
+            "on-error": "#ffffff",
+            "error-container": "#ffdad6",
+            "on-tertiary": "#ffffff",
+            "outline-variant": "#bcc9c6",
+            "primary-fixed": "#89f5e7",
+            "outline": "#6d7a77",
+            "tertiary": "#00685d",
+            "surface-dim": "#d8dadd",
+            "on-secondary-container": "#004666",
+            "surface-container-highest": "#e0e3e6",
+            "inverse-on-surface": "#eff1f4",
+            "surface-container": "#eceef1",
+            "background": "#f7f9fc",
+            "on-primary": "#ffffff",
+            "surface-container-low": "#f2f4f7",
+            "secondary": "#006591",
+            "surface-tint": "#006a61",
+            "on-surface": "#191c1e",
+            "on-primary-container": "#f4fffc",
+            "tertiary-fixed": "#71f8e4",
+            "tertiary-container": "#008376",
+            "on-primary-fixed-variant": "#005049",
+            "surface-variant": "#e0e3e6",
+            "inverse-surface": "#2d3133",
+            "primary": "#00685f",
+            "on-secondary": "#ffffff",
+            "surface-container-high": "#e6e8eb",
+            "surface-container-lowest": "#ffffff",
+            "on-error-container": "#93000a",
+            "primary-container": "#008378",
+            "error": "#ba1a1a",
+            "on-background": "#191c1e",
+            "surface": "#f7f9fc",
+            "primary-fixed-dim": "#6bd8cb",
+            "secondary-container": "#39b8fd"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-md": "1rem",
+            "gutter": "0.75rem",
+            "space-xl": "1.5rem",
+            "space-xs": "0.25rem",
+            "margin": "1rem",
+            "space-sm": "0.5rem",
+            "space-lg": "1.25rem"
+          },
+          "fontFamily": {
+            "title-md": ["Manrope"],
+            "headline-lg": ["Manrope"],
+            "headline-sm": ["Manrope"],
+            "body-md-medium": ["Inter"],
+            "metric-lg": ["Manrope"],
+            "headline-md": ["Manrope"],
+            "label-sm": ["Inter"],
+            "label-md": ["Inter"],
+            "body-sm": ["Inter"],
+            "metric-md": ["Manrope"],
+            "body-md": ["Inter"]
+          },
+          "fontSize": {
+            "title-md": ["16px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "headline-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "body-md-medium": ["15px", { "lineHeight": "22px", "fontWeight": "500" }],
+            "metric-lg": ["32px", { "lineHeight": "38px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "label-md": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "metric-md": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="bg-surface-container flex justify-center min-h-screen antialiased">
+<main class="relative w-[390px] min-h-[844px] bg-background overflow-hidden flex flex-col justify-end shadow-2xl">
+<!-- Dimmed & Blurred Background Screen -->
+<div class="absolute inset-0 z-0 overflow-hidden pointer-events-none select-none">
+<img alt="One Feature: Fuel" class="w-full h-full object-cover object-top blur-[3px] brightness-75 scale-[1.01]" src="https://lh3.googleusercontent.com/aida-public/AB6AXuAjYHgTDcSzxWsJVa-X8hSMMdIDzwALaK2FTabPktoWDtJ9uqioEfxOAGJ9v-T6OFo0GjZYlWanGegrJh-U2e8zG8aazIBX-MUZhPp0Yjv_g3ZF_M4j8r88OyHcQAQJbw95QOP9Q9l4UkTdUufgQnn-NWbXwCJSZ7LGqDFXnwLHXrgE1pM6i-fqyMMgwAUdX0wHC72YdA0_nuytS730y9l5X1VfT9TxeqNfFspFndxJ"/>
+<div class="absolute inset-0 bg-on-surface/40 backdrop-blur-[2px]"></div>
+</div>
+<!-- Foreground Bottom Sheet -->
+<section class="relative z-10 w-full bg-surface-container-lowest rounded-t-[28px] px-4 pt-3 pb-7 shadow-[0_-16px_40px_-12px_rgba(25,28,30,0.22)]">
+<!-- Grab Handle -->
+<div class="w-10 h-1 rounded-full bg-outline-variant/70 mx-auto mb-5"></div>
+<!-- Header -->
+<header class="flex items-center gap-3 mb-5">
+<div class="w-11 h-11 rounded-xl flex items-center justify-center shrink-0" style="background-color: #fef3c7;">
+<span class="material-symbols-outlined text-[24px]" style="color: #b45309; font-variation-settings: 'FILL' 1;">pause</span>
+</div>
+<div>
+<h1 class="font-headline-md text-headline-md text-on-surface">Pause Fuel?</h1>
+</div>
+</header>
+<!-- Section 1: Waits -->
+<div class="mb-4">
+<h2 class="font-label-md text-label-md text-on-surface-variant mb-2 px-1">Waits</h2>
+<div class="bg-surface-container-low rounded-xl border border-outline-variant/60 divide-y divide-outline-variant/50">
+<div class="flex items-center gap-3 px-4 py-3">
+<span class="material-symbols-outlined text-[20px] shrink-0" style="color: #b45309;">schedule</span>
+<span class="font-body-md-medium text-body-md-medium text-on-surface">Photo reading</span>
+</div>
+<div class="flex items-center gap-3 px-4 py-3">
+<span class="material-symbols-outlined text-[20px] shrink-0" style="color: #b45309;">schedule</span>
+<span class="font-body-md-medium text-body-md-medium text-on-surface">Gas card updates</span>
+</div>
+<div class="flex items-center gap-3 px-4 py-3">
+<span class="material-symbols-outlined text-[20px] shrink-0" style="color: #b45309;">schedule</span>
+<span class="font-body-md-medium text-body-md-medium text-on-surface">New fills from drivers</span>
+</div>
+</div>
+</div>
+<!-- Section 2: Keeps working -->
+<div class="mb-5">
+<h2 class="font-label-md text-label-md text-on-surface-variant mb-2 px-1">Keeps working</h2>
+<div class="bg-surface-container-low rounded-xl border border-outline-variant/60 divide-y divide-outline-variant/50">
+<div class="flex items-center gap-3 px-4 py-3">
+<span class="material-symbols-outlined text-[20px] shrink-0 text-primary" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span class="font-body-md-medium text-body-md-medium text-on-surface">Staff typing in fills</span>
+</div>
+<div class="flex items-center gap-3 px-4 py-3">
+<span class="material-symbols-outlined text-[20px] shrink-0 text-primary" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span class="font-body-md-medium text-body-md-medium text-on-surface">Closing weeks</span>
+</div>
+<div class="flex items-center gap-3 px-4 py-3">
+<span class="material-symbols-outlined text-[20px] shrink-0 text-primary" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span class="font-body-md-medium text-body-md-medium text-on-surface">Paying drivers</span>
+</div>
+</div>
+</div>
+<!-- Input Field -->
+<div class="mb-6">
+<label class="block font-label-md text-label-md text-on-surface-variant mb-2 px-1" for="pause-reason">Why?</label>
+<input class="w-full h-12 px-4 rounded-[14px] bg-surface-container-lowest border border-outline-variant font-body-md text-body-md text-on-surface focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15 transition-all" id="pause-reason" type="text" value="Photo reading is down"/>
+</div>
+<!-- Action Buttons -->
+<div class="flex flex-col gap-2.5">
+<button class="w-full h-[52px] rounded-[14px] font-title-md text-title-md text-on-primary shadow-sm active:scale-[0.98] transition-all duration-150" style="background-color: #b45309;" type="button">
+          Pause now
+        </button>
+<button class="w-full h-[52px] rounded-[14px] bg-surface-container-lowest border border-outline-variant font-title-md text-title-md text-on-surface hover:bg-surface-container-low active:scale-[0.98] transition-all duration-150" type="button">
+          Cancel
+        </button>
+</div>
+</section>
+</main>
+</body></html>
