@@ -112,7 +112,7 @@ export function VehicleDetailHeader({
                                  {/* Stitch F14 hero: maker logo, make + model, generation line, plate block, colour. */}
                                  <div className="flex items-center gap-3">
                                    <span className="flex h-12 w-12 shrink-0 items-center justify-center overflow-hidden rounded-xl bg-[#eff4ff] dark:bg-[#2a2a2d]">
-                                     <MakerLogo make={vehicle.make} size={28} />
+                                     <MakerLogo make={vehicle.make} size={48} />
                                    </span>
                                    <div className="min-w-0">
                                      <h1 className="max-md:hidden text-[26px] md:text-[32px] font-extrabold leading-tight tracking-tight text-[#0b1c30] dark:text-slate-50">

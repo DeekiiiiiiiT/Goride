@@ -58,6 +58,7 @@
     "@roam/hauler-dispatch": "workspace:*",
     "@roam/play-store-launch": "workspace:*",
     "@roam/ride-chat": "workspace:*",
+    "@roam/roam-shared": "workspace:*",
     "@roam/street-map": "workspace:*",
     "@roam/toll-core": "workspace:*",
     "@roam/toll-ui": "workspace:*",

@@ -10,6 +10,8 @@ import { Screen } from '../../frame/Screen';
 import { CockpitConfirm } from '../../cockpit/CockpitConfirm';
 import { CockpitEmpty, CockpitError, Skeleton } from '../../cockpit/CockpitState';
 import { CK_INPUT } from '../expenses/ExpenseStepParts';
+import { LogoTile } from '@roam/roam-shared/logos';
+import { useBankLogo } from '../../../hooks/useBankLogo';
 import { useMyBankAccount } from '../../../hooks/useMyBankAccount';
 import { api } from '../../../services/api';
 import type { MyBankAccount } from '../../../types/driverPay';
@@ -33,15 +35,18 @@ const start = (a: MyBankAccount | null): Form => {
 };
 
 function BankCard({ name, bank, last4 }: { name: string; bank: string; last4: string }) {
+  const logo = useBankLogo(bank);
   return (
     <section className="ck-glass relative overflow-hidden p-5" aria-label="Your bank account" data-testid="my-bank-card">
       <span aria-hidden className="pointer-events-none absolute -right-14 -top-16 h-52 w-52 rounded-full border border-[var(--ck-glass-border)]" />
       <span aria-hidden className="pointer-events-none absolute -bottom-24 -left-16 h-48 w-48 rounded-full border border-[var(--ck-glass-border)]" />
       <div className="relative">
         <div className="flex items-start justify-between gap-3">
-          <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--ck-chip-active-bg)] ck-accent" aria-hidden>
-            <Landmark className="h-5 w-5" />
-          </span>
+          <LogoTile src={logo} size={40}>
+            <span className="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-[var(--ck-chip-active-bg)] ck-accent" aria-hidden>
+              <Landmark className="h-5 w-5" />
+            </span>
+          </LogoTile>
           <p className="min-w-0 break-words text-right text-[18px] font-bold ck-accent">{bank}</p>
         </div>
         <div className="mt-8 flex flex-wrap items-end justify-between gap-x-4 gap-y-1">

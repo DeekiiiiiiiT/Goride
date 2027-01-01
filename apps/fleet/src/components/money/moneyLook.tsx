@@ -161,7 +161,7 @@ export function PillTabs<T extends string>({
 }: {
   value: T;
   onChange: (next: T) => void;
-  items: { id: T; label: string }[];
+  items: { id: T; label: string; /** Before the word: a logo. */ lead?: React.ReactNode }[];
   label: string;
   className?: string;
 }) {
@@ -186,12 +186,13 @@ export function PillTabs<T extends string>({
             aria-selected={on}
             onClick={() => onChange(t.id)}
             className={cn(
-              'min-h-[44px] shrink-0 rounded-full px-5 text-[14px] font-semibold transition md:min-w-[80px]',
+              'inline-flex min-h-[44px] shrink-0 items-center justify-center gap-2 rounded-full px-5 text-[14px] font-semibold transition md:min-w-[80px]',
               on
                 ? 'bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] text-white shadow-[0_10px_24px_-8px_rgba(79,70,229,0.45)]'
                 : 'text-[#475569] hover:bg-[#f5f6fe] dark:text-slate-300 dark:hover:bg-slate-800',
             )}
           >
+            {t.lead}
             {t.label}
           </button>
         );

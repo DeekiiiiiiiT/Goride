@@ -25,6 +25,7 @@ const MaintenanceMasterPage = lazyNamed(() => import('./maintenance-master/Maint
 const PartsDatabasePage = lazyNamed(() => import('./parts-database/PartsDatabasePage'), 'PartsDatabasePage');
 const VehiclesHomePage = lazyNamed(() => import('./parts-database/VehiclesHomePage'), 'VehiclesHomePage');
 const QualityPage = lazyNamed(() => import('./data-quality/QualityPage'), 'QualityPage');
+const LogosPage = lazyNamed(() => import('./logos/LogosPage'), 'LogosPage');
 const PlatformsPage = lazyNamed(() => import('./platforms/PlatformsPage'), 'PlatformsPage');
 const WorldMapsPage = lazyNamed(() => import('./world-maps/WorldMapsPage'), 'WorldMapsPage');
 const ExpenseCategoriesManager = lazyNamed(() => import('./accounting/ExpenseCategoriesManager'), 'ExpenseCategoriesManager');
@@ -246,6 +247,7 @@ export function AdminPortal() {
           )}
         </PlacesFrame>
       )}
+      {currentPage === 'logos' && <LogosPage canWrite={dominionCan(role, 'catalog.govern')} />}
       {currentPage === 'platforms' && <PlatformsPage />}
       {currentPage === 'fuel-home' && <FuelHomePage onNavigate={setCurrentPage} />}
       {currentPage === 'tolls-home' && <TollsHome onNavigate={setCurrentPage} />}

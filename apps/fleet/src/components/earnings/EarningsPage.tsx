@@ -8,6 +8,8 @@ import { EarningsPeriodFilter, PeriodPickerBody, initialEarningsPeriod, periodFr
 import { EarningsSummaryCard, EarningsSummaryPhone, PLATFORM_TABS, platformName, type EarningsPlatformTab } from './EarningsSummaryCard';
 import { EarningsDriverTable, useEarningsRoster } from './EarningsDriverTable';
 import { aggregateStatementSummaries } from '../../utils/aggregateStatementSummaries';
+import { LogoTile } from '@roam/roam-shared';
+import { useCompanyLogos } from '../../hooks/useCompanyLogos';
 import type { StatementSummary } from '../../types/statementSummary';
 import { MoneyHeader, MoneyPageStrip, MoneyPopup, PillTabs, StateError, btn, periodLabel, readParam, writeParams } from '../money/moneyLook';
 import { BarIcon, PhoneActions, PhoneFixed } from '../phone/PhoneFrame';
@@ -21,6 +23,8 @@ function platformFromUrl(): EarningsPlatformTab {
 
 export function EarningsPage({ onNavigate }: { onNavigate?: (page: string) => void } = {}) {
   const phone = useIsMobile();
+  const logoFor = useCompanyLogos();
+  const platformTabs = PLATFORM_TABS.map((t) => ({ ...t, lead: <LogoTile src={logoFor('ride_app', t.id)} size={22} /> }));
   const [period, setPeriod] = useState<EarningsPeriodValue>(periodFromUrl);
   const [platformTab, setPlatformTab] = useState<EarningsPlatformTab>(platformFromUrl);
   const [search, setSearch] = useState(() => readParam('q') ?? '');
@@ -87,7 +91,7 @@ export function EarningsPage({ onNavigate }: { onNavigate?: (page: string) => vo
       />
 
       {!phone ? (
-        <PillTabs label="Platform" value={platformTab} onChange={changePlatform} items={PLATFORM_TABS} className="self-start" />
+        <PillTabs label="Platform" value={platformTab} onChange={changePlatform} items={platformTabs} className="self-start" />
       ) : (
         <>
           <PhoneActions>
@@ -164,7 +168,7 @@ export function EarningsPage({ onNavigate }: { onNavigate?: (page: string) => vo
               <fieldset>
                 <legend className="mb-3 text-[14px] font-semibold text-[#0b1026] dark:text-slate-100">Platform</legend>
                 <div className="grid grid-cols-2 gap-2">
-                  {PLATFORM_TABS.map((t) => {
+                  {platformTabs.map((t) => {
                     const on = t.id === platformTab;
                     return (
                       <button
@@ -173,12 +177,13 @@ export function EarningsPage({ onNavigate }: { onNavigate?: (page: string) => vo
                         aria-pressed={on}
                         onClick={() => changePlatform(t.id)}
                         className={cn(
-                          'min-h-[48px] rounded-[14px] text-[15px] font-semibold',
+                          'inline-flex min-h-[48px] items-center justify-center gap-2 rounded-[14px] text-[15px] font-semibold',
                           on
                             ? 'bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] text-white'
                             : 'border-[1.5px] border-[#d7dbe8] bg-white text-[#0b1026] dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100',
                         )}
                       >
+                        {t.lead}
                         {t.id === 'all' ? 'All platforms' : t.label}
                       </button>
                     );

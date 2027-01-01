@@ -1,6 +1,6 @@
-import { useQuery } from "@tanstack/react-query";
 import { useEffect, useRef, useState } from "react";
-import { api } from "../../../../services/api";
+import { LogoTile } from "@roam/roam-shared";
+import { useCompanyLogos } from "../../../../hooks/useCompanyLogos";
 
 export function EverydayShell({ children, className = "" }: { children: React.ReactNode; className?: string }) {
   return (
@@ -49,38 +49,20 @@ export function EverydayBtn({
   );
 }
 
-function useMakerLogoUrl(make: string): string | null {
-  const q = useQuery({
-    queryKey: ["parts-catalog-makers"],
-    queryFn: () => api.partsCatalogMakers(),
-    staleTime: 300_000,
-  });
-  const key = make.trim().toLowerCase();
-  const row = q.data?.items?.find((m) => m.make.trim().toLowerCase() === key);
-  return row?.logoUrl?.trim() ? row.logoUrl : null;
-}
-
+/** The maker's logo, or its first letter when it has none. */
 export function MakerLogo({ make, size = 48 }: { make: string; size?: number }) {
   const letter = (make || "?").trim().charAt(0).toUpperCase();
-  const logoUrl = null as string | null;
-  if (logoUrl) {
-    return (
-      <img
-        src={logoUrl}
-        alt=""
-        className="shrink-0 rounded-2xl object-cover bg-[#f1f5f9] dark:bg-[#3a3a3d]"
-        style={{ width: size, height: size }}
-      />
-    );
-  }
+  const logo = useCompanyLogos()("car_maker", make);
   return (
-    <div
-      className="flex shrink-0 items-center justify-center rounded-[14px] bg-[#eef2ff] text-lg font-bold text-[#4f46e5] dark:bg-[#3a3a3d] dark:text-[#fafafa]"
-      style={{ width: size, height: size }}
-      aria-hidden
-    >
-      {letter}
-    </div>
+    <LogoTile src={logo} size={size}>
+      <div
+        className="flex shrink-0 items-center justify-center rounded-[14px] bg-[#eef2ff] text-lg font-bold text-[#4f46e5] dark:bg-[#3a3a3d] dark:text-[#fafafa]"
+        style={{ width: size, height: size }}
+        aria-hidden
+      >
+        {letter}
+      </div>
+    </LogoTile>
   );
 }
 

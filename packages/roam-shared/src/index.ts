@@ -68,3 +68,4 @@ export {
   type StartUploadResponse,
   type UploadToStorageOptions,
 } from './storage/uploadToStorage';
+export { LogoTile, logoOf, namesOf, plainName, type CompanyLogo, type LogoGroup } from './logos/companyLogo';
