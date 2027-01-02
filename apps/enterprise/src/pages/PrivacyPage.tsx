@@ -14,7 +14,7 @@ export function PrivacyPage() {
       <div className="rounded-xl border border-outline-variant bg-white p-8 shadow-sm md:p-16">
         <header className="mb-12 border-b border-outline-variant pb-8">
           <h1 className="mb-2 text-5xl font-bold text-haul-indigo">Privacy Policy</h1>
-          <p className="text-on-surface-variant">Last Updated: December 2026</p>
+          <p className="text-on-surface-variant">Last Updated: January 2027</p>
         </header>
 
         <section className="mb-12 rounded-lg border border-outline-variant/30 bg-surface-container-low p-6">
@@ -199,7 +199,7 @@ export function PrivacyPage() {
                 <strong>Alerts on your phone.</strong> If you turn them on, we keep an address for your phone, so Google can bring them to it. We delete it when you sign out or delete your account, or when you haven&apos;t opened the app for 90 days.
               </p>
               <p>
-                <strong>What we keep with your account.</strong> Your name, email and the country you choose; your vehicle&apos;s make, model, year, colour, engine size, seats and body type, its plate, chassis and engine numbers, the numbers and dates on its papers, and the codes on its ID label; your odometer readings, fuel, service and reminders, with where you filled up and any receipt photo you add; what you save; the orders you send to mechanics; and the places, prices, routes and problems you send us. We don&apos;t collect your contacts or card details.
+                <strong>What we keep with your account.</strong> Your name, email and the country you choose; your vehicle&apos;s make, model, year, colour, engine size, seats and body type, its plate, chassis and engine numbers, the numbers and dates on its papers, and the codes on its ID label; your odometer readings, fuel, service and reminders, with where you filled up and any receipt photo you add; what else you say you paid for the car, such as parts, washes, parking and tolls; what you save; the orders you send to mechanics; and the places, prices, routes and problems you send us. We don&apos;t collect your contacts or card details.
               </p>
               <p>
                 <strong>Photos of your papers, odometer and the pump or receipt.</strong> To read them, we send the photo to a reading service, Google or OpenAI. We keep the details, never the picture. We don&apos;t read or keep the owner&apos;s name, address or TRN.
@@ -208,7 +208,7 @@ export function PrivacyPage() {
                 <strong>The photo of your car&apos;s ID label.</strong> It is read the same way. We keep it only when Roam staff have to look at it to know which version your car is. It is deleted when they decide, or after 30 days at most. They see the label, never your name, email, phone number or plate.
               </p>
               <p>
-                <strong>Asking a shop to hold a part.</strong> When you ask a shop to hold a part, that shop gets the name and phone number you type, so it can answer and find your part. Roam staff can&apos;t see them in our tools. We erase them when the shop says no, when you cancel, when nobody answers, or when the hold is over, by the next night. We keep which part it was and how it ended for 90 days, so you can see it in My holds. If you leave the number on your phone, the app fills it in next time; signing out clears it.
+                <strong>Asking a shop to hold a part.</strong> When you ask a shop to hold a part, that shop gets the name and phone number you type, so it can answer and find your part. Roam staff can&apos;t see them in our tools. We erase them when the shop says no, when you cancel, when nobody answers, or when the hold is over, by the next night. We keep which part it was and how it ended for 90 days, so you can look back. If you add it to your spending, we keep that with your account. If you leave the number on your phone, the app fills it in next time; signing out clears it.
               </p>
               <p>
                 <strong>Ordering from a mechanic.</strong> When you send an order, that shop gets your first name, your car&apos;s make, model, year and size, what you want done, and what you say is wrong with any photos you add. If it says yes, it also gets your full name, your phone number and the plate if there is one. It never gets your papers, chassis number, odometer, fuel or other services. Roam staff can see the shop, the car, the jobs and the prices, but not who you are, your words or your photos, unless you tell us in the app that something is wrong. Then they see the whole order, and each look is written down. If your car never went to the shop, we erase your name, number, plate, words and photos when the order ends. If it did, we erase them 30 days after the order ends, or 30 days after we finish looking into a problem. Photo files go by the next night. We keep the shop, the car, the jobs and the prices for as long as you have an account, so you can look back, and we add the finished service to your car&apos;s history. If you leave the number on your phone, the app fills it in next time; signing out clears it.

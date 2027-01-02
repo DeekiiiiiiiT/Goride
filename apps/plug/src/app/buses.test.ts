@@ -20,9 +20,9 @@ describe('buses beside taxis', () => {
     expect(got).toEqual([{ id: 'x', fare: 100 }, { id: 'y', fare: 90 }, { id: 'z', fare: null }]); expect(cheapest([], [{ id: 'q', fare: 1 }])).toHaveLength(1);
   });
   it('says the fare: cash first, card only, or the full trip', () => {
-    expect(fareWords(bus('1', 100), 100, pack)).toEqual({ big: 'J$100', small: 'Cash. J$50 with a SmartFare card', part: false });
-    expect(fareWords(bus('2', 300, { kind: 'premium', cash: null, card: 300 }), 300, pack)).toMatchObject({ big: 'J$300', small: 'SmartFare card only' });
-    expect(fareWords(bus('3', null, { kind: 'country', cash: 550, card: 500 }), null, pack)).toMatchObject({ small: 'Full trip J$550. Ask the fare to your stop', part: true });
+    expect(fareWords(bus('1', 100), 100, pack)).toEqual({ big: '$100', small: 'Cash. $50 with a SmartFare card', part: false });
+    expect(fareWords(bus('2', 300, { kind: 'premium', cash: null, card: 300 }), 300, pack)).toMatchObject({ big: '$300', small: 'SmartFare card only' });
+    expect(fareWords(bus('3', null, { kind: 'country', cash: 550, card: 500 }), null, pack)).toMatchObject({ small: 'Full trip $550. Ask the fare to your stop', part: true });
   });
 });
 

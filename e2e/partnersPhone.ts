@@ -48,7 +48,7 @@ export async function phoneApp(page: Page, o: Partial<Phone> = {}, app = PARTNER
       case "PushNotifications.requestPermissions": if (phone.allowed === "prompt") phone.allowed = phone.says; return asked();
       case "PushNotifications.register": setTimeout(() => void (phone.token ? phone.tell("registration", { value: phone.token }, part) : phone.tell("registrationError", { error: "x" }, part)).catch(() => undefined), 20); return {};
       case "PhoneBars.locationAllowed": return { on: false };
-      case "PhoneBars.alertsOn": return { on: (opts as { channel?: string })?.channel === "jobs" ? phone.jobsOn : (opts as { channel?: string })?.channel === "reorder" ? phone.on : true };
+      case "PhoneBars.alertsOn": return { on: (opts as { channel?: string })?.channel === "jobs" ? phone.jobsOn : (opts as { channel?: string })?.channel === "other" ? true : phone.on };
       case "Filesystem.writeFile": if (phone.full) throw new Error("ENOSPC"); return { uri: `file:///cache/${opts.path}` };
       case "Share.share": if (phone.share === "cancel") throw new Error("Share canceled"); return { activityType: "x" };
       default: return {};

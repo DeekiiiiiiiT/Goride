@@ -1,15 +1,14 @@
 import { useEffect, useState, useSyncExternalStore } from 'react';
 import { publicGet } from '../api';
-import { clockCountry, inBox, type Country, type Pack, type Pin } from './country';
+import { clockCountry, inBox, metresTo, type Country, type Pack, type Pin } from './country';
 import { getChosen, onChosen, placeAllowed } from './settings';
 
-/** Where the person is and which country they look at. Kept on the phone only. There is never a made-up location: no phone location and no town chosen means we don't know. */
+/** Where the person is and which country they look at. Kept on the phone only. There is never a made-up location: no phone location means we don't know. */
 export type Town = Pin & { id: string; name: string; area: string | null };
 export type FixState = 'idle' | 'asking' | 'on' | 'off';
 type State = {
   fix: (Pin & { accuracy: number }) | null;
   fixState: FixState;
-  town: Town | null;
   countries: Country[] | null;
   countriesFailed: boolean;
   code: string | null;
@@ -23,12 +22,12 @@ type State = {
 export function read<T>(key: string): T | null { try { return JSON.parse(localStorage.getItem(key) || 'null') as T | null; } catch { return null; } }
 export function keep(key: string, value: unknown): boolean { try { if (value == null) localStorage.removeItem(key); else localStorage.setItem(key, JSON.stringify(value)); return true; } catch { return false; } }
 
-const K = { town: 'plug-town', code: 'plug-country', list: 'plug-countries', pack: (code: string) => `plug-pack-${code}`, asked: 'plug-country-asked', /** Chosen while in a country that isn't live: they're only looking around. */ look: 'plug-country-look' };
+const K = { code: 'plug-country', list: 'plug-countries', pack: (code: string) => `plug-pack-${code}`, asked: 'plug-country-asked', /** Chosen while in a country that isn't live: they're only looking around. */ look: 'plug-country-look' };
 const code0 = read<string>(K.code);
 /** The country's pack, in the distance they chose. */
 const mine = <T extends Pack | null>(pack: T): T => { const { unit } = getChosen(); return pack && unit && unit !== pack.distanceUnit ? { ...pack, distanceUnit: unit } : pack; };
 let state: State = {
-  fix: null, fixState: 'idle', town: read<Town>(K.town), countries: read<Country[]>(K.list), countriesFailed: false,
+  fix: null, fixState: 'idle', countries: read<Country[]>(K.list), countriesFailed: false,
   code: code0, pack: mine(code0 ? read<Pack>(K.pack(code0)) : null), packFailed: false, away: null, moved: null,
 };
 const heard = new Set<() => void>();
@@ -41,12 +40,11 @@ export const currentPack = () => state.pack;
 /** Only for tests. */
 export const setPack = (pack: Pack | null) => set({ pack, code: pack?.code ?? null });
 
-/** The point to look from: the phone, unless a town was picked. A phone in another country is no place to look from. */
-export const centreOf = (s: Pick<State, 'town' | 'fix' | 'pack'>): Pin | null => s.town || (s.fix && (!s.pack || inBox(s.fix, s.pack)) ? s.fix : null);
-export function setTown(town: Town | null) { keep(K.town, town); set({ town }); }
+/** The point to look from: the phone, never a place they pick. A phone in another country is no place to look from. */
+export const centreOf = (s: Pick<State, 'fix' | 'pack'>): Pin | null => (s.fix && (!s.pack || inBox(s.fix, s.pack)) ? s.fix : null);
+keep('plug-town', null); // an older app kept a town they picked
 
 export function chooseCountry(code: string) {
-  if (code !== state.code) setTown(null);
   const { fix, countries } = state;
   keep(K.code, code); keep(K.asked, null); keep(K.look, fix && countries && !countries.some((c) => inBox(fix, c)) ? code : null);
   set({ code, pack: mine(read<Pack>(K.pack(code))), away: null, moved: null });
@@ -105,13 +103,15 @@ export function begin() {
   window.addEventListener('online', () => { void loadCountries(); if (state.code) void loadPack(state.code); });
 }
 
+/** The parts pages read where they are from the session. */
+const tellParts = (lat: number, lng: number, accuracy: number) => { sessionStorage.setItem('plug-lat', String(lat)); sessionStorage.setItem('plug-lng', String(lng)); sessionStorage.setItem('plug-accuracy', String(accuracy)); };
 /** Asks the phone where it is. The older pages read the same answer from the session. */
 export function locate(/** Not a spot from half a minute ago: they may have walked. */ now = false): Promise<boolean> {
   if (!navigator.geolocation) { set({ fixState: 'off' }); settle(); return Promise.resolve(false); }
   if (state.fixState !== 'on') set({ fixState: 'asking' });
   return new Promise((done) => navigator.geolocation.getCurrentPosition((pos) => {
     const { latitude: lat, longitude: lng, accuracy } = pos.coords;
-    sessionStorage.setItem('plug-lat', String(lat)); sessionStorage.setItem('plug-lng', String(lng)); sessionStorage.setItem('plug-accuracy', String(accuracy));
+    tellParts(lat, lng, accuracy);
     set({ fix: { lat, lng, accuracy }, fixState: 'on' });
     window.dispatchEvent(new Event('plug-located'));
     settle(); done(true);
@@ -119,6 +119,27 @@ export function locate(/** Not a spot from half a minute ago: they may have walk
     if (!state.fix) { sessionStorage.setItem('plug-accuracy', '999'); set({ fixState: 'off' }); window.dispatchEvent(new Event('plug-located')); } else set({ fixState: 'on' });
     settle(); done(false);
   }, { enableHighAccuracy: true, timeout: 12_000, maximumAge: now ? 0 : 30_000 }));
+}
+
+/** Small moves and a shaky signal don't count. */
+const MOVED = 100, SHAKY = 150;
+/** Follows the phone while a page is open and on screen. It never asks: only once location is already on. Returns the way to stop. */
+export function followPhone(): () => void {
+  if (!navigator.geolocation) return () => undefined;
+  let id: number | null = null;
+  const stop = () => { if (id != null) navigator.geolocation.clearWatch(id); id = null; };
+  const start = () => {
+    if (id != null || document.hidden) return;
+    id = navigator.geolocation.watchPosition((pos) => {
+      const { latitude: lat, longitude: lng, accuracy } = pos.coords, was = state.fix;
+      const better = was && accuracy < was.accuracy / 2 && was.accuracy > SHAKY;
+      if (was && !better && (accuracy > Math.max(SHAKY, was.accuracy) || metresTo(was, { lat, lng }) < MOVED)) return;
+      tellParts(lat, lng, accuracy); set({ fix: { lat, lng, accuracy }, fixState: 'on' }); settle();
+    }, () => undefined, { enableHighAccuracy: true, timeout: 30_000, maximumAge: 5_000 });
+  };
+  const seen = () => (document.hidden ? stop() : start());
+  start(); document.addEventListener('visibilitychange', seen);
+  return () => { document.removeEventListener('visibilitychange', seen); stop(); };
 }
 
 const packs = new Map<string, Promise<Pack | null>>();

@@ -248,12 +248,44 @@ end $$;
 do $$
 declare r record; open text[] := array['take_ask_notices', 'finish_ask_notice', 'plug_ask_hold', 'plug_my_holds', 'plug_cancel_hold', 'answer_ask_yes', 'answer_ask_no', 'list_holds', 'home_tiles', 'set_shop_plug', 'plug_shop', 'plug_results'];
 begin
-  for r in select p.oid, p.proname from pg_proc p where p.pronamespace = 'partners'::regnamespace and p.proname = any (open || array['local_phone', 'money_text', 'shop_day', 'ask_times', 'ask_state', 'until_text', 'tell_customer', 'tell_shop', 'send_ask_notices', 'forget_customer', 'lock_ask', 'asked_hold_changed', 'end_asks_of_gone_shop', 'end_late_asks', 'remind_at', 'run_hold_asks', 'hold_totals', 'plug_json', 'clean_up', 'clean_business', 'check_shop_country']) loop
+  for r in select p.oid, p.proname from pg_proc p where p.pronamespace = 'partners'::regnamespace and p.proname = any (open || array['local_phone', 'money_text', 'shop_day', 'ask_times', 'open_until', 'ask_state', 'until_text', 'tell_customer', 'tell_shop', 'send_ask_notices', 'forget_customer', 'lock_ask', 'asked_hold_changed', 'end_asks_of_gone_shop', 'end_late_asks', 'remind_at', 'run_hold_asks', 'hold_totals', 'plug_json', 'clean_up', 'clean_business', 'check_shop_country']) loop
     perform pg_temp.is(has_function_privilege('anon', r.oid, 'execute') or has_function_privilege('authenticated', r.oid, 'execute'), false, r.proname || ' is not for people');
     perform pg_temp.is(has_function_privilege('service_role', r.oid, 'execute'), r.proname = any (open), r.proname || ' for the server');
   end loop;
   perform pg_temp.is(has_table_privilege('service_role', 'partners.hold_ask', 'select') or has_table_privilege('authenticated', 'partners.hold_ask', 'select') or has_table_privilege('service_role', 'partners.ask_notice', 'select'), false, 'the tables are closed');
   perform pg_temp.is((select schedule from cron.job where jobname = 'partners-hold-asks'), '*/5 * * * *', 'the timer');
 end $$;
+-- Round the clock: midnight isn't closing time. Here it's 11:45 pm in a shop, whenever this runs.
+create function pg_temp.clock_is(p time) returns void language sql as $$
+  update geo.country set time_zone = (select '<LATE>' || case when m >= 0 then '-' else '+' end || to_char(make_interval(mins => abs(m)), 'HH24:MI')
+    from (select case when d > 720 then d - 1440 when d < -720 then d + 1440 else d end as m from (select (extract(epoch from p) / 60)::int - extract(hour from now() at time zone 'UTC')::int * 60 - extract(minute from now() at time zone 'UTC')::int as d) y) x) where code = 'ZY' $$;
+select pg_temp.clock_is('23:45');
+do $$
+declare l partners.location; a uuid; h uuid; z text := partners.tz(pg_temp.id(10)); t date := partners.today(pg_temp.id(10)); next_dow text := to_char(partners.today(pg_temp.id(10)) + 1, 'dy');
+begin
+  perform pg_temp.is(to_char(now() at time zone z, 'HH24:MI'), '23:45', 'the clock for these');
+  select * into l from partners.location where id = pg_temp.id(21);
+  l.hours := pg_temp.hours('08:00', '24:00'); perform pg_temp.is((partners.ask_times(l) ->> 'now')::boolean, false, 'shuts at midnight'); perform pg_temp.is((partners.ask_times(l) ->> 'from')::timestamptz, (t + 1 + time '08:00') at time zone z, 'from 8 tomorrow');
+  l.hours := pg_temp.hours('00:00', '24:00'); perform pg_temp.is(partners.ask_times(l), '{"now": true, "tomorrow": true, "from": null}', 'never shuts');
+  l.hours := pg_temp.hours('00:00', '23:59'); perform pg_temp.is((partners.ask_times(l) ->> 'now')::boolean, true, 'never shuts, as the Partners app writes it');
+  perform pg_temp.is(partners.open_until(l, (t + time '23:59:30') at time zone z), (t + 1 + time '23:59') at time zone z, 'the last minute of the day is open too');
+  perform pg_temp.is(partners.open_until(l, (t + 1 + time '00:00') at time zone z), (t + 2 + time '23:59') at time zone z, 'and the first');
+  l.hours := pg_temp.hours('00:00', '23:58'); perform pg_temp.is((partners.ask_times(l) ->> 'now')::boolean, false, 'a real gap is a gap');
+  l.hours := pg_temp.hours('00:00', '23:59') || jsonb_build_object(next_dow, null); perform pg_temp.is((partners.ask_times(l) ->> 'now')::boolean, false, 'closed tomorrow: tonight ends at midnight');
+  l.hours := pg_temp.hours('00:00', '23:59') || jsonb_build_object(next_dow, jsonb_build_array('00:00', '00:10')); perform pg_temp.is((partners.ask_times(l) ->> 'now')::boolean, false, 'shuts at ten past: 25 minutes left');
+  l.hours := pg_temp.hours('00:00', '23:59') || jsonb_build_object(next_dow, jsonb_build_array('00:00', '00:20')); perform pg_temp.is((partners.ask_times(l) ->> 'now')::boolean, true, 'shuts at twenty past: 35 left');
+  l.hours := pg_temp.hours('00:00', '23:59') || jsonb_build_object(next_dow, jsonb_build_array('06:00', '17:00')); perform pg_temp.is((partners.ask_times(l) ->> 'now')::boolean, false, 'tomorrow starts at 6');
+  l.hours := pg_temp.hours('00:00', '23:59'); l.closed_days := array[t + 1]; perform pg_temp.is((partners.ask_times(l) ->> 'now')::boolean, false, 'a day off tomorrow');
+  -- Asked for today at 11:45 pm. The shop says yes at five past midnight.
+  insert into explorer.profile (user_id, email, display_name) values (pg_temp.id(7), 'hold-ask-check-7@local.test', 'Asker 7') on conflict do nothing;
+  update partners.location set hours = pg_temp.hours('00:00', '23:59'), closed_days = '{}', asks_on = true where id = pg_temp.id(21);
+  a := pg_temp.ask(7, 'other'); perform pg_temp.is((select come_on from partners.hold_ask where id = a), t + 1, 'for the day it can still be answered on');
+  perform pg_temp.clock_is('00:05'); perform pg_temp.is(to_char(now() at time zone partners.tz(pg_temp.id(20)), 'HH24:MI'), '00:05', 'twenty minutes on');
+  -- The pretend clock may have landed on the day before: the ask moves with it.
+  update partners.hold_ask set come_on = come_on + (partners.today(pg_temp.id(20)) - (t + 1)) where id = a;
+  h := (partners.answer_ask_yes(pg_temp.id(4), pg_temp.id(20), a, '{}', pg_temp.key()) ->> 'holdId')::uuid;
+  perform pg_temp.is(pg_temp.state(7, a), 'held', 'the yes after midnight holds it'); perform pg_temp.is((select until > now() + interval '23 hours' from partners.hold where id = h), true, 'for the whole of that day');
+end $$;
+
 rollback;
 select 'plug hold asks: all checks passed';

@@ -4,10 +4,12 @@ import { kmLabel, type Unit } from './settings';
 /** The person's one vehicle and everything about it, as GET /my-vehicle gives it. */
 export type Due = { code: string; name: string; km: number | null; months: number | null; lastOn: string | null; lastKm: number | null; dueOn: string | null; dueKm: number | null; leftKm: number | null; leftDays: number | null; state: 'late' | 'soon' | 'ok' };
 export type Service = { id: string; jobs: string[]; name: string | null; odometer: number | null; done_on: string; done_by: 'shop' | 'me' | null; shop: string | null; cost: number | null; receipt: boolean; created_at: string; /** Its money sign, when it isn't the one of the country they look at. */ money?: string | null; /** From an order in Roam Plug. */ order_id?: string | null };
-export type Fill = { id: string; litres: number; amount: number; price_per_litre: number; grade: string | null; odometer: number; station_id: string | null; station: string | null; created_at: string };
+export type Fill = { id: string; litres: number; amount: number; price_per_litre: number; grade: string | null; odometer: number; station_id: string | null; station: string | null; /** The company's. Missing from a server of before. */ logo?: string | null; created_at: string };
+/** What was paid for besides fuel and services. */
+export type Cost = { id: string; kind: 'part' | 'wash' | 'parking' | 'toll' | 'other'; name: string | null; place: string | null; paid_on: string; amount: number; money?: string | null; /** The hold it was for. */ hold_ask_id?: string | null; created_at: string };
 export type PaperRow = { id: string; kind: 'fitness' | 'registration' | 'insurance' | 'licence' | 'other'; label: string | null; due_on: string | null; remind_days: number[] };
-export type Car = { id: string; nickname: string | null; year: number | null; make: string | null; model: string | null; /** Sedan, SUV and so on, from its papers. */ body?: string | null; plate: string | null; chassis: string | null; color: string | null; fuel: string | null; cc: number | null; grade: string | null; catalogId: string | null; adding: boolean; /** known = its ID label proved the version. car = its papers name the car. */ state?: 'known' | 'car' | 'setting_up'; /** Its ID label is still to come. */ finish?: boolean; /** Where its ID label stands. */ label?: string; /** Its studio picture. Missing from a server of before. */ picture?: { url: string | null; coming: boolean }; /** The plan is the one for any car. */ general?: boolean; scanned: boolean; odometer: number | null; addedOn: string };
-export type MyVehicle = { vehicle: null } | { vehicle: Car; plan: Due[]; services: Service[]; fills: Fill[]; papers: PaperRow[] };
+export type Car = { id: string; nickname: string | null; year: number | null; make: string | null; model: string | null; /** Sedan, SUV and so on, from its papers. */ body?: string | null; plate: string | null; chassis: string | null; color: string | null; fuel: string | null; cc: number | null; grade: string | null; /** The pump it fills at, when its maker makes that clear. Missing from a server of before. */ pump?: string | null; catalogId: string | null; adding: boolean; /** known = its ID label proved the version. car = its papers name the car. */ state?: 'known' | 'car' | 'setting_up'; /** Its ID label is still to come. */ finish?: boolean; /** Where its ID label stands. */ label?: string; /** Its studio picture. Missing from a server of before. */ picture?: { url: string | null; coming: boolean }; /** Its maker's. Missing from a server of before. */ makerLogo?: string | null; /** The plan is the one for any car. */ general?: boolean; scanned: boolean; odometer: number | null; addedOn: string };
+export type MyVehicle = { vehicle: null } | { vehicle: Car; plan: Due[]; services: Service[]; fills: Fill[]; /** Missing from a server of before, or a copy saved then. */ costs?: Cost[]; papers: PaperRow[] };
 export type Mine = Extract<MyVehicle, { vehicle: Car }>;
 
 export const carName = (c: Pick<Car, 'nickname' | 'year' | 'make' | 'model'>) => c.nickname || carLine(c) || 'My vehicle';
@@ -56,6 +58,8 @@ export function dueChip(d: Due, unit: Unit): { text: string; kind: 'bad' | 'wait
   return { text: d.leftKm != null ? `${kmLabel(d.leftKm, unit)} left` : 'No date yet', kind };
 }
 
+export const COST: Record<Cost['kind'], { label: string; look: Pic }> = { part: { label: 'Part', look: { icon: 'nut-and-bolt', tint: 'violet' } }, wash: { label: 'Car wash', look: { icon: 'droplet', tint: 'cyan' } }, parking: { label: 'Parking', look: { icon: 'p-button', tint: 'blue' } }, toll: { label: 'Toll', look: { icon: 'vertical-traffic-light', tint: 'amber' } }, other: { label: 'Something else', look: { icon: 'receipt', tint: 'slate' } } };
+export const costName = (c: Pick<Cost, 'kind' | 'name'>) => c.name || COST[c.kind].label;
 export type PaperKind = PaperRow['kind'];
 export const PAPER: Record<PaperKind, { label: string; look: Pic }> = { fitness: { label: 'Fitness', look: { icon: 'clipboard', tint: 'green' } }, registration: { label: 'Registration', look: { icon: 'page-facing-up', tint: 'blue' } }, insurance: { label: 'Insurance', look: { icon: 'shield', tint: 'violet' } }, licence: { label: "Driver's licence", look: { icon: 'identification-card', tint: 'cyan' } }, other: { label: 'Paper', look: { icon: 'page-facing-up', tint: 'slate' } } };
 export const paperName = (p: Pick<PaperRow, 'kind' | 'label'>) => p.label || PAPER[p.kind].label;
@@ -75,12 +79,20 @@ export function perLitre(fills: Pick<Fill, 'odometer' | 'litres' | 'created_at'>
 export const rateOf = (rows: { km: number; litres: number }[]) => { const litres = rows.reduce((n, r) => n + r.litres, 0); return litres ? rows.reduce((n, r) => n + r.km, 0) / litres : null; };
 /** An ordered service keeps the money it was paid in. That can't be added to, or written as, this country's own. */
 export const abroad = (s: Pick<Service, 'money'> | undefined, sign: string | undefined) => Boolean(s?.money && sign && s.money !== sign);
-export type Month = { month: string; fuel: number; service: number; litres: number; fills: number; visits: number; rate: number | null };
-export function months(mine: Pick<Mine, 'fills' | 'services'>, sign?: string): Map<string, Month> {
-  const out = new Map<string, Month>(), rates = perLitre(mine.fills), of = (month: string) => { let m = out.get(month); if (!m) { m = { month, fuel: 0, service: 0, litres: 0, fills: 0, visits: 0, rate: null }; out.set(month, m); } return m; };
+export type Month = { month: string; fuel: number; service: number; part: number; other: number; litres: number; fills: number; rate: number | null };
+export const emptyMonth = (month: string): Month => ({ month, fuel: 0, service: 0, part: 0, other: 0, litres: 0, fills: 0, rate: null });
+/** The four things Spending is split in, in the order they're drawn. */
+export const PAID = ['fuel', 'service', 'part', 'other'] as const;
+export type Paid = typeof PAID[number];
+export const costKind = (c: Pick<Cost, 'kind'>): Paid => (c.kind === 'part' ? 'part' : 'other');
+/** What a month came to: all of it, or one of the four. */
+export const paidIn = (m: Month | undefined, only: Paid | 'all' = 'all') => (m ? PAID.reduce((n, k) => n + (only === 'all' || only === k ? m[k] : 0), 0) : 0);
+export function months(mine: Pick<Mine, 'fills' | 'services' | 'costs'>, sign?: string): Map<string, Month> {
+  const out = new Map<string, Month>(), rates = perLitre(mine.fills), of = (month: string) => { let m = out.get(month); if (!m) { m = emptyMonth(month); out.set(month, m); } return m; };
   const run = new Map<string, { km: number; litres: number }[]>();
   for (const f of mine.fills) { const key = dayOf(f.created_at).slice(0, 7), m = of(key), r = rates.get(f.created_at); m.fuel += Number(f.amount); m.litres += Number(f.litres); m.fills += 1; if (r) run.set(key, [...(run.get(key) || []), r]); }
-  for (const s of mine.services) { const m = of(s.done_on.slice(0, 7)); if (!abroad(s, sign)) m.service += Number(s.cost || 0); m.visits += 1; }
+  for (const s of mine.services) { const m = of(s.done_on.slice(0, 7)); if (!abroad(s, sign)) m.service += Number(s.cost || 0); }
+  for (const c of mine.costs || []) { const m = of(c.paid_on.slice(0, 7)); if (!abroad(c, sign)) m[costKind(c)] += Number(c.amount); }
   for (const [key, rows] of run) of(key).rate = rateOf(rows);
   return out;
 }
@@ -94,12 +106,15 @@ export function historyFile(mine: Mine, sign?: string): string {
   const rows: [string, unknown[]][] = [
     ...mine.fills.map((f): [string, unknown[]] => [dayOf(f.created_at), ['Fuel', f.station || '', f.amount, f.litres, f.odometer, '']]),
     ...mine.services.map((s): [string, unknown[]] => [s.done_on, ['Service', serviceTitle(s, mine.plan), s.cost == null ? '' : abroad(s, sign) ? `${s.money}${s.cost}` : s.cost, '', s.odometer ?? '', s.shop || (s.done_by === 'me' ? 'I did it' : '')]]),
+    ...(mine.costs || []).map((c): [string, unknown[]] => [c.paid_on, [c.kind === 'part' ? 'Part' : 'Other', costName(c), abroad(c, sign) ? `${c.money}${c.amount}` : c.amount, '', '', c.place || '']]),
   ];
-  return [['Date', 'Kind', 'What', 'Paid', 'Litres', 'Odometer (km)', 'Who did it'], ...rows.sort((a, b) => b[0].localeCompare(a[0])).map(([day, r]) => [day, ...r])].map((r) => r.map(cell).join(',')).join('\r\n');
+  return [['Date', 'Kind', 'What', 'Paid', 'Litres', 'Odometer (km)', 'Where'], ...rows.sort((a, b) => b[0].localeCompare(a[0])).map(([day, r]) => [day, ...r])].map((r) => r.map(cell).join(',')).join('\r\n');
 }
 /** A number someone typed: "6,244.50". */
 export const typed = (v: string) => { const n = Number(v.replace(/[, ]/g, '')); return v.trim() && Number.isFinite(n) ? n : null; };
 
+/** The fuel to point out for them: only for a car that's verified. */
+export const pumpFor = (car: Pick<Car, 'adding' | 'finish' | 'label' | 'pump'> | null | undefined) => (car && carCheck(car) === 'verified' ? car.pump || null : null);
 export type CarCheck = 'verified' | 'verifying' | 'setting_up';
 /** What the vehicle's card says about it. Nothing while its label is still to come: the card asks for that itself. */
 export function carCheck(car: Pick<Car, 'adding' | 'finish' | 'label'>): CarCheck | null {

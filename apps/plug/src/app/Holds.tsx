@@ -15,6 +15,7 @@ import { PartPic } from './PartRow';
 import { PhoneAlerts } from './PhoneAlerts';
 import { Btn, Failed, Field, Icon, LinkBtn, Pill, Round, Say, Screen, Sheet, Tile, toast, useSheet, Waiting } from './parts';
 import { directions } from './Place';
+import { useVehicle } from './Vehicle';
 import { keep, read, usePackOf, useRoad } from './store';
 import { agoLabel } from './spots';
 
@@ -60,7 +61,7 @@ export function AskSheet({ shop, asks, pack, onClose, onStale }: { shop: Shop; a
       const field = b.fieldErrors?.name ? 'name' : b.fieldErrors?.phone ? 'phone' : undefined;
       if (b.code === 'price_changed') { const price = b.price ?? null; const n = { ...d, row: { ...row, price } }; setD(n); keepDraft(n); setBad({ text: price == null ? 'The shop took its price off. You can still ask.' : `The price just changed to ${money(price, pack)}.` }); onStale(); }
       else if (b.code === 'already_asked' && b.id) setBad({ text: 'You already asked for this one.', go: ['See it', `/me/holds/${b.id}`], over: true });
-      else if (b.code === 'too_many_open') setBad({ text: e.message, go: ['My holds', '/me/holds'], over: true });
+      else if (b.code === 'too_many_open') setBad({ text: e.message, go: ['Orders and holds', '/me/orders'], over: true });
       else if (b.code === 'not_now' && b.from) { setBad({ text: `They can answer from ${fromWords(b.from, pack?.timeZone || 'UTC', Date.now())}.`, over: true }); onStale(); }
       else if (b.code === 'closed_tomorrow') { put({ day: 'today' }); setBad({ text: 'The shop is closed tomorrow.' }); onStale(); }
       else if (field) setBad({ field, text: b.fieldErrors![field] });
@@ -94,22 +95,22 @@ function useNow() {
   return now;
 }
 /** Everything they asked for. While something is open it asks again by itself, so the shop's answer just appears. */
-function useHolds() {
+export function useHolds() {
   const mine = useMine<{ rows: Hold[] }>('/holds', 'holds'); const now = useNow(); const rows = mine.data?.rows; const { again } = mine; const old = mine.saved != null;
   const every = rows?.some((h) => h.state === 'waiting') ? 15_000 : rows?.some((h) => h.state === 'held') ? 60_000 : 0;
   const look = useCallback(() => { if (document.visibilityState === 'visible') again(); }, [again]);
   useEffect(() => { document.addEventListener('visibilitychange', look); window.addEventListener('offline', look); const t = every ? window.setInterval(look, every) : 0; return () => { document.removeEventListener('visibilitychange', look); window.removeEventListener('offline', look); window.clearInterval(t); }; }, [every, look]);
   return { ...mine, rows, now, old };
 }
-const NoSignal = ({ saved }: { saved: number | null }) => (saved ? <Round icon="cloud_off" label="No signal" onClick={() => toast(`No signal. Saved ${agoLabel(saved)}`)} /> : null);
+export const NoSignal = ({ saved }: { saved: number | null }) => (saved ? <Round icon="cloud_off" label="No signal" onClick={() => toast(`No signal. Saved ${agoLabel(saved)}`)} /> : null);
 
 /** One hold is one page: an alert opened over another hold loads afresh. */
 export function HoldScreen() { const id = useParams().id || ''; return <OneHold key={id} id={id} />; }
 function OneHold({ id }: { id: string }) {
   const navigate = useNavigate(); const { fix } = useRoad(); const { cutOff } = useAuth(); const mine = useHolds(); const sheet = useSheet<'cancel'>(); const [busy, setBusy] = useState(false); const [key] = useState(() => crypto.randomUUID());
-  const h = mine.rows?.find((x) => x.id === id); const pack = usePackOf(h?.shop.country);
-  const bar = { name: 'hold', back: '/me/holds', ready: Boolean(mine.rows || mine.failed || mine.out) };
-  if (!h) return <Screen {...bar} title="Your hold">{mine.out ? <NeedsAccount at={`/me/holds/${id}`} title="Sign in to see your hold" icon="receipt_long" /> : mine.failed || mine.old ? <Failed title="Couldn't load your hold" again={mine.again} /> : !mine.rows ? <Waiting rows={2} tall={180} label="Loading your hold" /> : <Say icon="search_off" title="We couldn't find that hold"><Btn kind="second" onClick={() => navigate('/me/holds', { replace: true })}>My holds</Btn></Say>}</Screen>;
+  const h = mine.rows?.find((x) => x.id === id); const car = useVehicle().data; const pack = usePackOf(h?.shop.country);
+  const bar = { name: 'hold', back: '/me/orders', ready: Boolean(mine.rows || mine.failed || mine.out) };
+  if (!h) return <Screen {...bar} title="Your hold">{mine.out ? <NeedsAccount at={`/me/holds/${id}`} title="Sign in to see your hold" icon="receipt_long" /> : mine.failed || mine.old ? <Failed title="Couldn't load your hold" again={mine.again} /> : !mine.rows ? <Waiting rows={2} tall={180} label="Loading your hold" /> : <Say icon="search_off" title="We couldn't find that hold"><Btn kind="second" onClick={() => navigate('/me/orders', { replace: true })}>Orders and holds</Btn></Say>}</Screen>;
   const { shop } = h; const state = stateNow(h, mine.now); const live = isOpen(state); const call = telLink(shop.phone, pack); const chat = whatsappLink(shop.whatsapp, pack); const open = openLine(shop.hours, shop.timeZone, mine.now);
   const others = state === 'no' || state === 'let_go' || state === 'shop_left' || state === 'no_answer';
   const small = state === 'waiting' ? (mine.old ? 'No signal to see their answer' : `${minutesLeft(h, mine.now)} min left to answer`) : state === 'held' ? `Until ${untilWords(h, mine.now)}` : state === 'no' && h.reason ? REASON[h.reason] : state === 'ran_out' ? 'Call to see if they still have it' : state === 'no_answer' ? 'Try calling them' : dayMonth(h.at);
@@ -118,14 +119,17 @@ function OneHold({ id }: { id: string }) {
     setBusy(true);
     try { await plugSend(`/holds/${h.id}/cancel`, 'POST', undefined, true, key); mine.set({ rows: mine.rows!.map((x) => (x.id === h.id ? { ...x, state: 'cancelled', until: null, answerBy: null } : x)) }); toast('Cancelled'); } catch (err) { toast(errText(err)); } finally { setBusy(false); sheet.close(); mine.again(); }
   };
-  const elsewhere = () => navigate(h.partId ? `/parts/${h.partId}` : `/parts/find?q=${encodeURIComponent(h.part.slice(0, 80))}`);
+  const elsewhere = () => navigate(h.partId ? `/parts/${h.partId}` : `/parts?near=1&q=${encodeURIComponent(h.part.slice(0, 80))}`);
   const callBtn = (kind: string) => (call ? <LinkBtn kind={kind} icon="call" href={call} onClick={() => countShop(shop.place, 'call')}>Call</LinkBtn> : null);
   const chatBtn = chat ? <LinkBtn kind="second" icon="chat" href={chat} onClick={() => countShop(shop.place, 'whatsapp')}>WhatsApp</LinkBtn> : null;
   const way = live ? <LinkBtn icon="directions" href={directions(shop, fix)} onClick={() => countShop(shop.place, 'directions')}>Directions</LinkBtn> : null;
   const seeOthers = others ? <Btn kind={state === 'no_answer' && call ? 'second wide' : ''} icon="storefront" onClick={elsewhere}>Other shops that have it</Btn> : null;
+  // They have it now, so it can go in their spending. They say yes, because the shop may have charged something else.
+  const costs = state === 'picked_up' && car?.vehicle ? car.costs : undefined, had = costs?.find((c) => c.hold_ask_id === h.id);
+  const spent = !costs ? null : had ? <Btn kind="second" icon="receipt_long" onClick={() => navigate(`/garage/spending?month=${had.paid_on.slice(0, 7)}`)}>See it in Spending</Btn> : <Btn icon="add" onClick={() => navigate(`/garage/cost?hold=${h.id}`)}>Add to spending</Btn>;
   // One solid button: the way there, the call, or another shop.
   const callFirst = !live && call && (state === 'no_answer' || state === 'ran_out');
-  const foot = way || (callFirst ? callBtn('') : others ? seeOthers : null);
+  const foot = way || (callFirst ? callBtn('') : others ? seeOthers : spent);
   return (
     <>
       <Screen {...bar} title="Your hold" right={<NoSignal saved={mine.saved} />} foot={foot || undefined}>
@@ -148,22 +152,12 @@ function OneHold({ id }: { id: string }) {
   );
 }
 
-export function MyHoldsScreen() {
-  const navigate = useNavigate(); const mine = useHolds(); const all = mine.rows?.map((h) => ({ h, state: stateNow(h, mine.now) }));
-  const now = all?.filter((x) => isOpen(x.state)) || [], before = all?.filter((x) => !isOpen(x.state)) || []; const [shown, setShown] = useState(20);
-  const open = (h: Hold) => navigate(`/me/holds/${h.id}`);
+/** One hold in the list: still open, or how it ended. */
+export function HoldCard({ h, now, old, onClick }: { h: Hold; now: number; /** From a copy on the phone. */ old: boolean; onClick: () => void }) {
+  const state = stateNow(h, now), live = isOpen(state), pic = <span className="rp-pic s56" aria-hidden="true"><PartPic photo={h.photo} name={h.part} /></span>;
+  const [icon, words] = state === 'held' ? ['check', `Held until ${untilWords(h, now)}`] : state === 'waiting' ? ['hourglass_top', old ? 'Waiting' : `Waiting, ${minutesLeft(h, now)} min left`] : SHORT[state];
   return (
-    <Screen name="holds" title="My holds" back="/me" ready={Boolean(all || mine.failed || mine.out)} right={<NoSignal saved={mine.saved} />}>
-      {mine.out ? <NeedsAccount at="/me/holds" title="Sign in to see your holds" icon="receipt_long" /> : mine.failed ? <Failed title="Couldn't load your holds" again={mine.again} /> : !all ? <Waiting rows={4} tall={84} label="Loading your holds" />
-        : !all.length ? <Say look={lookOf('parts_store')} title="Nothing asked for yet"><Btn icon="search" onClick={() => navigate('/parts/find')}>Find a part</Btn></Say> : <>
-          {now.length ? <section aria-label="Open" className="rp-stack">{now.map(({ h, state }) => (
-            <button key={h.id} type="button" className={`rp-card rp-holdrow ${state === 'held' ? 'good' : 'wait'}`} data-live-row="hold" data-live-name={state} onClick={() => open(h)}>
-              <span className="rp-pic s56" aria-hidden="true"><PartPic photo={h.photo} name={h.part} /></span><span className="mid"><span className="rp-name">{h.qty > 1 ? `${h.qty} × ` : ''}{h.part}</span><span className="rp-sub">{h.shop.name}</span><span className={`rp-chip ${state === 'held' ? 'good' : 'wait'}`}><Icon name={state === 'held' ? 'check' : 'hourglass_top'} />{state === 'held' ? `Held until ${untilWords(h, mine.now)}` : mine.old ? 'Waiting' : `Waiting, ${minutesLeft(h, mine.now)} min left`}</span></span><Icon name="chevron_right" />
-            </button>))}</section> : null}
-          {before.length ? <section aria-label="Before"><h2 className="rp-group">Before</h2><div className="rp-card rp-list" style={{ padding: '4px 16px' }}>{before.slice(0, shown).map(({ h, state }) => { const [icon, words] = SHORT[state as keyof typeof SHORT]; return (
-            <button key={h.id} type="button" className="rp-row" data-live-row="hold" data-live-name={state} onClick={() => open(h)}><span className="rp-pic s56" aria-hidden="true"><PartPic photo={h.photo} name={h.part} /></span><span className="mid"><span className="rp-name">{h.part}</span><span className="rp-sub">{h.shop.name}, {dayMonth(h.at)}</span><span className={`rp-chip ${state === 'picked_up' ? 'good' : ''}`}><Icon name={icon} />{words}</span></span><Icon name="chevron_right" /></button>); })}</div>
-            {before.length > shown ? <div style={{ marginTop: 12 }}><Btn kind="second wide" onClick={() => setShown((n) => n + 20)}>Show more</Btn></div> : null}</section> : null}
-          </>}
-    </Screen>
-  );
+    <button type="button" className={live ? `rp-card rp-holdrow ${state === 'held' ? 'good' : 'wait'}` : 'rp-row'} data-live-row="hold" data-live-name={state} onClick={onClick}>
+      {pic}<span className="mid"><span className="rp-name">{h.qty > 1 ? `${h.qty} × ` : ''}{h.part}</span><span className="rp-sub">{live ? h.shop.name : `${h.shop.name}, ${dayMonth(h.at)}`}</span><span className={`rp-chip ${state === 'held' || state === 'picked_up' ? 'good' : state === 'waiting' ? 'wait' : ''}`}><Icon name={icon} />{words}</span></span><Icon name="chevron_right" />
+    </button>);
 }

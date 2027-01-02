@@ -4,7 +4,6 @@ import { FuelCard, FuelEntry, FuelEntryCorrection, MileageAdjustment, FuelScenar
 import { FinancialTransaction } from '../types/data';
 import { API_ENDPOINTS } from './apiConfig';
 import { announceReconWeekSave, noteReconWeekResponse, withReconWeekHeader } from './reconWeekContext';
-import { catalogGet, catalogPages } from '@roam/api-client';
 import { settlementService } from './settlementService';
 import { throwIfCatalogGateBlocked } from './api';
 import { currentFuelListWindow, trailingDaysWindow, FUEL_ALERTS_TRAILING_DAYS } from '../utils/fuelWeekPeriod';
@@ -813,23 +812,13 @@ export const fuelService = {
   },
 
   // --- Gas Stations ---
-  async getStations(opts?: {
-    limit?: number;
-    offset?: number;
-    fields?: 'list' | 'full';
-  }): Promise<any[]> {
-    const limit = opts?.limit ?? 500;
-    const offset = opts?.offset ?? 0;
-    const page = await catalogGet<{ stations: unknown[] }>(
-      'fleet',
-      `/v1/stations?limit=${limit}&offset=${offset}`,
-    );
-    return page.stations || [];
-  },
-
-  /** Page through the station catalogue (never request an unbounded dump). */
-  async getAllStations(): Promise<any[]> {
-    return catalogPages('fleet', '/v1/stations', 'stations');
+  /** Every gas station, for people signed in to a company. */
+  async getStations(): Promise<any[]> {
+    const response = await fetchWithRetry(`${API_ENDPOINTS.fuel}/stations`, {
+      headers: await requireAuthHeaders(null)
+    });
+    if (!response.ok) throw new Error("Failed to fetch stations");
+    return response.json();
   },
 
   async checkStationDuplicate(plusCode: string, lat: number, lng: number, excludeId?: string, category?: string): Promise<any> {

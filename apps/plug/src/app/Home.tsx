@@ -5,28 +5,21 @@ import { hasSavedSignIn } from '../authClient';
 import { useMechanics, useOpen } from './account';
 import { TabPage } from './BottomBar';
 import { CarPic, useComingPicture } from './CarPic';
-import { carName, dueChip, jobLook, ours, perLitre, rateLabel, rateOf, type Mine } from './carBook';
+import { carName, type Mine } from './carBook';
 import { addId, buttonOf, changeHome, dropId, FIND_PART, MOST, moveId, sheetDue, sheetShown, startHome, useParts, type Started } from './homeStore';
-import { KINDS, useKinds } from './kinds';
-import { LabelRow } from './Label';
-import { Bell } from './Me';
+import { onMap, useKinds } from './kinds';
 import { OpenOrderCard } from './Orders';
 import { Btn, Icon, Round, Sheet, Tile, toast, useSheet, type SheetOf } from './parts';
 import { kmLabel } from './settings';
 import { COPY } from '../mineCopy';
 import { agoLabel } from './spots';
 import { read } from './store';
-import { useUnit, useVehicle } from './Vehicle';
+import { nextWords, useUnit, useVehicle } from './Vehicle';
 import { PICKS } from './Opening';
 
 /** Home: what this person does most, one tap away. Nothing is looked up and location isn't asked for until something is tapped. docs/plans/plug-home-and-signup.md §4.2 */
 type Open = 'yours' | 'again' | 'add';
 const CAR = { icon: 'automobile', tint: 'blue' } as const;
-
-function HomeBell() {
-  const { signedIn, cutOff } = useAuth(); const open = useOpen();
-  return signedIn || cutOff ? <Bell /> : <Round icon="notifications" kind="soft" label="Alerts" onClick={() => open('/me/alerts', 'Sign in to get alerts', 'notifications')} />;
-}
 
 const WhereTo = ({ onClick }: { onClick: () => void }) => (
   <button type="button" className="rp-whereto" aria-label="Where to?" onClick={onClick}>
@@ -50,18 +43,18 @@ export function HomeScreen() {
   }, [home, none, has, auth.flagsLoaded, can.garage, show]);
   if (!home) return <Navigate to="/welcome" replace />;
   const big = !car && ids.length <= 3;
-  const tap = (id: string) => navigate(id === FIND_PART ? '/parts/find' : id === 'mechanic' ? mechanics.at() : `/nearby?show=${id}`);
+  const tap = (id: string) => navigate(id === FIND_PART ? '/parts' : id === 'mechanic' ? mechanics.at() : `/nearby?show=${id}`);
   const scan = () => open('/garage/add', 'Sign in to add your vehicle', 'directions_car', true);
   return (
     <>
-      <TabPage tab="home" name="home" title="Home" right={<>{got.saved ? <Round icon="cloud_off" label="No signal" onClick={() => toast(`No signal. Saved ${agoLabel(got.saved!)}`)} /> : null}{trip ? <Round icon="search" kind="soft" label="Search" onClick={() => navigate('/search')} /> : null}<HomeBell /></>}
+      <TabPage tab="home" name="home" title="Home" right={<>{got.saved ? <Round icon="cloud_off" label="No signal" onClick={() => toast(`No signal. Saved ${agoLabel(got.saved!)}`)} /> : null}{trip ? <Round icon="search" kind="soft" label="Search" onClick={() => navigate('/search')} /> : null}</>}
         foot={fuel ? <Btn icon="local_gas_station" onClick={() => open('/fuel', 'Sign in to log fuel', 'local_gas_station')}>Log fuel</Btn> : undefined}>
         <div className="rp-home">
           {trip ? <WhereTo onClick={() => navigate('/go/find?for=to')} /> : <button type="button" className="rp-card rp-need" onClick={() => navigate('/search')}><Icon name="search" />What do you need?</button>}
           <OpenOrderCard />
           <div className={`rp-homegrid ${big ? 'big' : ''}`} role="group" aria-label="Your buttons">
             {ids.map((id) => { const look = buttonOf(id)!; return <button key={id} type="button" className="rp-card" onClick={() => tap(id)}><Tile look={look} size="s56" />{look.label}</button>; })}
-            <button type="button" className="rp-card add" onClick={() => sheet.show('yours')}><i aria-hidden="true"><Icon name="add" /></i>Add</button>
+            <button type="button" className="rp-card add" onClick={() => sheet.show('yours')}><i aria-hidden="true"><Icon name={ids.length < MOST ? 'add' : 'edit'} /></i>{ids.length < MOST ? 'Add' : 'Change'}</button>
           </div>
           {car ? <CarCard onAdd={() => open('/garage/add', 'Sign in to add your vehicle', 'directions_car')} /> : null}
         </div>
@@ -71,13 +64,13 @@ export function HomeScreen() {
   );
 }
 
-/** The vehicle on Home. Its height never changes, so nothing under a finger moves when the answer comes. */
+/** The vehicle on Home: one row, how far to the next service. Everything else about it is on Vehicle. It's last on the page, so nothing under a finger moves when the answer comes. */
 function CarCard({ onAdd }: { onAdd: () => void }) {
   const got = useVehicle(); const navigate = useNavigate(); const mine = got.data?.vehicle ? got.data as Mine : null; const unit = useUnit();
   useComingPicture(got);
-  if (mine) { const card = <OwnCar mine={mine} unit={unit} onClick={() => navigate('/garage')} />; return mine.vehicle.finish ? <section className="rp-card rp-carset" aria-label="My vehicle">{card}<LabelRow /></section> : card; }
+  if (mine) return <OwnCar mine={mine} unit={unit} onClick={() => navigate('/garage')} />;
   if (got.failed) return <section className="rp-card rp-homecar mid" role="alert"><span className="rp-drive"><Tile look={CAR} /><b className="rp-name">{navigator.onLine ? "Couldn't load your vehicle" : 'No signal'}</b></span><Btn kind="second wide" icon="refresh" onClick={got.again}>Try again</Btn></section>;
-  if (!got.data && !got.out && hasSavedSignIn()) return <div role="status" aria-label="Loading your vehicle" className={`rp-bone rp-homecar ${read<{ data?: Mine }>(`${COPY}vehicle`)?.data?.vehicle?.finish ? 'tall' : ''}`} />;
+  if (!got.data && !got.out && hasSavedSignIn()) return <div role="status" aria-label="Loading your vehicle" className="rp-bone rp-homerow" />;
   return (
     <section className="rp-card rp-homecar none" aria-label="My vehicle">
       <div className="rp-carline" aria-hidden="true"><i className="pic"><Tile look={{ ...CAR, tint: 'red' }} size="s28" /></i><i /><i /><i className="pic"><Tile look={{ icon: 'wrench', tint: 'slate' }} size="s28" /></i></div>
@@ -87,26 +80,28 @@ function CarCard({ onAdd }: { onAdd: () => void }) {
   );
 }
 function OwnCar({ mine, unit, onClick }: { mine: Mine; unit: 'km' | 'mi'; onClick: () => void }) {
-  const car = mine.vehicle, next = mine.plan[0], chip = next && dueChip(next, unit), left = chip?.text.endsWith(' left');
-  const rates = [...perLitre(mine.fills).values()].slice(-5), rate = rates.length ? rateOf(rates) : null;
-  const gone = next ? Math.min(1, Math.max(0.06, next.leftKm != null && next.km ? 1 - next.leftKm / next.km : next.state === 'late' ? 1 : next.leftDays != null && next.months ? 1 - next.leftDays / (next.months * 30.4) : 0.06)) : 0.06;
-  return (
-    <button type="button" className={`rp-card rp-homecar own ${next?.state || ''}`} onClick={onClick}>
-      <span className="who"><CarPic picture={car.picture} /><span className="mid"><b className="rp-name" data-live-name="">{carName(car)}</b><span className="rp-km">{car.odometer == null ? 'No odometer yet' : kmLabel(car.odometer, unit)}</span></span><Icon name="chevron_right" /></span>
-      <span className="road" aria-hidden="true" style={{ ['--at' as string]: gone }}><i><Tile look={{ ...CAR, tint: 'red' }} size="s28" /></i><u><Tile look={jobLook(next?.code || 'other')} size="s28" /></u></span>
-      <span className="two">
-        <span>{next ? <><strong>{left ? chip!.text.slice(0, -5) : chip!.text}</strong><small>{left ? 'to ' : ''}{ours(next.name)}</small></> : <><strong>–</strong><small>{car.adding ? 'Being set up' : 'No service plan yet'}</small></>}</span>
-        <span><strong>{rate ? rateLabel(rate, unit) : '–'}</strong><small>{unit} per litre</small></span>
-      </span>
-    </button>
-  );
+  const car = mine.vehicle, next = mine.plan[0], { big, small } = next ? nextWords(next, unit) : { big: carName(car), small: car.odometer == null ? 'No odometer yet' : kmLabel(car.odometer, unit) };
+  return <button type="button" className={`rp-card rp-homerow ${next?.state || ''}`} onClick={onClick}><CarPic car={car} /><span className="mid"><span className="sr-only">My vehicle: </span><strong className={next ? '' : 'words'}>{big}</strong><small>{small}</small></span><Icon name="chevron_right" /></button>;
 }
 
 const Switch = ({ on, label, onClick }: { on: boolean; label: string; onClick: () => void }) => <button type="button" role="switch" aria-checked={on} aria-label={label} className="rp-toggle" onClick={onClick}><span /></button>;
+/** Their own five: take one off, put another on, change the order. On Home and on Nearby. Saved as it's changed. `map`: only what the map can show. */
+export function YourCards({ map }: { map?: boolean }) {
+  const { home, ids, can } = useParts(); if (!home) return null;
+  const full = ids.length >= MOST, more = [...onMap().map((k) => k.id), ...(can.mechanics && !map ? ['mechanic'] : []), ...(can.parts && !map ? [FIND_PART] : [])].filter((id) => !ids.includes(id) && buttonOf(id));
+  return <>
+    <ul className="rp-mine">{ids.map((id, n) => { const look = buttonOf(id)!; return (
+      <li key={id} className="rp-card"><Tile look={look} /><b className="rp-name">{look.label}</b>
+        <Round icon="arrow_upward" kind="soft" label={`Move ${look.label} up`} off={!n} onClick={() => changeHome({ ids: moveId(home.ids, ids, id, -1) })} />
+        <Round icon="arrow_downward" kind="soft" label={`Move ${look.label} down`} off={n === ids.length - 1} onClick={() => changeHome({ ids: moveId(home.ids, ids, id, 1) })} />
+        <Round icon="remove" kind="out" label={`Remove ${look.label}`} off={ids.length === 1} onClick={() => changeHome({ ids: dropId(home.ids, ids, id) })} /></li>); })}</ul>
+    <h3 className="rp-more">Add more<small role="status">{full ? 'Remove one first' : `${MOST - ids.length} left`}</small></h3>
+    <div className="rp-grid4">{more.map((id) => { const look = buttonOf(id)!; return <button key={id} type="button" className="rp-service" aria-label={`Add ${look.label}`} disabled={full} onClick={() => changeHome({ ids: addId(home.ids, ids, id) })}><span className="rp-plus"><Tile look={look} size="s56" /><i aria-hidden="true"><Icon name="add" /></i></span>{look.label}</button>; })}</div>
+  </>;
+}
 /** Which cards and buttons are on Home. Saved as it's changed. */
 function YourHome({ sheet }: { sheet: SheetOf<Open> }) {
-  const { home, ids, can } = useParts(); if (!home) return null;
-  const full = ids.length >= MOST, more = [...KINDS.map((k) => k.id), ...(can.parts ? [FIND_PART] : [])].filter((id) => !ids.includes(id) && buttonOf(id));
+  const { home, can } = useParts(); if (!home) return null;
   const cards: [string, ReactNode, boolean, () => void][] = [
     ...(can.go ? [['Where to?', <span key="t" className="rp-tile rp-tripsign" aria-hidden="true"><i /><i /></span>, home.trip, () => changeHome({ trip: !home.trip })] as [string, ReactNode, boolean, () => void]] : []),
     ...(can.garage ? [['My vehicle', <Tile key="c" look={{ ...CAR, tint: 'red' }} />, home.car, () => changeHome({ car: !home.car })] as [string, ReactNode, boolean, () => void]] : []),
@@ -114,14 +109,8 @@ function YourHome({ sheet }: { sheet: SheetOf<Open> }) {
   return (
     <Sheet title="Your Home" onClose={sheet.close} foot={<><button type="button" className="rp-btn second" style={{ flex: 'none' }} onClick={() => sheet.show('again')}><Icon name="refresh" />Start again</button><Btn onClick={sheet.close}>Done</Btn></>}>
       {cards.length ? <div className="rp-card rp-list" style={{ padding: '4px 16px' }}>{cards.map(([label, look, on, flip]) => <div key={label} className="rp-row">{look}<span className="mid rp-name">{label}</span><Switch on={on} label={label} onClick={flip} /></div>)}</div> : null}
-      <h3>Buttons</h3>
-      <ul className="rp-mine">{ids.map((id, n) => { const look = buttonOf(id)!; return (
-        <li key={id} className="rp-card"><Tile look={look} /><b className="rp-name">{look.label}</b>
-          <Round icon="arrow_upward" kind="soft" label={`Move ${look.label} up`} off={!n} onClick={() => changeHome({ ids: moveId(home.ids, ids, id, -1) })} />
-          <Round icon="arrow_downward" kind="soft" label={`Move ${look.label} down`} off={n === ids.length - 1} onClick={() => changeHome({ ids: moveId(home.ids, ids, id, 1) })} />
-          <Round icon="remove" kind="out" label={`Remove ${look.label}`} off={ids.length === 1} onClick={() => changeHome({ ids: dropId(home.ids, ids, id) })} /></li>); })}</ul>
-      <h3 className="rp-more">Add more<small role="status">{full ? 'Remove one first' : ''}</small></h3>
-      <div className="rp-grid4">{more.map((id) => { const look = buttonOf(id)!; return <button key={id} type="button" className="rp-service" aria-label={`Add ${look.label}`} disabled={full} onClick={() => changeHome({ ids: addId(home.ids, ids, id) })}><span className="rp-plus"><Tile look={look} size="s56" /><i aria-hidden="true"><Icon name="add" /></i></span>{look.label}</button>; })}</div>
+      <h3>Your cards</h3>
+      <YourCards />
     </Sheet>
   );
 }

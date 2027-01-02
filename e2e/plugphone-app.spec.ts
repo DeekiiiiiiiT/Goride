@@ -39,7 +39,7 @@ test.afterEach(() => { signal(true); if (!inFront().startsWith(PKG)) back(); });
 test("first opening with no connection: the welcome page, its letters and icons", async ({ page: _ }) => {
   signal(false); sh(`pm clear ${PKG}`); const page = await reopen(); await expect(btn(page, "Pedestrian")).toBeVisible(); expect(await page.evaluate(async () => { await document.fonts.ready; return [...document.fonts].filter((f) => f.status === "loaded").length; })).toBeGreaterThan(1);
 });
-test("Android asks for location: refused, a town instead; allowed, the map is where the phone is", async ({ page: _ }) => {
+test("Android asks for location: refused, it asks where you are; allowed, the map is where the phone is", async ({ page: _ }) => {
   sh(`pm clear ${PKG}`); let page = await reopen(); await btn(page, "Pedestrian").click(); await btn(page, "Taxi").click(); await expect.poll(inFront).toContain("permission"); await tap(/permission_deny|^Don.?t allow/i); await ours(); await expect(page.getByText("Where are you?")).toBeVisible();
   sh(`pm clear ${PKG}`); page = await reopen(); await btn(page, "Pedestrian").click(); await btn(page, "Taxi").click(); await expect.poll(inFront).toContain("permission"); await tap(/permission_allow_foreground|^While using/i); await ours(); await expect(page.locator(".leaflet-container")).toBeVisible({ timeout: 25_000 }); /* the phone may need a moment to find itself indoors */ await expect(page.getByText("Where are you?")).toHaveCount(0);
 });
@@ -50,7 +50,7 @@ test("signed in, closed, reopened: still signed in; signed out, reopened: still 
 });
 test("the phone's Back: keyboard, sheet, page, then out; coming back keeps the page", async ({ page }) => {
   await page.context().grantPermissions(["geolocation"]); await page.context().setGeolocation({ latitude: 17.99, longitude: -76.95, accuracy: 12 }); await page.goto("/"); await btn(page, "Pedestrian").click(); await btn(page, "Taxi").click(); await expect(page).toHaveURL(/nearby/);
-  await btn(page, /^More/).click(); await expect(page.getByRole("dialog", { name: "Filter" })).toBeVisible(); back(); await expect(page.getByRole("dialog")).toHaveCount(0); await expect(page).toHaveURL(/nearby/);
+  await btn(page, /^More/).click(); await expect(page.getByRole("dialog", { name: "What are you looking for?" })).toBeVisible(); back(); await expect(page.getByRole("dialog")).toHaveCount(0); await expect(page).toHaveURL(/nearby/);
   await page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Me", exact: true }).click(); await expect(page).toHaveURL(/#\/me/); sh("input keyevent 3"); await other(); await open(); await ours(); await expect(page).toHaveURL(/#\/me/); back(); await expect(page).toHaveURL(/nearby/); await ours();
   // Opened by a person, on its first page: Back leaves the app, and it is still there afterwards.
   const again = await reopen(); await expect(again).toHaveURL(/#\/home/); await wait(1500); back(); await other(); await open(); await ours(); await expect(again).toHaveURL(/#\/home/);
@@ -72,7 +72,7 @@ test("Call, WhatsApp and Directions open the phone's own apps; Back returns", as
 });
 test("Share and both downloads open the phone's own window; closing it is no error", async ({ page }) => {
   const { p } = await driver(); await signIn(page, p); const shut = async (what: string) => { await other(); console.log(`      ${what}: ${inFront()}`); await wait(1000); back(); await ours(); await expect(page.locator(".rp-toast").filter({ hasText: /Couldn't/ })).toHaveCount(0); };
-  await at(page, "/garage/history"); await btn(page, "Download my history").click(); await shut("history"); await at(page, "/me/privacy"); await btn(page, "Download my data").click(); await shut("my data");
+  await at(page, "/garage/spending"); await btn(page, "Download my spending").click(); await shut("spending"); await at(page, "/me/privacy"); await btn(page, "Download my data").click(); await shut("my data");
   await page.context().grantPermissions(["geolocation"]); await page.context().setGeolocation({ latitude: 17.99, longitude: -76.95, accuracy: 12 }); await at(page, "/sos"); await btn(page, "Share where I am").click(); await page.getByRole("dialog").getByRole("button", { name: "Share", exact: true }).click(); await shut("where I am");
 });
 test("opened with no connection, fuel logged, app closed by force, opened again, connected: sent once", async ({ page: first }) => {

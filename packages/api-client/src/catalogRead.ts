@@ -36,8 +36,6 @@ export async function catalogPages<T>(app: CatalogApp, path: string, key: string
 /** Opens the shared catalog so the Apps page records this product's last sync. */
 export function syncCatalog(app: CatalogApp): void {
   void Promise.all([
-    catalogGet(app, '/v1/stations?limit=1'),
-    catalogGet(app, '/v1/places'),
     catalogGet(app, '/v1/tolls?limit=1'),
     catalogGet(app, '/v1/vehicle-catalog?limit=1'),
   ]).catch(() => {});

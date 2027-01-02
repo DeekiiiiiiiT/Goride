@@ -207,7 +207,12 @@ async function addJaaPrices<T extends { id?: string }>(
   return stations.map((station) => ({ ...station, jaa_prices: gaps[String(station.id)] ?? {} }));
 }
 
-async function listStations(c: { req: { query: (name: string) => string | undefined } }) {
+/** The whole list is closed. Roam Fleet and Roam Driver read it signed in now (fleet-fuel/stations); copies of them already on
+ *  phones still ask here. Remove this route once both new phone versions are out. */
+const listClosed = () => Response.json({ error: "This list is closed" }, { status: 410, headers: { "Cache-Control": "no-store" } });
+const OLD_PHONES = new Set(["fleet", "driver"]);
+async function listStations(c: { req: { query: (name: string) => string | undefined; header: (name: string) => string | undefined } }) {
+  if (!OLD_PHONES.has((c.req.header("x-roam-app") || "").trim().toLowerCase())) return listClosed();
   try {
     const sb = admin();
     const limit = Math.min(Math.max(Number(c.req.query("limit") ?? 100) || 100, 1), 500);
@@ -225,7 +230,6 @@ async function listStations(c: { req: { query: (name: string) => string | undefi
 }
 
 app.get("/stations", listStations);
-// Plug reads /v1/stations. This alias has to ship with the function or the map comes back empty.
 app.get("/v1/stations", listStations);
 
 app.get("/stations/:id", async (c) => {
@@ -241,23 +245,8 @@ app.get("/stations/:id", async (c) => {
   }
 });
 
-app.get("/places", async (c) => {
-  try {
-    const sb = admin();
-    let query = sb.schema("places").from("public_place").select("id,name,brand,kind,lat,lng,pcode,details,place_type").neq("place_type", "gas_station");
-    const kind = c.req.query("kind");
-    const pcode = c.req.query("pcode");
-    if (kind) query = query.eq("kind", kind);
-    const category = c.req.query("category");
-    if (category) query = query.eq("category_code", category);
-    if (pcode) query = query.eq("pcode", pcode);
-    const { data, error } = await query;
-    if (error) throw error;
-    return cachedMinute({ places: data || [] });
-  } catch (err) {
-    return fail(err, "Could not load places");
-  }
-});
+// The whole list is closed. Places near a point: /v1/nearby. One place: /places/:id.
+app.get("/places", () => listClosed());
 
 app.get("/places/taxonomy", async (c) => {
   try {
@@ -270,27 +259,8 @@ app.get("/places/taxonomy", async (c) => {
   }
 });
 
-app.get("/places/search", async (c) => {
-  try {
-    const sb = admin();
-    const facility = String(c.req.query("facility") || "").trim();
-    const lat = Number(c.req.query("lat"));
-    const lng = Number(c.req.query("lng"));
-    if (!facility || !Number.isFinite(lat) || !Number.isFinite(lng)) {
-      return Response.json({ error: "A facility and a pin are required" }, { status: 400 });
-    }
-    const { data, error } = await sb.schema("places").rpc("search_facility", {
-      p_facility_type: facility,
-      p_lat: lat,
-      p_lng: lng,
-      p_radius_m: Number(c.req.query("radius") || 8000),
-    });
-    if (error) throw error;
-    return cached({ results: data || [] });
-  } catch (err) {
-    return fail(err, "Could not search facilities");
-  }
-});
+// An old way to look around a pin, out to any distance. No app asks for it now: /v1/nearby does this.
+app.get("/places/search", () => listClosed());
 
 app.get("/places/:id", async (c) => {
   try {

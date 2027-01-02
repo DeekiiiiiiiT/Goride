@@ -209,7 +209,7 @@ export function FuelLogTable({
   useEffect(() => {
     let cancelled = false;
     fuelService
-      .getAllStations({ fields: 'list' })
+      .getStations()
       .then((stations) => {
         if (cancelled) return;
         setVerifiedStations(

@@ -13,8 +13,9 @@ type Kept = Home & { who?: string; unsent?: boolean };
 
 /** The one button that isn't a kind of place. */
 export const FIND_PART = 'find_part';
-export const MOST = 7;
-const FIRST: Record<Started, Pick<Home, 'ids' | 'trip' | 'car'>> = { foot: { ids: ['taxi', 'bus', 'atm'], trip: true, car: false }, drive: { ids: ['fuel', 'tolls', 'mechanic'], trip: false, car: true } };
+/** Three to start with and room for two more. Home and Nearby show the same ones. */
+export const MOST = 5;
+const FIRST: Record<Started, Pick<Home, 'ids' | 'trip' | 'car'>> = { foot: { ids: ['taxi', 'bus', 'atm'], trip: true, car: false }, drive: { ids: ['fuel', 'atm', 'tolls'], trip: false, car: true } };
 export const firstHome = (started: Started, at = 0): Home => ({ started, ...FIRST[started], ids: [...FIRST[started].ids], changed: false, at });
 /** Someone who never changed theirs gets our newest starting one. */
 export const asShown = (h: Home): Home => (h.changed ? h : { ...h, ...firstHome(h.started, h.at) });
@@ -22,7 +23,7 @@ export const asShown = (h: Home): Home => (h.changed ? h : { ...h, ...firstHome(
 /** A button's picture and name. Nothing for a kind Dominion has switched off. */
 export const buttonOf = (id: string): Look | null => {
   if (id === FIND_PART) return { label: 'Find a part', icon: 'nut-and-bolt', tint: 'slate' };
-  const k = kindOf(id); return k ? { label: id === 'bus' ? 'Bus' : k.label, icon: k.icon, tint: k.tint } : null;
+  const k = id === 'parts' ? undefined : kindOf(id); return k ? { label: id === 'bus' ? 'Bus' : k.label, icon: k.icon, tint: k.tint } : null;
 };
 
 /** The ones they can see change place; the ones switched off keep theirs, for when they come back. */
@@ -113,6 +114,6 @@ export const fuelDone = () => keep(FUEL, null);
 /** A part of Home is there only while that part of the app is on. */
 export function useParts() {
   const { flagOn } = useAuth(); const h = useHome();
-  const shownIds = (h?.ids || []).filter((id) => buttonOf(id) && (id !== FIND_PART || flagOn('plug.parts')));
-  return { home: h, ids: shownIds, trip: Boolean(h?.trip) && flagOn('plug.go'), car: Boolean(h?.car) && flagOn('plug.garage'), fuel: Boolean(h?.car) && flagOn('plug.garage') && flagOn('plug.fuel_log'), can: { go: flagOn('plug.go'), garage: flagOn('plug.garage'), parts: flagOn('plug.parts') } };
+  const shownIds = (h?.ids || []).filter((id) => buttonOf(id) && (id !== FIND_PART || flagOn('plug.parts')) && (id !== 'mechanic' || flagOn('plug.mechanics')));
+  return { home: h, ids: shownIds, trip: Boolean(h?.trip) && flagOn('plug.go'), car: Boolean(h?.car) && flagOn('plug.garage'), fuel: Boolean(h?.car) && flagOn('plug.garage') && flagOn('plug.fuel_log'), can: { go: flagOn('plug.go'), garage: flagOn('plug.garage'), parts: flagOn('plug.parts'), mechanics: flagOn('plug.mechanics') } };
 }

@@ -21,6 +21,7 @@ import { useAuth } from '../../contexts/AuthContext';
 import { useDriver } from '../../contexts/DriverContext';
 import { useCurrentDriver } from '../../hooks/useCurrentDriver';
 import { api , type MyCashToll } from '../../services/api';
+import { fuelService } from '../../services/fuelService';
 import { uploadEvidenceFile } from '../../services/uploadEvidence';
 import { FinancialTransaction, TransactionCategory } from '../../types/data';
 import { StationProfile } from '../../types/station';
@@ -348,7 +349,7 @@ export function DriverExpenses({ defaultOpen = false, mode, cameraResume = null,
                 return [] as any[];
               })
           : Promise.resolve([] as any[]),
-        api.getStations().catch(() => [] as StationProfile[]),
+        fuelService.getStations().catch(() => [] as StationProfile[]),
         // P1.1: cash tolls logged from this phone (toll system), incl. held ones and Fleet's answer.
         api.getMyCashTolls(periodStartYmd, periodEndYmd).catch((err) => {
           console.error('[DriverExpenses] getMyCashTolls failed', err);

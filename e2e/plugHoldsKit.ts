@@ -3,7 +3,7 @@ import { lit, person, roamPerson, sql, store, type Person, type Store } from "./
 import { TESTCOPY_API } from "./testcopySlot";
 
 /** A shop that takes asks, a Roam Plug customer, and an ask sent through the server. */
-/** Hours from now, by Jamaica's clock, every day. A shop is open all day unless a check says so. Asking stops 30 minutes before closing, so don't run these from 11:30 pm to midnight in Jamaica. */
+/** Hours from now, by Jamaica's clock, every day. A shop is open all day unless a check says so. Asking stops 30 minutes before closing, so a check with its own hours can fail from 11:30 pm to midnight in Jamaica. */
 export const hoursNow = (from: number, to: number) => { const c = (h: number) => new Intl.DateTimeFormat("en-GB", { timeZone: "America/Jamaica", hour: "2-digit", minute: "2-digit", hourCycle: "h23" }).format(Date.now() + h * 3_600_000); let a = c(from), b = c(to); /* Never past midnight, whatever time the check runs. */ if (b <= a) { if (from < 0 && a > c(0)) a = "00:00"; else b = "24:00"; } return JSON.stringify(Object.fromEntries(["mon", "tue", "wed", "thu", "fri", "sat", "sun"].map((d) => [d, [a, b]]))); };
 export const ALLDAY = JSON.stringify(Object.fromEntries(["mon", "tue", "wed", "thu", "fri", "sat", "sun"].map((d) => [d, ["00:00", "24:00"]])));
 let roam: Promise<string> | null = null;

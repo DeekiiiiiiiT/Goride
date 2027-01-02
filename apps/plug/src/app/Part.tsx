@@ -35,8 +35,8 @@ function Part({ id }: { id: string }) {
   // No shop has it and nothing goes in its place: what a store can learn from most.
   const nobody = Boolean(shops.data) && !have.length && !swaps.length; const variant = car?.variant || null;
   useEffect(() => { if (!nobody) return undefined; const timer = window.setTimeout(() => wantedPart(id, variant), 2500); return () => window.clearTimeout(timer); }, [nobody, id, variant]);
-  const toSearch = () => navigate('/parts/find');
-  if (!part && (alone.status === 404 || alone.data)) return <Screen name="part" title="Part" back="/parts/find"><Say icon="search_off" title="This part isn't listed yet"><Btn kind="second" icon="search" onClick={toSearch}>Search other parts</Btn></Say></Screen>;
+  const toSearch = () => navigate('/parts');
+  if (!part && (alone.status === 404 || alone.data)) return <Screen name="part" title="Part" back="/parts"><Say icon="search_off" title="This part isn't listed yet"><Btn kind="second" icon="search" onClick={toSearch}>See other parts</Btn></Say></Screen>;
   // The server knows a part only once it's checked. An unchecked one, or an unsure fit, is never said to fit.
   const sure = listed?.match_status === 'live', fits = sure && Boolean(shops.data), unsure = Boolean(part) && (!sure || shops.status === 404), ask = Boolean(car?.finish) && unsure; const fit = fits && listed ? fitFor(listed) : null;
   const also = (listed?.also_known_as || []).map((value) => String(value).trim()).filter(Boolean); const number = part?.oem_part_number?.trim();
@@ -45,7 +45,7 @@ function Part({ id }: { id: string }) {
   const swapTab = swaps.length > 0 && params.get('tab') === 'swap'; const turn = (swap: boolean) => setParams(swap ? { tab: 'swap' } : {}, { replace: true });
   const inShops = new Set(have.map((row) => row.shop.place)).size; const count = have.length ? `In ${inShops} shop${inShops === 1 ? '' : 's'}` : 'In no shop';
   return (
-    <Screen name="part" title={name || 'Part'} back="/parts/find" ready={Boolean((part || alone.error) && (shops.data || shops.error))} right={part ? <Round icon="share" label="Share" onClick={() => { void shareLink(name, `/parts/${encodeURIComponent(id)}`); }} /> : null}>
+    <Screen name="part" title={name || 'Part'} back="/parts" ready={Boolean((part || alone.error) && (shops.data || shops.error))} right={part ? <Round icon="share" label="Share" onClick={() => { void shareLink(name, `/parts/${encodeURIComponent(id)}`); }} /> : null}>
       {part ? (
         <section aria-label="Part" className="rp-card rp-parthead" data-live-row="part" data-live-name={name}>
           <div className="who"><Tile look={partKind(name, part.category)} size="s64" /><div>{part.manufacturer?.trim() ? <p>{part.manufacturer.trim()}</p> : null}
@@ -64,7 +64,7 @@ function Part({ id }: { id: string }) {
           {have.length ? <><div className="rp-between rp-callrow"><CallFirst /><Round icon="info" label="About these shops" pressed={info} onClick={() => setInfo(!info)} /></div>
             {info ? <p className="rp-note">The shops keep their own stock and prices. “Call first” means nothing changed there for two weeks.</p> : null}<PartRows key="part" rows={have} pin={pin} from="part" /></>
             : shops.error && shops.status !== 404 ? <Say alert icon="cloud_off" title={shops.error}><Btn kind="second" icon="refresh" onClick={shops.again}>Try again</Btn></Say>
-              : shops.data || shops.status === 404 ? <Say icon="storefront" title="No shop has this right now">{swaps.length ? <Btn icon="swap_horiz" onClick={() => turn(true)}>See what fits in its place</Btn> : null}<Btn kind="second" icon="search" onClick={toSearch}>Search other parts</Btn>{swaps.length ? null : <Btn kind="second" icon="storefront" onClick={() => navigate('/nearby?show=parts&go=driving')}>Parts stores</Btn>}</Say>
+              : shops.data || shops.status === 404 ? <Say icon="storefront" title="No shop has this right now">{swaps.length ? <Btn icon="swap_horiz" onClick={() => turn(true)}>See what fits in its place</Btn> : null}<Btn kind="second" icon="search" onClick={toSearch}>See other parts</Btn>{swaps.length ? null : <Btn kind="second" icon="storefront" onClick={() => navigate('/nearby?show=parts&go=driving')}>Parts stores</Btn>}</Say>
                 : <Waiting rows={3} label="Loading shops" tall={100} />}
         </section>
       )}

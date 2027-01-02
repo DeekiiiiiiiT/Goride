@@ -5,7 +5,6 @@ const ROUTES = [
   '/welcome',
   '/signin',
   '/country?change=1',
-  '/town',
   '/home',
   '/nearby',
   '/nearby?show=fuel',
@@ -17,7 +16,6 @@ const ROUTES = [
   '/routes/00000000-0000-4000-8000-000000000001.ab',
   '/sos',
   '/sos/tyre',
-  '/sos/hospital',
   '/me',
   '/saved',
   '/paused',
@@ -30,11 +28,10 @@ const ROUTES = [
   '/garage/plan',
   '/garage/plan/oil',
   '/garage/service',
-  '/garage/history',
+  '/garage/spending',
   '/garage/spending',
   '/garage/papers',
   '/parts',
-  '/parts/find',
   '/parts/p1',
   '/me/reports',
   '/me/alerts',
@@ -173,5 +170,5 @@ test('a saved car shows only catalog parts', async ({ page }) => {
   await page.evaluate(async () => {
     await fetch('https://example.supabase.co/functions/v1/explorer/vehicles', { method: 'POST' });
   });
-  for (const route of ['/parts', '/parts/find', '/parts/p1']) await showsNothingInvented(page, route);
+  for (const route of ['/parts', '/parts/p1']) await showsNothingInvented(page, route);
 });

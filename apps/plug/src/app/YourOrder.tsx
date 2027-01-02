@@ -81,7 +81,7 @@ export function OrderScreen() {
       else if (b.code === 'already_open' && b.id) setBad({ text: 'You already have an order here for this car.', go: ['See it', `/me/orders/${b.id}`] });
       // Kept too long before sending: they go again as new ones.
       else if (b.code === 'photo_gone') { const p = getPick().problem; if (p) setPick({ problem: { ...p, photos: p.photos.map(({ id, thumb }) => ({ id, thumb, key: crypto.randomUUID() })) } }); setBad({ text: 'Your photos have to go again. Send it once more.' }); }
-      else if (b.code === 'too_many_open') setBad({ text: e.message, go: ['My orders', '/me/orders'] });
+      else if (b.code === 'too_many_open') setBad({ text: e.message, go: ['Orders and holds', '/me/orders'] });
       else if (b.code === 'car_gone') { sheet.show('car'); setBad({ text: 'Pick the car again.' }); }
       else if (b.code === 'not_taking' || b.code === 'shop_busy') setBad({ text: e.message, go: ['Other shops', '/mechanics/shops'] });
       else if (field) setBad({ field, text: b.fieldErrors![field] });

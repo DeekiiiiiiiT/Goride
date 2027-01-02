@@ -45,7 +45,7 @@ describe('numbers and words', () => {
     expect(['876-555-0101', '(658) 555 0101', '1 876 555 0101', '555-0101', '', null, 'none'].map(telLink)).toEqual(['tel:+18765550101', 'tel:+16585550101', 'tel:+18765550101', 'tel:+18765550101', null, null, null]);
     expect(whatsappLink('6585550100')).toBe('https://wa.me/16585550100');
   });
-  it('never shows J$0 for no price', () => { expect([money(null), money(4500), money(12.5)]).toEqual(['Ask for the price', 'J$4,500', 'J$12.50']); });
+  it('never shows J$0 for no price', () => { expect([money(null), money(4500), money(12.5)]).toEqual(['Ask for the price', '$4,500', '$12.50']); });
   it('names the maker', () => { expect([makerLine({ brand: 'NiBK', number: 'PN1' }), makerLine({ brand: null, number: 'PN1' }), makerLine({ brand: null, number: null })]).toEqual(['NiBK · PN1', 'PN1', 'No brand']); });
   it('needs 3 letters', () => { expect(['ab', 'a-b.', 'abc', '04-4'].map(enough)).toEqual([false, false, true, true]); });
 });

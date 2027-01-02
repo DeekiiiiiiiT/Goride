@@ -12,11 +12,12 @@ import { PlugDeleteAccount } from './PlugDeleteAccount';
 import { AddScreen, SentScreen } from './app/Add';
 import { HomeScreen } from './app/Home';
 import { NearbyScreen } from './app/Nearby';
-import { CountryScreen, Door, KeepsAgreement, ResetScreen, SignInScreen, TownScreen, WelcomeScreen } from './app/Opening';
+import { CountryScreen, Door, KeepsAgreement, ResetScreen, SignInScreen, WelcomeScreen } from './app/Opening';
 import { AddVehicleScreen } from './app/AddVehicle';
 import { LabelScreen } from './app/Label';
 import { FuelSavedScreen, LogFuelScreen } from './app/Fuel';
-import { HistoryScreen, SpendingScreen } from './app/History';
+import { CostScreen } from './app/Cost';
+import { SpendingScreen } from './app/Spending';
 import { AlertSettingsScreen, AlertsScreen, MeScreen, PrivacyScreen, ReportsScreen, SettingsScreen, SupportScreen } from './app/Me';
 import { changed } from './app/mine';
 import { PausedScreen, SavedScreen, SearchScreen } from './app/Pages';
@@ -31,8 +32,8 @@ import { PlaceScreen } from './app/Place';
 import { FindTownScreen, GoScreen, RouteScreen, WaysScreen } from './app/Go';
 import { BusScreen } from './app/buses';
 import { HelpNearScreen, HelpScreen as SosScreen } from './app/Help';
-import { HoldScreen, MyHoldsScreen } from './app/Holds';
-import { MyOrdersScreen, OneOrderScreen } from './app/Orders';
+import { HoldScreen } from './app/Holds';
+import { OneOrderScreen, OrdersAndHoldsScreen } from './app/Orders';
 import { PricesScreen } from './app/Prices';
 import { ProblemScreen } from './app/Problem';
 import { OrderScreen } from './app/YourOrder';
@@ -82,7 +83,7 @@ function OldStation() {
   return <Navigate to={`/places/${encodeURIComponent(useParams().id || '')}`} replace />;
 }
 /** Everyone has one vehicle, so its number is no longer in the address. */
-const CAR_PAGE: Record<string, string> = { schedule: 'plan', service: 'plan', 'log-service': 'service', history: 'history', spend: 'spending', documents: 'papers' };
+const CAR_PAGE: Record<string, string> = { schedule: 'plan', service: 'plan', 'log-service': 'service', history: 'spending', spend: 'spending', documents: 'papers' };
 function OldVehicle() {
   const page = CAR_PAGE[(useParams()['*'] || '').split('/')[0]];
   return <Navigate to={page ? `/garage/${page}` : '/garage'} replace />;
@@ -92,7 +93,7 @@ const OLD: [string, string][] = [
   ...['/gps', '/offline', '/admin'].map((path): [string, string] => [path, '/home']),
   ...['/signup', '/login', '/otp', '/consent', '/profile', '/how', '/permissions'].map((path): [string, string] => [path, '/signin']),
   ['/tolls', '/nearby?show=tolls'], ['/account', '/me'], ['/contributions/*', '/me/reports'], ['/map/withdraw', '/me/reports'], ['/map/*', '/add'], ['/pending', '/home'],
-  ['/parts/results', '/parts'], ['/parts/soon', '/parts'], ['/inbox/*', '/me/alerts'], ['/account/notifications', '/me/alert-settings'], ['/account/privacy', '/me/privacy'], ['/settings', '/me/settings'], ['/help', '/me/support'],
+  ['/parts/results', '/parts'], ['/parts/find', '/parts'], ['/inbox/*', '/me/alerts'], ['/account/notifications', '/me/alert-settings'], ['/account/privacy', '/me/privacy'], ['/settings', '/me/settings'], ['/help', '/me/support'],
   ['/garage/empty', '/garage'], ['/garage/added', '/garage'], ['/garage/add/*', '/garage/add'], ['/fuel/first', '/fuel/saved'], ['/fuel/*', '/fuel'], ['/parts/soon', '/parts'],
 ];
 
@@ -113,7 +114,7 @@ export default function App() {
             <Route path="/signin" element={<SignInScreen />} />
             <Route path="/reset" element={<ResetScreen />} />
             <Route path="/country" element={<CountryScreen />} />
-            <Route path="/town" element={<TownScreen />} />
+            <Route path="/town" element={<Navigate to="/nearby" replace />} />
             <Route path="/home" element={<HomeScreen />} />
             <Route path="/nearby" element={<NearbyScreen />} />
             <Route path="/search" element={<SearchScreen />} />
@@ -131,9 +132,9 @@ export default function App() {
             <Route path="/sos/:kind" element={<HelpNearScreen />} />
             <Route path="/me" element={<MeScreen />} />
             <Route path="/saved" element={<SavedScreen />} />
-            <Route path="/me/holds" element={<MyHoldsScreen />} />
+            <Route path="/me/holds" element={<Navigate to="/me/orders" replace />} />
             <Route path="/me/holds/:id" element={<HoldScreen />} />
-            <Route path="/me/orders" element={<MyOrdersScreen />} />
+            <Route path="/me/orders" element={<OrdersAndHoldsScreen />} />
             <Route path="/me/orders/:id" element={<OneOrderScreen />} />
             <Route path="/me/orders/:id/prices" element={<PricesScreen />} />
             <Route path="/me/reports" element={<ReportsScreen />} />
@@ -148,14 +149,14 @@ export default function App() {
             <Route path="/garage/plan" element={<PlanScreen />} />
             <Route path="/garage/plan/:code" element={<PlanItemScreen />} />
             <Route path="/garage/service" element={<LogServiceScreen />} />
-            <Route path="/garage/history" element={<HistoryScreen />} />
+            <Route path="/garage/history" element={<Navigate to="/garage/spending" replace />} />
+            <Route path="/garage/cost" element={<CostScreen />} />
             <Route path="/garage/spending" element={<SpendingScreen />} />
             <Route path="/garage/papers" element={<PapersScreen />} />
             <Route path="/garage/:id/*" element={<OldVehicle />} />
             <Route path="/fuel" element={<LogFuelScreen />} />
             <Route path="/fuel/saved" element={<FuelSavedScreen />} />
             <Route path="/parts" element={<FindPartScreen />} />
-            <Route path="/parts/find" element={<FindPartScreen />} />
             <Route path="/parts/:id" element={<PartScreen />} />
             <Route path="/mechanics" element={<MechanicsScreen />} />
             <Route path="/mechanics/problem" element={<ProblemScreen />} />

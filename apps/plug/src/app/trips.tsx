@@ -1,7 +1,7 @@
 import { useState, type CSSProperties } from 'react';
 import { useLocation, useNavigate } from 'react-router-dom';
 import { errText, useSend } from './account';
-import { metresTo, money, type Pack, type Pin } from './country';
+import { metresTo, money, shownSign, type Pack, type Pin } from './country';
 import { Btn, Field, Icon, Pill, Round, Sheet, Tile } from './parts';
 import { type Town } from './store';
 import { photoUrl } from '../live/photo';
@@ -71,7 +71,7 @@ export function FareWrong({ trip, pack, onClose }: { trip: Trip; pack: Pack | nu
       <div className="rp-usual"><span>Usual fare</span><b>{money(leg.fare, pack)}</b></div>
       <h3>What did you pay?</h3>
       <div className="rp-step"><Round icon="remove" label="Less" kind="float" onClick={() => move(-step)} />
-        <label><span>{pack?.money.sign}</span><input className="price" aria-label="What did you pay?" aria-invalid={Boolean(error) || undefined} inputMode="decimal" maxLength={9} size={Math.max(2, text.length)} value={text} onChange={(e) => put(e.target.value)} /></label>
+        <label><span>{shownSign(pack?.money.sign)}</span><input className="price" aria-label="What did you pay?" aria-invalid={Boolean(error) || undefined} inputMode="decimal" maxLength={9} size={Math.max(2, text.length)} value={text} onChange={(e) => put(e.target.value)} /></label>
         <Round icon="add" label="More" kind="float" onClick={() => move(step)} /></div>
       <h3>When?</h3>
       <div className="rp-pills" role="group" aria-label="When">{([['today', 'Today'], ['week', 'This week'], ['before', 'Before']] as const).map(([id, label]) => <Pill key={id} on={paid === id} onClick={() => setPaid(id)}>{label}</Pill>)}</div>
@@ -99,7 +99,7 @@ export function SuggestRoute({ from, to, stand = '', pack, onClose }: { from: st
     <Sheet title="Suggest a route" onClose={onClose} foot={<Btn busy={busy} onClick={() => { void go(); }}>Send</Btn>}>
       <div className="rp-routeform"><Field label="From" value={f.from} onChange={(v) => put({ from: v })} bad={error?.on === 'from'} />{bad('from')}<Field label="To" value={f.to} onChange={(v) => put({ to: v })} bad={error?.on === 'to'} />{bad('to')}</div>
       {pack?.transport?.length ? <><h3 style={{ marginTop: 4 }}>Which taxi?</h3><div className="rp-pills" role="group" aria-label="Which taxi" style={{ marginBottom: 16 }}>{pack.transport.map((t) => <Pill key={t.id} on={f.type === t.id} onClick={() => put({ type: t.id })}>{t.name}</Pill>)}<Pill on={!f.type} onClick={() => put({ type: '' })}>Not sure</Pill></div></> : null}
-      <Field label="Usual fare" hint="Optional" prefix={pack?.money.sign} mode="decimal" max={9} value={f.fare} onChange={(v) => put({ fare: v })} bad={error?.on === 'fare'} />{bad('fare')}
+      <Field label="Usual fare" hint="Optional" prefix={shownSign(pack?.money.sign)} mode="decimal" max={9} value={f.fare} onChange={(v) => put({ fare: v })} bad={error?.on === 'fare'} />{bad('fare')}
       <Field label="Where do you get it?" hint="Optional" value={f.stand} onChange={(v) => put({ stand: v })} />{bad('all')}
     </Sheet>
   );
