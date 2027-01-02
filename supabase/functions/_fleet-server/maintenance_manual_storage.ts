@@ -12,6 +12,7 @@ import {
 import { privateFiles } from "../_shared/objectStorage/privateFiles.ts";
 import { type R2Client, r2FromEnv } from "../_shared/objectStorage/r2Client.ts";
 import { sha256Hex } from "../_shared/objectStorage/sigv4.ts";
+import { storedPageCutter } from "./maintenance_manual_pdf.ts";
 
 /** Live: the private R2 bucket. Test copy: its own file store on the same computer (`CATALOGUE_LOCAL_FILES`). */
 export function manualFiles(): R2Client {
@@ -69,6 +70,18 @@ export async function presignManualUpload(manualId: string): Promise<string> {
 
 export async function readManualFile(key: string): Promise<Uint8Array> {
   return await manualFiles().read(MANUAL_BUCKET, key);
+}
+
+/** One page of a stored book, without reading the whole book. */
+export async function cutManualPage(key: string, pageNo: number): Promise<Uint8Array> {
+  const store = manualFiles();
+  const head = await store.head(MANUAL_BUCKET, key);
+  if (!head) throw new Error("The manual's file is not in storage.");
+  const cut = await storedPageCutter(
+    { size: head.size, read: (from, to) => store.readRange(MANUAL_BUCKET, key, from, to) },
+    () => store.read(MANUAL_BUCKET, key),
+  );
+  return await cut(pageNo);
 }
 
 export async function headManualFile(key: string): Promise<{ size: number; contentType: string | null } | null> {

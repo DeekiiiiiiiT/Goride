@@ -280,6 +280,33 @@ Deno.test({
   },
 });
 
+Deno.test("the lane's own function carries on with the claim its caller just made; anyone else is refused", async () => {
+  const claimed = {
+    organization_id: "org",
+    week_key: "2026-12-14",
+    lane: "earnings",
+    status: "in_progress",
+    idempotency_key: "k:g1",
+    correlation_id: "close-1",
+    attempts: 1,
+    updated_at: new Date().toISOString(),
+  } as StubRow;
+  const begin = (claimedBy: string | undefined, idempotencyKey = "k:g1", updateResult?: unknown[]) => {
+    __setWeekSealLogAdminForTests(makeStubSb({ byKey: claimed, byLane: claimed, updateResult }) as never);
+    return beginSealAttempt({ organizationId: "org", weekKey: "2026-12-14", lane: "earnings", idempotencyKey, correlationId: `${claimedBy}:running`, claimedBy });
+  };
+  try {
+    assertEquals(await begin("close-1"), null);
+    // The last one: the same request sent again while the first is still running lost the claim to it.
+    for (const [id, key, rows] of [["close-2", "k:g1"], ["close-1", "k:g2"], [undefined, "k:g1"], ["close-1", "k:g1", []]] as Array<[string | undefined, string, unknown[]?]>) {
+      const err = await begin(id, key, rows).then(() => null, (e) => e);
+      assertEquals([err?.code, err?.status], ["CLOSE_IN_PROGRESS", 409], `${id} ${key}`);
+    }
+  } finally {
+    __setWeekSealLogAdminForTests(null);
+  }
+});
+
 Deno.test({
   name: "conditional claim: zero-row update throws CLOSE_IN_PROGRESS",
   async fn() {

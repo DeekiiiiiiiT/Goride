@@ -169,6 +169,7 @@ on:
       - 'supabase/migrations/*_fleet_car_requests.sql'
       - 'supabase/tests/car_jobs_checks.sql'
       - 'supabase/tests/mm_reading_take_off_checks.sql'
+      - 'supabase/tests/mm_big_manuals_checks.sql'
       - 'supabase/migrations/*_car_jobs.sql'
       - 'supabase/tests/plug_car_pictures_checks.sql'
       - 'supabase/tests/plug_label_checks.sql'
@@ -351,6 +352,7 @@ on:
       - 'supabase/migrations/*_fleet_car_requests.sql'
       - 'supabase/tests/car_jobs_checks.sql'
       - 'supabase/tests/mm_reading_take_off_checks.sql'
+      - 'supabase/tests/mm_big_manuals_checks.sql'
       - 'supabase/migrations/*_car_jobs.sql'
       - 'supabase/tests/plug_car_pictures_checks.sql'
       - 'supabase/tests/plug_label_checks.sql'
@@ -639,6 +641,8 @@ jobs:
           docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/car_jobs_checks.sql
           docker cp supabase/tests/mm_reading_take_off_checks.sql "$db_container":/tmp/mm_reading_take_off_checks.sql
           docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/mm_reading_take_off_checks.sql
+          docker cp supabase/tests/mm_big_manuals_checks.sql "$db_container":/tmp/mm_big_manuals_checks.sql
+          docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/mm_big_manuals_checks.sql
           docker cp supabase/tests/plug_car_pictures_checks.sql "$db_container":/tmp/plug_car_pictures_checks.sql
           docker exec "$db_container" psql -U postgres -d postgres -v ON_ERROR_STOP=1 -f /tmp/plug_car_pictures_checks.sql
           docker cp supabase/tests/plug_label_checks.sql "$db_container":/tmp/plug_label_checks.sql

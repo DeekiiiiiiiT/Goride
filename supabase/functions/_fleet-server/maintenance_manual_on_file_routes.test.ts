@@ -38,11 +38,18 @@ type Read = { table: string; columns: string; column?: string; values?: unknown[
 
 /**
  * Exactly the queries the route makes: `select(columns).in("file_sha256", hashes)` on the books, and — only when a
- * hit is still reading (P-1) — `select("manual_id").in("manual_id", ids)` on the page jobs.
+ * hit is still reading (P-1) — the database's own count of its page jobs.
  */
 function fakeDb(rows: Array<Record<string, unknown>>, jobs: Array<{ manual_id: string }> = []) {
   const reads: Read[] = [];
   const client = {
+    // The database counts a book's page jobs: one answer, whatever the number of books or jobs.
+    rpc(name: string, args: { p_manual_ids: string[] }) {
+      reads.push({ table: name, columns: "", column: "p_manual_ids", values: args.p_manual_ids });
+      const counts: Record<string, number> = {};
+      for (const job of jobs) if (args.p_manual_ids.includes(job.manual_id)) counts[job.manual_id] = (counts[job.manual_id] ?? 0) + 1;
+      return Promise.resolve({ data: counts, error: null });
+    },
     from(table: string) {
       return {
         select(columns: string) {
@@ -52,10 +59,6 @@ function fakeDb(rows: Array<Record<string, unknown>>, jobs: Array<{ manual_id: s
             in(column: string, values: unknown[]) {
               read.column = column;
               read.values = values;
-              if (table === "maintenance_manual_page_job") {
-                const own = jobs.filter((job) => values.includes(job.manual_id));
-                return Promise.resolve({ data: own, error: null });
-              }
               const matches = rows.filter((row) => values.includes(row.file_sha256));
               return Promise.resolve({ data: matches, error: null });
             },
@@ -153,13 +156,10 @@ Deno.test("an unfinished upload (reading, no page job) says unfinished true, and
   assertEquals(body.items[0].manual?.status, "reading");
   assertEquals(body.items[0].manual?.unfinished, true);
 
-  // One read of the book, then one read counting its page jobs by manual_id. No select * anywhere.
+  // One read of the book, then the database's count of its page jobs.
   assertEquals(reads.length, 2);
-  assertEquals(reads[1].table, "maintenance_manual_page_job");
-  assertEquals(reads[1].column, "manual_id");
+  assertEquals(reads[1].table, "maintenance_manual_page_counts");
   assertEquals(reads[1].values, [reading.id]);
-  assert(!reads[1].columns.includes("*"), "no select * on the page-job read");
-  assert(reads[1].columns.includes("manual_id"), "the page-job read carries manual_id");
 });
 
 Deno.test("a reading book with page jobs is a finished library book: unfinished false", async () => {

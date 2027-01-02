@@ -481,6 +481,15 @@ jobs:
       - name: Deno test two-car booklets
         run: deno test --no-check --allow-env supabase/functions/_fleet-server/maintenance_manual_car_choice.test.ts
 
+      - name: Deno test manuals read in pieces and week seals
+        run: >
+          deno test --no-check --allow-env --allow-read --allow-net
+          supabase/functions/_fleet-server/maintenance_manual_pdf_pieces.test.ts
+          supabase/functions/_fleet-server/maintenance_manual_worker.test.ts
+          supabase/functions/_fleet-server/maintenance_manual_library_sections.test.ts
+          supabase/functions/_fleet-server/week_seal_log.test.ts
+          supabase/functions/_fleet-server/week_seal_http.test.ts
+
       - name: Deno test parts sourcing rules
         run: >
           deno test --allow-read --allow-env

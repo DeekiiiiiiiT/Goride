@@ -129,6 +129,15 @@ export class R2Client {
     return new Uint8Array(await res.arrayBuffer());
   }
 
+  /** A piece of an object: from byte `from` up to, not including, byte `to`. */
+  async readRange(bucket: R2BucketKind, key: string, from: number, to: number): Promise<Uint8Array> {
+    const res = await this.#send("GET", this.objectUrl(bucket, key), { range: `bytes=${from}-${to - 1}` });
+    if (!res.ok) throw new Error(`R2 GET range ${res.status}`);
+    const bytes = new Uint8Array(await res.arrayBuffer());
+    // A store that takes no ranges answers 200 with the whole file.
+    return res.status === 206 ? bytes : bytes.slice(from, to);
+  }
+
   async read(bucket: R2BucketKind, key: string): Promise<Uint8Array> {
     const res = await this.#send("GET", this.objectUrl(bucket, key));
     if (!res.ok) throw new Error(`R2 GET ${res.status}`);

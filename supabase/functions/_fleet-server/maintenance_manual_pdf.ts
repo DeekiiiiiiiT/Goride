@@ -9,6 +9,7 @@
 // (encrypted with an empty open password): the browser opens them, but plain pdf-lib copied their scrambled bytes
 // as they were, so every page it cut out came out blank (the 2019 Roomy book, 28 Nov 2026: 0 specs from 8 pages).
 import { PDFDocument, PDFName, type PDFPage } from "npm:@cantoo/pdf-lib@2.11.1";
+import { bookPageCutter, type BookPieces, BookPiecesError } from "./maintenance_manual_pdf_pieces.ts";
 
 /** Upload limit for a manual (step 3 brief): 100 MB. */
 export const MAX_MANUAL_BYTES = 100 * 1024 * 1024;
@@ -92,4 +93,43 @@ export async function extractPdfPage(bytes: Uint8Array, pageNo: number): Promise
   const [copied] = await out.copyPages(doc, [pageNo - 1]);
   out.addPage(copied);
   return await out.save();
+}
+
+/** The biggest book the server may open whole: a bigger one takes more memory than an edge function has. */
+export const MAX_WHOLE_OPEN_BYTES = 12 * 1024 * 1024;
+
+/**
+ * A cutter for a book in storage. Only the pieces a page needs are read, so the size of the book does not matter. A book
+ * that cannot be read that way is opened whole when it is small enough, and refused in plain words when it is not.
+ * A `BookStorageError` (storage did not answer) comes through as it is: the book is fine and can be tried again.
+ */
+export async function storedPageCutter(
+  file: BookPieces,
+  readWhole: () => Promise<Uint8Array>,
+): Promise<(pageNo: number) => Promise<Uint8Array>> {
+  let whole: Promise<(pageNo: number) => Promise<Uint8Array>> | null = null;
+  const openWhole = async (why: unknown) => {
+    if (!(why instanceof BookPiecesError)) throw why;
+    console.warn("[maintenance-manuals] book not readable in pieces:", why.message);
+    if (file.size > MAX_WHOLE_OPEN_BYTES) {
+      throw new PdfProblemError("This PDF is built in a way Roam can't read at this size. Save a fresh copy of it and upload that.");
+    }
+    whole ??= readWhole().then(pdfPageCutter);
+    return await whole;
+  };
+  let book: Awaited<ReturnType<typeof bookPageCutter>>;
+  try {
+    book = await bookPageCutter(file);
+  } catch (err) {
+    return await openWhole(err);
+  }
+  return async (pageNo) => {
+    if (whole) return await (await whole)(pageNo);
+    try {
+      return await book.cut(pageNo);
+    } catch (err) {
+      if (err instanceof RangeError) throw new PdfProblemError(err.message);
+      return await (await openWhole(err))(pageNo);
+    }
+  };
 }

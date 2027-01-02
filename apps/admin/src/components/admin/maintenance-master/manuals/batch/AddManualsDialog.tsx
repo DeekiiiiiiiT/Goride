@@ -293,8 +293,8 @@ export function AddManualsDialog({ open, token, catalog, preset, stuck, onClose,
           specPages.current.set(row.id, outcome.specifications);
           return outcome;
         } catch (err) {
-          if (err instanceof ApiError && (err.code === "READER_OFF" || err.code === "STORAGE_OFF")) {
-            setReaderOff(err.code === "READER_OFF" ? "Roam's reader is switched off on this server." : "This server needs updating before files can be added.");
+          if (err instanceof ApiError && ["READER_OFF", "READER_PAUSED", "STORAGE_OFF"].includes(err.code ?? "")) {
+            setReaderOff(err.code === "READER_PAUSED" ? err.message : err.code === "READER_OFF" ? "Roam's reader is switched off on this server." : "This server needs updating before files can be added.");
             throw new Error(WAITING_FOR_READER);
           }
           throw err;

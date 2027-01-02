@@ -273,6 +273,42 @@ Deno.test("after the paste: Hiace Van 12 books, Hiace Bus 10, Regiusace Van 8 â€
   assertEquals(byLabel.get("Toyota Hiace Bus")?.versions, 4);
 });
 
+Deno.test("1,134 books being read at once: every book is listed, and the page jobs are counted by the database", async () => {
+  const many = Array.from({ length: 1134 }, (_, i) => ({
+    ...books(true)[0],
+    id: `c000${String(i).padStart(4, "0")}-0000-4000-8000-000000000001`,
+    file_sha256: String(i).padStart(64, "0"),
+    status: "reading",
+    created_at: "2027-01-02T00:00:00Z",
+    uploaded_at: "2027-01-02T00:00:00Z",
+  }));
+  const asked: Array<{ name: string; ids: number }> = [];
+  const tables: Table = { vehicle_catalog: CARS, vehicle_platform: PLATFORMS, maintenance_manual: many, maintenance_manual_car_match: [] };
+  // As the live server: a read gives at most 1,000 rows, and a long list of ids in the address is refused.
+  const from = (table: string) => {
+    let rows = tables[table] ?? [];
+    let error: { message: string } | null = null;
+    const chain: Record<string, unknown> = {
+      range: (a: number, b: number) => ((rows = rows.slice(a, b + 1)), chain),
+      in: (_column: string, ids: unknown[]) => ((error = ids.length > 300 ? { message: "Bad Request" } : null), chain),
+      then: (resolve: (v: unknown) => unknown) => Promise.resolve({ data: error ? null : rows.slice(0, 1000), error }).then(resolve),
+    };
+    for (const name of ["select", "order", "limit", "gte", "lte", "eq"]) chain[name] = () => chain;
+    return chain;
+  };
+  const rpc = (name: string, args?: { p_manual_ids?: string[] }) => {
+    asked.push({ name, ids: args?.p_manual_ids?.length ?? 0 });
+    return Promise.resolve({ data: name === "maintenance_manual_page_counts" ? Object.fromEntries(args!.p_manual_ids!.map((id) => [id, 8])) : [], error: null });
+  };
+  const res = await routes({ from, rpc } as unknown as SupabaseClient).get("GET /maintenance-manuals/library")!(ctx());
+  assertEquals(res.status, 200);
+  const body = (await res.json()) as { models: Array<{ documents: Array<{ page_jobs: number; stuck: boolean }> }> };
+  const documents = body.models.flatMap((m) => m.documents);
+  assertEquals(documents.length, 1134);
+  assertEquals(documents.filter((d) => d.stuck || d.page_jobs < 8).length, 0, "none is called unfinished");
+  assertEquals(asked.filter((a) => a.name === "maintenance_manual_page_counts"), [{ name: "maintenance_manual_page_counts", ids: 1134 }]);
+});
+
 Deno.test("before the books are linked: the HiAce Commuter books are their own section, not Regiusace", async () => {
   const sections = await library(books(false));
   const own = sections.find((s) => label(s) === "Toyota HiAce Commuter");
