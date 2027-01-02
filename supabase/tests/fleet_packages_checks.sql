@@ -97,7 +97,7 @@ select pg_temp.act('company_package', jsonb_build_object('packageId', pg_temp.pa
 select pg_temp.ok('[13, 16] moving up starts at once', pg_temp.st(1, 'fuel') = 'on' and pg_temp.st(1, 'statements') = 'on');
 select pg_temp.ok('the old week is untouched', (select settlement_amount = -500 and cash_still_held = 900 from ledger.driver_financial_periods where organization_id = pg_temp.org(1)));
 
-select pg_temp.week(2, 'd2', 1, true, 'company_owes', 700);
+select pg_temp.week(2, 'd2', 2, true, 'company_owes', 700);
 select pg_temp.act('company_package', jsonb_build_object('packageId', pg_temp.pack('Starter')), 2);
 select fleet.plan_hourly(pg_temp.monday());
 select pg_temp.ok('[55] only the company owes: it moves, and that week stays payable', pg_temp.st(2, 'driver_pay') = 'view' and jsonb_array_length(public.svc_plan_read('company', pg_temp.org(2), '{}') -> 'oldWeeks') = 1);

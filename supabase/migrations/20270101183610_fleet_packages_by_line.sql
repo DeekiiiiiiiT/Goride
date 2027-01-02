@@ -63,6 +63,9 @@ alter table fleet.package_versions add column charged text not null default 'veh
 alter table fleet.company_plans add column level text check (level in ('starter', 'standard', 'complete', 'custom', 'staff')),
   add column keep_free boolean not null default false,
   add column starts_on date; -- a move that waits for a day somebody picked
+-- Features go on a Monday. A move to a package can have a day of its own.
+alter table fleet.company_feature_changes drop constraint company_feature_changes_due_on_check,
+  add constraint company_feature_changes_due_on_check check (kind = 'package' or extract(isodow from due_on) = 1);
 
 -- "Contact sales": who to call, for how many vehicles and which services.
 alter table fleet.plan_requests drop constraint plan_requests_kind_check,

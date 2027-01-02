@@ -153,7 +153,7 @@ end $$;
 -- ── Photo reads ─────────────────────────────────────────────────────────────────────────────────
 select pg_temp.company(6, '{rideshare}', 'starter'); select pg_temp.company(7, '{rental}', 'complete');
 create function pg_temp.reads(n integer) returns integer language sql as $$ select private.ai_month_limit('company', pg_temp.org(n)::text, '2026-05') $$;
-create function pg_temp.driver(n integer) returns void language sql as $$ insert into private.ai_company_drivers (org_id, drivers, counted_on) values (pg_temp.org(n)::text, 1, fleet.plan_today()) on conflict (org_id) do update set drivers = 1 $$;
+create function pg_temp.driver(n integer) returns void language sql as $$ insert into private.ai_company_drivers (org_id, drivers, counted_on) values (pg_temp.org(n)::text, 1, (now() at time zone 'America/Jamaica')::date) on conflict (org_id) do update set drivers = 1 $$;
 select pg_temp.driver(6);
 select pg_temp.eq('[51] one driver is counted', private.ai_company_active_drivers(pg_temp.org(6)::text), 1);
 select pg_temp.eq('[51] a Starter company with one driver gets 100', pg_temp.reads(6), 100);
@@ -229,27 +229,41 @@ begin
   perform pg_temp.eq('the same press sent again gives the same answer', public.svc_plan_command(k, null, 'Checker', 'request_talked', null, d) ->> 'again', 'true');
 end $$;
 
--- Putting them on it.
-select pg_temp.act('custom_save', jsonb_build_object('packageId', (pg_temp.made(30, 'Big deal')).id, 'name', 'Big deal', 'priceMinor', 90000, 'features', '["base","expenses","maintenance"]'::jsonb, 'startsOn', fleet.plan_today() + 10));
+-- Putting them on it. It keeps all they have, so it starts on its own day. One that takes something away waits for a Monday.
+do $$ -- one that takes something away waits for the Monday on or after the day picked; one that doesn't starts on the day. Every weekday.
+declare n integer; v_day date; v_due date; v_all jsonb := '["base","trip_analytics","driver_analytics","vehicle_analytics","expenses"]'; v_less boolean;
+begin
+  for n in 5..11 loop foreach v_less in array array[true, false] loop
+    begin
+      v_day := fleet.plan_today() + n;
+      perform pg_temp.act('custom_save', jsonb_build_object('packageId', (pg_temp.made(30, 'Big deal')).id, 'name', 'Big deal', 'priceMinor', 90000, 'features', case when v_less then '["base","expenses"]'::jsonb else v_all end, 'startsOn', v_day));
+      v_due := (pg_temp.act('company_package', jsonb_build_object('packageId', (pg_temp.made(30, 'Big deal')).id), 30) ->> 'dueOn')::date;
+      raise exception using errcode = 'P0099'; -- undo it: the next day starts clean
+    exception when sqlstate 'P0099' then null;
+    end;
+    perform pg_temp.eq('day ' || n || case when v_less then ', takes something away' else ', takes nothing away' end, v_due, case when v_less then fleet.plan_next_monday(v_day - 1) else v_day end);
+  end loop; end loop;
+end $$;
+select pg_temp.act('custom_save', jsonb_build_object('packageId', (pg_temp.made(30, 'Big deal')).id, 'name', 'Big deal', 'priceMinor', 90000, 'features', '["base","trip_analytics","driver_analytics","vehicle_analytics","expenses","maintenance"]'::jsonb, 'startsOn', fleet.plan_today() + 10));
 delete from fleet.company_counts where organization_id = pg_temp.org(30); -- counted before its vehicles were in
 select pg_temp.eq('looking first changes nothing', (pg_temp.act('company_package', jsonb_build_object('packageId', (pg_temp.made(30, 'Big deal')).id, 'preview', true), 30) -> 'then' ->> 'totalMinor')::bigint, 1080000::bigint);
 select pg_temp.eq('still a draft', (pg_temp.made(30, 'Big deal')).state, 'draft');
 select pg_temp.ok('it says the day, and what they gain then', (select (a ->> 'dueOn')::date = fleet.plan_today() + 10 and a -> 'gains' @> '[{"key": "maintenance"}]' from pg_temp.act('company_package', jsonb_build_object('packageId', (pg_temp.made(30, 'Big deal')).id), 30) a));
 select pg_temp.ok('the request is answered, and the package is live for them only', (select state = 'added' from fleet.plan_requests where organization_id = pg_temp.org(30)) and (pg_temp.made(30, 'Big deal')).state = 'live' and not exists (select 1 from fleet.plan_offered(pg_temp.org(31)) k where k.level = 'custom'));
 select pg_temp.ok('the note never reaches the company', position('Called them' in public.svc_plan_read('choices', pg_temp.org(30), '{}')::text) = 0);
-select pg_temp.stopped('the day is fixed once they are set to start', 'state', 'custom_save', jsonb_build_object('packageId', (pg_temp.made(30, 'Big deal')).id, 'name', 'Big deal', 'priceMinor', 90000, 'features', '["base","expenses","maintenance"]'::jsonb, 'startsOn', fleet.plan_today() + 20));
+select pg_temp.stopped('the day is fixed once they are set to start', 'state', 'custom_save', jsonb_build_object('packageId', (pg_temp.made(30, 'Big deal')).id, 'name', 'Big deal', 'priceMinor', 90000, 'features', '["base","trip_analytics","driver_analytics","vehicle_analytics","expenses","maintenance"]'::jsonb, 'startsOn', fleet.plan_today() + 20));
 select pg_temp.eq('the packages page says the day', (select (k ->> 'comingOn')::date from jsonb_array_elements(public.svc_plan_read('packages', null, '{}') -> 'packages') k where k ->> 'name' = 'Big deal'), fleet.plan_today() + 10);
 -- Changed before its day: they start on what it is then, price and all.
 select pg_temp.ok('a new price before they start is theirs', (select a -> 'companies' -> 0 ->> 'name' is not null and (a -> 'companies' -> 0 ->> 'starting')::boolean and (a -> 'companies' -> 0 ->> 'dueOn')::date = fleet.plan_today() + 10
-  from pg_temp.act('custom_save', jsonb_build_object('packageId', (pg_temp.made(30, 'Big deal')).id, 'name', 'Big deal', 'priceMinor', 95000, 'readsPerDriver', 300, 'features', '["base","expenses","maintenance"]'::jsonb)) a));
-select pg_temp.stopped('but not without a price', 'needed', 'custom_save', jsonb_build_object('packageId', (pg_temp.made(30, 'Big deal')).id, 'name', 'Big deal', 'priceMinor', null, 'features', '["base","expenses","maintenance"]'::jsonb));
+  from pg_temp.act('custom_save', jsonb_build_object('packageId', (pg_temp.made(30, 'Big deal')).id, 'name', 'Big deal', 'priceMinor', 95000, 'readsPerDriver', 300, 'features', '["base","trip_analytics","driver_analytics","vehicle_analytics","expenses","maintenance"]'::jsonb)) a));
+select pg_temp.stopped('but not without a price', 'needed', 'custom_save', jsonb_build_object('packageId', (pg_temp.made(30, 'Big deal')).id, 'name', 'Big deal', 'priceMinor', null, 'features', '["base","trip_analytics","driver_analytics","vehicle_analytics","expenses","maintenance"]'::jsonb));
 select pg_temp.stopped('and it can''t be retired while they are set to start', 'coming', 'package_retire', jsonb_build_object('packageId', (pg_temp.made(30, 'Big deal')).id));
 select fleet.plan_hourly(fleet.plan_today() + 9);
 select pg_temp.eq('not a day early', (select level from fleet.company_plans where id = pg_temp.plan(30)), 'starter');
 select fleet.plan_hourly(fleet.plan_today() + 10);
 select pg_temp.eq('on its day, whatever weekday', (select level from fleet.company_plans where id = pg_temp.plan(30)), 'custom');
 select pg_temp.eq('12 vehicles, one price', pg_temp.total(30), 1140000::bigint);
-select pg_temp.act('custom_save', jsonb_build_object('packageId', (pg_temp.made(30, 'Big deal')).id, 'name', 'Big deal', 'priceMinor', 95000, 'readsPerDriver', 400, 'readsMin', 900, 'features', '["base","expenses","maintenance"]'::jsonb));
+select pg_temp.act('custom_save', jsonb_build_object('packageId', (pg_temp.made(30, 'Big deal')).id, 'name', 'Big deal', 'priceMinor', 95000, 'readsPerDriver', 400, 'readsMin', 900, 'features', '["base","trip_analytics","driver_analytics","vehicle_analytics","expenses","maintenance"]'::jsonb));
 select pg_temp.eq('new photo reads on a custom package are its company''s', (select l.reads_per_driver || '|' || l.reads_min from fleet.company_plan_lines l where l.plan_id = pg_temp.plan(30)), '400|900');
 insert into fleet.plan_requests (organization_id, kind, state, asked_by_name, contact_name, phone, vehicles, lines, answer, answered_at, asked_at) values (pg_temp.org(30), 'custom', 'declined', 'Owner', 'Ann Lee', '876 555 0101', 60, '{rideshare}', 'No', now() - interval '2 days', now() + interval '1 minute');
 select pg_temp.ok('an old no isn''t shown once they are on a custom package', not exists (select 1 from jsonb_array_elements(public.svc_plan_read('mine', pg_temp.org(30), '{}') -> 'requests') r where r ->> 'state' = 'declined'));
