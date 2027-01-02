@@ -1,5 +1,5 @@
 ---
-description: Log every Supabase audit to Notion under Supabase Audits
+description: Log every Supabase audit to Notion under Security and database
 globs:
 alwaysApply: true
 ---
@@ -9,7 +9,7 @@ alwaysApply: true
 When the user runs or completes any Supabase security/reliability audit, update Notion — do not only leave results in chat or repo docs.
 
 ## Where
-- Hub: [Supabase Audits](https://app.notion.com/p/3a12ac0f759881979d18fec973c6a8ce) (under Roam App Workspace)
+- Hub: [Security and database](https://app.notion.com/p/3a12ac0f759881979d18fec973c6a8ce) (under Roam App Workspace)
 - Tracker DB: [Audit Tracker](https://app.notion.com/p/bf2b52b6b24f46378908de6fe97375b5) (`collection://679fa81f-bccb-426c-a2d4-a02ad6047c3d`)
 
 ## Program (8 areas)

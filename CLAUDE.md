@@ -98,13 +98,22 @@ Source: `docs/unified-ledger-disk-io-audit.md`. Project `csfllzzastacofsvcdsc`.
 - Never read the ledger without org and date range. No `select *`, no OFFSET, no exact count unless that number is on screen.
 - If temp files climb again: `select count(*) from extensions.pg_stat_statements;` should stay in the hundreds, and `select jobname, schedule from cron.job where jobname = 'pgss-daily-reset';` must return a row. Do not resize compute while that check is open.
 
+## The owner's Notion is part of the job
+
+Notion is where the owner looks. Home: [Roam App Workspace](https://app.notion.com/p/3892ac0f759881bea336d4c4675d4fe5).
+
+- **Unfinished work** goes in [To do](https://app.notion.com/p/6ca2f4bcca9f485f9a927020720a600a) (`collection://4b38ff88-dcd7-45ec-9b1e-d92c763e7aa2`): one row per job with App, Status, Priority, Type and Who filled in, and the steps inside the row. Look for an existing row first. Never make a loose page.
+- **When a job goes live, a phone build is uploaded, or a check passes:** mark its row Done and bring that app's page under [Apps](https://app.notion.com/p/3df2ac0f759881c08aa2e747b2966ef1) up to date.
+- **Ideas** go in [Future ideas](https://app.notion.com/p/3b22ac0f7598818283d9eade374b07ff). **Finished write-ups** go in [Archive](https://app.notion.com/p/4492ac0f759881de8c66db74c797b732). **Company, legal and money papers** go in [Business](https://app.notion.com/p/4492ac0f75988107b0f5c37307b2158a).
+- Never put passwords, keys, card numbers or customers' details in Notion. Never delete a page without showing the owner the list and getting a yes.
+
 ## Supabase audits go to Notion
 
 When any Supabase security/reliability audit is run or completed, update Notion, not only chat or repo docs.
 
-- Hub: [Supabase Audits](https://app.notion.com/p/3a12ac0f759881979d18fec973c6a8ce) (under Roam App Workspace).
+- Hub: [Security and database](https://app.notion.com/p/3a12ac0f759881979d18fec973c6a8ce) (under Roam App Workspace).
 - Tracker DB: [Audit Tracker](https://app.notion.com/p/bf2b52b6b24f46378908de6fe97375b5) (`collection://679fa81f-bccb-426c-a2d4-a02ad6047c3d`).
-- After each audit: set the tracker row Status (`In progress` / `Done` / `Partial`) and Completed date; put findings, fixes, follow-ups and verification steps in that audit's page body; keep `docs/*-audit.md` in sync. Notion is the owner's source of truth.
+- Use the row for that topic if there is one. After each audit: set the tracker row Status (`In progress` / `Done` / `Partial`) and Completed date; put findings, fixes, follow-ups and verification steps in that audit's page body; keep `docs/*-audit.md` in sync. Anything still open also gets a row in To do. Notion is the owner's source of truth.
 
 ## Editing screens (apps/fleet components/pages, CSS)
 
