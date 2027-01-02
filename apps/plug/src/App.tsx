@@ -83,7 +83,7 @@ function OldStation() {
   return <Navigate to={`/places/${encodeURIComponent(useParams().id || '')}`} replace />;
 }
 /** Everyone has one vehicle, so its number is no longer in the address. */
-const CAR_PAGE: Record<string, string> = { schedule: 'plan', service: 'plan', 'log-service': 'service', history: 'history', spend: 'spending', documents: 'papers' };
+const CAR_PAGE: Record<string, string> = { schedule: 'plan', service: 'plan', 'log-service': 'service', history: 'spending', spend: 'spending', documents: 'papers' };
 function OldVehicle() {
   const page = CAR_PAGE[(useParams()['*'] || '').split('/')[0]];
   return <Navigate to={page ? `/garage/${page}` : '/garage'} replace />;

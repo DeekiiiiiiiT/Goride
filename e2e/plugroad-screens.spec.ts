@@ -209,5 +209,7 @@ test("look: driver or pedestrian: neither is chosen, a driver gets the driver's 
 });
 test("signed in from the first page: still asked, with no Sign in button; opened before the question existed: asked once", async ({ page }) => {
   const who = await person("New Test"); await page.goto("/"); await btn(page, "Sign in").click(); await signIn(page, who); await expect(btn(page, "Driver")).toBeVisible(); await expect(btn(page, "Sign in")).toHaveCount(0); await btn(page, "Driver").click(); await expect(page).toHaveURL(/home/);
+  // Saved to the account first: an answer that lands later writes it back here.
+  await expect.poll(() => page.evaluate(() => { const h = JSON.parse(localStorage.getItem("plug-mine-home") || "{}"); return Boolean(h.who) && !h.unsent; })).toBe(true);
   await page.evaluate((k) => { for (const x of [k, "plug-mine-home"]) localStorage.removeItem(x); }, PLUG_KEY); await page.goto("about:blank"); await page.goto("/"); await expect(btn(page, "Pedestrian")).toBeVisible(); await btn(page, "Pedestrian").click(); await expect(page).toHaveURL(/home/);
 });

@@ -75,5 +75,6 @@ All 19 changes built and committed on `plug-fuel-near`, not pushed, not live.
 
 **Logos (the owner asked 1 Jan):** the companies' logos from Dominion now show on map pins, in Nearby, Help, Log fuel, the saved slip, Spending and Add a bank; a car with no picture shows its maker's logo. A group of one company has its logo; mixed companies keep the pump. A logo that can't load gives way to the picture for its kind. Parts keep their drawings: a brand's logo can't be read at that size. Checks: `e2e/plugroad-logos.spec.ts`.
 **Fuel prices on a station's page** were squashed: bus numbers and price signs shared one style name (`rp-sign`). Bus numbers are `rp-busno` now.
+- Joined version, 1 Jan: computer 633 of 634 (the other passed 10 of 10 after). Phone, installed app: 312 of 315. One of the 3 was a real bug, in the live app too: on a slow phone the distance chosen in the filter could be lost, because closing the filter stepped back after the change. Fixed (`closeThen` in `parts.tsx`) with a check that fails on the old build. The 3 still have to be run again on the phone.
 
 Going live, in order: migrations `20270101202705_plug_car_costs.sql` and `20270101213903_plug_morning_alerts_in_turns.sql`, the `explorer` and `platform-catalog` servers, the privacy page, then the new Play build.

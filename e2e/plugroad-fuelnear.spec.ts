@@ -54,6 +54,10 @@ test("starts at 4 km, 2 and 6 to choose, and never asks the server again for it"
   await far.getByRole("button", { name: "6 km" }).click(); await look(page, "fn-filter"); await btn(page, "Show 3 places").click(); await listed(page, ["One", "Three", "Five"]);
   await btn(page, /^More/).click(); await far.getByRole("button", { name: "2 km" }).click(); await btn(page, "Show 1 place").click(); await listed(page, ["One"]); expect(nearby().length).toBeLessThanOrEqual(asked + 2); expect(new Set(nearby()).size).toBe(1);
 });
+test("a phone that is slow to step back still keeps the distance they chose", async ({ page }) => {
+  await page.addInitScript(() => { const go = history.go.bind(history); history.go = (n) => { setTimeout(() => go(n), 400); }; }); const at = spot(); await stand(page, at); pump(at, 900, "One"); pump(at, 3200, "Three"); await fuel(page); await listed(page, ["One", "Three"]);
+  await btn(page, /^More/).click(); await btn(page, "2 km").click(); await btn(page, "Show 1 place").click(); await expect(page.getByRole("dialog")).toHaveCount(0); await listed(page, ["One"]); await page.waitForTimeout(600); await listed(page, ["One"]);
+});
 test("nothing within 4 km: the nearest one, and it says so; nothing at all says so too", async ({ page }) => {
   const at = spot(); await stand(page, at); pump(at, 12_000, "Twelve"); pump(at, 15_000, "Fifteen"); await fuel(page); await listed(page, ["Twelve"]); await expect(page.getByText("None within 4 km. The nearest:")).toBeVisible(); await look(page, "fn-nearest");
   sql(`delete from places.place where id in (${mine.map(lit).join(",")})`); mine = []; await page.route("**/v1/nearby**", (r) => r.fulfill({ json: { rows: [], next: null } })); await page.reload(); await expect(page.getByText("Know a good one?")).toBeVisible();

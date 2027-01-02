@@ -77,14 +77,16 @@ export const Waiting = ({ rows = 4, label, tall = 60 }: { rows?: number; label: 
 
 /** A sheet is a step in the phone's history, so Back closes only it. */
 export function useSheet<T extends string>() {
-  const navigate = useNavigate(); const at = useLocation(); const leaving = useRef(false);
+  const navigate = useNavigate(); const at = useLocation(); const leaving = useRef(false), after = useRef<(() => void) | null>(null);
   const open = (at.state as { sheet?: T } | null)?.sheet || null;
-  useEffect(() => { leaving.current = false; }, [open]);
+  useEffect(() => { leaving.current = false; const then = after.current; after.current = null; if (!open) then?.(); }, [open]);
   return {
     open,
     show: (sheet: T) => navigate({ pathname: at.pathname, search: at.search }, { state: { ...(at.state as object | null), sheet }, replace: Boolean(open) }),
     // Two quick taps are one step back, not two.
     close: () => { if (leaving.current) return; leaving.current = true; navigate(-1); },
+    /** For what changes the page's address: a phone can take a moment to step back, and that step would undo it. */
+    closeThen: (then: () => void) => { after.current = then; if (leaving.current) return; leaving.current = true; navigate(-1); },
   };
 }
 export type SheetOf<T extends string> = ReturnType<typeof useSheet<T>>;

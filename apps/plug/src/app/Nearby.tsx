@@ -112,7 +112,7 @@ export function NearbyScreen() {
         </section>
       </div>
       <BottomBar on="home" />
-      {sheet.open === 'filter' ? <Filter find={find} onDone={(next) => { const to = writeFind(params, next).toString(); sheet.close(); window.setTimeout(() => navigate(`/nearby${to ? `?${to}` : ''}`, { replace: true }), 0); }} onClose={sheet.close} /> : null}
+      {sheet.open === 'filter' ? <Filter find={find} onDone={(next) => { const to = writeFind(params, next).toString(); sheet.closeThen(() => navigate(`/nearby${to ? `?${to}` : ''}`, { replace: true })); }} onClose={sheet.close} /> : null}
       {moved ? <Sheet title={`You're in ${moved.name}`} onClose={stayHere} foot={<><Btn kind="second" onClick={stayHere}>Not now</Btn><Btn onClick={() => chooseCountry(moved.code)}>Show {moved.name}</Btn></>}><Tile look={{ icon: 'globe-with-meridians', tint: 'blue' }} size="s64" /></Sheet> : null}
     </div>
   );
