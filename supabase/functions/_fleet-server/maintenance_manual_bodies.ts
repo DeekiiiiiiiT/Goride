@@ -105,10 +105,31 @@ export function carSummary(row: Record<string, unknown>): CarSummary {
   };
 }
 
+type CarRow = Record<string, unknown>;
+
+const nameKey = (make: unknown, model: unknown) => `${text(make).toLowerCase()}\n${text(model).toLowerCase()}`;
+
+/**
+ * The cars by make + model. The library asks for the cars of every book, and the body of every car: going through the whole
+ * catalogue for each of them used more computing time than the server gives a run (2 Jan 2027: 4,344 cars, 2,511 books).
+ */
+export type CarsByName = { cars: CarRow[]; at: Map<string, number[]> };
+
+export function carsByName(cars: CarRow[]): CarsByName {
+  const at = new Map<string, number[]>();
+  cars.forEach((car, i) => {
+    const key = nameKey(car.make, car.model);
+    const list = at.get(key);
+    if (list) list.push(i);
+    else at.set(key, [i]);
+  });
+  return { cars, at };
+}
+
 /** The cars of one book's make and every badge it names (its own model and its `models` list, BU-ENG-32). */
 export function carsOfBook(
   manual: Record<string, unknown>,
-  cars: Array<Record<string, unknown>>,
+  all: CarsByName,
 ): Array<Record<string, unknown>> {
   const make = text(manual.make);
   const wanted = [
@@ -118,9 +139,10 @@ export function carsOfBook(
     ].filter(Boolean)),
   ];
   if (!make || !wanted.length) return [];
-  return cars.filter(
-    (car) => sameName(car.make, make) && wanted.some((model) => sameName(car.model, model)),
-  );
+  // In the catalogue's own order, whatever order the book names its badges in.
+  return [...new Set(wanted.flatMap((model) => all.at.get(nameKey(make, model)) ?? []))]
+    .sort((a, b) => a - b)
+    .map((i) => all.cars[i]);
 }
 
 /**
@@ -132,14 +154,13 @@ export function resolvedBodyOf(
   make: string,
   model: string,
   body: string | null | undefined,
-  all: Array<{ make: string; model: string; body_type: string | null }>,
+  all: CarsByName,
 ): string | null {
   const own = text(body) || null;
   if (own) return own;
   const bodies = new Set(
-    all
-      .filter((c) => sameName(c.make, make) && sameName(c.model, model))
-      .map((c) => text(c.body_type))
+    (all.at.get(nameKey(make, model)) ?? [])
+      .map((i) => text(all.cars[i].body_type))
       .filter(Boolean),
   );
   return bodies.size === 1 ? [...bodies][0] : null;
@@ -153,7 +174,7 @@ export function resolvedBodyOf(
  */
 export function bodyTypesOfBook(
   manual: Record<string, unknown>,
-  cars: Array<Record<string, unknown>>,
+  cars: CarsByName,
   resolve: (car: Record<string, unknown>) => string | null = (car) => text(car.body_type) || null,
 ): string[] {
   const own = carsOfBook(manual, cars);
