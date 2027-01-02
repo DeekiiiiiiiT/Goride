@@ -13,6 +13,7 @@ import { privateFiles } from "../_shared/objectStorage/privateFiles.ts";
 import { type R2Client, r2FromEnv } from "../_shared/objectStorage/r2Client.ts";
 import { sha256Hex } from "../_shared/objectStorage/sigv4.ts";
 import { storedPageCutter } from "./maintenance_manual_pdf.ts";
+import type { HuntNotes } from "./maintenance_manual_versions.ts";
 
 /** Live: the private R2 bucket. Test copy: its own file store on the same computer (`CATALOGUE_LOCAL_FILES`). */
 export function manualFiles(): R2Client {
@@ -36,6 +37,38 @@ export function manualFileKey(manualId: string): string {
 /** The cached one-page PDF the screen draws (and the page-link route reads). */
 export function manualPagePdfKey(manualId: string, pageNo: number): string {
   return `maintenance-manuals/${manualId}/page-${pageNo}.pdf`;
+}
+
+/**
+ * What the hunt for a book's version table has measured so far. One small file per book. Raise the number when the scoring
+ * changes, and every book is measured afresh.
+ */
+function huntNotesKey(manualId: string): string {
+  return `maintenance-manuals/${manualId}/version-pages-1.json`;
+}
+
+/** Nothing kept, or unreadable: the hunt starts afresh. */
+export async function loadHuntNotes(store: R2Client, manualId: string): Promise<HuntNotes> {
+  try {
+    const key = huntNotesKey(manualId);
+    if (await store.head(MANUAL_BUCKET, key)) {
+      const kept = JSON.parse(new TextDecoder().decode(await store.read(MANUAL_BUCKET, key)));
+      return { pages: new Map(kept.pages), began: kept.began };
+    }
+  } catch (err) {
+    console.error("[maintenance-manual-storage] hunt notes unreadable", manualId, err);
+  }
+  return { pages: new Map(), began: null };
+}
+
+/** Best effort: a page that could not be kept is only measured again. */
+export async function saveHuntNotes(store: R2Client, manualId: string, notes: HuntNotes): Promise<void> {
+  try {
+    const bytes = new TextEncoder().encode(JSON.stringify({ began: notes.began, pages: [...notes.pages] }));
+    await store.put(MANUAL_BUCKET, huntNotesKey(manualId), bytes, "application/json", "private, no-store");
+  } catch (err) {
+    console.error("[maintenance-manual-storage] hunt notes not kept", manualId, err);
+  }
 }
 
 /** R2 and the file link both need their keys; without them an upload must not pretend it worked. */

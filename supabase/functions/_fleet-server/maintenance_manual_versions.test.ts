@@ -11,6 +11,9 @@ import {
   buildVersionPagePrompt,
   codeTokensIn,
   findVersionPages,
+  type HuntNotes,
+  VERSION_MIN_NEW_PAGES,
+  VERSION_PAGE_PROBES,
   PageNotSavedError,
   pagesAfterEvidence,
   parseVersionPage,
@@ -555,4 +558,95 @@ Deno.test("Batch C: the prompt asks for each row's body / frame words and grade"
   assert(prompt.includes('"body_en"'));
   assert(prompt.includes('"grade"'));
   assert(prompt.includes("super long frame"));
+});
+
+/** One book whose pages take `ms` each to get the words of; what is kept between runs is answered by `notes()`. */
+function heavyBook(ms: number, opts: { dieAfter?: number; missing?: number[]; lowAfter?: number } = {}) {
+  const book = { ...BOOK, spec_pages: [], book_pages: [], evidence_pages: [292, 293, 294, 295], page_count: 309 };
+  const { client, calls } = fakeClient({ books: [book] });
+  let kept = JSON.stringify({ pages: [], began: null });
+  const notes = (): HuntNotes => ({ ...JSON.parse(kept), pages: new Map(JSON.parse(kept).pages) });
+  const measured: number[] = [];
+  const read: number[] = [];
+  const run = () => {
+    let time = 0;
+    let words = 0;
+    return runVersionPagePass(deps(client, {
+      clock: () => time,
+      loadHunt: async () => notes(),
+      saveHunt: async (_id, now) => {
+        kept = JSON.stringify({ ...now, pages: [...now.pages] });
+      },
+      computingTimeLow: () => words >= (opts.lowAfter ?? Infinity),
+      pagePdf: async (_manual, pageNo) => {
+        if (opts.missing?.includes(pageNo)) throw new PageNotSavedError(pageNo);
+        return new Uint8Array([pageNo >> 8, pageNo & 255]);
+      },
+      pageText: async (bytes) => {
+        // A killed worker never comes back from its page.
+        if (opts.dieAfter !== undefined && words >= opts.dieAfter) return await new Promise<string>(() => {});
+        words += 1;
+        time += ms;
+        measured.push(bytes[0] * 256 + bytes[1]);
+        return INTERVAL_PAGE;
+      },
+      readPage: async (_reader, input) => {
+        read.push(input.pageNo);
+        return { type_codes: [] };
+      },
+    }), { books: 1 });
+  };
+  const stamped = () => calls.filter((c) => c.name === "mm_version_rows_checked").length;
+  const tries = () => calls.filter((c) => c.name === "mm_version_rows_try_failed").length;
+  return { run, notes, measured, read, stamped, tries };
+}
+
+Deno.test("computing time: a heavy book's hunt is shared over its runs, no page twice", async () => {
+  const heavy = heavyBook(300);
+  const first = await heavy.run();
+  assertEquals([first.spent, first.stopped, first.books[0].stamp], [true, "computing time", "not_stamped"]);
+  assertEquals([heavy.measured.length, heavy.read.length], [VERSION_MIN_NEW_PAGES, 0], "nothing is paid for before the hunt is done");
+  assertEquals((await heavy.run()).spent, true);
+  const last = await heavy.run();
+  assertEquals([last.spent, last.books[0].stamp, heavy.stamped()], [undefined, "stamped", 1]);
+  assertEquals([heavy.measured.length, new Set(heavy.measured).size], [VERSION_PAGE_PROBES, VERSION_PAGE_PROBES]);
+});
+
+Deno.test("computing time: a light book is done in one run, as before", async () => {
+  const light = heavyBook(40);
+  const pass = await light.run();
+  assertEquals([pass.spent, pass.books[0].stamp, pass.books[0].pages_probed], [undefined, "stamped", VERSION_PAGE_PROBES]);
+});
+
+Deno.test("computing time: a killed run keeps every page it measured", async () => {
+  const heavy = heavyBook(10, { dieAfter: 5 });
+  void heavy.run();
+  await new Promise((done) => setTimeout(done, 20));
+  assertEquals([heavy.notes().pages.size, heavy.measured.length], [5, 5]);
+});
+
+Deno.test("computing time: a page with no saved copy is not remembered, so it is looked at once its copy is there", async () => {
+  const book = heavyBook(10, { missing: [293] });
+  await book.run();
+  assertEquals([book.notes().pages.has(292), book.notes().pages.has(293)], [true, false]);
+});
+
+Deno.test("computing time: a hunt that gets further each run never uses up the book's tries, however short the runs", async () => {
+  const slow = heavyBook(300, { lowAfter: 2 });
+  let runs = 0;
+  while (!slow.stamped() && runs < 20) {
+    await slow.run();
+    runs += 1;
+  }
+  assertEquals([runs, slow.measured.length], [VERSION_PAGE_PROBES / 2, VERSION_PAGE_PROBES]);
+  assertEquals(slow.tries(), 2, "one for the first run, one for the paid reading");
+});
+
+Deno.test("computing time: a page that kills every run uses a try each time, so the book cannot block the line", async () => {
+  const stuck = heavyBook(10, { dieAfter: 0 });
+  for (let i = 0; i < 3; i += 1) {
+    void stuck.run();
+    await new Promise((done) => setTimeout(done, 20));
+  }
+  assertEquals(stuck.tries(), 3);
 });
