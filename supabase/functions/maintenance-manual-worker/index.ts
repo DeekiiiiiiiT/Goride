@@ -14,7 +14,7 @@
  */
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { authorizeCronOrServiceRole } from "../_shared/authorizeCronOrServiceRole.ts";
-import { loadMeasuredPages, manualFiles, saveMeasuredPages } from "../_fleet-server/maintenance_manual_storage.ts";
+import { loadHuntNotes, manualFiles, saveHuntNotes } from "../_fleet-server/maintenance_manual_storage.ts";
 import { checkProviderGuards } from "../_fleet-server/api_usage_logger.ts";
 import { createManualJobDb } from "../_fleet-server/maintenance_manual_job_db.ts";
 import {
@@ -53,7 +53,7 @@ import { type ReplaceResult, runReplacePass } from "../_fleet-server/maintenance
 import { computingTimeLow } from "../_shared/computingTime.ts";
 import { withErrorReports } from "../_shared/reportServerError.ts";
 import {
-  type MeasuredPage,
+  type HuntNotes,
   PageNotSavedError,
   runVersionPagePass,
   VERSION_BOOKS_PER_RUN,
@@ -191,7 +191,7 @@ Deno.serve(withErrorReports("maintenance-manual-worker", async (req) => {
         if (copy) return copy;
         throw new PageNotSavedError(pageNo);
       };
-      const measuredIn = store;
+      const notesIn = store;
       const left = startedAt + 115_000 - Date.now();
       // Claude review R-E2: the pass can add cars, so it follows the same switch as the decide step (Roam's rule).
       versions = !settings.auto_approve
@@ -205,10 +205,10 @@ Deno.serve(withErrorReports("maintenance-manual-worker", async (req) => {
             readPage: (reader, input) => (reader === "gemini" ? gemini(input) : deepseek(input)),
             pagePdf: versionPage,
             pageText: readPageText,
-            ...(measuredIn
+            ...(notesIn
               ? {
-                loadMeasured: (id: string) => loadMeasuredPages(measuredIn, id),
-                saveMeasured: (id: string, pages: Map<number, MeasuredPage>) => saveMeasuredPages(measuredIn, id, pages),
+                loadHunt: (id: string) => loadHuntNotes(notesIn, id),
+                saveHunt: (id: string, notes: HuntNotes) => saveHuntNotes(notesIn, id, notes),
               }
               : {}),
             computingTimeLow,

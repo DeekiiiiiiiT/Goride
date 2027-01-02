@@ -60,7 +60,7 @@ export const VERSION_PAGE_PROBES = 18;
  * run; it was killed three times on each of three books, and they were then left out for good).
  */
 export const VERSION_WORDS_MS = 900;
-/** Every run measures at least this many new pages, so a book's 18 are always done within its 3 tries. */
+/** A slow moment never cuts a hunt shorter than this many new pages; only the runtime's own warning does. */
 export const VERSION_MIN_NEW_PAGES = 6;
 /** A run's own budget: the edge call has 150 s, and this pass is never the only thing in it. */
 export const VERSION_RUN_BUDGET_MS = 45_000;
@@ -188,6 +188,9 @@ export function versionPageCandidates(
 /** What a page's own text said: its score as a version page, and whether it has a usable text layer. */
 export type MeasuredPage = { score: number; typed: boolean };
 
+/** What is kept of a book's hunt between runs: its measured pages, and how many there were when the last run began. */
+export type HuntNotes = { pages: Map<number, MeasuredPage>; began: number | null };
+
 /**
  * Measures the candidate pages' own text (free: no model call) and answers the pages that really print a version
  * table. Stops at `maxPages` findings and at `maxProbes` measured pages, so one long book cannot eat a run.
@@ -202,7 +205,7 @@ export async function findVersionPages(args: {
   /** The pages measured by an earlier run: they cost nothing now. */
   measured?: Map<number, MeasuredPage>;
   /** Called after each newly measured page, so that a run that is killed loses none. */
-  onMeasured?: (measured: Map<number, MeasuredPage>) => Promise<void>;
+  onMeasured?: () => Promise<void>;
   /** True when the run has no computing time for another page: the hunt then goes on in the next run. */
   enough?: (newPages: number) => boolean;
 }): Promise<{ pages: number[]; probed: number; typed: boolean; unfinished: boolean }> {
@@ -227,7 +230,7 @@ export async function findVersionPages(args: {
         page = { score: versionPageScore(text), typed: text.trim().length >= 200 };
         newPages += 1;
         measured.set(pageNo, page);
-        await args.onMeasured?.(measured);
+        await args.onMeasured?.();
       } catch {
         // No saved copy, or storage did not answer: nothing is known about the page, so nothing is kept about it.
         page ??= { score: 0, typed: false };
@@ -383,9 +386,9 @@ export type VersionPassDeps = {
   pagePdf: (manual: DecideManual, pageNo: number) => Promise<Uint8Array>;
   /** A one-page PDF's own text layer, "" for a scanned page. */
   pageText: (pageBytes: Uint8Array) => Promise<string>;
-  /** What earlier runs measured of this book. With these two a hunt may stop half-way and go on in the next run. */
-  loadMeasured?: (manualId: string) => Promise<Map<number, MeasuredPage>>;
-  saveMeasured?: (manualId: string, measured: Map<number, MeasuredPage>) => Promise<void>;
+  /** What is kept of this book's hunt. With these two a hunt may stop half-way and go on in the next run. */
+  loadHunt?: (manualId: string) => Promise<HuntNotes>;
+  saveHunt?: (manualId: string, notes: HuntNotes) => Promise<void>;
   /** True once the runtime has said the computing time is nearly used. */
   computingTimeLow?: () => boolean;
   /** Milliseconds, for timing the words of a page. */
@@ -551,7 +554,21 @@ async function versionBookPass(
 
   // 6 Dec fix: the try is counted BEFORE the book is touched. A run that dies on the book (out of memory, timeout) never
   // reaches a "failed" line, so counting afterwards let one book block the line forever. After 3 tries it is skipped.
-  await countTry(deps, book.manual_id);
+  // A run that goes on with a hunt the last run got further with uses no try: only the first run, a run after one that got
+  // nowhere, and the paid reading below do.
+  let counted = false;
+  const useTry = async () => {
+    if (counted) return;
+    counted = true;
+    await countTry(deps, book.manual_id);
+  };
+  const { loadHunt, saveHunt } = deps;
+  const notes = loadHunt && saveHunt ? await loadHunt(book.manual_id) : null;
+  if (!notes || notes.began === null || notes.pages.size <= notes.began) await useTry();
+  if (notes && saveHunt) {
+    notes.began = notes.pages.size;
+    await saveHunt(book.manual_id, notes);
+  }
 
   // 1. The version page(s): the book's own text layer first.
   let candidates: number[];
@@ -560,7 +577,6 @@ async function versionBookPass(
   } catch {
     candidates = [];
   }
-  const { loadMeasured, saveMeasured } = deps;
   const clock = deps.clock ?? (() => performance.now());
   let wordsMs = 0;
   let found: Awaited<ReturnType<typeof findVersionPages>>;
@@ -574,10 +590,10 @@ async function versionBookPass(
         wordsMs += clock() - from;
         return text;
       },
-      ...(loadMeasured && saveMeasured
+      ...(notes && saveHunt
         ? {
-          measured: await loadMeasured(book.manual_id),
-          onMeasured: (measured: Map<number, MeasuredPage>) => saveMeasured(book.manual_id, measured),
+          measured: notes.pages,
+          onMeasured: () => saveHunt(book.manual_id, notes),
           enough: (newPages: number) =>
             newPages > 0 && (deps.computingTimeLow?.() === true || (wordsMs >= VERSION_WORDS_MS && newPages >= VERSION_MIN_NEW_PAGES)),
         }
@@ -629,6 +645,8 @@ async function versionBookPass(
     outcome.note = outcome.stamp === "stamped" ? null : "the stamp could not be saved";
     return outcome;
   }
+
+  await useTry();
 
   // 2. Read ONLY those pages, version rows only, from the page's picture (a table keeps which figure is in which row).
   const rowsByPage: Array<{ page: number; rows: ParsedTypeCode[] }> = [];
