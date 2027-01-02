@@ -14,6 +14,7 @@
  * maintenance table is the order the page was drawn: the part rows come out one printed line at a time. Re-sorting
  * by y would interleave two tables printed side by side, which is worse, so the stream order is kept.
  */
+import { Buffer } from "node:buffer";
 import { getDocumentProxy } from "npm:unpdf@0.12.1";
 import { ADOBE_JAPAN1_UCS2_BASE64 } from "./japanese_cmap.generated.ts";
 
@@ -72,20 +73,64 @@ class JapaneseCMapReader {
 }
 
 /**
+ * A copy of the page in which its composite fonts (the usual kind for Japanese) do not name their font file. Only drawing
+ * needs those files; the characters come from the font's own tables. pdf.js rebuilds every font file it finds, which was
+ * most of the computing time of a page (100 to 270 ms of the 2 seconds an edge worker has).
+ *
+ * A simple font keeps its file: it may say nowhere else which character a code stands for, and characters would be lost.
+ * One letter of the name is changed, so nothing in the file moves. A page whose objects are packed keeps all its fonts and
+ * is read the slow way.
+ */
+export function withoutFontFiles(pdfBytes: Uint8Array): Uint8Array {
+  const copy = new Uint8Array(pdfBytes);
+  const bytes = Buffer.from(copy.buffer);
+  for (let at = bytes.indexOf(COMPOSITE); at >= 0; at = bytes.indexOf(COMPOSITE, at + COMPOSITE.length)) {
+    const font = bytes.toString("latin1", bytes.lastIndexOf(" obj", at), bytes.indexOf("endobj", at));
+    const described = /\/FontDescriptor\s+(\d+\s+\d+)\s+R/.exec(font)?.[1];
+    const start = described ? bytes.indexOf(`\n${described} obj`) : -1;
+    if (start < 0) continue;
+    const file = bytes.indexOf(FONT_FILE, start);
+    if (file >= 0 && file < bytes.indexOf("endobj", start)) copy[file + 1] = 0x58; // "X"
+  }
+  return copy;
+}
+const COMPOSITE = "/CIDFontType";
+const FONT_FILE = "/FontFile";
+
+/** Marks in the form used in upright text, and the same marks as printed everywhere else. */
+const UPRIGHT = "︐︑︒︓︔︕︖︗︘︙︰︱︲︳︵︶︷︸︹︺︻︼︽︾︿﹀﹁﹂﹃﹄﹇﹈";
+const LEVEL = "，、。：；！？〖〗…‥—–＿（）｛｝〔〕【】《》〈〉「」『』［］";
+function levelMarks(text: string): string {
+  return text.replace(/[\uFE10-\uFE19\uFE30-\uFE48]/g, (mark) => LEVEL[UPRIGHT.indexOf(mark)] ?? mark);
+}
+
+/** A page's bytes are asked for their text by the worker and again by the reader: the second time costs nothing. */
+const textOf = new WeakMap<Uint8Array, Promise<string>>();
+
+/**
  * The first page's text, one printed line per line. Answers "" for a page with no text layer and for anything
  * that cannot be parsed (a damaged PDF, a password) — the caller then reads the page as a picture instead of
  * failing the page here.
  */
-export async function readPageText(pdfBytes: Uint8Array): Promise<string> {
-  if (!pdfBytes || !pdfBytes.length) return "";
+export function readPageText(pdfBytes: Uint8Array): Promise<string> {
+  if (!pdfBytes || !pdfBytes.length) return Promise.resolve("");
+  let text = textOf.get(pdfBytes);
+  if (!text) {
+    text = extractPageText(pdfBytes);
+    textOf.set(pdfBytes, text);
+  }
+  return text;
+}
+
+async function extractPageText(pdfBytes: Uint8Array): Promise<string> {
   let doc: Awaited<ReturnType<typeof getDocumentProxy>> | null = null;
   try {
-    doc = await getDocumentProxy(new Uint8Array(pdfBytes), { verbosity: 0, useWorkerFetch: false, CMapReaderFactory: JapaneseCMapReader });
+    doc = await getDocumentProxy(withoutFontFiles(pdfBytes), { verbosity: 0, useWorkerFetch: false, CMapReaderFactory: JapaneseCMapReader });
     if (!doc.numPages) return "";
     const page = await doc.getPage(1);
     const content = await page.getTextContent();
     const lines = groupTextItems((content.items ?? []) as TextItem[]);
-    return lines.join("\n").slice(0, MANUAL_TEXT_MAX_CHARS);
+    return levelMarks(lines.join("\n")).slice(0, MANUAL_TEXT_MAX_CHARS);
   } catch {
     return "";
   } finally {
