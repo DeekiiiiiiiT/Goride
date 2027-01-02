@@ -1,18 +1,14 @@
 import { useEffect, useState } from 'react';
 import { Picture } from './parts';
+import { smallLogo, smallPicture } from './picture';
 import type { Car } from './carBook';
 
 const CAR = { icon: 'automobile', tint: 'blue' } as const;
 
-/** A copy the size of the card: the picture itself is about 2 MB. */
-export function smallPicture(url: string): string {
-  const at = new URL(url);
-  return at.hostname === 'media.roamfleet.co' && !at.pathname.startsWith('/cdn-cgi/') ? `${at.origin}/cdn-cgi/image/width=480,quality=80,format=auto${at.pathname}` : url;
-}
-/** The person's own car in its colour. The little car keeps its place until there is one, or when it can't load. */
-export function CarPic({ picture, big }: { picture: Car['picture']; big?: boolean }) {
-  const url = picture?.url || null; const [bad, setBad] = useState<string | null>(null); const show = url && url !== bad;
-  return <span aria-hidden="true" className={`rp-carpic ${big ? 'big' : ''} ${show ? '' : 'none'}`}>{show ? <img key={url} src={smallPicture(url)} alt="" draggable={false} onError={() => setBad(url)} /> : <Picture icon={CAR.icon} />}</span>;
+/** The person's own car in its colour. Until there is one, or when it can't load: its maker's logo, else the little car. */
+export function CarPic({ car, big }: { car: Pick<Car, 'picture' | 'makerLogo'>; big?: boolean }) {
+  const [bad, setBad] = useState<string[]>([]); const ok = (u?: string | null) => (u && !bad.includes(u) ? u : null); const url = ok(car.picture?.url), logo = url ? null : ok(car.makerLogo), src = url || logo;
+  return <span aria-hidden="true" className={`rp-carpic ${big ? 'big' : ''} ${url ? '' : logo ? 'logo' : 'none'}`}>{src ? <img key={src} src={url ? smallPicture(src) : smallLogo(src)} alt="" draggable={false} onError={() => setBad((was) => [...was, src])} /> : <Picture icon={CAR.icon} />}</span>;
 }
 
 const EVERY = 6_000, TURNS = 20;

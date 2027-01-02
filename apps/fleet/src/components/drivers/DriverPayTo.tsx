@@ -9,6 +9,7 @@ import { Copy, Landmark, Loader2 } from 'lucide-react';
 import { differenceInCalendarDays, format } from 'date-fns';
 import { toast } from 'sonner';
 import { api, type DriverBankAccount } from '../../services/api';
+import { BankLogo } from '../business-finance/BankLogo';
 import { cn } from '../ui/utils';
 
 /** "Changed" is shown for this long. */
@@ -159,9 +160,7 @@ export function DriverPayTo({ driverId, driverName, pay, compact }: { driverId: 
   return (
     <section className={boxCls} aria-label={`${driverName}'s account`} data-testid="pay-to">
       <div className="flex flex-wrap items-center gap-x-3 gap-y-2">
-        <span className="hidden h-10 w-10 shrink-0 items-center justify-center rounded-full bg-indigo-100 text-[color:var(--rfd-primary)] dark:bg-indigo-500/20 md:flex" aria-hidden>
-          <Landmark className="h-5 w-5" />
-        </span>
+        <BankLogo bank={a.bankName ?? ''} />
         <h3 className="min-w-0 text-[17px] font-bold text-[color:var(--rfd-ink)] md:mr-auto">{driverName}'s account</h3>
         {chip}
       </div>

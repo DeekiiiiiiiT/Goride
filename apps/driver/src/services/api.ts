@@ -7,6 +7,7 @@ import { TollPlaza } from '../types/toll';
 import { API_ENDPOINTS } from './apiConfig';
 import type { RouteGap } from '../utils/tripRoute';
 import { catalogPages } from '@roam/api-client';
+import type { CompanyLogo } from '@roam/roam-shared/logos';
 import type { CompatiblePartsResponse } from '../types/partSourcing';
 import type { DriverCarService } from '../types/maintenance';
 import type { DriverPayInfo, MyBankAccount } from '../types/driverPay';
@@ -1335,10 +1336,6 @@ export const api = {
     return response.json();
   },
 
-  async getStations() {
-    return catalogPages('driver', '/v1/stations', 'stations');
-  },
-
   async runFuelBackfill() {
     const response = await fetchWithRetry(`${API_ENDPOINTS.fuel}/admin/backfill-fuel-integrity`, {
         method: 'POST',
@@ -1485,6 +1482,13 @@ export const api = {
   async markDriverPaySeen(noticeIds: string[], accountVersion: number | null) {
     const response = await fetchWithRetry(`${API_ENDPOINTS.fleetOps}/driver-pay-info/seen`, { method: 'POST', headers: await getHeaders(), body: JSON.stringify({ noticeIds, accountVersion }) });
     if (!response.ok) throw new Error('driver-pay-info/seen ' + response.status);
+  },
+
+  /** Every company logo Dominion has. */
+  async companyLogos() {
+    const response = await fetchWithRetry(`${API_ENDPOINTS.fleetCore}/catalog/v1/logos`, { headers: await getHeaders(null) });
+    if (!response.ok) throw new Error('logos ' + response.status);
+    return ((await response.json()) as { items: CompanyLogo[] }).items;
   },
 
   /** Where the fleet pays this driver, last 4 only. Never saved on the phone. */

@@ -36,6 +36,7 @@ import {
   Droplets,
   Route,
   Combine,
+  Images,
 } from 'lucide-react';
 
 export type NavChild = {
@@ -151,6 +152,7 @@ const SHARED_PLATFORM_PAGES = [
   'fuel-home',
   'tolls-home',
   'tax-vendors-home',
+  'logos',
   'apps-directory',
   'change-requests',
   'platform-ops',
@@ -319,6 +321,7 @@ export const DOMINION_SECTIONS: { id: string; label: string; icon: typeof Layout
         icon: Scale,
         activeWhen: ['expense-categories', 'gct-engine', 'gct-rates', 'gct-knowledge'],
       },
+      { id: 'logos', label: 'Logos', icon: Images },
     ],
   },
   {

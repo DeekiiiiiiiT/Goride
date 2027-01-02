@@ -222,7 +222,7 @@ export function FuelLogModal({
         const loadData = async () => {
             setStationsLoading(true);
             try {
-                const stations = await fuelService.getAllStations({ fields: 'list' });
+                const stations = await fuelService.getStations();
                 setVerifiedStations((stations || []).filter((s: any) => s.status === 'verified'));
                 
                 // Phase 5: Use cached parent companies from React Query

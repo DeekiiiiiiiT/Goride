@@ -69,7 +69,7 @@ test('eight Plug journeys', async ({ page }) => {
   await page.getByRole('textbox', { name: 'You paid' }).fill('6244');
   await page.getByRole('textbox', { name: 'Litres' }).fill('35');
   await page.getByRole('button', { name: 'Save', exact: true }).click();
-  await expect(page.getByText('J$6,244')).toBeVisible();
+  await expect(page.getByText('$6,244')).toBeVisible();
   await press(page, /Done/);
   await press(page, /service plan/i);
   await press(page, /Oil change/);
@@ -81,7 +81,7 @@ test('eight Plug journeys', async ({ page }) => {
   await page.getByRole('dialog').getByRole('button', { name: 'Save' }).click();
   await expect(page.getByRole('dialog')).toHaveCount(0);
   await page.getByRole('button', { name: /go back/i }).first().click();
-  await page.getByRole('button', { name: /Find a part/ }).click();
+  await page.getByRole('button', { name: /^Parts/ }).click();
   await wayOut(page);
   await page.getByRole('button', { name: /Brake pads/ }).click();
   await wayOut(page);
@@ -89,7 +89,7 @@ test('eight Plug journeys', async ({ page }) => {
   await expect(page).toHaveURL(/#\/nearby\?show=parts/);
 
   await page.getByRole('button', { name: 'Add a place' }).first().click();
-  await page.getByRole('radio', { name: 'Mechanic' }).click();
+  await page.getByRole('radio', { name: 'ATM' }).click();
   await page.getByRole('button', { name: 'Next' }).click();
   await expect(page.getByText('Move the map to place the pin')).toBeVisible();
   await page.getByRole('button', { name: 'Next' }).click();
@@ -97,7 +97,7 @@ test('eight Plug journeys', async ({ page }) => {
   await page.getByRole('button', { name: 'Send' }).click();
   await page.getByRole('button', { name: 'Done' }).click();
   await page.getByRole('button', { name: 'Me', exact: true }).click();
-  await page.getByRole('button', { name: /My reports/ }).click();
+  await page.getByRole('button', { name: /My places and reports/ }).click();
   await page.getByRole('button', { name: 'Take back Test place' }).click();
   await page.getByRole('dialog').getByRole('button', { name: 'Take back' }).click();
   await expect(page.getByRole('heading', { name: 'Nothing sent yet' })).toBeVisible();
@@ -117,7 +117,7 @@ test('eight Plug journeys', async ({ page }) => {
   await press(page, /Download my data/);
   await page.getByRole('button', { name: /go back/i }).first().click();
   await page.getByRole('button', { name: /Settings/ }).click();
-  await page.getByRole('radio', { name: 'Dark' }).click();
+  await page.getByRole('button', { name: 'Dark' }).click();
   await expect(page.locator('html')).toHaveClass(/dark/);
   await page.getByRole('button', { name: /go back/i }).first().click();
   await page.getByRole('button', { name: /Support/ }).click();

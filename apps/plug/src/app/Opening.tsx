@@ -8,7 +8,7 @@ import { errText, forget, useSend, wanted } from './account';
 import { Btn, Failed, Field, Icon, LinkBtn, Marked, Say, Screen, SearchField, Tile, toast, useBack, Waiting } from './parts';
 import { useServer } from './spots';
 import { oweSheet, saidHow, startHome, type Started } from './homeStore';
-import { chooseCountry, keep, loadCountries, locate, read, setTown, useRoad, type Town } from './store';
+import { chooseCountry, keep, loadCountries, locate, read, useRoad, type Town } from './store';
 
 const GLOBE = { icon: 'globe-with-meridians', tint: 'blue' } as const;
 export const started = () => read<boolean>('plug-started') === true || hasSavedSignIn();
@@ -91,19 +91,6 @@ export function useSettled(value: string, wait = 350) {
   const [settled, setSettled] = useState(value);
   useEffect(() => { const t = window.setTimeout(() => setSettled(value), wait); return () => window.clearTimeout(t); }, [value, wait]);
   return settled.trim();
-}
-export function TownScreen() {
-  const { code, pack } = useRoad(); const [text, setText] = useState(''); const q = useSettled(text); const back = useBack(); const navigate = useNavigate();
-  const ask = useServer<{ rows: Town[] }>(code ? `/towns?country=${code}&q=${encodeURIComponent(q)}` : null);
-  const rows = ask.data?.rows;
-  useEffect(() => { if (!code) navigate('/country', { replace: true }); }, [code, navigate]);
-  return (
-    <Screen name="town" back="/nearby" top={<SearchField label="Choose a town" value={text} onChange={setText} />} ready={Boolean(rows || ask.failed)}>
-      {ask.failed ? <Failed title="Couldn't load towns" again={ask.again} /> : !rows ? <Waiting label="Loading towns" /> : rows.length ? (
-        <div className="rp-card rp-list" style={{ padding: '4px 16px' }}>{rows.map((t) => <TownRow key={t.id} town={t} q={q} onClick={() => { setTown(t); back(); }} />)}</div>
-      ) : <Say look={{ icon: 'cityscape', tint: 'blue' }} title={q ? 'No town by that name' : `No towns${pack ? ` in ${pack.name}` : ''} yet`} />}
-    </Screen>
-  );
 }
 export const TownRow = ({ town, q, onClick }: { town: Town; q: string; onClick: () => void }) => <button type="button" className="rp-row" data-live-row="town" onClick={onClick}><Tile look={{ icon: 'cityscape', tint: 'blue' }} /><span className="mid"><span className="rp-name"><Marked text={town.name} q={q} /></span>{town.area ? <span className="rp-sub">{town.area}</span> : null}</span><Icon name="chevron_right" /></button>;
 

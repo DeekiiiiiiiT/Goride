@@ -1,6 +1,7 @@
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type ReactNode } from 'react';
 import { useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 import type { Look } from './kinds';
+import { smallLogo } from './picture';
 
 /** The building blocks of every Roam Plug screen, in the "Transit signs" look (look.css). */
 export function Icon({ name, fill }: { name: string; fill?: boolean }) {
@@ -14,8 +15,8 @@ export const Picture = ({ icon }: { icon: string }) => <img src={`${import.meta.
 export const Tile = ({ look, size = '' }: { look: Pick<Look, 'icon' | 'tint'>; size?: '' | 's28' | 's56' | 's64' }) => <span aria-hidden="true" className={`rp-tile ${size}`} style={{ background: `var(--${look.tint})` }}><Picture icon={look.icon} /></span>;
 /** A place's own logo when it has one, else the picture for its kind. */
 export function Face({ look, logo, size = '' }: { look: Pick<Look, 'icon' | 'tint'>; logo?: string | null; size?: '' | 's28' | 's56' | 's64' }) {
-  const [bad, setBad] = useState(false);
-  return logo && !bad ? <span aria-hidden="true" className={`rp-tile logo ${size}`}><img src={logo} alt="" draggable={false} decoding="async" onError={() => setBad(true)} /></span> : <Tile look={look} size={size} />;
+  const [bad, setBad] = useState<string | null>(null);
+  return logo && bad !== logo ? <span aria-hidden="true" className={`rp-tile logo ${size}`}><img src={smallLogo(logo)} alt="" draggable={false} decoding="async" onError={() => setBad(logo)} /></span> : <Tile look={look} size={size} />;
 }
 
 export const Round = ({ icon, label, onClick, kind = '', fill, pressed, off }: { icon: string; label: string; onClick: () => void; kind?: '' | 'float' | 'main' | 'soft' | 'out' | 'edge'; fill?: boolean; pressed?: boolean; off?: boolean }) => <button type="button" disabled={off} aria-label={label} aria-pressed={pressed} className={`rp-round ${kind}`} onClick={onClick}><Icon name={icon} fill={fill} /></button>;
@@ -59,7 +60,7 @@ export function Screen({ name, title, back, right, top, under, foot, col, plain,
       </header>
       {under}
       <main ref={keeps.ref} onScroll={keeps.onScroll} className={`rp-body ${plain ? 'plain' : ''}`}>{children}</main>
-      {foot ? <footer className={`rp-foot ${col ? 'col' : ''}`}>{foot}</footer> : null}
+      {foot ? <footer className={`rp-foot ${col ? 'col' : ''}`}>{foot}</footer> : null}<div className="rp-sys" aria-hidden="true" />
     </div>
   );
 }
@@ -76,14 +77,16 @@ export const Waiting = ({ rows = 4, label, tall = 60 }: { rows?: number; label: 
 
 /** A sheet is a step in the phone's history, so Back closes only it. */
 export function useSheet<T extends string>() {
-  const navigate = useNavigate(); const at = useLocation(); const leaving = useRef(false);
+  const navigate = useNavigate(); const at = useLocation(); const leaving = useRef(false), after = useRef<(() => void) | null>(null);
   const open = (at.state as { sheet?: T } | null)?.sheet || null;
-  useEffect(() => { leaving.current = false; }, [open]);
+  useEffect(() => { leaving.current = false; const then = after.current; after.current = null; if (!open) then?.(); }, [open]);
   return {
     open,
     show: (sheet: T) => navigate({ pathname: at.pathname, search: at.search }, { state: { ...(at.state as object | null), sheet }, replace: Boolean(open) }),
     // Two quick taps are one step back, not two.
     close: () => { if (leaving.current) return; leaving.current = true; navigate(-1); },
+    /** For what changes the page's address: a phone can take a moment to step back, and that step would undo it. */
+    closeThen: (then: () => void) => { after.current = then; if (leaving.current) return; leaving.current = true; navigate(-1); },
   };
 }
 export type SheetOf<T extends string> = ReturnType<typeof useSheet<T>>;
@@ -116,7 +119,7 @@ export function Sheet({ title, sub, art, onClose, foot, col, children }: { title
   );
 }
 
-export const Pill = ({ on, children, onClick, look }: { on: boolean; children: ReactNode; onClick: () => void; look?: Look }) => <button type="button" aria-pressed={on} className={`rp-pill ${look ? 'pic' : ''}`} style={look ? { paddingLeft: 10 } : undefined} onClick={onClick}>{look ? <Tile look={look} size="s28" /> : null}{children}</button>;
+export const Pill = ({ on, children, onClick, look, logo }: { on: boolean; children: ReactNode; onClick: () => void; look?: Look; logo?: string | null }) => <button type="button" aria-pressed={on} className={`rp-pill ${look ? 'pic' : ''}`} style={look ? { paddingLeft: 10 } : undefined} onClick={onClick}>{look ? <Face look={look} logo={logo} size="s28" /> : null}{children}</button>;
 export const Tick = () => <span className="rp-tick"><Icon name="check" /></span>;
 export const ServiceBtn = ({ look, on, onClick }: { look: Look; on: boolean; onClick: () => void }) => <button type="button" aria-pressed={on} className="rp-service" onClick={onClick}><Tile look={look} size="s56" />{look.label}{on ? <Tick /> : null}</button>;
 

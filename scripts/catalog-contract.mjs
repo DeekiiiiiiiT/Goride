@@ -22,8 +22,15 @@ const required = [
   '/schedules',
   '/geo/parishes',
 ];
-const forbidden = ['organization_id', 'organizationId', 'customer_id', 'customerId', 'customer_name'];
 let failed = false;
+// Nobody may take the whole list of places without signing in.
+for (const closed of ['app.get("/places", () => listClosed())', 'app.get("/places/search", () => listClosed())', 'if (!OLD_PHONES.has(']) {
+  if (!text.includes(closed)) {
+    console.error(`the whole list is open again: ${closed}`);
+    failed = true;
+  }
+}
+const forbidden = ['organization_id', 'organizationId', 'customer_id', 'customerId', 'customer_name'];
 
 for (const path of required) {
   if (!text.includes(path)) {
@@ -104,11 +111,9 @@ if (placeholder) {
   const base = `${supabaseUrl}/functions/v1/platform-catalog`;
   const publicPaths = [
     '/health',
-    '/v1/stations',
-    '/stations',
     '/v1/changes',
-    '/v1/places',
-    '/places',
+    '/v1/nearby?country=JM&lat=18.01&lng=-76.8&types=gas_station&metres=6900',
+    '/v1/nearby?country=JM&lat=18.01&lng=-76.8&types=atm&metres=6900',
     '/v1/geo/parishes',
     '/geo/parishes',
     '/v1/tolls',
@@ -121,13 +126,13 @@ if (placeholder) {
     loaded[path] = await checkLive(`${base}${path}`, headers, path);
   }
 
-  const stationId = firstId(loaded['/v1/stations'], 'stations');
+  const stationId = firstId(loaded[publicPaths[2]], 'rows');
   if (stationId) {
     await checkLive(`${base}/stations/${encodeURIComponent(stationId)}`, headers, '/stations/:id');
     await checkLive(`${base}/v1/stations/${encodeURIComponent(stationId)}`, headers, '/v1/stations/:id');
   }
 
-  const placeId = firstId(loaded['/v1/places'], 'places');
+  const placeId = firstId(loaded[publicPaths[3]], 'rows');
   if (placeId) {
     await checkLive(`${base}/places/${encodeURIComponent(placeId)}`, headers, '/places/:id');
     await checkLive(`${base}/v1/places/${encodeURIComponent(placeId)}`, headers, '/v1/places/:id');

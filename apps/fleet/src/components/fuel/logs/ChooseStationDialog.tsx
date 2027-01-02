@@ -24,7 +24,7 @@ export function ChooseStationDialog({ entry, onClose, onDone }: { entry: FuelEnt
   const load = useCallback(async () => {
     setFailed(false);
     try {
-      const all = (await fuelService.getAllStations()) as StationProfile[];
+      const all = (await fuelService.getStations()) as StationProfile[];
       setStations((all || []).filter((s) => !s.status || s.status === 'verified'));
     } catch {
       setFailed(true);

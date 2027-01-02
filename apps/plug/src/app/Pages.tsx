@@ -1,40 +1,42 @@
 import { useNavigate, useSearchParams } from 'react-router-dom';
 import { useAuth } from '../auth';
-import { KINDS, TYPE_LOOK } from './kinds';
+import { KINDS, onMap, TYPE_LOOK } from './kinds';
 import { plugSend } from '../api';
 import { errText, useMechanics, useOpen } from './account';
 import { metresTo, openLine } from './country';
-import { SpotRow } from './Nearby';
+import { NoPoint, SpotRow } from './Nearby';
 import { TownRow, useSettled } from './Opening';
 import { Btn, Failed, Icon, Pill, Round, Say, Screen, SearchField, ServiceBtn, Tile, toast, Waiting } from './parts';
 import { BusRow, busName } from './buses';
 import { useSavedThings, without, type SavedKind } from './saved';
 import { useServer, type Spot } from './spots';
-import { centreOf, setTown, useRoad, type Town } from './store';
+import { centreOf, locate, useRoad, type Town } from './store';
 import { ends, TripRow, type Trip } from './trips';
-import { useState, type ReactNode } from 'react';
+import { useEffect, useState, type ReactNode } from 'react';
 
 /** Towns, taxis, places and parts from one box. */
 export function SearchScreen() {
   const mechanics = useMechanics();
-  const [params, setParams] = useSearchParams(); const navigate = useNavigate(); const road = useRoad(); const { code, pack, fix } = road; const at = centreOf(road);
+  const [params, setParams] = useSearchParams(); const navigate = useNavigate(); const road = useRoad(); const { code, pack, fix, fixState } = road; const at = centreOf(road);
+  // Places are only found near them, so it needs to know where that is.
+  useEffect(() => { if (fixState === 'idle') void locate(); }, [fixState]);
   const text = params.get('q') || ''; const q = useSettled(text); const enough = q.length >= 2;
   const ask = useServer<{ towns: Town[]; places: Spot[]; taxis?: Trip[] }>(code && enough ? `/search?country=${code}&q=${encodeURIComponent(q)}${at ? `&lat=${at.lat.toFixed(2)}&lng=${at.lng.toFixed(2)}` : ''}` : null);
   const typing = text.trim() !== q; const low = q.toLowerCase();
-  const kinds = enough ? KINDS.filter((k) => `${k.label} ${k.words || ''}`.toLowerCase().split(' ').some((w) => w.startsWith(low)) || k.label.toLowerCase() === low).slice(0, 4) : [];
+  const kinds = enough ? KINDS.filter((k) => k.id !== 'parts').filter((k) => `${k.label} ${k.words || ''}`.toLowerCase().split(' ').some((w) => w.startsWith(low)) || k.label.toLowerCase() === low).slice(0, 4) : [];
   const show = (id: string) => navigate(id === 'mechanic' ? mechanics.at() : `/nearby?show=${id}`);
   const { towns = [], places = [], taxis = [] } = ask.data || {};
   return (
     <Screen name="search" back="/home" top={<SearchField label="Search" value={text} onChange={(v) => setParams(v ? { q: v } : {}, { replace: true })} />} ready={Boolean(!enough || ask.data || ask.failed)}>
-      {!text.trim() ? <div className="rp-grid4">{KINDS.map((k) => <ServiceBtn key={k.id} look={k} on={false} onClick={() => show(k.id)} />)}</div> : (
+      {!text.trim() ? <div className="rp-grid4">{onMap().map((k) => <ServiceBtn key={k.id} look={k} on={false} onClick={() => show(k.id)} />)}</div> : (
         <>
           {kinds.length ? <><h2 className="rp-group">Near you</h2><div className="rp-card rp-list" style={{ padding: '4px 16px' }}>{kinds.map((k) => <button key={k.id} type="button" className="rp-row" onClick={() => show(k.id)}><Tile look={k} /><span className="mid"><span className="rp-name">{k.label}</span></span><Icon name="chevron_right" /></button>)}</div></> : null}
           {ask.failed ? <Failed title={ask.status === 429 ? 'Wait a minute, then try again' : "Couldn't search"} again={ask.again} /> : !ask.data && enough ? <Waiting rows={3} label="Searching" /> : null}
-          {towns.length ? <><h2 className="rp-group">Towns</h2><div className="rp-card rp-list" style={{ padding: '4px 16px' }}>{towns.map((t) => <TownRow key={t.id} town={t} q={q} onClick={() => { setTown(t); navigate('/nearby'); }} />)}</div></> : null}
+          {towns.length ? <><h2 className="rp-group">Towns</h2><div className="rp-card rp-list" style={{ padding: '4px 16px' }}>{towns.map((t) => <TownRow key={t.id} town={t} q={q} onClick={() => navigate(`/go/find?for=from&to=${encodeURIComponent(t.id)}`)} />)}</div></> : null}
           {taxis.length ? <><h2 className="rp-group">Taxis</h2><div className="rp-card rp-list" style={{ padding: '4px 16px' }}>{taxis.map((t) => <TripRow key={t.id} trip={t} pack={pack} />)}</div></> : null}
           {places.length ? <><h2 className="rp-group">Places</h2><div className="rp-card rp-list" style={{ padding: '4px 16px' }}>{places.map((s) => <SpotRow key={s.id} spot={{ ...s, metres: fix ? metresTo(fix, s) : null, open: openLine(s.hours, pack?.timeZone) }} pack={pack} onClick={() => navigate(`/places/${encodeURIComponent(s.id)}`)} />)}</div></> : null}
-          {ask.data && !typing && !towns.length && !places.length && !taxis.length && !kinds.length ? <Say icon="search" title="Nothing found"><Btn kind="second" icon="add" onClick={() => navigate('/add')}>Add a place</Btn></Say> : null}
-          {enough ? <><h2 className="rp-group">Parts</h2><div className="rp-card" style={{ padding: '4px 16px' }}><button type="button" className="rp-row" onClick={() => navigate(`/parts/find?q=${encodeURIComponent(q)}`)}><Tile look={TYPE_LOOK.parts_store} /><span className="mid"><span className="rp-name">Search parts for “{q}”</span></span><Icon name="chevron_right" /></button></div></> : null}
+          {ask.data && !typing && !towns.length && !places.length && !taxis.length && !kinds.length ? !at ? <NoPoint /> : <Say icon="search" title="Nothing found near you"><Btn kind="second" icon="add" onClick={() => navigate('/add')}>Add a place</Btn></Say> : null}
+          {enough ? <><h2 className="rp-group">Parts</h2><div className="rp-card" style={{ padding: '4px 16px' }}><button type="button" className="rp-row" onClick={() => navigate(`/parts?q=${encodeURIComponent(q)}`)}><Tile look={TYPE_LOOK.parts_store} /><span className="mid"><span className="rp-name">Search your car's parts for “{q}”</span></span><Icon name="chevron_right" /></button></div></> : null}
         </>
       )}
     </Screen>

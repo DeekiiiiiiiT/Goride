@@ -200,6 +200,21 @@ export function splitTwoPartLines(parsed: ParsedManualRow[], categories: Categor
   return out;
 }
 
+/**
+ * A hybrid has two coolants: the engine's and the inverter's own, each with its own change. Filed under one part, only
+ * one of the two could show, so a hybrid lost its engine coolant. The inverter's goes to its own part, which only cars
+ * with an inverter have. Null for every other line, and where the part list has no such part.
+ */
+function inverterCoolantOf(categories: CategoryRow[], row: ParsedManualRow): PartMatch | null {
+  const words = `${row.partAsPrinted} ${row.appliesTo ?? ""}`.normalize("NFKC");
+  if (!/coolant|冷却水|クーラント|\bllc\b/i.test(row.partAsPrinted.normalize("NFKC"))) return null;
+  if (!/\binverter\b|power control unit|\bpcu\b|インバーター?|パワーコントロールユニット/i.test(words)) return null;
+  // "Except inverter" is the engine's own line, and a hose, pump or reservoir is another part.
+  if (/\b(except|excluding|other than|without|not|hose|pump|tank|reservoir|cap)\b|除く|以外/i.test(words)) return null;
+  const part = categories.find((category) => category.code === "inverter_coolant_service");
+  return part ? { categoryId: part.id, kind: "exact", matchedName: part.name, closeNames: [] } : null;
+}
+
 export function buildDraftRows(args: {
   manualId: string;
   pageNo: number;
@@ -220,7 +235,7 @@ export function buildDraftRows(args: {
     code: string;
   }> = [];
   for (const parsed of splitTwoPartLines(args.parsed, args.categories)) {
-    const match = matchPartType(args.categories, parsed.partAsPrinted);
+    const match = inverterCoolantOf(args.categories, parsed) ?? matchPartType(args.categories, parsed.partAsPrinted);
     const hasNormal = parsed.normalKm != null || parsed.normalMonths != null;
     const label = draftTaskName(parsed);
     const code = draftTaskCode(args.manualId, args.pageNo, label);

@@ -1,7 +1,7 @@
 import { useMemo, useState, type CSSProperties } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { errText, useSend } from './account';
-import { farLabel, metresTo, money, type Pack, type Pin } from './country';
+import { farLabel, metresTo, money, shownSign, type Pack, type Pin } from './country';
 import { kindOf } from './kinds';
 import { LineMap } from './map';
 import { Btn, Failed, Field, Icon, LinkBtn, Pill, Round, Say, Screen, Sheet, toast, useSheet, Waiting } from './parts';
@@ -50,24 +50,17 @@ export function cheapest<T extends { id: string; fare: number | null }, B extend
 /** Where to get off: after getting on. A loop ends where it began, so that place is in the list twice. */
 export const getOff = (stops: BusStop[], on: BusStop, id: string | null): BusStop | null => stops.slice(stops.indexOf(on) + 1).find((s) => s.id === id) || stops.find((s) => s.id === id) || null;
 
-export const BusSign = ({ number, big }: { number: string; big?: boolean }) => <span className={`rp-sign ${big ? 'big' : ''}`} aria-hidden="true">{number}</span>;
+export const BusSign = ({ number, big }: { number: string; big?: boolean }) => <span className={`rp-busno ${big ? 'big' : ''}`} aria-hidden="true">{number}</span>;
 export function BusRow({ bus, pack }: { bus: Bus; pack: Pack | null }) {
   const navigate = useNavigate();
   return <button type="button" className="rp-row" data-live-row="bus" data-live-name={busName(bus)} aria-label={`${busName(bus)}, ${busWay(bus)}`} onClick={() => navigate(busPath(bus.id))}><BusSign number={bus.number} /><span className="mid"><span className="rp-name">{busWay(bus)}</span><span className="rp-sub">{KIND[bus.kind]}</span></span><span className="rp-fare">{money(bus.kind === 'premium' ? bus.card : bus.cash ?? bus.card, pack)}</span></button>;
 }
 const away = (stop: Pin, fix: Pin | null, pack: Pack | null) => (fix ? `${farLabel(metresTo(fix, stop), pack?.distanceUnit)} away` : null);
 
-/** One bus between two towns. */
-export function BusTicket({ bus, first, fix, pack }: { bus: BusTrip; first: boolean; fix: Pin | null; pack: Pack | null }) {
-  const navigate = useNavigate(); const fare = fareWords(bus, bus.fare, pack);
-  return (
-    <article className="rp-card rp-ticket" data-live-row="way" data-live-name={busName(bus)} aria-label={`${busName(bus)}, ${busWay(bus)}`} style={{ '--c1': BUS_LINE, '--c2': BUS_LINE } as CSSProperties}>
-      <header><BusSign number={bus.number} />{KIND[bus.kind]}</header>
-      <Stops stops={[{ name: bus.on.name, sub: away(bus.on, fix, pack), line: BUS_LINE }, { name: bus.off.name, sub: bus.off.town && bus.off.town !== bus.off.name ? bus.off.town : null, kind: 'end' }]} />
-      <div className="cut" aria-hidden="true" />
-      <footer><span><b className={fare.part ? 'words' : ''}>{fare.big}</b><small>{fare.small}</small></span><Btn kind={first ? '' : 'second'} label={`See ${busName(bus)}`} onClick={() => navigate(busPath(bus.id, bus.on.id, bus.off.id))}>See route</Btn></footer>
-    </article>
-  );
+/** One bus between two towns. Its own page has the rest. */
+export function BusWay({ bus, fix, pack }: { bus: BusTrip; fix: Pin | null; pack: Pack | null }) {
+  const navigate = useNavigate(), fare = fareWords(bus, bus.fare, pack), whole = bus.kind === 'premium' || bus.cash == null ? bus.card : bus.cash, far = fix ? farLabel(metresTo(fix, bus.on), pack?.distanceUnit) : null;
+  return <button type="button" className="rp-card rp-way" data-live-row="way" data-live-name={busName(bus)} aria-label={`${busName(bus)}, ${busWay(bus)}. From ${[bus.on.name, far].filter(Boolean).join(', ')}. ${fare.big}. ${fare.small}`} onClick={() => navigate(busPath(bus.id, bus.on.id, bus.off.id))}><BusSign number={bus.number} /><span className="mid"><b className="rp-name">{KIND[bus.kind]}</b><span className="rp-sub">{[bus.on.name, far].filter(Boolean).join(' · ')}</span>{fare.small === 'Cash' ? null : <span className="rp-sub">{fare.part ? `Full trip ${money(whole, pack)}` : bus.kind === 'premium' || bus.cash == null ? 'SmartFare card' : `${money(bus.card, pack)} with a card`}</span>}</span><strong className={fare.part ? 'words' : ''}>{fare.big}</strong><Icon name="chevron_right" /></button>;
 }
 
 export function BusScreen() {
@@ -123,7 +116,7 @@ function BusWrong({ bus, pack, onClose }: { bus: Bus; pack: Pack | null; onClose
       <p>This goes to Roam Plug, so we can fix what we show. It isn't a complaint to {bus.company}.</p>
       <h3>What's wrong?</h3>
       <div className="rp-pills" role="group" aria-label="What's wrong" style={{ marginBottom: 16 }}>{WRONG.map(([id, label]) => <Pill key={id} on={what === id} onClick={() => { setWhat(id); setError(''); }}>{label}</Pill>)}</div>
-      {what === 'fare' ? <Field label="What did you pay?" hint="Optional" prefix={pack?.money.sign} mode="decimal" max={9} value={paid} onChange={(v) => { setPaid(v); setError(''); }} /> : null}
+      {what === 'fare' ? <Field label="What did you pay?" hint="Optional" prefix={shownSign(pack?.money.sign)} mode="decimal" max={9} value={paid} onChange={(v) => { setPaid(v); setError(''); }} /> : null}
       {what === 'stop' ? <><h3>Which stop?</h3><div className="rp-pills" role="group" aria-label="Which stop" style={{ marginBottom: 16 }}>{stops.map((s) => <Pill key={s.id} on={stop === s.id} onClick={() => { setStop(s.id); setError(''); }}>{s.name}</Pill>)}</div></> : null}
       {what && what !== 'fare' ? <Field label={what === 'stop' ? "What's wrong with it?" : 'Tell us more'} hint={what === 'other' ? undefined : 'Optional'} max={300} value={note} onChange={(v) => { setNote(v); setError(''); }} /> : null}
       {error ? <p role="alert" className="rp-error"><Icon name="error" />{error}</p> : null}

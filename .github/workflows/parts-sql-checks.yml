@@ -28,6 +28,7 @@ on:
       - 'supabase/tests/vehicle_quality_checks.sql'
       - 'supabase/tests/mm_booklet_many_models_checks.sql'
       - 'supabase/migrations/*_booklet_for_many_models.sql'
+      - 'supabase/migrations/*_cars_chosen_by_hand.sql'
       - 'supabase/tests/mm_schedule_rows_gearbox_checks.sql'
       - 'supabase/tests/mm_oil_monitor_checks.sql'
       - 'supabase/tests/mm_conditions_are_data_checks.sql'

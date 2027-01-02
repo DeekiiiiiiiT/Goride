@@ -82,4 +82,13 @@ DO $$ BEGIN
 EXCEPTION WHEN check_violation THEN NULL;
 END $$;
 
+-- A book matched by hand ('picked'): the ticked versions only, whatever car Roam had read, and the reason says so.
+INSERT INTO public.vehicle_catalog (id, make, model, chassis_code, engine_code, engine_type, fuel_type, fuel_category, production_start_year, platform_id, market)
+SELECT pg_temp.car(v.n), 'ManyMaker', 'Vezel', v.code, 'L15Z', 'Petrol', 'Petrol', 'gasoline', 2021, '0ff00002-0000-4000-8000-000000000002', 'JP' FROM (VALUES (16, 'MV2'), (17, 'MV3')) AS v(n, code);
+INSERT INTO public.maintenance_manual (id, platform_id, market, make, model, title, file_key, file_sha256, page_count, page_from, page_to, status, doc_type, powertrain, year_from, car_scope)
+VALUES (pg_temp.book(4), '0ff00002-0000-4000-8000-000000000002', 'JP', 'ManyMaker', 'Vezel', 'By hand', 'manuals/many-4.pdf', repeat('d', 64), 300, 1, 300, 'checked', 'owners_manual', 'ice', 2021,
+  jsonb_build_object('v', 1, 'basis', 'picked', 'confirmed', jsonb_build_array(pg_temp.car(16)), 'left_out', jsonb_build_array()));
+SELECT pg_temp.say('a book matched by hand', pg_temp.covered(4), 'MV2');
+SELECT pg_temp.say('and why not the other Vezel', public.mm_manual_covers_car(pg_temp.book(4), pg_temp.car(17)), 'you chose this book''s cars yourself, and this version is not one of them');
+
 ROLLBACK;

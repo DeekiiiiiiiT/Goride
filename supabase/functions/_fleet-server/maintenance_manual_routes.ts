@@ -29,7 +29,10 @@ import {
   engineCoversEveryCars,
   gradesFromBookFacts,
   identifiedRecord,
+  type ListedCar,
+  listedCarsOf,
   matchCatalogueFamily,
+  matchListedCars,
   pageEngineCcFromBookFacts,
   parseFileMade,
   parsePageEngineCc,
@@ -88,7 +91,7 @@ import { familiesOf, keptNotes, placeBookOf, placeCarsAndYears, placeCarsOf, ret
 import { bookTables, tableProblems, tableRequestProblem, type TableChoice, type TableSpecRow } from "./maintenance_manual_tables.ts";
 import { runVersionPagePass, VERSION_BOOKS_MAX } from "./maintenance_manual_versions.ts";
 import { readScopePreview } from "./maintenance_manual_scope_preview.ts";
-import { carChoicesOf, coverPowertrain, defaultTicks, manualChoicesOf, namesNoCar, resolveCarChoice, runOfChoice, scopeLimitOf, withinLimit, type CarBook, type CarChoices, type ResolvedChoice } from "./maintenance_manual_car_choice.ts";
+import { carChoicesOf, coverPowertrain, defaultTicks, makesOfBooklet, manualChoicesOf, namesNoCar, pickedChoicesOf, pickedModelIn, resolveCarChoice, runOfChoice, savedPowertrain, scopeLimitOf, withinLimit, type CarBook, type CarChoices, type ResolvedChoice } from "./maintenance_manual_car_choice.ts";
 import { bookHealth, problemCountsByManual, type HealthViewRow, type WaitingValue } from "./maintenance_manual_health.ts";
 import { parseBookCarsBody } from "./maintenance_manual_book_cars.ts";
 import { BODY_CAR_COLUMNS, bodyTypesOfBook, carSummary, readBodyCars, resolvedBodyOf, sectionKey } from "./maintenance_manual_bodies.ts";
@@ -561,15 +564,18 @@ async function carChoicesFor(
   supabase: SupabaseClient,
   book: {
     make: unknown; model: unknown; first_edition_date: unknown; printed_date: unknown; model_codes: unknown; engine_codes: unknown;
-    names_no_car?: unknown; powertrain?: unknown;
+    names_no_car?: unknown; powertrain?: unknown; listed?: unknown; picked?: unknown;
   },
 ): Promise<CarChoices | null> {
+  const picked = pickedModelIn(book.picked);
+  if (picked) return pickedChoicesOf({ cars: await carsOfMake(supabase, picked.make), picked });
   const make = String(book.make ?? "").trim();
   const model = String(book.model ?? "").trim();
   if (make && !model && book.names_no_car === true) {
+    const makes = makesOfBooklet(make);
     return manualChoicesOf({
-      cars: await carsOfMake(supabase, make),
-      books: await booksOnCars(supabase, make),
+      cars: (await Promise.all(makes.map((one) => carsOfMake(supabase, one)))).flat(),
+      books: (await Promise.all(makes.map((one) => booksOnCars(supabase, one)))).flat(),
       printedDate: book.printed_date == null ? null : String(book.printed_date),
       powertrain: book.powertrain === "ice" || book.powertrain === "hev" ? book.powertrain : null,
     });
@@ -585,7 +591,25 @@ async function carChoicesFor(
     },
     modelCodes: list(book.model_codes),
     engineCodes: list(book.engine_codes),
+    listed: listedCarsIn(book.listed),
   });
+}
+
+/** The maker's list as the browser sends it back; anything that is not one is read as "no list". */
+function listedCarsIn(value: unknown): ListedCar[] | null {
+  if (!Array.isArray(value)) return null;
+  const at = (one: unknown) => (typeof one === "number" && Number.isInteger(one) ? one : null);
+  const out = value.slice(0, 60).map((one) => ({ code: String(one?.code ?? "").trim().toUpperCase(), from: at(one?.from), until: at(one?.until) }))
+    .filter((one) => /^[A-Z0-9]{3,12}$/.test(one.code));
+  return out.length ? out : null;
+}
+
+/** The codes the maker's own list gave this note when it was read; null when the note is not on a list. */
+function listedCodesIn(answer: unknown): string[] | null {
+  const codes = (answer as { listed_codes?: unknown } | null | undefined)?.listed_codes;
+  if (!Array.isArray(codes)) return null;
+  const out = [...new Set(codes.map((code) => String(code ?? "").trim().toUpperCase()).filter((code) => /^[A-Z0-9]{3,12}$/.test(code)))].slice(0, 40);
+  return out.length ? out : null;
 }
 
 /** The make, the model and every printed name a two-name booklet is saved with. */
@@ -618,6 +642,8 @@ async function confirmedCarsOf(
     printed_date: asked.printed_date,
     model_codes: asked.model_codes,
     engine_codes: asked.engine_codes,
+    listed: asked.listed,
+    picked: asked.picked,
   });
   const added = Array.isArray(body.added_car_ids) ? body.added_car_ids.map(String) : [];
   const platformIds = [...new Set((choices?.cars ?? []).map((car) => String(car.platform_id ?? "")).filter(isUuid))];
@@ -636,7 +662,8 @@ async function confirmedCarsOf(
     // Only for the book's own country, as for every other version.
     confirmed: [
       ...body.confirmed_car_ids,
-      ...(choices?.cars ?? []).filter((car) => added.includes(car.id) && car.can_tick && car.market === toMarket(market)).map((car) => car.id),
+      // Cars chosen by hand are exactly the ticked ones, so an added one is listed and ticked like any other.
+      ...(choices?.basis === "picked" ? [] : choices?.cars ?? []).filter((car) => added.includes(car.id) && car.can_tick && car.market === toMarket(market)).map((car) => car.id),
     ],
     mainPlatformId: String(body.platform_id ?? "").trim(),
     familyOf,
@@ -1135,7 +1162,7 @@ function withPrintedPage<T extends { evidence_page?: number | null }>(row: T, of
  * document does not walk the catalogue twice.
  */
 /** One catalogue car's production run, with months when the catalogue has them. */
-type CatalogueSpan = { from: number | null; to: number | null; fromMonth: number | null; toMonth: number | null };
+type CatalogueSpan = { from: number | null; to: number | null; fromMonth: number | null; toMonth: number | null; market?: string | null };
 
 async function loadCatalogueFamilies(
   supabase: SupabaseClient,
@@ -1194,7 +1221,7 @@ async function loadCatalogueFamilies(
     // chassis_code: the model code a book prints, so a book's codes can settle its family (BU-ENG-06).
     // R8-02: engine_displacement_cc + powertrain, so a book that prints no code and no date is matched by the
     // 排気量 figure and the petrol / hybrid kind its own pages give (a 1.5 petrol Fit and a 1.5 hybrid one differ).
-    const { data, error: carError } = await carsForBooks(supabase, "platform_id, make, model, chassis_code, engine_displacement_cc, powertrain, fuel, production_start_year, production_end_year, production_start_month, production_end_month")
+    const { data, error: carError } = await carsForBooks(supabase, "platform_id, make, model, chassis_code, engine_displacement_cc, powertrain, fuel, market, production_start_year, production_end_year, production_start_month, production_end_month")
       .not("platform_id", "is", null)
       .order("id", { ascending: true })
       .range(from, from + 999);
@@ -1271,7 +1298,7 @@ async function loadCatalogueFamilies(
         fuel: fuel || null,
         years: [],
       };
-      known.years.push(span);
+      known.years.push({ ...span, market: car.market == null ? null : String(car.market) });
       family.cars.set(key, known);
     }
   }
@@ -1413,7 +1440,11 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
         ? pageEngineCcFromBookFacts(body.book_facts, pageCount.value)
         : parsePageEngineCc(body.page_engine_cc, pageCount.value);
       const families = await loadCatalogueFamilies(supabase);
-      const match = matchCatalogueFamily(
+      // A Toyota maintenance note prints no code: the maker's own list says which cars it is for. A note that names two
+      // cars keeps its own question, where the owner confirms every version.
+      const onList = listedCarsOf({ fileName, make: answer.make, docType: answer.doc_type, printedDate: answer.printed_date });
+      const listed = badgeNames(answer.model).length === 1 ? onList : null;
+      const match = listed ? matchListedCars(families, answer.make, answer.model, listed, answer.market) : matchCatalogueFamily(
         families,
         answer.make,
         answer.model,
@@ -1441,6 +1472,7 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
           : answer.first_edition_date,
         names_no_car: noCar,
         powertrain: coverPowertrain(cover),
+        listed: onList,
       });
       const choiceRun = carChoices ? runOfChoice(carChoices, answer.market, defaultTicks(carChoices, answer.market)) : null;
       const run = choiceRun ?? match.run;
@@ -1473,6 +1505,8 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
         pages: pagesOut,
         pages_to_read: pagesOut.length,
         model_codes: answer.model_codes,
+        // The cars the maker's own list gives this note. Saved as the book's codes, so no other car of its name joins it.
+        ...(listed ? { listed_codes: listed.map((one) => one.code) } : {}),
         // Step 5a item 1: how many cars of this model took their market from the codes this book prints.
         // The engine the book says it is for, and the model's own engines to choose from (review 2.2).
         engine_codes: answer.engine_codes,
@@ -1885,7 +1919,7 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
       // body's own list when it does not — so an older Dominion still saves exactly what it saved before.
       const factsColumns = columnsFromBookFacts(body.book_facts, pageCount.value);
       const bodyPowertrain = body.powertrain == null ? "" : String(body.powertrain).trim().toLowerCase();
-      const powertrain = chosen?.powertrain ?? (factsColumns
+      const powertrain = savedPowertrain(chosen, factsColumns
         ? factsColumns.powertrain
         : (["ice", "mhev", "hev", "phev", "erev", "bev", "fcev"].includes(bodyPowertrain) ? bodyPowertrain : null));
       const bodyModelCodes = Array.isArray(body.model_codes)
@@ -1893,7 +1927,7 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
         : null;
       // The client merges the identify answer's codes into the facts' own list, so a code only the reader named is never
       // dropped; the facts' list is used when it is the one that has codes.
-      const modelCodes = factsColumns?.modelCodes?.length ? factsColumns.modelCodes : bodyModelCodes;
+      const modelCodes = factsColumns?.modelCodes?.length ? factsColumns.modelCodes : bodyModelCodes?.length ? bodyModelCodes : chosen ? null : listedCodesIn(body.identify_answer);
       // R8-05b: the engine size each specifications page is for (`{ pdf page → cc }`), sent back by the identify answer.
       // Saved on the book so every later placement of its values keeps a page's figure on that engine's car only.
       const pageEngineCc = factsColumns ? factsColumns.pageEngineCc : parsePageEngineCc(body.page_engine_cc, pageCount.value);
@@ -2173,13 +2207,13 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
       // not — the same rule `upload-url` uses, so the preview judges the row the upload would save.
       const factsColumns = columnsFromBookFacts(body.book_facts, pageCount.value);
       const bodyPowertrain = body.powertrain == null ? "" : String(body.powertrain).trim().toLowerCase();
-      const powertrain = chosen?.powertrain ?? (factsColumns
+      const powertrain = savedPowertrain(chosen, factsColumns
         ? factsColumns.powertrain
         : (["ice", "mhev", "hev", "phev", "erev", "bev", "fcev"].includes(bodyPowertrain) ? bodyPowertrain : null));
       const bodyModelCodes = Array.isArray(body.model_codes)
         ? [...new Set((body.model_codes as unknown[]).map((v) => String(v ?? "").trim().toUpperCase()).filter(Boolean))].slice(0, 40)
         : null;
-      const modelCodes = factsColumns?.modelCodes?.length ? factsColumns.modelCodes : bodyModelCodes;
+      const modelCodes = factsColumns?.modelCodes?.length ? factsColumns.modelCodes : bodyModelCodes?.length ? bodyModelCodes : chosen ? null : listedCodesIn(body.identify_answer);
       const pageEngineCc = factsColumns ? factsColumns.pageEngineCc : parsePageEngineCc(body.page_engine_cc, pageCount.value);
 
       const row: Record<string, unknown> = {
@@ -2277,6 +2311,27 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
       );
     } catch (err) {
       console.error("[maintenance-manuals] scope-preview failed", err);
+      return c.json({ error: plain(err) }, 500);
+    }
+  });
+
+  // -------------------------------------------------------------------------
+  // 1c. The versions of one model, for a book the owner matches by hand
+  // -------------------------------------------------------------------------
+  route.post("/maintenance-manuals/model-versions", requireAuth(), async (c: Context) => {
+    const denied = assertCatalogWriteResponse(c);
+    if (denied) return denied;
+    try {
+      // A body that is not JSON chose nothing: the line below says so.
+      const picked = pickedModelIn(await c.req.json().catch(() => null));
+      if (!picked) return c.json({ error: "Choose the make and the model first." }, 400);
+      const choices = await carChoicesFor(supabase, {
+        picked, make: null, model: null, first_edition_date: null, printed_date: null, model_codes: null, engine_codes: null,
+      });
+      if (!choices?.cars.length) return c.json({ error: `The ${picked.make} ${picked.model} is not in your catalogue any more. Choose another model.` }, 404);
+      return c.json({ car_choices: choices });
+    } catch (err) {
+      console.error("[maintenance-manuals] model-versions failed", err);
       return c.json({ error: plain(err) }, 500);
     }
   });

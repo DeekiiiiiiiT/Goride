@@ -416,6 +416,37 @@ function textLines(items: PdfTextItem[]): PdfTextItem[][] {
 }
 
 
+/** A maker's maintenance list (点検整備方式): the checks and replacements of one car line, engine by engine. */
+const MAINTENANCE_LIST = /点\s*検\s*整\s*備\s*方\s*式/;
+
+/**
+ * A maintenance list's own words that some of its cars have another engine: a check only for "cars fitted with the 8NR
+ * engine" (8NR原動機搭載車), or one figure for the turbo and one for the rest (過給器付 … 上記以外). Never the bare 過給装置:
+ * that is a part's name.
+ */
+const LIST_SPLITS_ENGINES = /[0-9][A-Z0-9]{1,4}\s*原\s*動\s*機\s*搭\s*載\s*車|過\s*給\s*器\s*付.{0,12}上\s*記\s*以\s*外/;
+
+/** Whether this page is a maintenance list's and says itself that its figures differ by engine. */
+export function listSplitsEngines(text: string): boolean {
+  const plain = String(text ?? "").normalize("NFKC");
+  return MAINTENANCE_LIST.test(plain) && LIST_SPLITS_ENGINES.test(plain);
+}
+
+/**
+ * The page's text (NFKC) without a maintenance list's notes on the cars a check is NOT for: 「電気自動車」「燃料電池自動車」
+ * は点検不要, and 電気自動車、燃料電池自動車のトランスアクスルを含む. Toyota prints them beside most checks of a petrol or
+ * hybrid car's list (the C-HR's, June 2020: 32 times each), so they never prove what the car is. The words can be cut by
+ * a line end anywhere. Only on a maintenance list's page: every other page is read as it is printed.
+ */
+function withoutLeftOutCars(text: string): string {
+  if (!MAINTENANCE_LIST.test(text)) return text;
+  const electric = "電\\s*気\\s*自\\s*動\\s*車";
+  const fuelCell = "燃\\s*料\\s*電\\s*池\\s*(?:自\\s*動\\s*)?車";
+  return text
+    .replace(new RegExp(`「\\s*(?:${electric}|${fuelCell})\\s*」`, "g"), " ")
+    .replace(new RegExp(`${electric}\\s*[、,・]\\s*${fuelCell}`, "g"), " ");
+}
+
 /**
  * Whether the book is written for every engine of its car rather than one (BU-ENG-05): a book that says, in its own
  * words, that its petrol and hybrid wording are both meant (Toyota's ガソリン車／ハイブリッド車 note) and that prints
@@ -425,6 +456,8 @@ function textLines(items: PdfTextItem[]): PdfTextItem[][] {
  * A car's owner's manual always prints 型式 (the eight C-HR books print it on three pages) and its engine code, so
  * those books never take this path: their own codes settle the engine first. A book that never prints them, like the
  * C-HR multimedia book (c-hr_mm_202007.pdf, 244 pages, no 型式, no engine code), is the case this rule is for.
+ * A maker's maintenance list is the other one: it prints no code either, and says itself when a figure is for some of
+ * its engines only (`LIST_SPLITS_ENGINES`).
  */
 export function coversEveryEngine(pages: Array<{ pdf_page: number; text: string }>): boolean {
   let both = false;
@@ -435,6 +468,7 @@ export function coversEveryEngine(pages: Array<{ pdf_page: number; text: string 
     if (SPECIFICATIONS_PAGE.test(text)) return false;
     if (engineCodesIn(text).length) return false;
     if (BOTH_FUELS.test(text)) both = true;
+    if (listSplitsEngines(text)) both = true;
   }
   return both;
 }
@@ -565,10 +599,13 @@ const CAR_NAME_ROW = /仕様.*?名称\s+(\S.{0,40}?)\s+(?:排気量|車体形状
 /** The plug-in hybrid named in the car's own name; the words can be split by the text layer. */
 const PLUG_IN_NAME = /プラグイン\s*ハイブリッド|\bPHE?V\b/;
 
+/** The book's own chapter on the system it drives with, never a passing "e-POWER"; the text layer splits the letters. */
+const E_POWER_SYSTEM = /e\s*-\s*P\s*O\s*W\s*E\s*R\s*(?:の特徴|とは|と上手に|システム)/i;
+
 export function bookPowertrainOf(pages: Array<{ pdf_page: number; text: string }>): BookPowertrain | null {
   const all = pages
     .filter((page) => String(page.text ?? "").trim())
-    .map((page) => ({ pdf_page: page.pdf_page, text: String(page.text).normalize("NFKC") }));
+    .map((page) => ({ pdf_page: page.pdf_page, text: withoutLeftOutCars(String(page.text).normalize("NFKC")) }));
   if (!all.length) return null;
   const front = all.filter((page) => page.pdf_page <= 15);
   // BU-ENG-54: the front matter runs to the first chapter page, not to a fixed page 15. The 2610 book prints its
@@ -605,6 +642,10 @@ export function bookPowertrainOf(pages: Array<{ pdf_page: number; text: string }
   if (contentsNameBothFuels(all) || find(BOTH_FUELS, frontMatter)) return null;
   const hybrid = find(/ハイブリッドシステム|ハイブリッド車/, front);
   if (hybrid) return make("hev", hybrid, "ハイブリッドシステム");
+  // 1 Jan 2027: Nissan's e-POWER (Note, Serena, Kicks, X-Trail) is a petrol engine charging the motor's battery. Its
+  // front pages say "電気自動車のような外部からの充電は必要ありません", which read as an electric car.
+  const ePower = find(E_POWER_SYSTEM, frontMatter);
+  if (ePower) return make("hev", ePower, "e-POWER システム");
   const electric = find(/電気自動車|ＥＶシステム|EV\s*システム/, front);
   if (electric) return make("bev", electric, "電気自動車 / EV システム");
 
@@ -656,7 +697,8 @@ export function bookPowertrainOf(pages: Array<{ pdf_page: number; text: string }
  * 2. Else a word only a hybrid car's book prints about itself: ハイブリッド車特有 (the note on its own hybrid car),
  *    ハイブリッドシステム, 回生ブレーキ, 高電圧バッテリー, Honda's `IMA` system (the 2012 Fit Hybrid book, 30TF26102,
  *    never prints ハイブリッド at all — measured), モーターアシスト. A petrol book measured prints none of them; the
- *    bare word モーター does not count (a petrol book's wiper, starter and window motors are モーター too).
+ *    bare word モーター does not count (a petrol book's wiper, starter and window motors are モーター too), and nor does
+ *    Nissan's `4WD（モーターアシスト方式）`: a petrol Note, March or Cube whose rear wheels a small motor helps (1 Jan 2027).
  * 3. Else petrol: the book's own fuel table prints an unleaded petrol (無鉛レギュラーガソリン), and step 2 found no
  *    hybrid word anywhere.
  *
@@ -695,7 +737,7 @@ export function bookPowertrainClue(
   if (!all.trim()) return null;
   // 74-18's own proof (エンジンの暖機後にハイブリッドシステムを停止し…) is a hybrid's instructions, not a note about
   // both kinds of car, so it counts here too.
-  if (/ハイブリッド車特有|ハイブリッドシステム|回生ブレーキ|高電圧バッテリー|\bIMA\b|モーターアシスト/.test(all)) return "hev";
+  if (/ハイブリッド車特有|ハイブリッドシステム|回生ブレーキ|高電圧バッテリー|\bIMA\b|モーターアシスト(?!\s*方\s*式)/.test(all)) return "hev";
   if (/無鉛レギュラーガソリン|無鉛プレミアムガソリン|レギュラーガソリン|プレミアムガソリン/.test(all)) return "ice";
   return null;
 }

@@ -503,11 +503,18 @@ export type CarChoice = {
   reason: string;
 };
 export type CarChoices = {
-  /** `owners_manuals`: the booklet names no car, and the list is the cars whose owner's manual is on file. */
-  basis: "print_date" | "first_edition" | "owner" | "owners_manuals";
+  /**
+   * `owners_manuals`: the booklet names no car, and the list is the cars whose owner's manual is on file.
+   * `picked`: the owner chose the model by hand, and the list is its versions.
+   */
+  basis: "print_date" | "first_edition" | "owner" | "owners_manuals" | "picked";
   date: string | null;
   names: Array<{ printed: string; model: string | null }>;
   cars: CarChoice[];
+  /** Ticked by the maker's own list of cars for this note. Older servers send none. */
+  listed?: boolean;
+  /** What the server judged the versions by. Sent back untouched, so the upload judges the same thing. */
+  asked?: Record<string, unknown>;
 };
 
 export type UploadStart = {
@@ -729,6 +736,15 @@ export function scopePreview(token: string, start: UploadStart): Promise<ScopePr
     method: "POST",
     body: JSON.stringify(start),
   });
+}
+
+/** Every version of one model, for a book the owner matches by hand. */
+export async function modelVersions(token: string, picked: { make: string; model: string }): Promise<CarChoices> {
+  const answer = await call<{ car_choices: CarChoices }>(token, "/maintenance-manuals/model-versions", {
+    method: "POST",
+    body: JSON.stringify(picked),
+  });
+  return answer.car_choices;
 }
 
 export function identifyDocument(

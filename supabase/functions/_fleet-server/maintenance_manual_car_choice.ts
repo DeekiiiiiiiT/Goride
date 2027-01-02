@@ -13,15 +13,20 @@
  * A schedule that names NO car is matched here too: Honda prints one booklet for all its petrol cars and one for its
  * hybrids, and each car's owner's manual says which one goes with it. Roam lists the maker's cars whose owner's manual is
  * on file (`manualChoicesOf`), ticks none, and the book covers only the ones the owner ticks.
+ *
+ * Any book can also be matched by hand: Roam read the wrong car, or none. The owner picks the model, Roam lists its
+ * versions (`pickedChoicesOf`), ticks none, and the book covers only the ticked ones, whatever Roam read from it.
  */
 import {
   badgeInFull,
   badgeNames,
+  builtInListedMonths,
   carByModelName,
   runOf,
   sameCode,
   sameModelName,
   type BuiltRun,
+  type ListedCar,
 } from "./maintenance_manual_identify.ts";
 import { compactCode, toMarket } from "./manual_placement.ts";
 
@@ -48,7 +53,10 @@ export type ChoiceCar = {
 /** A book on file that covers a catalogue car (`mm_books_on_cars`). */
 export type CarBook = { car_id: string; manual_id: string; doc_type: string; printed_date?: string | null };
 
-export type ChoiceBasis = "print_date" | "first_edition" | "owner" | "owners_manuals";
+export type ChoiceBasis = "print_date" | "first_edition" | "owner" | "owners_manuals" | "picked";
+
+/** Chosen one by one by the owner: the book covers the ticked versions and no other car, now or later. */
+const onlyTheTicked = (basis: unknown): boolean => basis === "owners_manuals" || basis === "picked";
 
 export type ChoiceState =
   /** On sale on the booklet's day. */
@@ -92,6 +100,8 @@ export type CarChoice = {
   reason: string;
   /** The owner's manuals on file for it. Only for a booklet that names no car. */
   owners_manuals?: string[];
+  /** Petrol, hybrid or electric, as the catalogue has it. Only for a book matched by hand. */
+  powertrain?: string | null;
 };
 
 export type CarChoices = {
@@ -101,6 +111,8 @@ export type CarChoices = {
   /** Every name the booklet prints, and the catalogue's own name for it (null: no such car in the catalogue). */
   names: Array<{ printed: string; model: string | null }>;
   cars: CarChoice[];
+  /** The versions were ticked by the maker's own list of cars for this note, not by the day it was printed. */
+  listed?: true;
   /** The booklet's own words the versions were judged by. The upload sends them back, so both judge the same thing. */
   asked: {
     first_edition_date: string | null;
@@ -110,8 +122,14 @@ export type CarChoices = {
     /** The booklet names no car; `powertrain` is the kind its cover prints (null: it does not say). */
     names_no_car?: boolean;
     powertrain?: string | null;
+    /** The cars the maker's own list gives this note. */
+    listed?: ListedCar[];
+    /** The model the owner picked by hand. */
+    picked?: PickedModel;
   };
 };
+
+export type PickedModel = { make: string; model: string };
 
 export type BookDates = { first_edition_date?: string | null; printed_date?: string | null };
 
@@ -188,11 +206,24 @@ export function namedCarsOf(
 type Judged = Pick<CarChoice, "state" | "can_tick" | "ticked" | "reason">;
 
 /** A version that fits but has no model family yet cannot carry a book; one that does not fit keeps that reason. */
-function judge(car: ChoiceCar, day: Parameters<typeof judgeFacts>[1], printed: Parameters<typeof judgeFacts>[2]): Judged {
-  const judged = judgeFacts(car, day, printed);
+function judge(car: ChoiceCar, day: Parameters<typeof judgeFacts>[1], printed: Parameters<typeof judgeFacts>[2], listed: ListedCar[] | null): Judged {
+  const judged = (listed && judgeListed(car, listed)) ?? judgeFacts(car, day, printed);
   if (car.platform_id || !judged.can_tick) return judged;
   const reason = "This version has no model family yet, so a book can't be added to it.";
   return { state: judged.ticked ? "not_ready" : judged.state, can_tick: false, ticked: false, reason };
+}
+
+/**
+ * A version judged by the maker's own list of cars for this note: that settles it, whenever the note was printed. Null
+ * when the list cannot say (no model code in the catalogue, or a listed code built in other months): the date then does.
+ */
+function judgeListed(car: ChoiceCar, listed: ListedCar[]): Judged | null {
+  const code = words(car.chassis_code);
+  if (!code) return null;
+  const own = listed.filter((one) => sameCode(shortCode(one.code), shortCode(code)));
+  if (!own.length) return { state: "not_named", can_tick: false, ticked: false, reason: `The maker's list of cars for this note does not have the ${code}.` };
+  const span = { from: num(car.production_start_year), fromMonth: month(car.production_start_month), to: num(car.production_end_year), toMonth: month(car.production_end_month) };
+  return span.from != null && own.some((one) => builtInListedMonths(span, one)) ? { state: "on_sale", can_tick: true, ticked: true, reason: "" } : null;
 }
 
 function judgeFacts(
@@ -293,6 +324,7 @@ export function carChoicesOf(args: {
   dates: BookDates;
   modelCodes?: string[] | null;
   engineCodes?: string[] | null;
+  listed?: ListedCar[] | null;
 }): CarChoices | null {
   const names = namedCarsOf(args.cars, args.model);
   if (!names) return null;
@@ -307,7 +339,7 @@ export function carChoicesOf(args: {
   };
   const order = names.map((name) => name.model).filter((name): name is string => Boolean(name));
   const wanted = args.cars.filter((car) => order.some((name) => sameModelName(name, car.model)));
-  const cars = wanted.map((car): CarChoice => ({ ...choiceOf(car), ...judge(car, { basis, anchor, last }, printed) }));
+  const cars = wanted.map((car): CarChoice => ({ ...choiceOf(car), ...judge(car, { basis, anchor, last }, printed, args.listed ?? null) }));
   const place = (car: CarChoice) => order.findIndex((name) => sameModelName(name, car.model));
   cars.sort((a, b) => place(a) - place(b) || byBuild(a, b));
   return {
@@ -315,11 +347,13 @@ export function carChoicesOf(args: {
     date: edition ? String(args.dates.first_edition_date) : print ? String(args.dates.printed_date) : null,
     names,
     cars,
+    ...(args.listed ? { listed: true as const } : {}),
     asked: {
       first_edition_date: args.dates.first_edition_date ?? null,
       printed_date: args.dates.printed_date ?? null,
       model_codes: printed.codes,
       engine_codes: printed.engines,
+      ...(args.listed ? { listed: args.listed } : {}),
     },
   };
 }
@@ -354,6 +388,14 @@ export function coverPowertrain(cover: string | null | undefined): "ice" | "hev"
   const petrol = /\bgasoline\b/i.test(flat);
   const hybrid = /\bhybrid\b/i.test(flat);
   return petrol === hybrid ? null : petrol ? "ice" : "hev";
+}
+
+/** The maker's own second badge, filed as its own make: Honda prints the Acura Integra's booklet with "Honda" only. */
+const OWN_BADGES: Record<string, string[]> = { honda: ["Acura"] };
+
+/** Every make a booklet that names no car may be for: the one it prints, and that maker's own second badge. */
+export function makesOfBooklet(make: string): string[] {
+  return [make, ...(OWN_BADGES[make.trim().toLowerCase()] ?? [])];
 }
 
 /**
@@ -398,6 +440,38 @@ export function manualChoicesOf(args: {
     names: [],
     cars,
     asked: { first_edition_date: null, printed_date: args.printedDate ?? null, model_codes: [], engine_codes: [], names_no_car: true, powertrain: kind },
+  };
+}
+
+/** The model the owner picked, as the browser sends it back. Null: this book was not matched by hand. */
+export function pickedModelIn(value: unknown): PickedModel | null {
+  const picked = value as { make?: unknown; model?: unknown } | null | undefined;
+  const make = words(picked?.make);
+  const model = words(picked?.model);
+  return make && model && make.length <= 80 && model.length <= 80 ? { make, model } : null;
+}
+
+/**
+ * Every version of the one model the owner picked by hand, none ticked. What Roam read from the book is not used: it is
+ * what the owner is correcting. Only the exact model: a Note is never listed with a Note Aura.
+ */
+export function pickedChoicesOf(args: {
+  /** Every catalogue car of the picked make. */
+  cars: ChoiceCar[];
+  picked: PickedModel;
+}): CarChoices {
+  const same = (a: unknown, b: unknown) => String(a ?? "").trim().toLowerCase() === String(b ?? "").trim().toLowerCase();
+  const day = { basis: "picked" as const, anchor: null, last: null };
+  const cars = args.cars
+    .filter((car) => same(car.make, args.picked.make) && same(car.model, args.picked.model))
+    .map((car): CarChoice => ({ ...choiceOf(car), ...judge(car, day, { codes: [], engines: [] }, null), powertrain: words(car.powertrain) }));
+  cars.sort(byBuild);
+  return {
+    basis: "picked",
+    date: null,
+    names: [],
+    cars,
+    asked: { first_edition_date: null, printed_date: null, model_codes: [], engine_codes: [], picked: args.picked },
   };
 }
 
@@ -447,10 +521,18 @@ export type ResolvedChoice = {
   make: string;
   model: string;
   models: string[];
-  /** The kind of car the cover of a booklet that names no car prints. Null for every other book. */
+  /**
+   * The kind of car the cover of a booklet that names no car prints, or the one kind the versions picked by hand share.
+   * Null for every other book.
+   */
   powertrain: string | null;
   scope: CarScope;
 };
+
+/** The kind of car the book is saved for. For a book matched by hand the ticked cars say it, never what Roam read. */
+export function savedPowertrain(chosen: ResolvedChoice | null, read: string | null): string | null {
+  return chosen?.scope.basis === "picked" ? chosen.powertrain : chosen?.powertrain ?? read;
+}
 
 /**
  * The owner's confirmed versions, checked again on the server and turned into what the book is saved with. Nothing the
@@ -471,18 +553,29 @@ export function resolveCarChoice(args: {
   const { choices } = args;
   if (!choices) return { ok: false, error: `Roam can no longer find the cars this booklet names. ${again}` };
   const ids = [...new Set((Array.isArray(args.confirmed) ? args.confirmed : []).map((id) => String(id ?? "").trim()).filter(Boolean))];
-  if (!ids.length) return { ok: false, error: "Tick at least one car version this booklet is for." };
+  const byHand = choices.basis === "picked";
+  if (!ids.length) return { ok: false, error: `Tick at least one car version this ${byHand ? "book" : "booklet"} is for.` };
   const cars = ofMarket(choices, args.market);
   const ticked: CarChoice[] = [];
   for (const id of ids) {
     const car = cars.find((one) => one.id === id);
-    if (!car) return { ok: false, error: `One of the ticked versions is not a car this booklet ${choices.basis === "owners_manuals" ? "can be for" : "names"}. ${again}` };
-    if (!car.can_tick) return { ok: false, error: `The ${car.model} can't be used for this booklet. ${car.reason}` };
+    if (!car) {
+      return {
+        ok: false,
+        error: byHand
+          ? "One of the ticked versions is no longer in your catalogue. Choose the cars again."
+          : `One of the ticked versions is not a car this booklet ${choices.basis === "owners_manuals" ? "can be for" : "names"}. ${again}`,
+      };
+    }
+    if (!car.can_tick) return { ok: false, error: `The ${car.model} can't be used for this ${byHand ? "book" : "booklet"}. ${car.reason}` };
     if (!car.market) return { ok: false, error: `The ${car.model} has no country recorded. Fill it in under Vehicles first.` };
     ticked.push(car);
   }
-  const noName = choices.basis === "owners_manuals";
-  const order = noName
+  const tickedOnly = onlyTheTicked(choices.basis);
+  const makes = [...new Map(ticked.map((car) => [car.make.trim().toLowerCase(), car.make.trim()])).values()];
+  // A book is saved under one make, and covers only that make's cars.
+  if (makes.length > 1) return { ok: false, error: `Tick ${makes.join(" or ")} cars, not both: one booklet is saved for one make.` };
+  const order = tickedOnly
     ? [...new Set(ticked.map((car) => car.model))]
     : choices.names.map((name) => name.model).filter((name): name is string => Boolean(name));
   const tickedNames = order.filter((name) => ticked.some((car) => sameModelName(name, car.model)));
@@ -490,6 +583,7 @@ export function resolveCarChoice(args: {
   const families = [...new Set(ticked.map((car) => args.familyOf?.get(String(car.platform_id)) ?? String(car.platform_id)))];
   const main = args.mainPlatformId && families.includes(args.mainPlatformId) ? args.mainPlatformId : families[0];
   const everyEngine = ticked.every((car) => car.engine_code);
+  const kinds = [...new Set(ticked.map((car) => car.powertrain ?? null))];
   const confirmed = ticked.map((car) => car.id);
   return {
     ok: true,
@@ -501,18 +595,18 @@ export function resolveCarChoice(args: {
       model: tickedNames[0],
       // Every name the booklet prints stays with the book: the ones in the catalogue, and the ones that are not yet.
       models: [...tickedNames, ...order.filter((name) => !tickedNames.includes(name)), ...missing],
-      powertrain: noName ? choices.asked.powertrain ?? null : null,
+      powertrain: byHand ? (kinds.length === 1 ? kinds[0] : null) : tickedOnly ? choices.asked.powertrain ?? null : null,
       scope: {
         v: 1,
         basis: choices.basis,
-        note: BASIS_WORDS[choices.basis],
+        note: choices.listed ? "Matched by the maker's own list, confirmed by you" : BASIS_WORDS[choices.basis],
         date: choices.date,
         confirmed,
         // A version waiting for a fact was never the owner's to leave out: the book covers it once the fact is filled in.
-        // A booklet that names no car covers the ticked versions only, so there is nothing to leave out: a list here would
-        // shut out the car kept when a ticked copy is joined into one that was not ticked.
-        left_out: noName ? [] : choices.cars.filter((car) => !confirmed.includes(car.id) && !waitsForFacts(car)).map((car) => car.id),
-        ...(noName ? { owners_manuals: [...new Set(ticked.flatMap((car) => car.owners_manuals ?? []))] } : {}),
+        // A book that covers the ticked versions only has nothing to leave out: a list here would shut out the car kept
+        // when a ticked copy is joined into one that was not ticked.
+        left_out: tickedOnly ? [] : choices.cars.filter((car) => !confirmed.includes(car.id) && !waitsForFacts(car)).map((car) => car.id),
+        ...(choices.basis === "owners_manuals" ? { owners_manuals: [...new Set(ticked.flatMap((car) => car.owners_manuals ?? []))] } : {}),
         missing_names: missing,
         confirmed_by: args.actor ?? null,
         confirmed_at: args.now ?? new Date().toISOString(),
@@ -532,20 +626,21 @@ export const BASIS_WORDS: Record<ChoiceBasis, string> = {
   first_edition: "Matched by first edition date, confirmed by you",
   owner: "Chosen by you: the booklet prints no date",
   owners_manuals: "Chosen by you: the booklet names no car",
+  picked: "Chosen by you",
 };
 
 /** What the owner's answer allows a book to fill, as `mm_manual_covers_car` reads it in the database. */
 export type ScopeLimit = {
   /** Versions the owner left out. Empty for every book saved without this answer. */
   leftOut: string[];
-  /** Only for a booklet that names no car: the ticked versions, and nothing else. */
+  /** Only for a booklet that names no car, or a book matched by hand: the ticked versions, and nothing else. */
   onlyCars?: string[];
 };
 
 export function scopeLimitOf(row: Record<string, unknown> | null | undefined): ScopeLimit {
   const scope = (row?.car_scope && typeof row.car_scope === "object" ? row.car_scope : {}) as { basis?: unknown; confirmed?: unknown; left_out?: unknown };
   const list = (value: unknown) => (Array.isArray(value) ? value.map(String) : []);
-  return { leftOut: list(scope.left_out), ...(scope.basis === "owners_manuals" ? { onlyCars: list(scope.confirmed) } : {}) };
+  return { leftOut: list(scope.left_out), ...(onlyTheTicked(scope.basis) ? { onlyCars: list(scope.confirmed) } : {}) };
 }
 
 /** True when a book with this limit may fill the car. `joined`: ids of copies since joined into it. */

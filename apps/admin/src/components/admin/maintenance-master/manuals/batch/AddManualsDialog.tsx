@@ -39,6 +39,7 @@ import {
   carVersionsNotChecked,
   confirmCarVersions,
   confirmedCarIds,
+  pickedCar,
   placeFamily,
   refreshCopyLines,
   refusalAction,
@@ -49,6 +50,7 @@ import {
   rowEngineLabel,
   rowEngineParts,
   rowFamilies,
+  rowTitle,
   scopeLine,
   scopeNotes,
   scopeTargets,
@@ -150,8 +152,9 @@ function StatusChip({ row }: { row: BatchRow }) {
 
 function RowPicture({ row }: { row: BatchRow }) {
   const book = row.book;
-  if (book?.make && book.model) {
-    return <BookCover make={book.make} model={book.model} kind={row.docType === "schedule" || book.doc_type === "schedule" ? "Note" : "Manual"} width={52} />;
+  const car = pickedCar(row) ?? book;
+  if (book && car?.make && car.model) {
+    return <BookCover make={car.make} model={car.model} kind={row.docType === "schedule" || book.doc_type === "schedule" ? "Note" : "Manual"} width={52} />;
   }
   const pdf = /\.pdf$/i.test(row.fileName);
   return (
@@ -383,7 +386,7 @@ export function AddManualsDialog({ open, token, catalog, preset, stuck, onClose,
     if (!result || !book || !row.sha256 || !row.pageCount) throw new Error("Read this file again before sending it.");
     const market = (row.market ?? book.market) as Market;
     // The family the owner placed the book on (when Roam could not) is the one it is saved for.
-    const targets = row.placedFamily ? [row.placedFamily] : result.families.length ? result.families : versionFamilies(row);
+    const targets = row.placedFamily ? [row.placedFamily] : row.pickedCars ? versionFamilies(row) : result.families.length ? result.families : versionFamilies(row);
     // R9-3 (a): a family whose cars are all another powertrain than the book's own facts is not sent as an extra family.
     const keptTargets = scopeTargets(row, targets);
     return buildUploadStart({
@@ -396,7 +399,7 @@ export function AddManualsDialog({ open, token, catalog, preset, stuck, onClose,
         : (row.docType ?? book.doc_type) === "not_a_manual"
           ? "not_a_manual"
           : "owners_manual",
-      title: book.title,
+      title: rowTitle(row),
       sha256: row.sha256,
       pageCount: row.pageCount,
       fileBytes: row.sizeBytes,
@@ -411,7 +414,8 @@ export function AddManualsDialog({ open, token, catalog, preset, stuck, onClose,
       powertrain: uploadPowertrainOfFacts(row.facts ?? null),
       modelCodes: row.facts?.model_codes.value ?? readBookSpecs(specPages.current.get(row.id) ?? [], row.facts ?? null)?.model_codes ?? null,
       facts: row.facts ?? null,
-      identifyAnswer: result,
+      // A model chosen by hand travels with the answer, so the server lists the same versions again and checks the ticks.
+      identifyAnswer: row.pickedCars ? { ...result, car_choices: row.pickedCars } : result,
       addedCarIds: row.addedCarIds ?? [],
       confirmedCarIds: confirmedCarIds(row) ?? null,
       country: row.market ? MARKETS.find((m) => m.value === row.market)?.label ?? null : manualCountry(result) || null,
@@ -438,7 +442,8 @@ export function AddManualsDialog({ open, token, catalog, preset, stuck, onClose,
       const answer = await scopePreview(token, uploadStartFor(row));
       // The row may have been removed while the preview was in flight, or its versions changed.
       if (!rowsRef.current.includes(row)) return;
-      if (versions && row.carVersions !== asked) return;
+      // Also for a book that asked nothing when this was sent: its cars may have been chosen by hand meanwhile.
+      if (row.carVersions !== asked) return;
       applyScopePreview(row, answer);
     } catch (err) {
       if (versions) {
@@ -453,7 +458,7 @@ export function AddManualsDialog({ open, token, catalog, preset, stuck, onClose,
       }
       // Nothing to say: the row keeps what it had. R9-3-02: an asked-again preview that fails drops the old answer
       // (it was about the row before the owner's change), so the row uploads exactly as it would without one.
-      if (again && row.scopePreview && rowsRef.current.includes(row)) {
+      if (again && row.scopePreview && row.carVersions === asked && rowsRef.current.includes(row)) {
         row.scopePreview = null;
         refreshRow(row);
       }
@@ -1084,14 +1089,15 @@ export function AddManualsDialog({ open, token, catalog, preset, stuck, onClose,
                 const engine = rowEngineParts(row);
                 // The car(s) the book proves, for one click and for the row's own line (BU-ENG-24). A Ready row also
                 // reads it (BU-ENG-61): a code its 型式 table prints that the catalogue lacks gets its own button.
-                const quick = row.status === "not_in_catalogue" || row.status === "ready" ? quickPlanFor(row) : null;
+                // Cars chosen by hand: what Roam read from the book is not this book's cars, so nothing is offered to add.
+                const quick = !row.pickedCars && (row.status === "not_in_catalogue" || row.status === "ready") ? quickPlanFor(row) : null;
                 // BU-ENG-61: the printed codes the catalogue lacks, and whether the book proves every fact each needs.
                 const missing = row.status === "ready" && quick && quick.missingCodes.length ? quick : null;
                 const missingAddable = Boolean(missing && missing.missingCars.length === missing.missingCodes.length);
                 const reason = rowReasonText(row, quick);
                 // BU-ENG-74: the cars this Ready book prints; a finished add keeps the list it acted on.
                 const carsEntry = carsState[row.id];
-                const carList = row.status === "ready" ? carsEntry?.list ?? carListFor(row) : null;
+                const carList = row.status === "ready" && !row.pickedCars ? carsEntry?.list ?? carListFor(row) : null;
                 const carsToAdd = carList && !carList.noTable ? carList.lines.filter((l) => l.kind !== "complete").length : 0;
                 const carsShown = carsOpen.includes(row.id);
                 return (
@@ -1107,7 +1113,7 @@ export function AddManualsDialog({ open, token, catalog, preset, stuck, onClose,
                           title into a one-word-wide column. */}
                       <div className="min-w-0 flex-[1_1_260px]">
                         <div className="flex flex-wrap items-center gap-2">
-                          <p className={`${HEAD} text-[17px] font-bold [overflow-wrap:anywhere]`}>{row.book?.title || row.fileName}</p>
+                          <p className={`${HEAD} text-[17px] font-bold [overflow-wrap:anywhere]`}>{rowTitle(row) || row.fileName}</p>
                           {row.book?.doc_type || row.docType ? <KindChip docType={row.docType ?? row.book?.doc_type} /> : null}
                           {row.market ?? row.book?.market ? <CountryChip market={String(row.market ?? row.book?.market)} /> : null}
                           {/* A book for two engines lists both (BU-ENG-08): the chip grows a line rather than pushing
@@ -1239,6 +1245,12 @@ export function AddManualsDialog({ open, token, catalog, preset, stuck, onClose,
                                 onOpenForm={() => openAddCar(row)}
                               />
                             ) : null}
+                            {row.status === "not_in_catalogue" || row.status === "wrong_car" ? (
+                              <button type="button" className={BTN_GLASS} onClick={() => setOpenRow(isOpen ? null : row.id)} aria-expanded={isOpen} data-testid="mm-batch-choose-cars">
+                                <LIcon name="checklist" className="text-[18px]" />
+                                Choose the car
+                              </button>
+                            ) : null}
                             {(row.status === "could_not_read" && row.canRetry) ? (
                               <button
                                 type="button"
@@ -1318,7 +1330,7 @@ export function AddManualsDialog({ open, token, catalog, preset, stuck, onClose,
                 const isOpen = openRow === row.id;
                 const refusal = refusalAction(row);
                 // A car refusal used to say "upload it again": BU-ENG-24 shows the true line instead.
-                const quick = row.status === "not_sent" && refusal === "place_car" ? quickPlanFor(row) : null;
+                const quick = !row.pickedCars && row.status === "not_sent" && refusal === "place_car" ? quickPlanFor(row) : null;
                 const reason = rowReasonText(row, quick);
                 return (
                   <div
@@ -1332,7 +1344,7 @@ export function AddManualsDialog({ open, token, catalog, preset, stuck, onClose,
                           title into a one-word-wide column. */}
                       <div className="min-w-0 flex-[1_1_260px]">
                         <div className="flex flex-wrap items-center gap-2">
-                          <p className={`${HEAD} text-[17px] font-bold`}>{row.book?.title || row.fileName}</p>
+                          <p className={`${HEAD} text-[17px] font-bold`}>{rowTitle(row) || row.fileName}</p>
                           <StatusChip row={row} />
                         </div>
                         <div className="mt-1 flex flex-wrap items-center gap-2 text-[14px] text-[#484556]">

@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { useLocation, useNavigate, useParams, useSearchParams } from 'react-router-dom';
 import { TabPage } from './BottomBar';
-import { BUS_LINE, BusRow, BusSign, BusTicket, cheapest, firstThree, inOrder, type BusTrip } from './buses';
+import { BUS_LINE, BusRow, BusSign, BusWay, cheapest, firstThree, inOrder, type BusTrip } from './buses';
 import { farLabel, metresTo, money, type Pack, type Pin } from './country';
 import { kindOf } from './kinds';
 import { AreaMap, MiniMap } from './map';
@@ -40,10 +40,10 @@ function useWhere() {
 }
 
 export function GoScreen() {
-  const { code, pack, at, fix, fixState, town } = useWhere(); const [params] = useSearchParams(); const navigate = useNavigate(); const sheet = useSheet<'suggest'>(); const picked = params.get('from');
+  const { code, pack, at, fix, fixState } = useWhere(); const [params] = useSearchParams(); const navigate = useNavigate(); const sheet = useSheet<'suggest'>(); const picked = params.get('from');
   const ask = useServer<GoBody>(code && (picked || at) ? goAsk(code, picked, picked ? null : at) : null, 'plug-go-last'); const { kept } = useSavedThings();
   const from = ask.data?.from || null; const looking = Boolean(!ask.data && !ask.failed && (picked || at || fixState === 'asking' || fixState === 'idle'));
-  const sub = !from ? null : picked || town ? from.area : ask.data?.near?.id === from.id ? 'My location' : 'Nearest to you';
+  const sub = !from ? null : picked ? from.area : ask.data?.near?.id === from.id ? 'My location' : 'Nearest to you';
   const towns = ask.data ? cheapest(ask.data.to, ask.data.buses || []) : []; const keptTrips = kept ? [...kept.routes.map((t) => <TripRow key={t.id} trip={t} pack={pack} />), ...kept.buses.map((b) => <BusRow key={b.id} bus={b} pack={pack} />)] : [];
   return (
     <>
@@ -96,14 +96,14 @@ export function FindTownScreen() {
 
 const farTo = (stand: Pin | null, fix: Pin | null, pack: Pack | null) => (stand && fix ? `${farLabel(metresTo(fix, stand), pack?.distanceUnit)} away` : null);
 /** The whole trip as stops on a line. */
-function stopsOf(trip: Trip, fix: Pin | null, pack: Pack | null, full: boolean): Stop[] {
+function stopsOf(trip: Trip, fix: Pin | null, pack: Pack | null): Stop[] {
   const stops: Stop[] = []; const two = trip.legs.length > 1; const last = trip.legs[trip.legs.length - 1];
   trip.legs.forEach((leg, n) => {
     const stand = onlyOne(leg.stands); const at = leg.anywhere ? leg.from.name : stand?.name || (leg.stands.length ? `${leg.stands.length} stands` : 'Stand coming soon'); const line = lineOf(leg.route);
-    stops.push({ name: n ? `Change in ${leg.from.name}` : full || two ? leg.from.name : at, sub: [!leg.anywhere && (n || full || two) ? at : null, n ? null : farTo(stand, fix, pack), two ? leg.type : null].filter(Boolean).join(' · ') || null, line, kind: n ? 'change' : undefined, right: two ? money(leg.fare, pack) : undefined });
-    if (leg.via && full) stops.push({ name: `Via ${leg.via}`, line, kind: 'small' });
+    stops.push({ name: n ? `Change in ${leg.from.name}` : leg.from.name, sub: [leg.anywhere ? null : at, n ? null : farTo(stand, fix, pack), two ? leg.type : null].filter(Boolean).join(' · ') || null, line, kind: n ? 'change' : undefined, right: two ? money(leg.fare, pack) : undefined });
+    if (leg.via) stops.push({ name: `Via ${leg.via}`, line, kind: 'small' });
   });
-  return [...stops, { name: last.to.name, sub: full ? onlyOne(last.arrives)?.name : null, kind: 'end' }];
+  return [...stops, { name: last.to.name, sub: onlyOne(last.arrives)?.name, kind: 'end' }];
 }
 
 function FareLines({ trip, pack }: { trip: Trip; pack: Pack | null }) {
@@ -111,6 +111,12 @@ function FareLines({ trip, pack }: { trip: Trip; pack: Pack | null }) {
   return <><b>{money(trip.total, pack)}</b><small>{label}</small>{official === null ? null : <small className="rp-official">Official fare: {money(official, pack)}</small>}</>;
 }
 
+/** One way there by taxi: what it is, where it leaves from and the fare. Its own page has the rest. */
+function TaxiWay({ trip, fix, pack, name, onClick }: { trip: Trip; fix: Pin | null; pack: Pack | null; name: string; onClick: () => void }) {
+  const [leg, then] = trip.legs, stand = onlyOne(leg.stands), { official } = fareLines(trip);
+  const at = leg.anywhere ? leg.from.name : stand ? [stand.name, fix ? farLabel(metresTo(fix, stand), pack?.distanceUnit) : null].filter(Boolean).join(' · ') : leg.stands.length ? `${leg.stands.length} stands` : 'Stand coming soon';
+  return <button type="button" className="rp-card rp-way" data-live-row="way" data-live-name={name} onClick={onClick}><TaxiTile icon={leg.icon} /><span className="mid"><b className="rp-name">{then ? '2 taxis' : leg.type}</b><span className="rp-sub">{at}</span>{then ? <span className="rp-sub">Change in {then.from.name}</span> : null}{official === null ? null : <span className="rp-sub">Official fare {money(official, pack)}</span>}</span><strong>{money(trip.total, pack)}</strong><Icon name="chevron_right" /></button>;
+}
 export function WaysScreen() {
   const { code, pack, fix, at } = useWhere(); const [params] = useSearchParams(); const navigate = useNavigate(); const sheet = useSheet<'suggest'>(); const a = params.get('from') || '', b = params.get('to') || '';
   const ask = useServer<{ from: Town | null; to: Town | null; ways: Trip[]; near: Fared[]; buses?: BusTrip[] }>(code && a && b ? `/ways?country=${code}&buses=1&from=${a}&to=${b}${pointOf(at)}` : null, 'plug-ways-last');
@@ -122,19 +128,12 @@ export function WaysScreen() {
   useEffect(() => { if (half) navigate('/go', { replace: true }); }, [half, navigate]);
   return (
     <>
-      <Screen name="ways" title={to ? `To ${to.name}` : 'Ways to get there'} back="/go" ready={Boolean(ask.data || ask.failed)} right={ask.saved ? <Round icon="cloud_off" label="No signal" onClick={() => toast(`No signal. Saved ${agoLabel(ask.saved!)}`)} /> : null}>
+      <Screen name="ways" title={to ? `To ${to.name}` : 'Ways to get there'} back="/go" ready={Boolean(ask.data || ask.failed)} right={<>{ask.saved ? <Round icon="cloud_off" label="No signal" onClick={() => toast(`No signal. Saved ${agoLabel(ask.saved!)}`)} /> : null}{from && to ? <Round icon="swap_horiz" label="Swap" kind="soft" onClick={() => navigate(waysPath(b, a), { replace: true })} /> : null}</>}>
         {ask.failed ? <Failed title={ask.status === 429 ? 'Wait a minute, then try again' : "Couldn't load ways to get there"} again={ask.again} /> : !from || !to ? <Waiting rows={2} tall={150} label="Loading ways to get there" /> : (
           <>
-            <div className="rp-card rp-between"><button type="button" aria-label={`From ${from.name}. Change it`} onClick={() => navigate(findPath('from', { to: b }))}>{from.name}</button><span aria-hidden="true" className="track" style={{ ['--c1' as string]: lines ? lines[0] : 'var(--app-control-border)', ['--c2' as string]: lines ? lines[1] : 'var(--app-control-border)' }} /><button type="button" aria-label={`To ${to.name}. Change it`} onClick={() => navigate(findPath('to', { from: a }))}>{to.name}</button><Round icon="swap_horiz" label="Swap" kind="soft" onClick={() => navigate(waysPath(b, a), { replace: true })} /></div>
+            <div className="rp-card rp-between"><button type="button" aria-label={`From ${from.name}. Change it`} onClick={() => navigate(findPath('from', { to: b }))}>{from.name}</button><span aria-hidden="true" className="track" style={{ ['--c1' as string]: lines ? lines[0] : 'var(--app-control-border)', ['--c2' as string]: lines ? lines[1] : 'var(--app-control-border)' }} /><button type="button" aria-label={`To ${to.name}. Change it`} onClick={() => navigate(findPath('to', { from: a }))}>{to.name}</button></div>
             {both ? <div className="rp-pills rp-ways" role="group" aria-label="Show">{([['all', 'All'], ['taxi', 'Taxi'], ['bus', 'Bus']] as const).map(([id, label]) => <Pill key={id} on={only === id} onClick={() => setOnly(id)}>{label}</Pill>)}</div> : null}
-            {list.map((way, n) => { if ('bus' in way) return <BusTicket key={way.bus.id} bus={way.bus} first={!n} fix={fix} pack={pack} />; const t = way.taxi; return (
-              <article key={t.id} className="rp-card rp-ticket" data-live-row="way" data-live-name={`${from.name} – ${to.name}`} style={{ ['--c1' as string]: lineOf(t.legs[0].route), ['--c2' as string]: lineOf(t.legs[t.legs.length - 1].route) }}>
-                <header><TaxiTile icon={t.legs[0].icon} size="s28" />{t.legs.length > 1 ? '2 taxis, 1 change' : t.legs[0].type}</header>
-                <Stops stops={stopsOf(t, fix, pack, false)} />
-                <div className="cut" aria-hidden="true" />
-                <footer><span><FareLines trip={t} pack={pack} /></span><Btn kind={n ? 'second' : ''} onClick={() => navigate(tripPath(t))}>See route</Btn></footer>
-              </article>
-            ); })}
+            {list.length ? <div className="rp-stack rp-waylist">{list.map((way) => ('bus' in way ? <BusWay key={way.bus.id} bus={way.bus} fix={fix} pack={pack} /> : <TaxiWay key={way.taxi.id} trip={way.taxi} fix={fix} pack={pack} name={`${from.name} – ${to.name}`} onClick={() => navigate(tripPath(way.taxi))} />))}</div> : null}
             {more ? <Btn kind="second wide" onClick={() => setEvery(true)}>Show all {allBuses.length} buses</Btn> : null}
             {list.length ? null : <><Say look={kindOf('taxi')} title="No taxi or bus found for that trip"><Btn kind="second" icon="add" onClick={() => sheet.show('suggest')}>Suggest a route</Btn></Say>
               {near.length ? <><h2 className="rp-group">Near {to.name}</h2><div className="rp-card rp-list" style={box}>{near.map((t) => <TownLine key={t.id} town={t} fare={money(t.fare, pack)} onClick={() => navigate(waysPath(a, t.id))} />)}</div></> : null}</>}
@@ -160,7 +159,7 @@ export function RouteScreen() {
         right={<><Round icon="bookmark" fill={saved.on} pressed={saved.on} label={saved.on ? 'Remove from Saved' : 'Save'} onClick={() => { void saved.flip(); }} /><Round icon="share" label="Share" onClick={() => { void shareLink(item.name, tripPath(trip)); }} /></>}
         foot={stand ? <LinkBtn icon="directions" href={`https://www.google.com/maps/dir/?api=1&destination=${stand.lat},${stand.lng}${walk ? '&travelmode=walking' : ''}`}>{walk ? 'Walk to the stand' : 'Directions to the stand'}</LinkBtn> : null}>
         <section className="rp-card rp-fareticket" aria-label="Fare" data-live-row="route" data-live-name={item.name}><span><FareLines trip={trip} pack={pack} /></span><i aria-hidden="true" /><span><TaxiTile icon={first.icon} /><strong>{two ? '2 taxis' : first.type}</strong><small>Updated {checkedOn(trip)}</small></span></section>
-        <section className="rp-card" aria-label="The route"><Stops stops={stopsOf(trip, fix, pack, true)} /></section>
+        <section className="rp-card" aria-label="The route"><Stops stops={stopsOf(trip, fix, pack)} /></section>
         {stands.length > 1 ? <section className="rp-card" aria-label="Which stand"><h2>{stands.length} stands have this taxi</h2><div className="rp-stack" role="radiogroup" aria-label="Which stand">{stands.map((s) => <button key={s.id} type="button" role="radio" aria-checked={stand?.id === s.id} className="rp-row rp-standpick" onClick={() => setChosen(s.id)}>{s.photo ? <img src={photoUrl(s.photo)} alt="" loading="lazy" onError={(e) => { e.currentTarget.style.display = 'none'; }} /> : <TaxiTile icon={first.icon} />}<span className="mid"><span className="rp-name">{s.name}</span>{standLine(s) ? <span className="rp-sub">{standLine(s)}</span> : null}</span>{fix ? <b className="rp-far">{farLabel(metresTo(fix, s), pack?.distanceUnit)}</b> : null}</button>)}</div></section> : null}
         {stand && (stand.photo || line) ? <section className="rp-card rp-standcard" aria-label="The stand"><h2>{stand.name}</h2>{stand.photo ? <StandPhotos stand={stand} /> : null}{line ? <p className="rp-line" style={{ paddingBottom: 0 }}><Icon name="location_on" /><span>{line}</span></p> : null}</section> : null}
         {stand ? <div style={{ position: 'relative' }}><MiniMap at={stand} type={stand.type} name={stand.name} />{metres != null ? <span className="rp-mappill">{farLabel(metres, pack?.distanceUnit)} away</span> : null}</div> : first.anywhere ? <AreaMap at={first.from} border={trip.border} name={first.from.name} /> : null}

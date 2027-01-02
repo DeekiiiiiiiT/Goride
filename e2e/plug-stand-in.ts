@@ -228,7 +228,7 @@ export async function standIn(page: Page, options?: { role?: string; persist?: b
     if (path === '/fuel-logs' && method === 'POST') { await route.fulfill({ json: { station: 'Total Half Way Tree', previousOdometer: null, nextService: null, kmPerLitre: null } }); return; }
     if (path === '/services' && method === 'POST') { await route.fulfill({ json: { id: 's1', receipt: false, nextServiceOn: null } }); return; }
     if (path.startsWith('/vehicles') && method === 'POST') {
-      mine = { id: 'car-1', nickname: null, year: 2019, make: 'Toyota', model: 'Roomy', plate: '7421 KP', chassis: 'M900A-0612345', color: 'White', fuel: 'Petrol', cc: 996, body: null, grade: 'e10_87', catalogId: 'var-1', adding: false, scanned: true, odometer: 210, kmADay: null, addedOn: day(0) };
+      mine = { id: 'car-1', nickname: null, year: 2019, make: 'Toyota', model: 'Roomy', plate: '7421 KP', chassis: 'M900A-0612345', color: 'White', fuel: 'Petrol', cc: 996, body: null, grade: 'e10_87', pump: 'e10_87', catalogId: 'var-1', adding: false, scanned: true, odometer: 210, kmADay: null, addedOn: day(0) };
       const vehicle = { id: 'car-1', catalog_variant_id: 'var-1', nickname: '2019 Toyota Roomy', make: 'Toyota', model: 'Roomy', year: 2019 };
       vehicles.splice(0, vehicles.length, vehicle);
       await route.fulfill({ json: { vehicle } });

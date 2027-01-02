@@ -190,6 +190,12 @@ export function quoteAge(quote: PumpQuote, stationUpdatedAt: string | null | und
   return quote.jaaDate ? '' : relativeAge(quote.observedAt || stationUpdatedAt);
 }
 
+/** Whole days since this price was seen. Null when nobody said when. */
+export function quoteDays(quote: PumpQuote, stationUpdatedAt: string | null | undefined, now = Date.now()): number | null {
+  const at = Date.parse(quote.jaaDate || quote.observedAt || stationUpdatedAt || '');
+  return Number.isFinite(at) ? Math.max(0, Math.floor((now - at) / 86_400_000)) : null;
+}
+
 export function relativeAge(iso: string | null | undefined): string {
   if (!iso) return '';
   const ms = Date.now() - new Date(iso).getTime();

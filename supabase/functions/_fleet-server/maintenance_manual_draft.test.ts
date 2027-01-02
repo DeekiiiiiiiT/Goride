@@ -14,6 +14,7 @@ const CATEGORIES: CategoryRow[] = [
   { id: "c-spark", name: "Spark plugs", code: "spark_plugs" },
   { id: "c-spark-wires", name: "Spark Plug Wires", code: "spark_plug_wires" },
   { id: "c-coolant", name: "Coolant", code: "coolant_part" },
+  { id: "c-inverter", name: "Inverter Coolant Service", code: "inverter_coolant_service" },
   { id: "c-cabin", name: "Cabin A/C filter", code: "cabin_filter" },
   { id: "c-air", name: "Air filter", code: "air_filter" },
   { id: "c-air-hose", name: "Air cleaner hose", code: "air_cleaner_hose" },
@@ -264,4 +265,21 @@ Deno.test("Honda's gearbox and oil-monitor rows are each for their own cars, nev
   });
   assertEquals(same.rows.map((r) => r.confidence), ["uncertain", "uncertain"]);
   assertEquals(isCarRemark("platinum plug, iridium plug", "Spark plug"), true);
+});
+
+Deno.test("a hybrid's inverter coolant is its own part, so the engine coolant line stays", () => {
+  const parts = (rows: Array<Partial<ParsedManualRow>>, categories = CATEGORIES) =>
+    buildDraftRows({ manualId: "0f0f0f0f-1111-4222-8333-444455556666", pageNo: 5, parsed: rows.map((one) => row(one)), categories }).rows;
+  const both = parts([
+    { partAsPrinted: "Coolant (LLC-filled vehicles)", appliesTo: null, normalKm: 80000, normalMonths: 48 },
+    { partAsPrinted: "Coolant (LLC-filled vehicles)", appliesTo: "Inverter", normalKm: 80000, normalMonths: 48, firstKm: 200000 },
+  ]);
+  assertEquals(both.map((one) => one.component_id), ["c-coolant", "c-inverter"]);
+  // Two parts, so neither line is told to choose between the two.
+  assertEquals(both.map((one) => one.draft_note), [null, null]);
+  assertEquals(parts([{ partAsPrinted: "Inverter coolant (LLC)" }])[0].component_id, "c-inverter");
+  assertEquals(parts([{ partAsPrinted: "Coolant", appliesTo: "Except inverter" }])[0].component_id, "c-coolant");
+  assertEquals(parts([{ partAsPrinted: "Coolant", appliesTo: "Hybrid" }])[0].component_id, "c-coolant");
+  // A part list without that part keeps the line where it was.
+  assertEquals(parts([{ partAsPrinted: "Coolant", appliesTo: "Inverter" }], CATEGORIES.filter((c) => c.id !== "c-inverter"))[0].component_id, "c-coolant");
 });

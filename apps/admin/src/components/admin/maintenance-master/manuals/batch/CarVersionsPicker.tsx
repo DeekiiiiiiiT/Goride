@@ -6,9 +6,9 @@
 import { useState } from "react";
 import type { CarChoices } from "../manualsApi";
 import { BTN_GLASS, LIcon } from "../library/libraryUi";
-import { basisLine, missingNamesLine, versionLine, versionLines, versionTitle, type VersionLine } from "./carVersions";
+import { basisLine, carVersionsQuestion, missingNamesLine, severalMakes, tickable, versionLine, versionLines, versionTitle, type VersionLine } from "./carVersions";
 
-function VersionTick({ car, on, onToggle }: { car: VersionLine; on: boolean; onToggle: () => void }) {
+function VersionTick({ car, on, withMake, onToggle }: { car: VersionLine; on: boolean; withMake: boolean; onToggle: () => void }) {
   return (
     <button
       type="button"
@@ -25,7 +25,7 @@ function VersionTick({ car, on, onToggle }: { car: VersionLine; on: boolean; onT
         className={`text-[24px] ${on ? "text-[#6d4aff]" : "text-[#797588]"}`}
       />
       <span className="min-w-0 flex-1">
-        <span className="block text-[15px] font-semibold [overflow-wrap:anywhere]">{versionTitle(car)}</span>
+        <span className="block text-[15px] font-semibold [overflow-wrap:anywhere]">{versionTitle(car, withMake)}</span>
         <span className="block text-[13px] text-[#484556]">{versionLine(car)}</span>
         {car.why ? <span className="block text-[13px] text-[#92400e]">{car.why}</span> : null}
       </span>
@@ -33,7 +33,7 @@ function VersionTick({ car, on, onToggle }: { car: VersionLine; on: boolean; onT
   );
 }
 
-export function CarVersionsPicker({ choices, ticks, market, built, error, onToggle }: {
+export function CarVersionsPicker({ choices, ticks, market, built, error, onToggle, onTickAll }: {
   choices: CarChoices;
   ticks: string[];
   market: string | null;
@@ -41,6 +41,8 @@ export function CarVersionsPicker({ choices, ticks, market, built, error, onTogg
   built: string;
   error: string;
   onToggle: (id: string) => void;
+  /** Only for a model chosen by hand: a book is often for every version of it. */
+  onTickAll: (on: boolean) => void;
 }) {
   const [showOthers, setShowOthers] = useState(false);
   const missing = missingNamesLine(choices);
@@ -48,12 +50,18 @@ export function CarVersionsPicker({ choices, ticks, market, built, error, onTogg
     return <p className="rounded-2xl bg-[#fff8ec] px-4 py-3 text-[14px] text-[#92400e]">Choose the country below first. Then Roam shows the versions sold there.</p>;
   }
   const { main, others } = versionLines(choices, market);
+  const picked = choices.basis === "picked";
+  if (picked && !main.length) {
+    return <p className="rounded-2xl bg-[#fff8ec] px-4 py-3 text-[14px] text-[#92400e]" data-testid="mm-batch-version-none">{carVersionsQuestion(choices, { ticks, step: "ask", error: "" }, market)}</p>;
+  }
+  const all = picked ? tickable(choices, market) : [];
+  const allOn = all.length > 0 && all.every((id) => ticks.includes(id));
   // A version the owner ticked by hand stays in view when the list is folded.
   const folded = others.filter((car) => !ticks.includes(car.id));
   const shown = showOthers ? others : others.filter((car) => ticks.includes(car.id));
   return (
     <div className="space-y-2" data-testid="mm-batch-versions">
-      <p className="text-[14px] text-[#484556]">{basisLine(choices)}{choices.basis === "owner" || choices.basis === "owners_manuals" ? "" : " Check them, then confirm."}</p>
+      <p className="text-[14px] text-[#484556]">{basisLine(choices)}{picked || choices.basis === "owner" || choices.basis === "owners_manuals" ? "" : " Check them, then confirm."}</p>
       {missing ? (
         <p className="flex items-start gap-2 rounded-2xl bg-[#fff8ec] px-4 py-3 text-[14px] text-[#92400e]" data-testid="mm-batch-version-missing">
           <LIcon name="info" className="mt-0.5 text-[18px]" />
@@ -61,9 +69,15 @@ export function CarVersionsPicker({ choices, ticks, market, built, error, onTogg
         </p>
       ) : null}
       {error ? <p className="rounded-2xl bg-[#ffe4e6] px-4 py-3 text-[14px] text-[#be123c]" role="alert">{error}</p> : null}
-      <div role="group" aria-label="Car versions this booklet is for" className="space-y-2">
+      {all.length > 1 ? (
+        <button type="button" className={BTN_GLASS} onClick={() => onTickAll(!allOn)} data-testid="mm-batch-version-all">
+          <LIcon name={allOn ? "remove_done" : "done_all"} className="text-[18px]" />
+          {allOn ? "Untick all" : `Tick all ${all.length}`}
+        </button>
+      ) : null}
+      <div role="group" aria-label="Car versions this book is for" className="space-y-2">
         {[...main, ...shown].map((car) => (
-          <VersionTick key={car.id} car={car} on={ticks.includes(car.id)} onToggle={() => onToggle(car.id)} />
+          <VersionTick key={car.id} car={car} withMake={severalMakes(choices)} on={ticks.includes(car.id)} onToggle={() => onToggle(car.id)} />
         ))}
       </div>
       {folded.length ? (

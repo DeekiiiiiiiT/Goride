@@ -1,7 +1,7 @@
 /**
  * The test copy's stand-in document reader: it answers like the paid reader, for the few booklets the checks use.
  * Served by testcopy-files.mjs under /reader. It is NOT a reader: it knows Toyota's Tank/Roomy schedule of 1 June 2020
- * (typed here from the booklet's page 5), and any check file that carries its own answer (`testcopyBook` below).
+ * (typed here from the booklet's page 5), the C-HR's of the same day, and any check file that carries its own answer (`testcopyBook` below).
  */
 const TANK_ROOMY = {
   make: 'Toyota', model: 'Tank/Roomy', model_codes: [], printed_date: '2020-06-01', first_edition_date: null, model_year: 2020,
@@ -29,6 +29,20 @@ const TANK_ROOMY_ROWS = [
   row('Spark plug (platinum plug, iridium plug)', null, 200000, null),
 ];
 
+/** Toyota's C-HR schedule of 1 June 2020 (page 5): one list for the petrol turbo and the hybrid. */
+const C_HR = { ...TANK_ROOMY, model: 'C-HR', title: 'Toyota C-HR 2020 service schedule' };
+const C_HR_ROWS = [
+  row('Brake hose', null, 200000, 180),
+  row('Brake fluid', null, null, 24, null, null, 36),
+  row('Spark plug (iridium plug)', 'With turbocharger', 100000, null),
+  row('Spark plug (iridium plug)', 'Except turbocharger', 200000, null),
+  row('Air cleaner element', null, 50000, null, 25000),
+  row('Engine oil', null, 15000, 12, 7500),
+  row('Oil filter', null, 15000, null, 7500),
+  row('Coolant (LLC-filled vehicles)', null, 80000, 48, null, 160000, 84),
+  row('Coolant (LLC-filled vehicles)', 'Inverter', 80000, 48, null, 200000, 180),
+];
+
 // Honda's Maintenance Guide (Gasoline / Hybrid) names no car. Three rows of its replacement table, typed from the booklet.
 const HONDA_GUIDE_ROWS = [
   row('Air cleaner element', null, 50000, null, 25000),
@@ -54,10 +68,12 @@ function answerFor(prompt) {
   const book = own ? JSON.parse(Buffer.from(own.replace(/\s+/g, ''), 'hex').toString('utf8')) : null;
   const flat = prompt.normalize('NFKC').replace(/\s+/g, '');
   const tankRoomy = flat.includes('タンク/ルーミー') && flat.includes('2020年6月1日');
-  if (prompt.startsWith('You are looking at')) return book ?? (tankRoomy ? TANK_ROOMY : hondaGuide(flat));
+  const cHr = flat.includes('C-HR(自家用乗用車)2020年6月1日');
+  if (prompt.startsWith('You are looking at')) return book ?? (tankRoomy ? TANK_ROOMY : cHr ? C_HR : hondaGuide(flat));
   if (book) return { rows: book.rows ?? [] };
   if (flat.includes('200,000kmまたは11年')) return { rows: HONDA_GUIDE_ROWS };
-  return { rows: tankRoomy && flat.includes('定期交換部品項目') ? TANK_ROOMY_ROWS : [] };
+  if (!flat.includes('定期交換部品項目')) return { rows: [] };
+  return { rows: tankRoomy ? TANK_ROOMY_ROWS : cHr && flat.includes('8NR原動機搭載車') ? C_HR_ROWS : [] };
 }
 
 /** [status, answer] for one call. Unknown booklets are an error, never a made-up answer. */

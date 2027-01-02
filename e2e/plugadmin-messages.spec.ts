@@ -61,7 +61,7 @@ test("a message to people, start to finish: test, change, test again, send, it a
   // A second one the same day.
   await page.goto("/admin/messages/new"); await write(page, `${name} two`); await btn(page, "Send to me first").click(); await btn(page, "Send").click(); await sBtn(page, "Send").click(); await expect(sheet(page).getByRole("alert")).toContainText("Send this one tomorrow"); await look(page, "c3-one-a-day");
   await page.goto("/admin/log?kind=message"); await expect(page.getByTestId("act").filter({ hasText: "sent a message" }).first()).toContainText(name); await look(page, "c3-log");
-  await plug(page, x, "/me/alerts"); await page.getByRole("button", { name: new RegExp(`${name}!`) }).click(); await expect(page).toHaveURL(/#\/parts\/find/);
+  await plug(page, x, "/me/alerts"); await page.getByRole("button", { name: new RegExp(`${name}!`) }).click(); await expect(page).toHaveURL(/#\/parts$/);
 });
 
 test("a message to businesses: on their Home until closed, stop takes it back (13) @real", async ({ page, browser }) => {

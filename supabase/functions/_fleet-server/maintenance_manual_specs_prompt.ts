@@ -112,6 +112,8 @@ export type ParsedSpecRow = {
    */
   printed?: string | null;
   printedEn?: string | null;
+  /** The car name(s) printed at the head of the sheet this value is on ("Stepwgn Spada"), or null when it names none. */
+  sheetCars?: string[] | null;
 };
 
 export type ParsedSpecPage = {
@@ -178,6 +180,15 @@ export function printedTextOf(value: unknown): string | null {
   const t = textOf(value, MAX_PRINTED_TEXT);
   if (!t || /^(null|none|n\/?a|-+|—)$/i.test(t)) return null;
   return t;
+}
+
+/** The car names at the head of the page's sheet. A book prints one or two; anything longer is not a name. */
+function sheetCarsOf(value: unknown): string[] | null {
+  // "ステップワゴン／ステップワゴン スパーダ" is two cars: kept as one name it would read as the Spada's sheet alone.
+  const list = (Array.isArray(value) ? value : [value])
+    .flatMap((v) => String(v ?? "").split(/[\n/／、,，&＆+＋・]|\s(?:and|と|及び|および)\s/))
+    .map((v) => textOf(v, 60)).filter((v) => v.length >= 2 && !/^(null|none|n\/?a|-+|—)$/i.test(v));
+  return list.length ? [...new Set(list)].sort().slice(0, 4) : null;
 }
 
 function confidenceOf(value: unknown): ManualRowConfidence {
@@ -365,6 +376,7 @@ export function parseSpecsPage(raw: unknown): ParsedSpecPage {
     : [];
 
   const rows: ParsedSpecRow[] = [];
+  const pageCars = sheetCarsOf(obj.sheet_cars);
   let dropped = 0;
 
   for (const item of specList) {
@@ -478,6 +490,7 @@ export function parseSpecsPage(raw: unknown): ParsedSpecPage {
       appliesTo,
       printed,
       printedEn: printedEn && printedEn !== printed ? printedEn : null,
+      sheetCars: sheetCarsOf(entry.sheet_cars) ?? pageCars,
       // A lamp the page prints nothing for is a question for the owner, whatever the model's own confidence.
       confidence: unknownBulb ? "medium" : readConfidence,
     });
@@ -537,7 +550,8 @@ export function buildSpecsPagePrompt(args: { pageNo: number; manualTitle: string
     "pressures, the battery, and every bulb. Also return any replacement interval the page prints.",
     "",
     "Return JSON only, in this exact shape:",
-    '{"specs":[{"kind":"fluid"|"tyre"|"battery"|"bulb"|"fuel","key":"<see the key list>",',
+    '{"sheet_cars":["<the car name printed at the head of this page\'s sheet>"] or null,',
+    '"specs":[{"kind":"fluid"|"tyre"|"battery"|"bulb"|"fuel","key":"<see the key list>",',
     '"value":{...},"applies_to":"<the page\'s own remark, or null>","confidence":"high"|"medium"|"low",',
     '"printed":"<this row exactly as the page prints it, in the page\'s own language>",',
     '"printed_en":"<those printed words in English, or null when the page is already English>"}],',
@@ -615,6 +629,13 @@ export function buildSpecsPagePrompt(args: { pageNo: number; manualTitle: string
     '  heading ("ガソリン車" / "ハイブリッド車") is written as "Gasoline" / "Hybrid" with the row\'s own words after it when',
     '  the page prints them ("Hybrid, gasoline engine"). The heading is the remark for the whole table or chart; never',
     "  leave a row under a heading with applies_to null.",
+    '- A mark beside a part\'s own heading is the remark of EVERY row under that heading: "デファレンシャルオイル [4WD 車のみ]"',
+    '  (differential oil, 4WD cars only) gives both its amount and its fluid applies_to "4WD". The same goes for a mark',
+    '  beside a transfer, a tyre table or a lamp ("装備車のみ").',
+    '- sheet_cars is the car the page\'s sheet is for. Some books print one sheet per version of the car, with the car\'s',
+    '  name at the head of the page ("ステップワゴン", "ステップワゴン スパーダ"). Copy the name exactly as printed there; give two',
+    "  names when the one sheet is headed by two, and null when the page prints no car name of its own. Never take it from",
+    "  the manual's title. When two sheets for two cars share this page, put sheet_cars on each row instead.",
     "- One row is one part's one quantity. A page prints the same part twice — the drain (refill) capacity and the",
     '  total capacity — and those are two rows with two different remarks ("A/T (drain)", "A/T (total capacity)");',
     "  never merge them and never give the same car both.",
@@ -704,7 +725,7 @@ export function buildSpecDraftRows(args: {
   evidencePage?: number | null;
 }): DraftRow[] {
   const out: DraftRow[] = [];
-  const seen = new Set<string>();
+  const seen = new Map<string, DraftRow>();
   const siblings = [
     ...(args.bookRows ?? []),
     ...args.parsed.map((row) => ({ kind: row.kind, key: row.key, appliesTo: row.appliesTo, value: row.value })),
@@ -718,8 +739,12 @@ export function buildSpecDraftRows(args: {
       evidencePage: args.evidencePage ?? null,
     };
     const fingerprint = JSON.stringify([placed.kind, placed.key, placed.appliesTo, placed.value]);
-    if (seen.has(fingerprint)) continue;
-    seen.add(fingerprint);
+    const first = seen.get(fingerprint);
+    if (first) {
+      // Two sheets on one page print the same figure: it is both sheets' figure, or everyone's when one names no car.
+      first.sheet_cars = first.sheet_cars && row.sheetCars ? [...new Set([...first.sheet_cars, ...row.sheetCars])].sort() : null;
+      continue;
+    }
 
     // Fail-closed: tyres and bulbs take the book's own cars; everything else its remark, after the gate.
     const tick = placeRow(placed, args.versions, args.book ?? null, siblings, placeCondition(placed.kind, placed.key, placingRemark(placed.kind, placed.key, placed.appliesTo, placed.value), args.versions));
@@ -728,7 +753,7 @@ export function buildSpecDraftRows(args: {
     if (why) notes.push(why);
     if (row.confidence === "low") notes.push("The page was hard to read - check this value.");
 
-    out.push({
+    const draft: DraftRow = {
       kind: placed.kind,
       key: placed.key,
       appliesTo: placed.appliesTo,
@@ -739,7 +764,10 @@ export function buildSpecDraftRows(args: {
       draft_note: notes.length ? notes.join(" ") : null,
       printed_text: row.printed ?? null,
       printed_text_en: row.printed ? row.printedEn ?? null : null,
-    });
+      sheet_cars: row.sheetCars ?? null,
+    };
+    seen.set(fingerprint, draft);
+    out.push(draft);
   }
 
   // BU-ENG-77/78 (S3/S4): one book, one value per car and key. Two different values for one car never both stay.
@@ -764,6 +792,7 @@ export type DraftRow = {
   /** Plan T: the words the page prints for the value, and their English. Evidence only. */
   printed_text?: string | null;
   printed_text_en?: string | null;
+  sheet_cars?: string[] | null;
 };
 
 /** The plain words a value prints, for a note that names the other value. */

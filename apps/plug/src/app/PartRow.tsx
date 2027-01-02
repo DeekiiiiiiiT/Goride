@@ -13,15 +13,15 @@ export function PartPic({ photo, name }: { photo?: string | null; name: string }
   return <><span className="under" style={{ background: `var(--${tint})` }}><Picture icon={icon} /></span>{photo && bad !== photo ? <img key={photo} className="shot" src={photoUrl(photo)} alt="" loading="lazy" decoding="async" onError={() => setBad(photo)} /> : null}</>;
 }
 
-/** One shop's stock of a part. `from`: a search of every shop, the shops that have a part, or the ones with a part that goes in its place. */
-export function PartRow({ row, pin, from, asks }: { row: StockRow; pin: Pin | null; from: 'find' | 'part' | 'swap'; /** They have a vehicle, so it says whether to ask if it fits. */ asks?: boolean }) {
+/** One shop's stock of a part. `from`: the shops that have a part, or the ones with a part that goes in its place. */
+function PartRow({ row, pin, from }: { row: StockRow; pin: Pin | null; from: 'part' | 'swap' }) {
   useRoad(); const navigate = useNavigate(); const call = telLink(row.shop.phone); const far = whereLabel(row.shop, pin); const fresh = changedLabel(row.shop.days); const title = from === 'part' ? row.shop.name : row.name;
   const price = <span className={`price ${row.price == null ? 'ask' : ''}`}>{money(row.price)}</span>;
   const kinds = <><span className="rp-chip">{conditionLabel(row)}</span>{typeLabel(row) ? <span className="rp-chip">{typeLabel(row)}</span> : null}</>;
   return (
-    <article data-live-row="stock" data-live-name={title} className={`rp-card rp-part ${from === 'find' ? 'find' : 'mid-call'}`}>
+    <article data-live-row="stock" data-live-name={title} className={"rp-card rp-part mid-call"}>
       <button type="button" className="mid whole" onClick={() => navigate(`/places/${encodeURIComponent(row.shop.place)}?item=${row.id}&q=${encodeURIComponent(row.name.slice(0, 80))}`)}>
-        <span className={`rp-pic ${from === 'find' ? '' : 's56'}`} aria-hidden="true"><PartPic photo={row.photo} name={row.name} /></span>
+        <span className="rp-pic s56" aria-hidden="true"><PartPic photo={row.photo} name={row.name} /></span>
         <span className="words">
           <span className="rp-name">{title}</span>
           {from === 'part' ? <span className="rp-sub">{[far, fresh].filter(Boolean).join(' · ')}</span> : (
@@ -31,10 +31,10 @@ export function PartRow({ row, pin, from, asks }: { row: StockRow; pin: Pin | nu
               <span className="rp-sub far">{[far, fresh === 'Call first' ? fresh : ''].filter(Boolean).join(' · ')}</span>
             </>
           )}
-          <span className="rp-sub">{from === 'find' ? null : price}{kinds}{from === 'find' && row.fits ? <span className="rp-chip good">Fits your car</span> : from === 'find' && asks ? <span className="rp-chip">Ask the shop if it fits</span> : null}</span>
+          <span className="rp-sub">{price}{kinds}</span>
         </span>
       </button>
-      <div className="side">{from === 'find' ? price : null}{call ? <a href={call} aria-label={`Call ${row.shop.name}`} onClick={() => countShop(row.shop.place, 'call')} className="rp-round main"><Icon name="call" fill /></a> : null}</div>
+      <div className="side">{call ? <a href={call} aria-label={`Call ${row.shop.name}`} onClick={() => countShop(row.shop.place, 'call')} className="rp-round main"><Icon name="call" fill /></a> : null}</div>
     </article>
   );
 }

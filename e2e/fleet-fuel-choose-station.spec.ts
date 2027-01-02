@@ -10,7 +10,7 @@ import { TESTCOPY_API, TESTCOPY_DB_CONTAINER, TESTCOPY_LOGINS } from "./testcopy
  * its two stations and its fills are added before each check and removed after.
  */
 const ORG = "a7e50000-0000-4000-8000-000000000001";
-const CARD = "ZED PUMP COMPANY LTD -TEST ROAD";
+const CARD = "ZED PUMP COMPANY LTD -NORTH TEST ROAD";
 const today = new Date(Date.now() - 5 * 3600_000).toISOString().slice(0, 10);
 const accounts = JSON.parse(readFileSync(TESTCOPY_LOGINS, "utf8")).accounts as Record<string, { email: string; password: string }>;
 
@@ -127,7 +127,7 @@ test("3. Nothing found, a save that fails, and closing without saving", async ({
 test("4. The stations don't load: says so, Try again works", async ({ page }, ti) => {
   await openFuel(page, "logs");
   let down = true;
-  await page.route("**/v1/stations*", (r) => (down ? r.fulfill({ status: 400, contentType: "application/json", body: '{"error":"no"}' }) : r.continue()));
+  await page.route("**/fleet-fuel/stations*", (r) => (down ? r.fulfill({ status: 400, contentType: "application/json", body: '{"error":"no"}' }) : r.continue()));
   if (isPhone(page)) {
     await row(page).first().getByRole("button", { name: /^More actions for/ }).click();
     await pickMenu(page, "Choose station");

@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { carCheck, dueChip, every, historyFile, months, ours, paperChip, perLitre, serviceTitle, shiftMonth, typed, type Due, type Fill, type Mine, type Service } from './carBook';
+import { carCheck, costName, paidIn, dueChip, every, historyFile, months, ours, paperChip, perLitre, serviceTitle, shiftMonth, typed, type Cost, type Due, type Fill, type Mine, type Service } from './carBook';
 import { fromKm, kmLabel, toKm } from './settings';
 
 const due = (over: Partial<Due>): Due => ({ code: 'oil', name: 'Engine oil', km: 5000, months: 6, lastOn: null, lastKm: null, dueOn: '2027-06-25', dueKm: 50000, leftKm: 1790, leftDays: 182, state: 'ok', ...over });
@@ -17,7 +17,7 @@ describe('the car book', () => {
   });
   it('keeps an ordered service in the money it was paid in', () => {
     const services = [service({ money: 'J$' }), service({ id: 'b', cost: 90.5, money: '€' })], service_ = (sign?: string) => months({ fills: [], services }, sign).get('2026-12')!;
-    expect([service_('J$').service, service_('€').service, service_('J$').visits]).toEqual([9500, 90.5, 2]);
+    expect([service_('J$').service, service_('€').service]).toEqual([9500, 90.5]);
     const file = (sign: string) => historyFile({ fills: [], services, plan: [] } as unknown as Mine, sign);
     expect([file('J$').includes('€90.5'), file('J$').includes('J$9500'), file('€').includes('J$9500')]).toEqual([true, false, true]);
   });
@@ -36,9 +36,19 @@ describe('the car book', () => {
   it('adds up a month, and the first fill has no km per litre', () => {
     const fills = [fill('2026-12-15T12:00:00Z', 48500, 35, 6244), fill('2026-12-03T12:00:00Z', 48000, 30, 5400)];
     const m = months({ fills, services: [service({})] }).get('2026-12')!;
-    expect([m.fuel, m.service, m.litres, m.fills, m.visits, m.rate!.toFixed(2)]).toEqual([11644, 9500, 65, 2, 1, '14.29']);
+    expect([m.fuel, m.service, m.litres, m.fills, m.rate!.toFixed(2)]).toEqual([11644, 9500, 65, 2, '14.29']);
     expect(perLitre(fills).size).toBe(1);
     expect([shiftMonth('2026-12', 1), shiftMonth('2026-01', -1)]).toEqual(['2027-01', '2025-12']);
+  });
+  it('puts fuel, a service, a part and a wash in one total, and leaves out another country\'s money', () => {
+    const cost = (c: Partial<Cost>): Cost => ({ id: 'c', kind: 'part', name: 'Brake pads', place: 'Hilltop', paid_on: '2026-12-27', amount: 3800, created_at: '2026-12-27T12:00:00Z', ...c });
+    const all = { fills: [fill('2026-12-15T12:00:00Z', 48500, 35, 6244)], services: [service({})], costs: [cost({}), cost({ id: 'd', kind: 'wash', name: null, amount: 800 }), cost({ id: 'e', amount: 55, money: '€' }), cost({ id: 'f', amount: 9, paid_on: '2026-11-30' })], plan: [] };
+    const m = months(all, 'J$').get('2026-12');
+    expect([paidIn(m), paidIn(m, 'fuel'), paidIn(m, 'service'), paidIn(m, 'part'), paidIn(m, 'other'), paidIn(undefined)]).toEqual([20344, 6244, 9500, 3800, 800, 0]);
+    expect([costName(all.costs[0]), costName(all.costs[1])]).toEqual(['Brake pads', 'Car wash']);
+    // A server of before, or a copy saved then, has none.
+    expect(paidIn(months({ fills: all.fills, services: [] }).get('2026-12'))).toBe(6244);
+    expect(historyFile(all as unknown as Mine, 'J$').split('\r\n').slice(1, 4)).toEqual(['2026-12-27,Part,Brake pads,3800,,,Hilltop', '2026-12-27,Other,Car wash,800,,,Hilltop', '2026-12-27,Part,Brake pads,€55,,,Hilltop']);
   });
   it('names a service the way it was ticked, in our spelling', () => {
     const plan = [{ code: 'rotate_tires', name: 'Rotate tires' }];
@@ -46,7 +56,7 @@ describe('the car book', () => {
     expect(ours('Tire pressure')).toBe('Tyre pressure');
   });
   it('the download opens in a spreadsheet and no cell runs as a formula', () => {
-    expect(historyFile({ fills: [fill('2026-12-15T12:00:00Z', 48500, 35, 6244)], services: [service({})], plan: [] } as unknown as Mine).split('\r\n')).toEqual(['Date,Kind,What,Paid,Litres,Odometer (km),Who did it', '2026-12-15,Fuel,Main Road Gas,6244,35,48500,', `2026-12-10,Service,Oil and filter,9500,,48500,"'=Ward's, Auto"`]);
+    expect(historyFile({ fills: [fill('2026-12-15T12:00:00Z', 48500, 35, 6244)], services: [service({})], plan: [] } as unknown as Mine).split('\r\n')).toEqual(['Date,Kind,What,Paid,Litres,Odometer (km),Where', '2026-12-15,Fuel,Main Road Gas,6244,35,48500,', `2026-12-10,Service,Oil and filter,9500,,48500,"'=Ward's, Auto"`]);
   });
   it('kilometres are kept, miles are shown', () => {
     expect([toKm(30000, 'mi'), fromKm(48280, 'mi'), kmLabel(48280, 'mi'), kmLabel(48280)]).toEqual([48280, 30000, '30,000 mi', '48,280 km']);
