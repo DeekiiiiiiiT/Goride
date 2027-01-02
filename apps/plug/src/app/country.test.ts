@@ -36,7 +36,7 @@ describe('opening hours, by the place\'s own clock', () => {
 });
 describe('how far', () => {
   it('never says minutes, and never 0', () => { expect([3, 304, 994, 996, 1240, 9949, 9951, 43_200].map((m) => farLabel(m))).toEqual(['10 m', '300 m', '990 m', '1.0 km', '1.2 km', '9.9 km', '10 km', '43 km']); });
-  it('uses miles where they do', () => { expect([100, 1609, 40_000].map((m) => farLabel(m, 'mi'))).toEqual(['0.1 mi', '1.0 mi', '25 mi']); expect([0, 402, 1609].map((m) => howFarLabel(m, 'mi'))).toEqual(['Any', '¼ mi', '1 mi']); });
+  it('uses miles where they do', () => { expect([100, 1609, 40_000].map((m) => farLabel(m, 'mi'))).toEqual(['0.1 mi', '1.0 mi', '25 mi']); expect([1609, 9656].map((m) => howFarLabel(m, 'mi'))).toEqual(['1 mi', '6 mi']); });
   it('measures', () => { expect(Math.round(metresTo({ lat: 18.01, lng: -76.79 }, { lat: 18.02, lng: -76.79 }))).toBe(1112); });
 });
 describe('money and phones', () => {

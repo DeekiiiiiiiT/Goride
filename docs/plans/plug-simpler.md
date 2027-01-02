@@ -77,4 +77,4 @@ All 19 changes built and committed on `plug-fuel-near`, not pushed, not live.
 **Fuel prices on a station's page** were squashed: bus numbers and price signs shared one style name (`rp-sign`). Bus numbers are `rp-busno` now.
 - Joined version, 1 Jan: computer 633 of 634 (the other passed 10 of 10 after). Phone, installed app: 312 of 315. One of the 3 was a real bug, in the live app too: on a slow phone the distance chosen in the filter could be lost, because closing the filter stepped back after the change. Fixed (`closeThen` in `parts.tsx`) with a check that fails on the old build. All 3 pass on the phone now, 10 of 10 each.
 
-Going live, in order: migrations `20270101202705_plug_car_costs.sql` and `20270101213903_plug_morning_alerts_in_turns.sql`, the `explorer` and `platform-catalog` servers, the privacy page, then the new Play build.
+Going live, in order: migrations `20270101202705_plug_car_costs.sql`, `20270101213903_plug_morning_alerts_in_turns.sql` and `20270102012541_plug_search_near.sql`, the `explorer` and `platform-catalog` servers, the privacy page, then the new Play build.

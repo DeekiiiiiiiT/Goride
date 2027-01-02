@@ -3,9 +3,14 @@
 Asked for by the owner. Approved 1 Jan: start at 4 km.
 
 ## Rules
-1. Gas stations within 2, 4 or 6 km (4 to start). None that close: only the nearest, and it says so. **The server** never tells of one further than 6.9 km from the rounded point, except that nearest one.
+1. **Every kind of place** within 2, 4, 6 or 10 km (4 to start), chosen with four buttons over the list. None that close: only the nearest, and it says so. **The server** never tells of one further than 10.9 km from the rounded point, except that nearest one. There's no choosing a town, and a search by name finds only what's that near. Nobody looks through Roam's places (owner, 1 Jan).
+1a. **Tolls are the exception:** all of them, always, with what each costs for a car or a minibus, cash and tag (`/v1/toll-prices`, from Dominion's Toll Info).
+1b. **Mechanics, tyres, towing and parts come only from Roam's partners.** No icon for them in Nearby, search or Add a place. Help's cards list partners only.
+1c. **Find a part looks only through the person's own vehicle's parts.** No vehicle: it asks for one. A shop's stock that isn't linked to a Roam part can't be found there, only on the shop's own page.
+1d. Cards on Nearby: a driver starts with Fuel, ATM and Tolls, and a plus for two more. Any five, in any order.
+1e. Help: Share where I am, and four cards. Police, ambulance and fire numbers are gone; hospitals and police are in the list of places.
 2. Nearby follows the phone only while it's open and on screen. Moves under 100 m and shaky readings don't count. The server is asked again when the rounded point changes (about 1 km). A dragged map stays put until My location is tapped.
-3. A group of the same kind keeps its picture with a number. A mixed group is the plain number. Opening one is as before.
+3. A group of the same kind keeps its picture with a number. A mixed group is the plain number. Tapping one splits it with the same movement and keeps every one of them in view.
 4. Jamaica's money is stored as `J$` and shown as `$` in Roam Plug (owner, 1 Jan; the other apps keep J$). Compare stored signs, never shown ones.
 5. A row shows 87, 90 and diesel, only those with a price. ULSD is on the station's page, and on the row for a car that takes it.
 6. A **verified** car: its fuel stands out on the row, its price is under the pin, a group shows the cheapest fresh one. `_shared/pumpGrade.ts` decides the pump: the maker's manual first, then 87, 95, 98 or diesel from the car list. 90, 91 and 92 are unclear, so nothing is pointed out.

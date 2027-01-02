@@ -84,7 +84,7 @@ export function VehicleScreen() {
       ['Spending', money(paid, pack), monthShort(now), 'bar-chart', 'blue', '/garage/spending', null],
       ['Papers', '', first ? `${paperName(first)}${chip ? '' : `, ${dayLabel(first.due_on!)}`}` : '', 'identification-card', 'green', '/garage/papers', chip],
       ['Mechanic', '', mechanics.on ? 'Book a service' : 'Find one', 'wrench', 'orange', mechanics.at(), null],
-      ['Parts', '', car.catalogId ? 'That fit your car' : 'Search every shop', 'nut-and-bolt', 'slate', car.catalogId ? '/parts' : '/parts/find', null],
+      ['Parts', '', 'For your car', 'nut-and-bolt', 'slate', '/parts', null],
     ] as const;
     return <>
       {got.saved ? <Old /> : null}

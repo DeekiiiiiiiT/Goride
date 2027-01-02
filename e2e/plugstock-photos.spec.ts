@@ -24,6 +24,8 @@ async function shop(name: string, more: Record<string, string> = {}) {
   roam ??= roamPerson("platform_owner").then((p) => p.id); sql(`select partners.admin_check_shop(${lit(await roam)}, l.id, 'ok', null, partners.plug_print(l), null, ${lit(`k-${randomUUID()}`)}) from partners.location l where l.id = ${lit(s.shop)}`);
   return { ...s, place: sql(`select place_id from partners.location where id = ${lit(s.shop)}`), w: `zp${randomUUID().slice(0, 6)}` };
 }
+/** A part Roam knows, and this shop's own one of it. */
+function known(item: string, name: string) { const id = randomUUID(); sql(`insert into public.part_master (id, category_id, name, oem_part_number, manufacturer, evidence_url, catalog_decision) select ${lit(id)}, id, ${lit(name)}, ${lit(id.slice(0, 8))}, 'Toyota', 'https://example.test/x', 'confirmed' from public.part_category limit 1; update partners.stock_item set part_master_id = ${lit(id)} where id = ${lit(item)}`); return id; }
 const counts = (s: Store) => sql(`select coalesce(string_agg(kind || count, ',' order by kind), '') from partners.plug_week where location_id = ${lit(s.shop)}`);
 
 /** Each test asks from its own address, with nothing kept. The phone's own calls and messages never leave the page. */
@@ -54,8 +56,8 @@ test("look: the shop front, part photos, and photos full screen; Back closes onl
   // Two taps at once on Close: one step back, not two.
   await btn(page, "Photos of Front brake pads").click(); await expect(view(page)).toContainText("1 of 1"); await btn(page, "Close").evaluate((e: HTMLElement) => { e.click(); e.click(); }); await expect(view(page)).toHaveCount(0); await page.waitForTimeout(500); await expect(page).toHaveURL(new RegExp(s.place)); await expect(page.getByRole("tab", { name: "In stock" })).toBeVisible();
   await btn(page, "Photos of Front brake pads").click(); await expect(view(page)).toContainText("1 of 1"); await page.keyboard.press("Escape"); await expect(view(page)).toHaveCount(0); await expect(page).toHaveURL(new RegExp(s.place));
-  // In a search the photo takes the icon's place, and the tap still goes to the shop.
-  await at(page, "/parts/find"); await page.getByRole("textbox", { name: "Part name or number" }).fill(s.w); await expect(row(page, "Side mirror").locator("img.shot")).toBeVisible(); await look(page, "l5-find"); await row(page, "Side mirror").getByRole("button").first().click(); await expect(page.getByRole("tab", { name: "In stock" })).toBeVisible(); await expect(view(page)).toHaveCount(0);
+  // On the part's page the photo takes the icon's place, and the tap still goes to the shop.
+  await at(page, `/parts/${known(four, `Side mirror ${s.w}`)}`); await expect(row(page, "Half Way Tree shop").locator("img.shot")).toBeVisible(); await look(page, "l5-find"); await row(page, "Half Way Tree shop").getByRole("button").first().click(); await expect(page.getByRole("tab", { name: "In stock" })).toBeVisible(); await expect(view(page)).toHaveCount(0);
 });
 
 test("pinch, move and double tap (28)", async ({ page }) => {
@@ -85,24 +87,23 @@ test("photos that don't load, slow ones, no signal: nothing jumps (29, 32)", asy
 });
 
 test("a phone counts once a week for each shop and tap (14, 15)", async ({ page }) => {
-  const s = await shop("Count Shop"); await s.item({ name: `Horn ${s.w}`, price: 900 }); await at(page, `/places/${s.place}`); await expect.poll(() => counts(s)).toBe("look1");
+  const s = await shop("Count Shop"); const horn = await s.item({ name: `Horn ${s.w}`, price: 900 }); await at(page, `/places/${s.place}`); await expect.poll(() => counts(s)).toBe("look1");
   for (let i = 0; i < 3; i++) { await page.reload(); await expect(page.getByRole("tab", { name: "In stock" })).toBeVisible(); } await page.getByRole("link", { name: "Call", exact: true }).click(); await page.getByRole("link", { name: "WhatsApp" }).click(); await page.getByRole("link", { name: "Directions" }).click(); await expect.poll(() => counts(s)).toBe("call1,directions1,look1,whatsapp1");
-  await at(page, "/parts/find"); await page.getByRole("textbox", { name: "Part name or number" }).fill(s.w); await page.getByRole("link", { name: "Call Count Shop" }).click(); await page.waitForTimeout(700); expect(counts(s)).toBe("call1,directions1,look1,whatsapp1");
+  await at(page, `/parts/${known(horn, `Horn ${s.w}`)}`); await page.getByRole("link", { name: "Call Count Shop" }).click(); await page.waitForTimeout(700); expect(counts(s)).toBe("call1,directions1,look1,whatsapp1");
   // The week the phone remembers is over; another phone is another one.
   await page.evaluate(() => { const k = JSON.parse(localStorage.getItem("plug-told")!); localStorage.setItem("plug-told", JSON.stringify({ ...k, week: "2020-01-06" })); }); await at(page, `/places/${s.place}`); await page.reload(); await expect.poll(() => counts(s)).toBe("call1,directions1,look2,whatsapp1"); expect(await page.evaluate(() => JSON.parse(localStorage.getItem("plug-told")!).what.length)).toBe(1);
 });
 
 test("a slow or lost count never holds up a call (16)", async ({ page }) => {
-  const s = await shop("Fast Shop"); await at(page, "/parts/find"); let tried = 0; await page.route("**/count", async (r) => { tried++; await new Promise((go) => setTimeout(go, 4_000)); await r.abort().catch(() => undefined); });
+  const s = await shop("Fast Shop"); await at(page, "/parts"); let tried = 0; await page.route("**/count", async (r) => { tried++; await new Promise((go) => setTimeout(go, 4_000)); await r.abort().catch(() => undefined /* the page may have left by then */); });
   await at(page, `/places/${s.place}`); for (const name of ["Call", "WhatsApp", "Directions"]) { const t = Date.now(); await page.getByRole("link", { name, exact: true }).click(); expect(await page.evaluate(() => (window as any).went.length)).toBeGreaterThan(0); expect(Date.now() - t).toBeLessThan(1_500); }
   expect(await page.evaluate(() => (window as any).went.length)).toBe(3); await expect.poll(() => tried).toBe(4); await page.waitForTimeout(4_500); expect(counts(s)).toBe(""); expect(await page.evaluate(() => localStorage.getItem("plug-told"))).toBeNull();
 });
 
-test("nobody had it: once a week for the same want, from the search and the part's page (22, 23)", async ({ page }) => {
-  const w = `zn${randomUUID().slice(0, 6)}`, part = randomUUID(), swapped = randomUUID(), swap = randomUUID(), group = randomUUID(); const s = await shop("Swap Shop"); const box = page.getByRole("textbox", { name: "Part name or number" }); const kept = () => Number(sql(`select count(*) from places.demand_search where query ilike ${lit(`%${w}%`)}`));
+test("nobody had it: once a week for the same want, from the part's page (22, 23)", async ({ page }) => {
+  const w = `zn${randomUUID().slice(0, 6)}`, part = randomUUID(), swapped = randomUUID(), swap = randomUUID(), group = randomUUID(); const s = await shop("Swap Shop"); const kept = () => Number(sql(`select count(*) from places.demand_search where query ilike ${lit(`%${w}%`)}`));
   sql(`insert into public.part_interchange_group (id, code, fit_scope) values (${lit(group)}, ${lit(w)}, 'body'); insert into public.part_master (id, category_id, name, oem_part_number, manufacturer, evidence_url, catalog_decision, interchange_group_id) select x.id::uuid, (select id from public.part_category limit 1), x.n, x.o, 'Toyota', 'https://example.test/x', 'confirmed', x.g::uuid from (values (${lit(part)}, ${lit(`Alone ${w}`)}, ${lit(`A-${w}`)}, null), (${lit(swapped)}, ${lit(`First ${w}`)}, ${lit(`F-${w}`)}, ${lit(group)}), (${lit(swap)}, ${lit(`Other ${w}`)}, ${lit(`O-${w}`)}, ${lit(group)})) x (id, n, o, g); select public.set_part_swap_check(${lit(randomUUID())}, ${lit(group)}, array[${lit(swapped)}, ${lit(swap)}]::uuid[], 'Same drawing', public.swap_group_version(${lit(group)}));`);
   const own = await s.item({ name: "In its place", price: 5 }); sql(`update partners.stock_item set part_master_id = ${lit(swap)} where id = ${lit(own)}`);
-  await at(page, "/parts/find"); await box.fill(`Horn ${w}`); await expect(page.getByText("No shop has this right now")).toBeVisible(); await expect.poll(kept, { timeout: 10_000 }).toBe(1); await box.fill(`HORN  ${w}`); await page.waitForTimeout(3_500); await page.reload(); await expect(page.getByText("No shop has this right now")).toBeVisible(); await page.waitForTimeout(3_200); expect(kept()).toBe(1);
-  await at(page, `/parts/${part}`); await expect(page.getByText("No shop has this right now")).toBeVisible(); await expect.poll(kept, { timeout: 10_000 }).toBe(2); await page.reload(); await page.waitForTimeout(3_500); expect(kept()).toBe(2); expect(sql(`select part_id from places.demand_search where query = ${lit(`Alone ${w}`)}`)).toBe(part);
-  await at(page, `/parts/${swapped}`); await btn(page, "See what fits in its place").click(); await expect(page.getByRole("region", { name: "These fit in its place" })).toBeVisible(); await page.waitForTimeout(3_500); expect(kept()).toBe(2);
+  await at(page, `/parts/${part}`); await expect(page.getByText("No shop has this right now")).toBeVisible(); await expect.poll(kept, { timeout: 10_000 }).toBe(1); await page.reload(); await page.waitForTimeout(3_500); expect(kept()).toBe(1); expect(sql(`select part_id from places.demand_search where query = ${lit(`Alone ${w}`)}`)).toBe(part);
+  await at(page, `/parts/${swapped}`); await btn(page, "See what fits in its place").click(); await expect(page.getByRole("region", { name: "These fit in its place" })).toBeVisible(); await page.waitForTimeout(3_500); expect(kept()).toBe(1);
 });

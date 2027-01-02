@@ -85,7 +85,7 @@ export function AddScreen() {
                 {photo ? <Round icon="close" label="Remove the photo" kind="float" onClick={() => hold(null)} /> : null}
               </div>
             </>
-          ) : fixState === 'off' ? <NoLocation noTown /> : <Waiting rows={1} tall={300} label="Finding where you are" />}
+          ) : fixState === 'off' ? <NoLocation /> : <Waiting rows={1} tall={300} label="Finding where you are" />}
         </>
       ) : (
         <div className="rp-card">

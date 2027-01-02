@@ -11,7 +11,7 @@ import { share } from './share';
 import { standLine, StandPhotos, SuggestRoute, TripRow } from './trips';
 import { ShopPage } from './Shop';
 import { photoUrl } from '../live/photo';
-import { fuelSigns, useServer, type Spot } from './spots';
+import { fuelSigns, useServer, type Spot, type Toll } from './spots';
 import { wayTo } from './settings';
 import { getRoad, locate, read, usePackOf, useRoad } from './store';
 
@@ -70,19 +70,21 @@ export function PlaceScreen() {
   return <Screen name="place" title="Place" back="/home" ready={ask.failed}>{ask.failed ? <Failed title={ask.status === 429 ? 'Wait a minute, then try again' : "Couldn't load this place"} again={ask.again} /> : <Waiting label="Loading the place" />}</Screen>;
 }
 
-type Toll = { id: string; prices?: unknown };
-/** What a toll plaza charges, for each kind of vehicle it lists. */
-export function tollSigns(prices: unknown): [string, number][] {
-  if (typeof prices === 'number') return [['Toll', prices]];
-  if (!prices || typeof prices !== 'object') return [];
-  return Object.entries(prices as Record<string, unknown>).filter(([, v]) => Number(v) > 0).map(([k, v]) => [k.replace(/[_-]+/g, ' ').replace(/([a-z])([A-Z\d])/g, '$1 $2').replace(/^./, (c) => c.toUpperCase()), Number(v)]);
+/** What a toll charges: each kind of vehicle, and from here to another toll where it's charged that way. */
+function TollCard({ toll, pack }: { toll: Toll; pack: Pack | null }) {
+  const names = [...new Map(toll.trips.map((t) => [t.to, toll.trips.filter((x) => x.to === t.to)])).entries()];
+  if (!toll.prices.length && !names.length) return <p style={{ color: 'var(--app-muted)' }}>No prices yet</p>;
+  return <>
+    {toll.prices.map((p) => <div key={p.id} className="rp-tollrow"><span className="mid"><b>{p.who || p.label}</b><small>{p.about}</small></span>{p.cash ? <span><small>Cash</small><strong>{money(p.cash, pack, true)}</strong></span> : null}{p.tag ? <span><small>Tag</small><strong>{money(p.tag, pack, true)}</strong></span> : null}</div>)}
+    {names.map(([to, list]) => <div key={to}><h3>To {to}</h3>{list.map((t) => <div key={t.class} className="rp-tollrow"><span className="mid"><b>{t.who || t.label}</b></span><strong>{money(t.price, pack, true)}</strong></div>)}</div>)}
+  </>;
 }
 
 function PlacePage({ spot, pack }: { spot: Spot; pack: Pack | null }) {
   const { fix } = useRoad(); const navigate = useNavigate(); const saved = useSaved('place', spot); const sheet = useSheet<'more' | 'wrong' | 'suggest' | 'door'>();
   const [tab, setTab] = useState<'routes' | 'about'>(spot.routes?.length ? 'routes' : 'about'); const stand = spot.type === 'taxi_stand';
-  const tolls = useServer<{ plazas: Toll[] }>(spot.type === 'toll_plaza' ? '/tolls' : null);
-  const look = lookOf(spot.type); const open = openLine(spot.hours, pack?.timeZone); const call = telLink(spot.phone, pack); const fuel = fuelSigns(spot); const toll = tollSigns(tolls.data?.plazas.find((p) => p.id === spot.id)?.prices);
+  const tolls = useServer<{ rows: Spot[] }>(spot.type === 'toll_plaza' && spot.country ? `/toll-prices?country=${spot.country}` : null);
+  const look = lookOf(spot.type); const open = openLine(spot.hours, pack?.timeZone); const call = telLink(spot.phone, pack); const fuel = fuelSigns(spot); const toll = tolls.data?.rows.find((p) => p.id === spot.id)?.toll;
   const walk = onFoot(spot, fix);
   const inside = spot.inside || [];
   // What has a page of its own is shown by name, never as a plain picture too.
@@ -102,7 +104,7 @@ function PlacePage({ spot, pack }: { spot: Spot; pack: Pack | null }) {
           <PlusCode code={spot.plus_code} />
         </section>
         {fuel.length ? <section className="rp-card" aria-label="Fuel prices"><h2>Fuel prices</h2><div className="rp-signs">{fuel.map((f) => <div key={f.grade} data-live-row="price" className={`rp-sign ${f.name === '87' ? 'g87' : f.name === '90' ? 'g90' : ''}`}><b>{f.name}</b><strong>{money(f.price, pack, true)}</strong>{saids.length > 1 ? <small>{f.said}</small> : <small />}</div>)}</div>{saids.length === 1 ? <p className="rp-sub">{saids[0]}</p> : null}</section> : null}
-        {spot.type === 'toll_plaza' ? <section className="rp-card" aria-label="Toll prices"><h2>Toll prices</h2>{toll.length ? <div className="rp-signs">{toll.map(([name, price]) => <div key={name} className="rp-sign"><b>{name}</b><strong>{money(price, pack)}</strong><small /></div>)}</div> : tolls.failed ? <Btn kind="second wide" icon="refresh" onClick={tolls.again}>Try again</Btn> : <p style={{ color: 'var(--app-muted)' }}>{tolls.data ? 'No prices yet' : 'Loading…'}</p>}</section> : null}
+        {spot.type === 'toll_plaza' ? <section className="rp-card" aria-label="Toll prices"><h2>Toll prices</h2>{toll ? <TollCard toll={toll} pack={pack} /> : tolls.failed ? <Btn kind="second wide" icon="refresh" onClick={tolls.again}>Try again</Btn> : <p style={{ color: 'var(--app-muted)' }}>{tolls.data ? 'No prices yet' : 'Loading…'}</p>}</section> : null}
         {inside.length || here.length ? <section className="rp-card" aria-label="Also here"><h2>Also here</h2>{inside.map((p) => <button key={p.id} type="button" className="rp-row" onClick={() => navigate(`/places/${encodeURIComponent(p.id)}`)}><Face look={lookOf(p.type)} logo={p.logo} /><span className="mid"><span className="rp-name">{p.name}</span><span className="rp-sub">{lookOf(p.type).label}</span></span><Icon name="chevron_right" /></button>)}{here.length ? <div className="rp-grid4">{here.map((h) => <span key={h} className="rp-service"><Tile look={HERE_LOOK[h]} size="s56" />{HERE_LOOK[h].label}</span>)}</div> : null}</section> : null}
         {stand && !spot.routes?.length ? <div style={{ marginTop: 16 }}><Btn kind="second wide" icon="add" onClick={() => sheet.show('suggest')}>Suggest a route</Btn></div> : null}
         </>}

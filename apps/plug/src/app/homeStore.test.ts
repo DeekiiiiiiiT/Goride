@@ -14,7 +14,7 @@ describe('the Home they start with', () => {
   it('is empty until they say how they travel', async () => { const h = await load(); expect(h.saidHow()).toBe(false); expect(h.getHome()).toBeNull(); });
   it('is a pedestrian one or a driver one', async () => {
     const h = await load(); h.startHome('foot'); expect(h.getHome()).toMatchObject({ ids: ['taxi', 'bus', 'atm'], trip: true, car: false, changed: false });
-    h.startHome('drive'); expect(h.getHome()).toMatchObject({ ids: ['fuel', 'tolls', 'mechanic'], trip: false, car: true });
+    h.startHome('drive'); expect(h.getHome()).toMatchObject({ ids: ['fuel', 'atm', 'tolls'], trip: false, car: true });
   });
   it('comes from what the older app kept, once', async () => {
     box.set('plug-driving', 'true'); let h = await load(); expect(h.getHome()).toMatchObject({ started: 'drive', car: true }); expect(h.sheetDue()).toBe(true); expect(box.has('plug-driving')).toBe(false); expect(h.wasHere).toBe(true);
@@ -27,13 +27,13 @@ describe('the Home they start with', () => {
   });
 });
 describe('changing the buttons', () => {
-  it('stops at seven and at one', async () => {
-    const h = await load(); const seven = ['a', 'b', 'c', 'd', 'e', 'f', 'g'];
-    expect(h.addId(seven, seven, 'x')).toBe(seven); expect(h.addId(['a'], ['a'], 'x')).toEqual(['a', 'x']); expect(h.addId(['a'], ['a'], 'a')).toEqual(['a']); expect(h.dropId(['a'], ['a'], 'a')).toEqual(['a']); expect(h.dropId(['a', 'b'], ['a', 'b'], 'a')).toEqual(['b']);
+  it('stops at five and at one', async () => {
+    const h = await load(); const five = ['a', 'b', 'c', 'd', 'e'];
+    expect(h.addId(five, five, 'x')).toBe(five); expect(h.addId(['a'], ['a'], 'x')).toEqual(['a', 'x']); expect(h.addId(['a'], ['a'], 'a')).toEqual(['a']); expect(h.dropId(['a'], ['a'], 'a')).toEqual(['a']); expect(h.dropId(['a', 'b'], ['a', 'b'], 'a')).toEqual(['b']);
   });
   it('leaves a switched-off kind where it was, and lets it go only to make room', async () => {
     const h = await load(); expect(h.moveId(['a', 'off', 'b'], ['a', 'b'], 'b', -1)).toEqual(['b', 'off', 'a']); expect(h.moveId(['a', 'b'], ['a', 'b'], 'a', -1)).toEqual(['a', 'b']);
-    const full = ['a', 'b', 'c', 'd', 'e', 'f', 'off'], shown = full.slice(0, 6); expect(h.addId(full, shown, 'x')).toEqual([...shown, 'x']);
+    const full = ['a', 'b', 'c', 'd', 'off'], shown = full.slice(0, 4); expect(h.addId(full, shown, 'x')).toEqual([...shown, 'x']);
   });
 });
 describe('signing in', () => {

@@ -18,7 +18,7 @@ const dBtn = (page: Page, name: string | RegExp) => dlg(page).getByRole("button"
 const go = async (page: Page, path: string) => { await page.goto(`/#${path}`); };
 const atHome = (page: Page) => expect(page).toHaveURL(/#\/home$/);
 const tabs = (page: Page) => page.getByRole("navigation", { name: "Main" }).getByRole("button");
-const buttons = (page: Page) => page.getByRole("group", { name: "Your buttons" }).getByRole("button").evaluateAll((els) => els.map((e) => (e as HTMLElement).innerText.replace(/^add\s*/, "").trim()));
+const buttons = (page: Page) => page.getByRole("group", { name: "Your buttons" }).getByRole("button").evaluateAll((els) => els.map((e) => (e as HTMLElement).innerText.replace(/^(add|edit)\s*/, "").trim()));
 const listed = (page: Page) => dlg(page).locator(".rp-mine li b").allInnerTexts();
 const stand = async (page: Page) => { await page.context().grantPermissions(["geolocation"]); await page.context().setGeolocation({ latitude: 18.0128, longitude: -76.7967, accuracy: 12 }); };
 async function api(p: Person, method: string, path: string, body?: unknown) {
@@ -61,7 +61,7 @@ test("look: 1, 2 pedestrian: Home at once, nothing asked, each button opens its 
 test("look: 3, 4 driver: Home, then the vehicle's sheet once; Later leaves the card", async ({ page }) => {
   await page.goto("/"); await btn(page, "Driver").click(); await atHome(page); await expect(dlg(page).getByRole("heading", { name: "Add your vehicle" })).toBeVisible();
   for (const t of ["Have these with you", "Fitness", "Registration", "Your next service", "Your km per litre", "A reminder before your papers end"]) await expect(dlg(page).getByText(t, { exact: true })).toBeVisible(); await expect(dlg(page).getByText(/fuel/i)).toHaveCount(0); await look(page, "home-add");
-  await dBtn(page, "Later").click(); await expect(dlg(page)).toHaveCount(0); await expect.poll(() => buttons(page)).toEqual(["Fuel", "Tolls", "Mechanic", "Add"]); await expect(tabs(page)).toHaveText([/Home/, /Go/, /Help/, /Vehicle/, /Me/]); await expect(btn(page, "Where to?")).toHaveCount(0); await expect(btn(page, "What do you need?")).toBeVisible(); await expect(page.getByText("Know when your next service is due")).toBeVisible(); await look(page, "home-drive"); if (page.viewportSize()!.height > 800) await fits(page, "Add your vehicle");
+  await dBtn(page, "Later").click(); await expect(dlg(page)).toHaveCount(0); await expect.poll(() => buttons(page)).toEqual(["Fuel", "ATM", "Tolls", "Add"]); await expect(tabs(page)).toHaveText([/Home/, /Go/, /Help/, /Vehicle/, /Me/]); await expect(btn(page, "Where to?")).toHaveCount(0); await expect(btn(page, "What do you need?")).toBeVisible(); await expect(page.getByText("Know when your next service is due")).toBeVisible(); await look(page, "home-drive"); if (page.viewportSize()!.height > 800) await fits(page, "Add your vehicle");
   await page.reload(); await expect(btn(page, "Fuel")).toBeVisible(); await page.waitForTimeout(1200); await expect(dlg(page)).toHaveCount(0); await btn(page, "Vehicle").click(); await expect(btn(page, "Add your vehicle")).toBeVisible(); await look(page, "home-vehicle-tab");
 });
 
@@ -70,19 +70,30 @@ test("4 scan my papers, signed out: sign in, then the scan, and Back doesn't bri
   await btn(page, "Go back").or(btn(page, "Close")).first().click(); await atHome(page); await page.waitForTimeout(600); await expect(dlg(page)).toHaveCount(0);
 });
 
-test("look: 5 to 7 Your Home: add, move, remove, seven at most, one at least; the bar follows the vehicle", async ({ page }) => {
+test("look: 5 to 7 Your Home: add, move, remove, five at most, one at least; the bar follows the vehicle", async ({ page }) => {
   await page.goto("/"); await btn(page, "Pedestrian").click(); await btn(page, "Add").click(); await expect(dlg(page).getByRole("heading", { name: "Your Home" })).toBeVisible(); await expect.poll(() => listed(page)).toEqual(["Taxi", "Bus", "ATM"]); await look(page, "home-yours");
   await expect(dBtn(page, "Move Taxi up")).toBeDisabled(); await expect(dBtn(page, "Move ATM down")).toBeDisabled(); await dBtn(page, "Move ATM up").click(); await expect.poll(() => listed(page)).toEqual(["Taxi", "ATM", "Bus"]); await dBtn(page, "Remove Bus").click(); await dBtn(page, "Remove Taxi").click(); await expect(dBtn(page, "Remove ATM")).toBeDisabled();
-  for (const n of ["Food", "Pharmacy", "Fuel", "Mechanic", "Hotel", "Find a part"]) await dBtn(page, `Add ${n}`).click(); await expect(dlg(page).getByText("Remove one first")).toBeVisible(); await expect(dBtn(page, "Add Taxi")).toBeDisabled(); await expect.poll(() => listed(page)).toHaveLength(7); await look(page, "home-yours-full");
-  await dlg(page).getByRole("switch", { name: "My vehicle" }).click(); await dlg(page).getByRole("switch", { name: "Where to?" }).click(); await dBtn(page, "Done").click(); await expect(dlg(page)).toHaveCount(0); await expect.poll(() => buttons(page)).toEqual(["ATM", "Food", "Pharmacy", "Fuel", "Mechanic", "Hotel", "Find a part", "Add"]); await expect(btn(page, "Vehicle")).toBeVisible(); await expect(btn(page, "Where to?")).toHaveCount(0); await look(page, "home-seven");
-  await page.reload(); await expect.poll(() => buttons(page)).toHaveLength(8); await btn(page, "Find a part").click(); await expect(page).toHaveURL(/parts\/find/); await go(page, "/nearby"); await expect(page.locator(".rp-services .own button")).toHaveCount(6); await look(page, "home-nearby-many"); await go(page, "/home");
+  for (const n of ["Food", "Pharmacy", "Fuel", "Find a part"]) await dBtn(page, `Add ${n}`).click(); await expect(dlg(page).getByText("Remove one first")).toBeVisible(); await expect(dBtn(page, "Add Taxi")).toBeDisabled(); await expect.poll(() => listed(page)).toHaveLength(5); await look(page, "home-yours-full");
+  await dlg(page).getByRole("switch", { name: "My vehicle" }).click(); await dlg(page).getByRole("switch", { name: "Where to?" }).click(); await dBtn(page, "Done").click(); await expect(dlg(page)).toHaveCount(0); await expect.poll(() => buttons(page)).toEqual(["ATM", "Food", "Pharmacy", "Fuel", "Find a part", "Change"]); await expect(btn(page, "Vehicle")).toBeVisible(); await expect(btn(page, "Where to?")).toHaveCount(0); await look(page, "home-seven");
+  await page.reload(); await expect.poll(() => buttons(page)).toHaveLength(6); await btn(page, "Find a part").click(); await expect(page).toHaveURL(/#\/parts$/); await go(page, "/nearby"); await expect(page.locator(".rp-services .own button")).toHaveCount(4); await look(page, "home-nearby-many"); await go(page, "/home");
   // Both cards off: a search box at the top, and the bar has no Vehicle.
-  await btn(page, "Add").click(); await dlg(page).getByRole("switch", { name: "My vehicle" }).click(); await page.goBack(); await expect(dlg(page)).toHaveCount(0); await expect(btn(page, "Vehicle")).toHaveCount(0); await expect(btn(page, "What do you need?")).toBeVisible();
+  await btn(page, "Change").click(); await dlg(page).getByRole("switch", { name: "My vehicle" }).click(); await page.goBack(); await expect(dlg(page)).toHaveCount(0); await expect(btn(page, "Vehicle")).toHaveCount(0); await expect(btn(page, "What do you need?")).toBeVisible();
+});
+
+test("look: Nearby: three cards, a plus for two more, and five completely different ones", async ({ page }) => {
+  const row = () => page.locator(".rp-services button").evaluateAll((els) => els.map((e) => (e.getAttribute("aria-label") || e.textContent || "").trim())), fit = () => page.locator(".rp-services").evaluate((e) => [...e.querySelectorAll("button")].every((b) => { const r = b.getBoundingClientRect(); return r.left >= 0 && r.right <= innerWidth && r.width >= 47.5 && r.height >= 48 && b.scrollWidth <= b.clientWidth + 1; }));
+  await stand(page); await page.goto("/"); await btn(page, "Driver").click(); await dBtn(page, "Later").click(); await go(page, "/nearby"); await expect.poll(row).toEqual(["Fuel", "ATM", "Tolls", "Add a card", "More"]); await look(page, "home-cards-three");
+  await btn(page, "Add a card").click(); await expect(dlg(page).getByText("2 left")).toBeVisible(); await dBtn(page, "Add Hotel").click(); await expect(dlg(page).getByText("1 left")).toBeVisible(); await dBtn(page, "Done").click(); await expect.poll(row).toEqual(["Fuel", "ATM", "Tolls", "Hotel", "Add a card", "More"]); expect(await fit()).toBe(true);
+  await btn(page, "Add a card").click(); await dBtn(page, "Add Pharmacy").click(); await expect(dlg(page).getByText("Remove one first")).toBeVisible(); await dBtn(page, "Done").click(); await expect.poll(row).toEqual(["Fuel", "ATM", "Tolls", "Hotel", "Pharmacy", "More"]); expect(await fit()).toBe(true); await look(page, "home-cards-five");
+  // All five swapped for others, from the filter, and Home has the same.
+  await btn(page, "More").click(); await dBtn(page, "Change my cards").click(); await expect(dlg(page).getByRole("heading", { name: "Your cards" })).toBeVisible(); await look(page, "home-cards-sheet");
+  for (const [off, on] of [["Fuel", "Food"], ["ATM", "Police"], ["Tolls", "Beach"], ["Hotel", "Taxi"], ["Pharmacy", "Parking"]]) { await dBtn(page, `Remove ${off}`).click(); await dBtn(page, `Add ${on}`).click(); }
+  await dBtn(page, "Done").click(); await expect(dlg(page)).toHaveCount(0); await expect.poll(row).toEqual(["Food", "Police", "Beach", "Taxi", "Parking", "More"]); expect(await fit()).toBe(true); await page.reload(); await expect.poll(row).toHaveLength(6); await go(page, "/home"); await expect.poll(() => buttons(page)).toEqual(["Food", "Police", "Beach", "Taxi", "Parking", "Change"]);
 });
 
 test("look: start again asks which one, and never touches the vehicle", async ({ page }) => {
   await page.goto("/"); await btn(page, "Pedestrian").click(); await btn(page, "Add").click(); await dBtn(page, "Remove Bus").click(); await dBtn(page, "Start again").click(); await expect(dBtn(page, "Driver")).toBeVisible(); await look(page, "home-again"); await dBtn(page, "Close").click(); await expect.poll(() => listed(page)).toEqual(["Taxi", "ATM"]);
-  await dBtn(page, "Start again").click(); await dBtn(page, "Driver").click(); await expect.poll(() => listed(page)).toEqual(["Fuel", "Tolls", "Mechanic"]); await dBtn(page, "Done").click(); await expect(btn(page, "Vehicle")).toBeVisible();
+  await dBtn(page, "Start again").click(); await dBtn(page, "Driver").click(); await expect.poll(() => listed(page)).toEqual(["Fuel", "ATM", "Tolls"]); await dBtn(page, "Done").click(); await expect(btn(page, "Vehicle")).toBeVisible();
 });
 
 test("22 the Home goes with the account: another phone has it, signing out clears it, the next person never sees it", async ({ page }) => {

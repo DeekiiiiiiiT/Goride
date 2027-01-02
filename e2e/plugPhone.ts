@@ -46,7 +46,7 @@ export async function handedFile(name: RegExp) {
 export const underButtons = (page: Page) => page.evaluate(() => {
   const e = document.createElement("div"); e.style.cssText = "position:fixed;height:var(--safe-bottom)"; document.body.append(e); const floor = innerHeight - e.offsetHeight; e.remove(); if (innerHeight < screen.height - 100) return []; // the keyboard is up
   const top = [...document.querySelectorAll('[role="dialog"]')].pop() ?? document.querySelector(".rp-screen") ?? document.body, areas = [...top.querySelectorAll<HTMLElement>(".rp-body, .inner")], was = areas.map((a) => a.scrollTop); areas.forEach((a) => { a.scrollTop = a.scrollHeight; });
-  const low = [...top.querySelectorAll<HTMLElement>('button, a[href], label.rp-btn, input')].filter((b) => { const r = b.getBoundingClientRect(); return r.height > 0 && r.top < innerHeight && r.bottom > floor + 1; }).map((b) => `under the phone's buttons: ${(b.getAttribute("aria-label") || b.innerText || b.tagName).slice(0, 40)}`);
+  const low = [...top.querySelectorAll<HTMLElement>('button, a[href], label.rp-btn, input')].filter((b) => { const r = b.getBoundingClientRect(), /* Nearby's list slides behind the app's own bar: only what shows counts. */ end = Math.min(r.bottom, b.closest(".rp-near")?.getBoundingClientRect().bottom ?? r.bottom); return r.height > 0 && r.top < innerHeight && end > floor + 1; }).map((b) => `under the phone's buttons: ${(b.getAttribute("aria-label") || b.innerText || b.tagName).slice(0, 40)}`);
   areas.forEach((a, i) => { a.scrollTop = was[i]; }); return low;
 });
 type Ctx = BrowserContext & { newPage(): Promise<Page> };

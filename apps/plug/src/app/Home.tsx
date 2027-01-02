@@ -7,7 +7,7 @@ import { TabPage } from './BottomBar';
 import { CarPic, useComingPicture } from './CarPic';
 import { carName, type Mine } from './carBook';
 import { addId, buttonOf, changeHome, dropId, FIND_PART, MOST, moveId, sheetDue, sheetShown, startHome, useParts, type Started } from './homeStore';
-import { KINDS, useKinds } from './kinds';
+import { onMap, useKinds } from './kinds';
 import { OpenOrderCard } from './Orders';
 import { Btn, Icon, Round, Sheet, Tile, toast, useSheet, type SheetOf } from './parts';
 import { kmLabel } from './settings';
@@ -43,7 +43,7 @@ export function HomeScreen() {
   }, [home, none, has, auth.flagsLoaded, can.garage, show]);
   if (!home) return <Navigate to="/welcome" replace />;
   const big = !car && ids.length <= 3;
-  const tap = (id: string) => navigate(id === FIND_PART ? '/parts/find' : id === 'mechanic' ? mechanics.at() : `/nearby?show=${id}`);
+  const tap = (id: string) => navigate(id === FIND_PART ? '/parts' : id === 'mechanic' ? mechanics.at() : `/nearby?show=${id}`);
   const scan = () => open('/garage/add', 'Sign in to add your vehicle', 'directions_car', true);
   return (
     <>
@@ -54,7 +54,7 @@ export function HomeScreen() {
           <OpenOrderCard />
           <div className={`rp-homegrid ${big ? 'big' : ''}`} role="group" aria-label="Your buttons">
             {ids.map((id) => { const look = buttonOf(id)!; return <button key={id} type="button" className="rp-card" onClick={() => tap(id)}><Tile look={look} size="s56" />{look.label}</button>; })}
-            <button type="button" className="rp-card add" onClick={() => sheet.show('yours')}><i aria-hidden="true"><Icon name="add" /></i>Add</button>
+            <button type="button" className="rp-card add" onClick={() => sheet.show('yours')}><i aria-hidden="true"><Icon name={ids.length < MOST ? 'add' : 'edit'} /></i>{ids.length < MOST ? 'Add' : 'Change'}</button>
           </div>
           {car ? <CarCard onAdd={() => open('/garage/add', 'Sign in to add your vehicle', 'directions_car')} /> : null}
         </div>
@@ -85,10 +85,23 @@ function OwnCar({ mine, unit, onClick }: { mine: Mine; unit: 'km' | 'mi'; onClic
 }
 
 const Switch = ({ on, label, onClick }: { on: boolean; label: string; onClick: () => void }) => <button type="button" role="switch" aria-checked={on} aria-label={label} className="rp-toggle" onClick={onClick}><span /></button>;
+/** Their own five: take one off, put another on, change the order. On Home and on Nearby. Saved as it's changed. `map`: only what the map can show. */
+export function YourCards({ map }: { map?: boolean }) {
+  const { home, ids, can } = useParts(); if (!home) return null;
+  const full = ids.length >= MOST, more = [...onMap().map((k) => k.id), ...(can.mechanics && !map ? ['mechanic'] : []), ...(can.parts && !map ? [FIND_PART] : [])].filter((id) => !ids.includes(id) && buttonOf(id));
+  return <>
+    <ul className="rp-mine">{ids.map((id, n) => { const look = buttonOf(id)!; return (
+      <li key={id} className="rp-card"><Tile look={look} /><b className="rp-name">{look.label}</b>
+        <Round icon="arrow_upward" kind="soft" label={`Move ${look.label} up`} off={!n} onClick={() => changeHome({ ids: moveId(home.ids, ids, id, -1) })} />
+        <Round icon="arrow_downward" kind="soft" label={`Move ${look.label} down`} off={n === ids.length - 1} onClick={() => changeHome({ ids: moveId(home.ids, ids, id, 1) })} />
+        <Round icon="remove" kind="out" label={`Remove ${look.label}`} off={ids.length === 1} onClick={() => changeHome({ ids: dropId(home.ids, ids, id) })} /></li>); })}</ul>
+    <h3 className="rp-more">Add more<small role="status">{full ? 'Remove one first' : `${MOST - ids.length} left`}</small></h3>
+    <div className="rp-grid4">{more.map((id) => { const look = buttonOf(id)!; return <button key={id} type="button" className="rp-service" aria-label={`Add ${look.label}`} disabled={full} onClick={() => changeHome({ ids: addId(home.ids, ids, id) })}><span className="rp-plus"><Tile look={look} size="s56" /><i aria-hidden="true"><Icon name="add" /></i></span>{look.label}</button>; })}</div>
+  </>;
+}
 /** Which cards and buttons are on Home. Saved as it's changed. */
 function YourHome({ sheet }: { sheet: SheetOf<Open> }) {
-  const { home, ids, can } = useParts(); if (!home) return null;
-  const full = ids.length >= MOST, more = [...KINDS.map((k) => k.id), ...(can.parts ? [FIND_PART] : [])].filter((id) => !ids.includes(id) && buttonOf(id));
+  const { home, can } = useParts(); if (!home) return null;
   const cards: [string, ReactNode, boolean, () => void][] = [
     ...(can.go ? [['Where to?', <span key="t" className="rp-tile rp-tripsign" aria-hidden="true"><i /><i /></span>, home.trip, () => changeHome({ trip: !home.trip })] as [string, ReactNode, boolean, () => void]] : []),
     ...(can.garage ? [['My vehicle', <Tile key="c" look={{ ...CAR, tint: 'red' }} />, home.car, () => changeHome({ car: !home.car })] as [string, ReactNode, boolean, () => void]] : []),
@@ -96,14 +109,8 @@ function YourHome({ sheet }: { sheet: SheetOf<Open> }) {
   return (
     <Sheet title="Your Home" onClose={sheet.close} foot={<><button type="button" className="rp-btn second" style={{ flex: 'none' }} onClick={() => sheet.show('again')}><Icon name="refresh" />Start again</button><Btn onClick={sheet.close}>Done</Btn></>}>
       {cards.length ? <div className="rp-card rp-list" style={{ padding: '4px 16px' }}>{cards.map(([label, look, on, flip]) => <div key={label} className="rp-row">{look}<span className="mid rp-name">{label}</span><Switch on={on} label={label} onClick={flip} /></div>)}</div> : null}
-      <h3>Buttons</h3>
-      <ul className="rp-mine">{ids.map((id, n) => { const look = buttonOf(id)!; return (
-        <li key={id} className="rp-card"><Tile look={look} /><b className="rp-name">{look.label}</b>
-          <Round icon="arrow_upward" kind="soft" label={`Move ${look.label} up`} off={!n} onClick={() => changeHome({ ids: moveId(home.ids, ids, id, -1) })} />
-          <Round icon="arrow_downward" kind="soft" label={`Move ${look.label} down`} off={n === ids.length - 1} onClick={() => changeHome({ ids: moveId(home.ids, ids, id, 1) })} />
-          <Round icon="remove" kind="out" label={`Remove ${look.label}`} off={ids.length === 1} onClick={() => changeHome({ ids: dropId(home.ids, ids, id) })} /></li>); })}</ul>
-      <h3 className="rp-more">Add more<small role="status">{full ? 'Remove one first' : ''}</small></h3>
-      <div className="rp-grid4">{more.map((id) => { const look = buttonOf(id)!; return <button key={id} type="button" className="rp-service" aria-label={`Add ${look.label}`} disabled={full} onClick={() => changeHome({ ids: addId(home.ids, ids, id) })}><span className="rp-plus"><Tile look={look} size="s56" /><i aria-hidden="true"><Icon name="add" /></i></span>{look.label}</button>; })}</div>
+      <h3>Your cards</h3>
+      <YourCards />
     </Sheet>
   );
 }

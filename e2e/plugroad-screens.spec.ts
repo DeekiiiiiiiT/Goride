@@ -70,11 +70,11 @@ test("look: filter: what, open now, how far, must have; Back closes it; the addr
   const at = spot(), w = randomUUID().slice(0, 4); await stand(page, at);
   place(at, 200, "restaurant", `Open Food ${w}`, { opening: always, has: ["restroom"] }); place(at, 300, "restaurant", `Shut Food ${w}`, { opening: never }); place(at, 2500, "restaurant", `Far Food ${w}`, { opening: always, has: ["restroom"] }); place(at, 100, "atm", `Cash ${w}`);
   await go(page, "/nearby"); await expect.poll(() => rows(page)).toHaveLength(4); await go(page, "/nearby?show=food"); await expect.poll(() => rows(page)).toEqual([`Open Food ${w}`, `Shut Food ${w}`, `Far Food ${w}`]);
-  await btn(page, "More").click(); const sheet = page.getByRole("dialog", { name: "Filter" }); await expect(sheet.getByRole("button", { name: "Show 3 places" })).toBeVisible(); await look(page, "r-filter");
-  await sheet.getByRole("switch", { name: "Open now" }).click(); await expect(sheet.getByRole("button", { name: "Show 2 places" })).toBeVisible(); await sheet.getByRole("button", { name: "1 km" }).click(); await expect(sheet.getByRole("button", { name: "Show 1 place" })).toBeVisible();
-  await sheet.getByRole("group", { name: "It must have" }).getByRole("button", { name: "Restroom" }).click(); await sheet.getByRole("button", { name: "Show 1 place" }).click(); await expect(sheet).toHaveCount(0); await expect.poll(() => rows(page)).toEqual([`Open Food ${w}`]); await page.reload(); await expect.poll(() => rows(page)).toEqual([`Open Food ${w}`]);
-  await btn(page, /^More/).click(); await expect(sheet).toBeVisible(); await page.goBack(); await expect(sheet).toHaveCount(0); await expect(page).toHaveURL(/open=1/);
-  await btn(page, /^More/).click(); await sheet.getByRole("group", { name: "It must have" }).getByRole("button", { name: "Parking" }).click(); await sheet.getByRole("button", { name: "Show 0 places" }).click(); await expect(page.getByText("Nothing matches")).toBeVisible(); await look(page, "r-nothing"); await btn(page, "Clear filters").click(); await expect.poll(() => rows(page)).toHaveLength(3);
+  await btn(page, "More").click(); const sheet = page.getByRole("dialog", { name: "What are you looking for?" }); await expect(sheet.getByRole("button", { name: "Show 3 places" })).toBeVisible(); await look(page, "r-filter");
+  await sheet.getByRole("switch", { name: "Open now" }).click(); await expect(sheet.getByRole("button", { name: "Show 2 places" })).toBeVisible(); 
+  await sheet.getByRole("group", { name: "It must have" }).getByRole("button", { name: "Restroom" }).click(); await sheet.getByRole("button", { name: "Show 2 places" }).click(); await expect(sheet).toHaveCount(0); await btn(page, "2 km").click(); await expect.poll(() => rows(page)).toEqual([`Open Food ${w}`]); await page.reload(); await expect.poll(() => rows(page)).toEqual([`Open Food ${w}`]);
+  await btn(page, /^More/).click(); await expect(sheet).toBeVisible(); await page.goBack(); await expect(sheet).toHaveCount(0); await expect(page).toHaveURL(/open=1/); await btn(page, "2 km").click(); await expect(page).toHaveURL(/far=2000/);
+  await btn(page, /^More/).click(); await sheet.getByRole("group", { name: "It must have" }).getByRole("button", { name: "Parking" }).click(); await sheet.getByRole("button", { name: "Show 0 places" }).click(); await expect(page.getByText("Nothing matches")).toBeVisible(); await look(page, "r-nothing"); await btn(page, "Clear filters").click(); await expect.poll(() => rows(page)).toHaveLength(2); await btn(page, "4 km").click(); await expect.poll(() => rows(page)).toHaveLength(3);
   // The whole list, then the map again.
   await btn(page, "Show the full list").press("Enter"); await expect(btn(page, "Show the map")).toBeVisible(); await look(page, "r-full-list"); await btn(page, "Show the map").press("Enter"); await expect(btn(page, "Add a place").first()).toBeVisible();
 });
@@ -84,12 +84,13 @@ test("the map: a pin picks one place, Show all brings the rest back", async ({ p
   await go(page, "/nearby"); await expect.poll(() => rows(page)).toHaveLength(2); await page.locator(".rp-pin").and(page.getByRole("button", { name: `<b>Cash</b> ${w}` })).click(); await expect.poll(() => rows(page)).toEqual([`<b>Cash</b> ${w}`]); await look(page, "r-picked"); await btn(page, "Show all").click(); await expect.poll(() => rows(page)).toHaveLength(2);
 });
 
-test("look: location off: a town instead, then changed back", async ({ page }) => {
-  const at = spot(), w = `Zed${randomUUID().slice(0, 4)}`; town(at, `${w} Town`); place(at, 300, "taxi_stand", `Stand ${w}`);
-  await page.goto("/"); await btn(page, "Pedestrian").click(); await near(page); await expect(page.getByText("Where are you?")).toBeVisible(); await look(page, "r-no-location"); await btn(page, "Use my location").click(); await said(page, "Location is off");
-  await btn(page, "Choose a town").click(); await page.getByRole("textbox", { name: "Choose a town" }).fill("qqqq"); await expect(page.getByText("No town by that name")).toBeVisible(); await page.getByRole("textbox", { name: "Choose a town" }).fill(w); await expect(page.locator("[data-live-row=town]")).toContainText("Manchester"); await look(page, "r-town"); await page.locator("[data-live-row=town]").click();
-  await expect.poll(() => rows(page)).toEqual([`Stand ${w}`]); await expect(page.getByText(`${w} Town`)).toBeVisible(); await expect(row(page, `Stand ${w}`)).toContainText("300 m"); await look(page, "r-in-town"); await page.reload(); await expect.poll(() => rows(page)).toEqual([`Stand ${w}`]);
-  await btn(page, "Change").click(); await expect(page).toHaveURL(/town/); await btn(page, "Go back").click(); await stand(page, at); await btn(page, "My location").click(); await expect(page.getByText(`${w} Town`)).toHaveCount(0); await expect.poll(() => rows(page)).toEqual([`Stand ${w}`]);
+test("look: location off: only the phone's own place will do, and nowhere to pick one", async ({ page }) => {
+  const at = spot(), w = randomUUID().slice(0, 4); place(at, 300, "taxi_stand", `Stand ${w}`);
+  // An older app kept a town they had picked.
+  await page.goto("/"); await page.evaluate((t) => localStorage.setItem("plug-town", JSON.stringify(t)), { id: "JM1", name: "Old Town", area: null, ...at }); await page.reload();
+  await btn(page, "Pedestrian").click(); await near(page); await expect(page.getByText("Where are you?")).toBeVisible(); await expect(page.getByRole("button", { name: /town|Change/i })).toHaveCount(0); await expect(page.getByText("Old Town")).toHaveCount(0); expect(await page.evaluate(() => localStorage.getItem("plug-town"))).toBeNull(); await look(page, "r-no-location");
+  await btn(page, "Use my location").click(); await said(page, "Location is off"); await go(page, "/town"); await expect(page).toHaveURL(/nearby/);
+  await stand(page, at); await btn(page, "Use my location").click(); await expect.poll(() => rows(page)).toEqual([`Stand ${w}`]);
 });
 
 test.describe("abroad", () => {
@@ -98,10 +99,10 @@ test.describe("abroad", () => {
     const who = await person("Bajan Test"); await stand(page, { lat: 13.1, lng: -59.6 });
     await page.goto("/"); await btn(page, "Pedestrian").click(); await near(page); await expect(page.getByText("Roam Plug isn't in Barbados yet")).toBeVisible(); await look(page, "r-not-yet"); await btn(page, "Tell me when it is").click();
     await expect(page.getByText("Sign in and we'll tell you when Roam Plug is in Barbados")).toBeVisible(); await signIn(page, who); await expect.poll(() => sql(`select country from explorer.country_interest where user_id = ${lit(who.id)}`)).toBe("BB"); await expect(page).toHaveURL(/country/);
-    await btn(page, /Look around Jamaica/).click(); await expect(page).toHaveURL(/nearby|home/); await go(page, "/nearby"); await expect(page.getByText("Where in Jamaica?")).toBeVisible(); await btn(page, "Choose a town").click(); await expect(page).toHaveURL(/town/);
+    await btn(page, /Look around Jamaica/).click(); await expect(page).toHaveURL(/nearby|home/); await go(page, "/nearby"); await expect(page.getByText("This works when you're in Jamaica")).toBeVisible(); await expect(page.getByRole("group", { name: "How far" })).toHaveCount(0);
   });
   test("location off and the phone's clock is abroad: asked which country", async ({ page }) => {
-    await page.goto("/"); await btn(page, "Pedestrian").click(); await near(page); await expect(page.getByRole("heading", { level: 1 })).toHaveText("Where are you?"); await look(page, "r-country"); await btn(page, /Jamaica/).click(); await expect(page).toHaveURL(/nearby/); await expect(btn(page, "Choose a town")).toBeVisible();
+    await page.goto("/"); await btn(page, "Pedestrian").click(); await near(page); await expect(page.getByRole("heading", { level: 1 })).toHaveText("Where are you?"); await look(page, "r-country"); await btn(page, /Jamaica/).click(); await expect(page).toHaveURL(/nearby/); await expect(btn(page, "Use my location")).toBeVisible();
   });
 });
 
@@ -174,7 +175,7 @@ test("add a place: too unsure where the phone is, and location off", async ({ pa
 test("look: one search: kinds, towns, places, parts, nothing", async ({ page }) => {
   const at = spot(), w = `Qz${randomUUID().slice(0, 5)}`; await stand(page, at); town(at, `${w}ville`); place(at, 500, "supermarket", `${w} Market 100%`); await go(page, "/nearby"); await btn(page, "Search").click(); await expect(btn(page, "Beach")).toBeVisible(); await look(page, "r-search"); const box = page.getByRole("textbox", { name: "Search" });
   await box.fill(w.toLowerCase()); await expect(row(page, `${w} Market 100%`)).toContainText("500 m"); await expect(page.locator("[data-live-row=town]")).toContainText(`${w}ville`); await look(page, "r-search-found"); await row(page, `${w} Market 100%`).click(); await btn(page, "Go back").click(); await expect(box).toHaveValue(w.toLowerCase());
-  await box.fill("100%"); await expect(row(page, `${w} Market 100%`)).toBeVisible(); await box.fill("toil"); await page.locator(".rp-row", { hasText: "Restroom" }).first().click(); await expect(page).toHaveURL(/show=restroom/); await page.goBack(); await box.fill("zzqqxx"); await expect(page.getByText("Nothing found")).toBeVisible(); await look(page, "r-search-none"); await page.getByText("Search parts for").click(); await expect(page.getByRole("textbox", { name: "Part name or number" })).toHaveValue("zzqqxx");
+  await box.fill("100%"); await expect(row(page, `${w} Market 100%`)).toBeVisible(); await box.fill("toil"); await page.locator(".rp-row", { hasText: "Restroom" }).first().click(); await expect(page).toHaveURL(/show=restroom/); await page.goBack(); await box.fill("zzqqxx"); await expect(page.getByText("Nothing found near you")).toBeVisible(); await look(page, "r-search-none"); await page.getByText("Search your car's parts for").click(); await expect(page).toHaveURL(/parts\?q=zzqqxx$/); await expect(page.getByText("Add your vehicle to see its parts")).toBeVisible();
 });
 
 test("no signal, server down, too many: says so, keeps the last list, loads again by itself", async ({ page }) => {
@@ -185,7 +186,7 @@ test("no signal, server down, too many: says so, keeps the last list, loads agai
 
 test("old links still open the right page, and the bar goes everywhere", async ({ page }) => {
   await stand(page, spot()); for (const [from, to] of [["/explore", /nearby/], ["/explore/list", /nearby/], ["/gps", /home|welcome/], ["/signup", /signin/], ["/otp", /signin/], ["/map/pin", /add/], ["/tolls", /show=tolls/], ["/account", /\/me/], ["/parts/results", /#\/parts$/], ["/nothing-here", /home|welcome/]] as const) { await go(page, from); await expect(page, from).toHaveURL(to); }
-  await go(page, "/nearby"); await expect(page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Me", exact: true })).toBeVisible(); await btn(page, "Help").last().click(); await expect(page.getByRole("link", { name: "Call Police, 119" })).toBeVisible(); await btn(page, "Go").click(); await expect(btn(page, "Where to?")).toBeVisible(); await go(page, "/settings"); await expect(page.locator("[data-plug-screen]")).toBeVisible();
+  await go(page, "/nearby"); await expect(page.getByRole("navigation", { name: "Main" }).getByRole("button", { name: "Me", exact: true })).toBeVisible(); await btn(page, "Help").last().click(); await expect(btn(page, "Share where I am")).toBeVisible(); await btn(page, "Go").click(); await expect(btn(page, "Where to?")).toBeVisible(); await go(page, "/settings"); await expect(page.locator("[data-plug-screen]")).toBeVisible();
 });
 
 test("look: dark", async ({ page }) => {
@@ -193,8 +194,8 @@ test("look: dark", async ({ page }) => {
   await page.goto("/"); await expect(btn(page, "Pedestrian")).toBeVisible(); await expect(page.locator("html")).toHaveClass(/dark/); await look(page, "d-welcome"); await btn(page, "Pedestrian").click(); await near(page); await expect(row(page, `Night ${w}`)).toBeVisible(); await look(page, "d-nearby"); await btn(page, "More").click(); await look(page, "d-filter"); await page.goBack(); await go(page, `/places/${id}`); await expect(page.getByText("$178.40")).toBeVisible(); await look(page, "d-place"); await go(page, "/signin"); await expect(page.getByRole("checkbox")).toBeVisible(); await look(page, "d-signin"); await go(page, "/me"); await look(page, "d-me"); await go(page, "/add"); await look(page, "d-add");
 });
 test("abroad and only looking around: opened again, it doesn't ask again", async ({ page }) => {
-  await stand(page, { lat: 25.76, lng: -80.19 }); await page.goto("/"); await btn(page, "Pedestrian").click(); await near(page); await btn(page, "Look around Jamaica").click(); await expect(page.getByText("Where in Jamaica?")).toBeVisible();
-  await page.goto("about:blank"); await page.goto("/"); await near(page); await expect(page.getByText("Where in Jamaica?")).toBeVisible(); await page.waitForTimeout(1500); await expect(page).toHaveURL(/nearby/);
+  await stand(page, { lat: 25.76, lng: -80.19 }); await page.goto("/"); await btn(page, "Pedestrian").click(); await near(page); await btn(page, "Look around Jamaica").click(); await expect(page.getByText("This works when you're in Jamaica")).toBeVisible();
+  await page.goto("about:blank"); await page.goto("/"); await near(page); await expect(page.getByText("This works when you're in Jamaica")).toBeVisible(); await page.waitForTimeout(1500); await expect(page).toHaveURL(/nearby/);
 });
 test("one person's tick isn't the next one's: signed out, the box is asked again", async ({ page }) => {
   const who = await person("First Test"); await page.goto("/#/signin"); await signIn(page, who); await expect.poll(() => sql(`select (consent_at is not null)::text from explorer.profile where user_id = ${lit(who.id)}`)).toBe("true");
@@ -205,7 +206,7 @@ test("look: driver or pedestrian: neither is chosen, a driver gets the driver's 
   await page.goto("/"); await expect(page.getByRole("heading", { name: "Are you a driver or a pedestrian?" })).toBeVisible(); for (const b of ["Driver", "Pedestrian"]) await expect(btn(page, b)).toBeVisible();
   const [a, b] = await Promise.all(["Driver", "Pedestrian"].map((n) => btn(page, n).boundingBox())); expect([a!.width, a!.height, a!.y]).toEqual([b!.width, b!.height, b!.y]); await look(page, "r-who");
   await btn(page, "Driver").click(); await page.getByRole("dialog").getByRole("button", { name: "Later" }).click(); await btn(page, "Fuel").click(); await expect(page).toHaveURL(/nearby\?show=fuel/); await expect.poll(() => rows(page)).toEqual([`Fuel ${w}`]);
-  await page.goto("about:blank"); await page.goto("/"); await expect(page).toHaveURL(/home/); await expect(btn(page, "Mechanic")).toBeVisible(); await expect(page.getByRole("dialog")).toHaveCount(0);
+  await page.goto("about:blank"); await page.goto("/"); await expect(page).toHaveURL(/home/); await expect(btn(page, "Tolls")).toBeVisible(); await expect(page.getByRole("dialog")).toHaveCount(0);
 });
 test("signed in from the first page: still asked, with no Sign in button; opened before the question existed: asked once", async ({ page }) => {
   const who = await person("New Test"); await page.goto("/"); await btn(page, "Sign in").click(); await signIn(page, who); await expect(btn(page, "Driver")).toBeVisible(); await expect(btn(page, "Sign in")).toHaveCount(0); await btn(page, "Driver").click(); await expect(page).toHaveURL(/home/);

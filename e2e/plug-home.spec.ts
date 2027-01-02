@@ -1,7 +1,7 @@
 import { expect, test } from '@playwright/test';
 import { standIn } from './plug-stand-in';
 
-const TYPES = [['Taxi stand', 'taxi_stand'], ['Food', 'restaurant'], ['Restroom', 'public_restroom'], ['ATM', 'atm'], ['Pharmacy', 'pharmacy'], ['Shop', 'shop'], ['Gas station', 'gas_station'], ['Mechanic', 'mechanic_garage'], ['Parking', 'parking'], ['Hospital', 'hospital'], ['Police', 'police_station'], ['Something else', 'other_place']] as const;
+const TYPES = [['Taxi stand', 'taxi_stand'], ['Food', 'restaurant'], ['Restroom', 'public_restroom'], ['ATM', 'atm'], ['Pharmacy', 'pharmacy'], ['Shop', 'shop'], ['Gas station', 'gas_station'], ['Parking', 'parking'], ['Hospital', 'hospital'], ['Police', 'police_station'], ['Something else', 'other_place']] as const;
 
 test.beforeEach(async ({ page }) => {
   await standIn(page, { persist: true });
@@ -15,8 +15,8 @@ test('Nearby opens on the everyday things, then on the one picked', async ({ pag
   await expect(rows).toHaveCount(1);
   await expect(rows).toContainText('$210.00');
   await page.goto('/#/nearby?show=mechanic');
-  await expect(page.getByText('Know a good one?')).toBeVisible();
-  await expect(page.getByRole('button', { name: 'Add a place' }).last()).toBeVisible();
+  await expect(page.getByText('Nothing close by right now')).toBeVisible();
+  await expect(page.getByRole('region', { name: 'Places near you' }).getByRole('button', { name: 'Add a place' })).toHaveCount(0);
 });
 
 test('each kind of place is sent with its details', async ({ page }) => {

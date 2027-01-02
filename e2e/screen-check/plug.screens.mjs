@@ -68,7 +68,7 @@ export default {
     // Not here: /fuel is a full-screen camera, so its bars are see-through on purpose (e2e/plugroad-pump.spec.ts checks it).
     page('go', '/go'),
     page('go-find', '/go/find', { search: true }),
-    page('help', '/sos', { numbers: true }),
+    page('help', '/sos'),
     page('help-tyres', '/sos/tyre'),
     page('me', '/me', { fits: phones }),
     page('orders-and-holds', '/me/orders'),
@@ -82,7 +82,6 @@ export default {
     page('nearby', '/nearby?show=fuel', { frame: { ...frame, scroll: '.rp-near .rp-list' } }),
     page('search', '/search', { search: true }),
     page('parts', '/parts'),
-    page('find-part', '/parts/find', { search: true }),
     page('mechanics', '/mechanics'),
     page('problem', '/mechanics/problem'),
     page('me-signed-out', '/me', { account: null }),

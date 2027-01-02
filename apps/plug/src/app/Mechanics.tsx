@@ -51,7 +51,7 @@ export function MechanicsScreen() {
       foot={ask.data && (list!.length || ask.data.problems) ? <Btn onClick={() => { if (n) navigate('/mechanics/shops'); else toast('Pick what you need first'); }}>{n ? <b className="rp-n">{n}</b> : null}Find a shop</Btn> : undefined}>
       {!road.code || (!ask.data && !ask.failed) ? <Waiting rows={4} tall={96} label="Loading services" />
         : ask.failed ? <Failed title={ask.status === 429 ? TOO_FAST : "Couldn't load services"} again={ask.again} />
-          : none ? <Say look={MECHANIC} title="No shops here yet"><Btn kind="second" icon="map" onClick={map}>See mechanics on the map</Btn></Say> : (
+          : none ? <Say look={MECHANIC} title="No shops here yet" /> : (
             <>
               {ask.data!.problems ? <button type="button" className="rp-card rp-wrong" onClick={() => navigate('/mechanics/problem')}><Tile look={PROBLEM} size="s56" /><span className="mid"><b className="rp-name">Something's wrong</b>{wrong ? <span className="rp-sub">{areaOf(wrong.area).label}</span> : null}</span><span className={`go ${wrong ? 'on' : ''}`}><Icon name={wrong ? 'check' : 'arrow_forward'} /></span></button> : null}
               {list!.length ? <><h2 className="rp-ask">Services</h2>

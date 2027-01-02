@@ -40,10 +40,10 @@ function useWhere() {
 }
 
 export function GoScreen() {
-  const { code, pack, at, fix, fixState, town } = useWhere(); const [params] = useSearchParams(); const navigate = useNavigate(); const sheet = useSheet<'suggest'>(); const picked = params.get('from');
+  const { code, pack, at, fix, fixState } = useWhere(); const [params] = useSearchParams(); const navigate = useNavigate(); const sheet = useSheet<'suggest'>(); const picked = params.get('from');
   const ask = useServer<GoBody>(code && (picked || at) ? goAsk(code, picked, picked ? null : at) : null, 'plug-go-last'); const { kept } = useSavedThings();
   const from = ask.data?.from || null; const looking = Boolean(!ask.data && !ask.failed && (picked || at || fixState === 'asking' || fixState === 'idle'));
-  const sub = !from ? null : picked || town ? from.area : ask.data?.near?.id === from.id ? 'My location' : 'Nearest to you';
+  const sub = !from ? null : picked ? from.area : ask.data?.near?.id === from.id ? 'My location' : 'Nearest to you';
   const towns = ask.data ? cheapest(ask.data.to, ask.data.buses || []) : []; const keptTrips = kept ? [...kept.routes.map((t) => <TripRow key={t.id} trip={t} pack={pack} />), ...kept.buses.map((b) => <BusRow key={b.id} bus={b} pack={pack} />)] : [];
   return (
     <>

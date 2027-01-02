@@ -204,6 +204,8 @@ test("no signal: what was near last time can still be opened", async ({ page }) 
   await page.route("**/explorer/**", drop);
   await page.route("**/platform-catalog/**", drop);
   await page.goto("/#/garage");
+  // Nearby asks for the car too. When that answer came in time, Vehicle opens from it, which is right; here it never came.
+  await page.evaluate(() => { for (const key of Object.keys(localStorage)) if (key.endsWith("vehicle")) localStorage.removeItem(key); });
   await page.reload();
   await blocked(page);
   await shot(page, "stations-button");

@@ -177,6 +177,8 @@ test("a car asks for its picture: one for everyone with that car and colour, and
   const ai = (on: boolean) => sql(`update public.kv_store_37f42386 set value = jsonb_set(value::jsonb, '{ai_vehicle_pictures}', '${on}') where key = 'vehicle_pictures:settings'`), was = sql("select value ->> 'ai_vehicle_pictures' from public.kv_store_37f42386 where key = 'vehicle_pictures:settings'") === "true";
   try {
     ai(true);
+    // A picture an earlier run asked for would answer for this one.
+    sql("update explorer.user_vehicle set picture_id = null where picture_id in (select id from public.vehicle_picture where model = 'roomy' and color = 'white' and queued_by_org like 'plug:%'); delete from public.vehicle_picture where model = 'roomy' and color = 'white' and queued_by_org like 'plug:%'");
     sql(`update explorer.user_vehicle set color = ${lit(color)} where id in (${ids})`); expect([pic(a), pic(c)]).toEqual(["none true", "none false"]);
     await run(); const first = pic(a); expect(first).toMatch(/^[0-9a-f-]{36} false$/); expect(pic(b)).toBe(first); expect(pic(c)).toBe("none false");
     expect(sql(`select model || ' ' || color || ' ' || (queued_by_org is null or queued_by_org not like '%${a.p.id}%') from public.vehicle_picture where id = ${lit(first.slice(0, 36))}`)).toBe("roomy white true");

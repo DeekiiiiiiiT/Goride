@@ -43,7 +43,7 @@ test("look s1: ask, yes, held, sold from the hold, picked up", async ({ page }) 
 for (const [reason, label, words] of [["sold", "Just sold", "Just sold"], ["not_enough", "Not that many", "Not that many"], ["cant_hold", "Can't hold it", "They can't hold it"], ["not_sure", "Not sure it's the right part", "Not sure it's the right part"]] as const) test(`${reason === "sold" ? "look " : ""}s2: no, ${reason}`, async ({ page }) => {
   const s = await shop(), c = await customer(); const id = await ask(c, s); const w = await partners(page, s.owner, "/holds"); await btn(w, "No to Andre Brown").click(); await expect(sheet(w)).toContainText("Why not?"); if (reason === "sold") await look(w, "hold-k5");
   await sBtn(w, label).click(); await toast(w, "The customer was told"); await expect(w.getByRole("region", { name: "Asking" })).toHaveCount(0); expect(sql(`select status || ' ' || reason || ' ' || (customer_name is null)::text from partners.hold_ask where id = ${lit(id)}`)).toBe(`no ${reason} true`);
-  await plug(page, c, `/me/holds/${id}`); await expect(state(page)).toContainText("They said no"); await expect(state(page)).toContainText(words); if (reason === "sold") await look(page, "hold-k2-no"); await btn(page, "Other shops that have it").click(); await expect(page).toHaveURL(/parts\/find\?q=Front/); await w.context().close();
+  await plug(page, c, `/me/holds/${id}`); await expect(state(page)).toContainText("They said no"); await expect(state(page)).toContainText(words); if (reason === "sold") await look(page, "hold-k2-no"); await btn(page, "Other shops that have it").click(); await expect(page).toHaveURL(/parts\?near=1&q=Front/); await w.context().close();
 });
 
 test("look s3: nobody answers in 30 minutes: ended for both", async ({ page }) => {
@@ -120,7 +120,7 @@ test("s14, s22: the shop changes it and lets it go: told in Alerts, which opens 
 });
 test("s22: the alert's page, signed out; and someone else's hold", async ({ page }) => {
   only("phone"); const s = await shop(), c = await customer(), other = await customer("Bob Test"); const id = await ask(c, s); await plug(page, null, `/me/holds/${id}`); await expect(page.getByRole("heading", { name: "Sign in to see your hold" })).toBeVisible(); await look(page, "hold-out"); await page.goto(`${PLUG}/#/me/holds`); await expect(page.getByRole("heading", { name: "Sign in to see your orders and holds" })).toBeVisible();
-  await plug(page, other, `/me/holds/${id}`); await expect(page.getByRole("heading", { name: "We couldn't find that hold" })).toBeVisible(); await btn(page, /^Orders and holds/).click(); await expect(page.getByRole("heading", { name: "Nothing asked for yet" })).toBeVisible(); await look(page, "hold-none"); await btn(page, "Find a part").click(); await expect(page).toHaveURL(/parts\/find/);
+  await plug(page, other, `/me/holds/${id}`); await expect(page.getByRole("heading", { name: "We couldn't find that hold" })).toBeVisible(); await btn(page, /^Orders and holds/).click(); await expect(page.getByRole("heading", { name: "Nothing asked for yet" })).toBeVisible(); await look(page, "hold-none"); await btn(page, "Find a part").click(); await expect(page).toHaveURL(/#\/parts$/);
 });
 
 test("look s24: no signal: ask, the list and its age, answering", async ({ page }) => {

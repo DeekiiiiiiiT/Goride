@@ -93,11 +93,11 @@ test("look: the parts list, In stock only, the car's year (11)", async ({ page }
   await at(page, "/parts/results", { car: p.car }); await expect(page).toHaveURL(/#\/parts$/); await expect(page.getByText("Blue Roomy")).toBeVisible(); await expect(page.getByText("2018 Toyota Roomy")).toBeVisible(); const pads = page.locator("[data-live-row=part]").filter({ hasText: `Front pads ${p.w}` }), swap = page.locator("[data-live-row=part]").filter({ hasText: `Akebono pads ${p.w}` });
   await expect(pads).toContainText("In 2 shops · from $3,200"); await expect(page.getByRole("heading", { name: "Not in a shop right now" })).toHaveCount(1); await expect(swap).toBeVisible(); await look(page, "k2-list");
   await page.getByRole("switch", { name: "In stock only" }).click(); await expect(swap).toHaveCount(0); await expect(pads).toBeVisible(); await look(page, "k2-in-stock"); await pads.click(); await expect(page).toHaveURL(new RegExp(p.pads)); await btn(page, "Go back").click(); await expect(page).toHaveURL(/#\/parts$/); await expect(page.getByRole("switch", { name: "In stock only" })).toBeChecked();
-  await btn(page, "Search all shops").first().click(); await expect(search(page)).toBeFocused(); await expect(page.getByRole("tab", { name: "All shops" })).toHaveAttribute("aria-selected", "true");
+  await expect(page.getByRole("tab")).toHaveCount(0); await expect(page.getByText(/all shops|every shop/i)).toHaveCount(0);
 });
 test("a part for 2016 to 2018 isn't in a 2020 car's list, and says ask (11)", async ({ page }) => {
   const p = parts(); await at(page, "/parts/results", { car: p.car, year: 2020 }); await expect(page.getByText("No parts listed for this car yet")).toBeVisible(); await look(page, "k2-empty");
-  await btn(page, "Search all shops").last().click(); await expect(search(page)).toBeVisible();
+  await expect(btn(page, "Search your car's parts")).toHaveCount(0);
   await page.goto(`/#/parts/${p.pads}`); await expect(list(page, "Part").getByText("Ask the shop if it fits")).toBeVisible(); await expect(page.getByText("Fits your car")).toHaveCount(0);
 });
 
@@ -105,27 +105,28 @@ test("look: before its ID label is in, a part is never said to fit; once it is, 
   const p = parts(); const a = await shop(near, "Label Shop"); link(await a.item({ name: `Pads ${p.w}`, price: 4500 }), p.pads); await owner(page, p.car, 2017, "later");
   await at(page, "/parts"); const listed = page.locator('[data-live-row="part"]').filter({ hasText: `Front pads ${p.w}` }); await expect(listed).toContainText("Ask the shop if it fits"); await look(page, "k4-no-label"); await listed.click();
   await expect(list(page, "Part").getByText("Not checked for your car")).toBeVisible(); await expect(list(page, "ID label").getByRole("button", { name: "Take a photo" })).toBeVisible(); await expect(page.getByText("Fits your car")).toHaveCount(0); await expect(page.getByText("Label Shop")).toBeVisible();
-  await page.goto("/#/parts/find"); await search(page).fill(`pads ${p.w}`); await expect(row(page, "Pads")).toContainText("Ask the shop if it fits");
   sql(`update explorer.user_vehicle set label_state = 'confirmed' where catalog_variant_id = ${lit(p.car)}`); await page.goto(`/#/parts/${p.pads}`); await page.reload(); await expect(list(page, "Part").getByText("Fits your car")).toBeVisible(); await page.goto("/#/parts"); await expect(listed).toBeVisible(); await expect(listed).not.toContainText("Ask the shop");
 });
 
-test("look: find a part by name or number; what fits is marked (13, 14, 27)", async ({ page }) => {
-  const p = parts(); const a = await shop(near, "<b>Bold</b> & Shop"), b = await shop(mid, "Find Shop Two"); link(await a.item({ name: `Brake pads ${p.w}`, brand: "Toyota", partNumber: `04465-${p.w}`, price: 4500 }), p.pads); await b.item({ name: `Brake pads ${p.w} 100%`, brand: "NiBK", price: 3200 }); await b.item({ name: `Old <i>horn</i> ${p.w}`, price: null, condition: "used" });
-  await at(page, "/parts/find", { car: p.car }); await expect(page.getByText("Search every shop on Roam Plug")).toBeVisible(); await look(page, "k3-start"); await search(page).fill("br"); await expect(page.getByText("Type 3 letters or more")).toBeVisible();
-  await search(page).fill(`pads ${p.w}`); await expect(row(page, "Brake pads")).toHaveCount(2); await expect(row(page, "<b>Bold</b> & Shop")).toContainText("Fits your car"); await expect(row(page, "NiBK")).toContainText("Ask the shop if it fits"); await look(page, "k3-found");
-  await search(page).fill(`04465${p.w}`); await expect(row(page, "Brake pads")).toHaveCount(1); await search(page).fill(`${p.w} 100%`); await expect(row(page, "NiBK")).toHaveCount(1); await expect(row(page, "Toyota")).toHaveCount(0); await search(page).fill(`${p.w} %_%`); await expect(page.getByText("No shop has this right now")).toBeVisible();
-  await search(page).fill(`horn ${p.w}`); await expect(row(page, "Old <i>horn</i>")).toContainText("Ask for the price"); await row(page, "Old <i>horn</i>").getByRole("button").click(); await expect(page.getByRole("heading", { level: 1 })).toHaveText("Find Shop Two"); await expect(row(page, "Old <i>horn</i>")).toBeVisible();
-  await btn(page, "Go back").click(); await expect(search(page)).toHaveValue(`horn ${p.w}`); await expect(row(page, "Old <i>horn</i>")).toBeVisible(); await btn(page, "Clear search").click(); await expect(search(page)).toBeFocused();
+test("look: search only my car's parts, by name, maker or number (13, 14, 27)", async ({ page }) => {
+  const p = parts(); const a = await shop(near, "<b>Bold</b> & Shop"); link(await a.item({ name: `Brake pads ${p.w}`, price: 4500 }), p.pads); await a.item({ name: `Civic bumper ${p.w}`, price: 3200 }); const part = page.locator("[data-live-row=part]"); const filter = another(p.car, `Oil filter ${p.w}`, "engine-components");
+  await at(page, "/parts", { car: p.car }); await expect(part).toHaveCount(4); await btn(page, "Search your car's parts").click(); await expect(search(page)).toBeFocused(); await look(page, "k3-start");
+  for (const [q, n] of [["front PAD", 1], ["pads", 3], ["akebono pads", 1], [`04${p.w}1`, 1], [`04-${p.w}-1`, 1], [filter.slice(0, 8), 1], ["toyota", 2]] as const) { await search(page).fill(q); await expect(part, q).toHaveCount(n); } await search(page).fill("front pads"); await expect(part).toHaveCount(1); await expect(part).toContainText("In 1 shop · $4,500"); await look(page, "k3-found");
+  // What the same shop has for another car never comes up.
+  await search(page).fill("bumper"); await expect(page.getByText("Nothing like that for your car")).toBeVisible(); await expect(page.getByText("Civic")).toHaveCount(0); expect(asks.filter((x) => x.includes("/find-parts"))).toEqual([]); await look(page, "k3-none"); await btn(page, "See all parts").click(); await expect(part).toHaveCount(4);
+  // Sent here from a service or a hold, with its own words for the part: the closest ones, and nobody is told it wasn't there.
+  await at(page, "/parts?near=1&q=Inspect%20oil%20filter", { car: p.car }); await page.reload(); await expect(part).toHaveCount(1); await expect(part).toContainText("Oil filter"); await btn(page, "Clear search").click(); await btn(page, "Clear search").click(); await expect(part).toHaveCount(4);
+  await btn(page, "Search your car's parts").click(); await search(page).fill("filter"); await expect(part).toHaveCount(1); await part.click(); await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Oil filter ${p.w}`); await btn(page, "Go back").click(); await expect(search(page)).toHaveValue("filter"); await expect(part).toHaveCount(1); await btn(page, "Clear search").click(); await expect(search(page)).toBeFocused(); await expect(part).toHaveCount(4); await btn(page, "Clear search").click(); await expect(search(page)).toHaveCount(0); await expect(page.getByRole("heading", { name: "Find a part" })).toBeVisible();
 });
 test("a page opens at its top, and back returns to where the list was", async ({ page }) => {
-  const p = parts(); const a = await shop(near, "Scroll Shop"); for (let i = 0; i < 9; i++) await a.item({ name: `Bolt ${i} ${p.w}`, price: 100 + i });
+  const p = parts(); for (let i = 0; i < 9; i++) another(p.car, `Bolt ${i} ${p.w}`, "elec"); const last = page.locator("[data-live-row=part]").last();
   const area = page.locator(".rp-body"), top = () => area.evaluate((e) => Math.round(e.scrollTop));
-  await at(page, "/parts/find"); await search(page).fill(p.w); await row(page, `Bolt 8 ${p.w}`).scrollIntoViewIfNeeded(); await noKeyboard(); await expect.poll(top).toBeGreaterThan(200); const was = await top(); await row(page, `Bolt 8 ${p.w}`).getByRole("button").click();
-  await expect(page.getByRole("tab", { name: "In stock" })).toBeVisible(); await btn(page, "Go back").click(); await expect(row(page, "Bolt 8")).toBeVisible(); await expect.poll(top).toBe(was);
+  await at(page, "/parts", { car: p.car }); await last.scrollIntoViewIfNeeded(); await expect.poll(top).toBeGreaterThan(200); const was = await top(); await last.click();
+  await expect(page.getByRole("heading", { level: 1 })).not.toHaveText("Find a part"); await expect.poll(top).toBe(0); await btn(page, "Go back").click(); await expect(last).toBeVisible(); await expect.poll(top).toBe(was);
 });
-test("nobody had it: kept once the person stops, without who (14)", async ({ page }) => {
-  const w = `nohave${randomUUID().slice(0, 6)}`; await at(page, "/search"); await page.getByRole("textbox", { name: "Search" }).fill(w); await expect(page.getByText("Nothing found")).toBeVisible(); await btn(page, new RegExp(w)).click();
-  await expect(search(page)).toHaveValue(w); await expect(page.getByText("No shop has this right now")).toBeVisible(); await look(page, "k3-none"); await expect.poll(() => sql(`select count(*) from places.demand_search where query = ${lit(w)}`)).toBe("1");
+test("nobody had it: kept once the person stops, once a week, without who (14)", async ({ page }) => {
+  const p = parts(), w = `nohave${randomUUID().slice(0, 6)}`, kept = () => sql(`select count(*) from places.demand_search where lower(query) = ${lit(w)}`); await at(page, "/search", { car: p.car }); await page.getByRole("textbox", { name: "Search" }).fill(w); await expect(page.getByText("Nothing found near you")).toBeVisible(); await btn(page, new RegExp(w)).click();
+  await expect(search(page)).toHaveValue(w); await expect(page.getByText("Nothing like that for your car")).toBeVisible(); await expect.poll(kept, { timeout: 10_000 }).toBe("1"); await search(page).fill(w.toUpperCase()); await page.waitForTimeout(3_500); expect(kept()).toBe("1");
   await btn(page, "Go back").click(); await expect(page.getByRole("textbox", { name: "Search" })).toHaveValue(w);
 });
 
@@ -166,7 +167,7 @@ test("failed, too many, offline, back online (15, 22)", async ({ page }) => {
   await at(page, `/parts/${p.pads}`); await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Front pads ${p.w}`); await expect(page.getByRole("status", { name: "Loading shops" })).toBeVisible(); await expect(page.getByText("Couldn't load shops")).toBeVisible(); await look(page, "k1-failed");
   mode = "many"; await btn(page, "Try again").click(); await expect(page.getByText("Wait a minute, then try again")).toBeVisible(); mode = "ok"; await btn(page, "Try again").click(); await expect.poll(() => names(page, "Shops that have it")).toEqual(["Net Shop"]);
   await expect(btn(page, "Add your vehicle")).toBeVisible(); // no car, from a shared link
-  await page.context().setOffline(true); await btn(page, "Go back").click(); await page.evaluate((x) => { location.hash = `/parts/find`; void x; }, ""); await search(page).fill(`pads ${p.w}`); await expect(page.getByText("Couldn't load shops")).toBeVisible(); await expect(row(page, "Net Shop")).toHaveCount(0); await page.context().setOffline(false); await expect(page.getByText("Couldn't load shops")).toHaveCount(0);
+  await page.context().setOffline(true); await btn(page, "Go back").click(); await page.evaluate((id) => { location.hash = `/parts/${id}`; }, p.swap); await expect(page.getByText("Couldn't load shops")).toBeVisible(); await expect(row(page, "Net Shop")).toHaveCount(0); await page.context().setOffline(false); await expect(page.getByText("Couldn't load shops")).toHaveCount(0);
 });
 
 test("signed in: the saved car and its year; a wrong part number page (11, 15, 31)", async ({ page }) => {
@@ -177,12 +178,12 @@ test("signed in: the saved car and its year; a wrong part number page (11, 15, 3
   await page.goto("/#/parts"); await expect(page.locator("[data-live-row=part]").filter({ hasText: `Front pads ${p.w}` })).toContainText("In 1 shop · $900"); await expect(page.getByText("My Roomy")).toBeVisible(); expect(asks.some((x) => /car-stock.*year=2017/.test(x))).toBe(true);
   // An unchecked part is never said to fit, from the car's list or from a link.
   await page.goto(`/#/parts/${p.nope}`); await expect(list(page, "Part").getByText("Ask the shop if it fits")).toBeVisible(); await expect(page.getByText("No shop has this right now")).toBeVisible(); await expect(page.getByText("Fits your car")).toHaveCount(0);
-  await page.goto(`/#/parts/${randomUUID()}`); await expect(page.getByText("This part isn't listed yet")).toBeVisible(); await btn(page, "Search other parts").click(); await search(page).fill(p.w); await expect(row(page, "Signed In Shop")).toContainText("Fits your car");
+  await page.goto(`/#/parts/${randomUUID()}`); await expect(page.getByText("This part isn't listed yet")).toBeVisible(); await btn(page, "See other parts").click(); await expect(page.locator("[data-live-row=part]").filter({ hasText: `Front pads ${p.w}` })).toContainText("In 1 shop");
 });
 
 test("look: long names and big text (32)", async ({ page }) => {
   const p = parts(); const long = "The Very Long Named Half Way Tree Auto Supplies And Spare Parts Centre Limited"; const a = await shop(near, long.slice(0, 80)); link(await a.item({ name: `Reconditioned front suspension lower control arm assembly with bushings ${p.w}`, brand: "Manufacturerwithoutspaces", partNumber: "48068-B1040-48069-B1040", price: 1234567 }), p.pads);
-  await at(page, "/parts/find"); await search(page).fill(p.w); await expect(row(page, "Reconditioned")).toBeVisible(); await look(page, "long-find"); await page.addStyleTag({ content: "html{font-size:130%}" }); await look(page, "long-find-big"); await row(page, "Reconditioned").getByRole("button").click(); await expect(page.getByRole("tab", { name: "In stock" })).toBeVisible(); await expect(row(page, "Reconditioned")).toBeVisible(); await look(page, "long-shop"); await page.goto(`/#/parts/${p.pads}`); await expect.poll(() => names(page, "Shops that have it")).toHaveLength(1); await look(page, "long-part");
+  await at(page, `/places/${a.place}`); await page.addStyleTag({ content: "html{font-size:130%}" }); await expect(page.getByRole("tab", { name: "In stock" })).toBeVisible(); await expect(row(page, "Reconditioned")).toBeVisible(); await look(page, "long-shop"); await page.goto(`/#/parts/${p.pads}`); await expect.poll(() => names(page, "Shops that have it")).toHaveLength(1); await look(page, "long-part");
 });
 
 /** Another part for this car, in one of Roam's areas. */
@@ -201,20 +202,18 @@ test("look: the car's parts by picture; in stock first; the choice stays after B
   await chips(page).filter({ hasText: "Electrical" }).click(); await expect(part).toHaveCount(1); await expect(part).toContainText("Zed thing"); await expect(page).toHaveURL(/cat=electrical/);
   await part.click(); await expect(page.getByRole("heading", { level: 1 })).toHaveText(`Zed thing ${p.w}`); await btn(page, "Go back").click(); await expect(chips(page).filter({ hasText: "Electrical" })).toHaveAttribute("aria-pressed", "true"); await expect(part).toHaveCount(1);
   await page.getByRole("switch", { name: "In stock only" }).click(); await expect(page.getByText("No shop has any of these right now")).toBeVisible(); await chips(page).filter({ hasText: "Electrical" }).click(); await expect(part).toHaveCount(1); await expect(part).toContainText("Oil filter");
-  // Changing tab is no step: one Back leaves the page.
-  await page.goto("/#/garage"); await btn(page, /^Parts/).click(); await page.getByRole("tab", { name: "All shops" }).click(); await expect(search(page)).toBeVisible(); await page.getByRole("tab", { name: "Fits my car" }).click(); await btn(page, "Go back").click(); await expect(page).toHaveURL(/#\/garage$/);
+  // A search is no step: one Back leaves the page.
+  await page.goto("/#/garage"); await btn(page, /^Parts/).click(); await btn(page, "Search your car's parts").click(); await search(page).fill("oil"); await expect(part).toHaveCount(1); await btn(page, "Go back").click(); await expect(page).toHaveURL(/#\/garage$/);
   await page.emulateMedia({ colorScheme: "dark" }); await page.evaluate(() => document.documentElement.classList.add("dark")); await page.evaluate(() => { location.hash = "/parts"; }); await expect(part.first()).toBeVisible(); await look(page, "p1-dark");
 });
-test("look: Fits my car signed out, and with a car that Roam doesn't know yet", async ({ page }) => {
-  await at(page, "/parts"); await expect(page.getByText("Add your vehicle to see its parts")).toBeVisible(); await look(page, "p2-no-car"); await btn(page, "Add your vehicle").click(); await expect(page).toHaveURL(/garage\/add/); await btn(page, "Go back").click(); await btn(page, "Search all shops").last().click(); await expect(search(page)).toBeFocused();
+test("look: my car's parts signed out, and with a car that Roam doesn't know yet", async ({ page }) => {
+  await at(page, "/parts"); await expect(page.getByText("Add your vehicle to see its parts")).toBeVisible(); await look(page, "p2-no-car"); await btn(page, "Add your vehicle").click(); await expect(page).toHaveURL(/garage\/add/); await page.goto("/#/parts/find?q=horn"); await expect(page).toHaveURL(/#\/parts$/); await expect(page.getByText("Add your vehicle to see its parts")).toBeVisible(); await expect(search(page)).toHaveCount(0);
   const p = parts(); await at(page, "/me", { car: p.car }); sql(`update explorer.user_vehicle set catalog_variant_id = null where catalog_variant_id = ${lit(p.car)}`); await at(page, "/parts"); await page.reload(); await expect(page.getByText("Blue Roomy")).toBeVisible(); await expect(page.getByText("No parts listed for this car yet")).toBeVisible();
 });
-test("look: Fits my car when something couldn't load, then again (15)", async ({ page }) => {
+test("look: my car's parts when something couldn't load, then again (15)", async ({ page }) => {
   const p = parts(); const a = await shop(near, "Again Shop"); link(await a.item({ price: 900 }), p.pads); let bad = "my-vehicle"; await page.route(/\/(my-vehicle|parts\?|car-stock)/, (r) => (bad && r.request().url().includes(bad) ? r.fulfill({ status: 500, json: { error: "x" } }) : r.fallback()));
   await at(page, "/parts", { car: p.car }); await expect(page.getByText("Couldn't load your vehicle")).toBeVisible(); await expect(page.getByText("Add your vehicle")).toHaveCount(0); await look(page, "p3-car");
-  // A search doesn't need the car.
-  await page.getByRole("tab", { name: "All shops" }).click(); await search(page).fill(p.w); await expect(page.getByText("No shop has this right now").or(row(page, "Again Shop")).first()).toBeVisible();
-  bad = "/parts?"; await page.getByRole("tab", { name: "Fits my car" }).click(); await btn(page, "Try again").click().catch(() => undefined); await expect(page.getByText("Couldn't load parts")).toBeVisible();
+  bad = "/parts?"; await btn(page, "Try again").click().catch(() => undefined /* it may have tried again by itself */); await expect(page.getByText("Couldn't load parts")).toBeVisible();
   bad = "car-stock"; await btn(page, "Try again").first().click(); const part = page.locator("[data-live-row=part]").filter({ hasText: "Front pads" }); await page.reload(); await expect(part).toBeVisible(); await expect(page.getByText("Couldn't load shops")).toBeVisible(); await expect(page.getByText(/No shop has it|In 1 shop/)).toHaveCount(0); await expect(page.getByRole("switch")).toHaveCount(0); await look(page, "p3-stock");
   bad = ""; await btn(page, "Try again").click(); await expect(part).toContainText("In 1 shop · $900");
 });
@@ -223,5 +222,5 @@ test("a part: copy its number, share it, and a long list of shops", async ({ pag
   const p = parts(); const a = await shop(near, "Many Shop"); for (let i = 0; i < 12; i++) link(await a.item({ name: `Pads ${i}`, price: 100 + i }), p.pads);
   await at(page, `/parts/${p.pads}`); await expect(page.locator("[data-live-row=stock]")).toHaveCount(10); await expect(page.getByRole("heading", { name: "In 1 shop" })).toBeVisible(); await expect(page.getByRole("tab")).toHaveCount(0); await btn(page, "Show more").click(); await expect(page.locator("[data-live-row=stock]")).toHaveCount(12); await expect(btn(page, "Show more")).toHaveCount(0);
   await btn(page, "Copy part number").click(); await expect(page.locator(".rp-toast")).toHaveText("Part number copied"); expect(await page.evaluate(() => (window as any).copied)).toBe(`04-${p.w}-1`); await btn(page, "Share").click(); if (PHONE) await shareShut(); else expect(await page.evaluate(() => (window as any).shared)).toEqual({ title: `Front pads ${p.w}`, url: expect.stringMatching(new RegExp(`/(#|open)/parts/${p.pads}$`)) });
-  await btn(page, "Go back").click(); await expect(page.getByRole("tab", { name: "All shops" })).toBeVisible(); // opened from a link
+  await btn(page, "Go back").click(); await expect(page.getByRole("heading", { name: "Find a part" })).toBeVisible(); // opened from a link
 });

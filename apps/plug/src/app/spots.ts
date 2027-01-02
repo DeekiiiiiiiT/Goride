@@ -2,28 +2,30 @@ import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { publicGet } from '../api';
 import type { Hours } from '../live/stock';
 import { confidenceLabel, gradeLabel, pricedGrades, quoteAge, quoteDays, readPumpQuote, type JaaPrices } from '../live/pumpPrice';
-import { fuelFar, metresTo, openLine, type Pack, type Pin } from './country';
-import { EVERYDAY, kindOf, type Kind } from './kinds';
+import { howFar, metresTo, openLine, type Pack, type Pin } from './country';
+import { EVERYDAY, kindOf, SOLD, type Kind } from './kinds';
 import { keep, read } from './store';
 import type { Trip } from './trips';
 
-export type Spot = Pin & { id: string; name: string; type: string; address: string | null; area: string | null; /** The exact spot in a few letters. Any map finds it. */ plus_code?: string | null; country: string | null; phone: string | null; shop: boolean; /** A mechanic in Roam Plug Partners. Missing from an older server. */ garage?: boolean; hours: Hours | null; has: string[]; prices: Record<string, unknown>; price_updated_at: string | null; jaa_prices?: JaaPrices; /** The taxis that leave from this stand. */ routes?: Trip[]; /** The front of the stand, and its sign or landmark. */ photo?: string | null; photo2?: string | null; /** The taxi park it's in. */ park?: string | null; /** The company, and its logo. */ brand?: string | null; logo?: string | null; /** Where it is: an ATM at a gas station. */ at?: { id: string; name: string; type: string } | null; /** Kinds of place that are at this one. */ here?: string[]; /** The places themselves, on its own page. */ inside?: { id: string; name: string; type: string; logo: string | null }[] };
+export type Spot = Pin & { id: string; name: string; type: string; address: string | null; area: string | null; /** The exact spot in a few letters. Any map finds it. */ plus_code?: string | null; country: string | null; phone: string | null; shop: boolean; /** A mechanic in Roam Plug Partners. Missing from an older server. */ garage?: boolean; hours: Hours | null; has: string[]; prices: Record<string, unknown>; price_updated_at: string | null; toll?: Toll; jaa_prices?: JaaPrices; /** The taxis that leave from this stand. */ routes?: Trip[]; /** The front of the stand, and its sign or landmark. */ photo?: string | null; photo2?: string | null; /** The taxi park it's in. */ park?: string | null; /** The company, and its logo. */ brand?: string | null; logo?: string | null; /** Where it is: an ATM at a gas station. */ at?: { id: string; name: string; type: string } | null; /** Kinds of place that are at this one. */ here?: string[]; /** The places themselves, on its own page. */ inside?: { id: string; name: string; type: string; logo: string | null }[] };
+/** What a toll charges: each kind of vehicle, and from here to another toll where it's charged that way. */
+export type Toll = { prices: { id: string; label: string; who: string; about: string; tag: number | null; cash: number | null }[]; trips: { to: string; class: string; label: string; who: string; price: number }[] };
 export type Seen = Spot & { metres: number; open: { open: boolean; more: string } | null };
+/** Tolls are listed with the location off too: then nobody knows how far. */
+export type Listed = Omit<Seen, 'metres'> & { metres: number | null };
 export type Find = { show: string[]; open: boolean; far: number; must: string[] };
 
-/** Only gas stations: they have their own distances, and always one. */
-export const onlyFuel = (f: Pick<Find, 'show'>) => f.show.length === 1 && f.show[0] === 'fuel';
-const FUEL_FARS = [...fuelFar('km'), ...fuelFar('mi')];
+const FARS = [...howFar('km'), ...howFar('mi')];
 export const readFind = (p: URLSearchParams): Find => {
   const f = { show: (p.get('show') || '').split(',').filter(kindOf), open: p.get('open') === '1', far: Math.max(0, Number(p.get('far')) || 0), must: (p.get('must') || '').split(',').filter((s) => MUST.includes(s)) };
-  return onlyFuel(f) && !FUEL_FARS.includes(f.far) ? { ...f, far: 0 } : f;
+  return FARS.includes(f.far) ? f : { ...f, far: 0 };
 };
-/** Something else to look for. The two sets of distances don't mix. */
-export const showing = (f: Find, show: string[]): Find => ({ ...f, show, far: onlyFuel({ show }) === onlyFuel(f) ? f.far : 0 });
-/** How far a gas station may be. */
-export const fuelReach = (f: Find, unit?: Pack['distanceUnit']) => { const [, start, most] = fuelFar(unit); return f.far ? Math.min(f.far, Math.max(most, 6000)) : start; };
-/** The server never tells of gas stations further than this. */
-const FUEL_ASK = 6_900;
+/** Something else to look for, as far out as before. */
+export const showing = (f: Find, show: string[]): Find => ({ ...f, show });
+/** How far out to look: the one they chose, or its nearest in the other unit. */
+export const reachOf = (f: Find, unit?: Pack['distanceUnit']) => { const all = howFar(unit); return f.far ? all.reduce((a, b) => (Math.abs(b - f.far) < Math.abs(a - f.far) ? b : a)) : all[1]; };
+/** The server never tells of anything further than this. Asked once, so another distance needs no new answer. */
+const ASK = 10_900;
 export function writeFind(p: URLSearchParams, f: Find): URLSearchParams {
   const next = new URLSearchParams(p);
   const put = (k: string, v: string) => (v ? next.set(k, v) : next.delete(k));
@@ -31,25 +33,34 @@ export function writeFind(p: URLSearchParams, f: Find): URLSearchParams {
   return next;
 }
 export const MUST = ['restroom', 'atm', 'parking'];
-export const filtersOn = (f: Find) => (f.open ? 1 : 0) + (f.far ? 1 : 0) + f.must.length;
+export const filtersOn = (f: Find) => (f.open ? 1 : 0) + f.must.length;
 
 /** The question to the server. The point is rounded to about 1 km, so the exact place never leaves the phone; asking for a little more makes up for it. */
 export function nearbyPath(code: string, at: Pin, find: Find): string {
   const asked = find.show.map(kindOf).filter(Boolean) as Kind[], kinds = asked.length ? asked : EVERYDAY.map(kindOf).filter(Boolean) as Kind[];
   const all = (of: (k: Kind) => string[]) => [...new Set(kinds.flatMap(of))].sort().join(',');
-  const q = new URLSearchParams({ country: code, lat: at.lat.toFixed(2), lng: at.lng.toFixed(2), types: all((k) => k.types), metres: String(onlyFuel(find) ? FUEL_ASK : find.far ? find.far + 900 : 50_000) });
+  const q = new URLSearchParams({ country: code, lat: at.lat.toFixed(2), lng: at.lng.toFixed(2), types: all((k) => k.types), metres: String(ASK) });
   const has = all((k) => k.has); if (has) q.set('has', has);
   if (find.must.length) q.set('must', [...find.must].sort().join(','));
   return `/nearby?${q}`;
 }
+/** Only Roam's partners, for what they sell. The server says so too. */
+const ours = (s: Spot) => !SOLD.includes(s.type) || s.shop || Boolean(s.garage);
+/** Only tolls: all of them, wherever they are. */
+export const allTolls = (f: Pick<Find, 'show'>) => f.show.length === 1 && f.show[0] === 'tolls';
+export function tollsFrom(rows: Spot[], at: Pin | null, find: Find, pack: Pack | null, now = Date.now()): Listed[] {
+  return rows.map((s) => ({ ...s, metres: at ? metresTo(at, s) : null, open: openLine(s.hours, pack?.timeZone, now) }))
+    .filter((s) => (!find.open || s.open?.open) && find.must.every((m) => s.has.includes(m)))
+    .sort((a, b) => (a.metres ?? 0) - (b.metres ?? 0) || a.name.localeCompare(b.name));
+}
 export function seenFrom(rows: Spot[], at: Pin, find: Find, pack: Pack | null, now = Date.now()): Seen[] {
-  const fuel = !find.show.length || find.show.includes('fuel'), reach = fuelReach(find, pack?.distanceUnit), /* A shop with a pump counts too, when it's only fuel they want. */ pump = (s: Spot) => onlyFuel(find) || (fuel && s.type === 'gas_station');
-  const all = rows.map((s) => ({ ...s, metres: metresTo(at, s), open: openLine(s.hours, pack?.timeZone, now) }))
+  const reach = reachOf(find, pack?.distanceUnit);
+  const all = rows.filter(ours).map((s) => ({ ...s, metres: metresTo(at, s), open: openLine(s.hours, pack?.timeZone, now) }))
     .filter((s) => !find.open || s.open?.open)
     .sort((a, b) => a.metres - b.metres || a.name.localeCompare(b.name));
-  const near = all.filter((s) => s.metres <= (pump(s) ? reach : find.far || Infinity));
-  // No gas station that close: the nearest one, so nobody is left with nothing.
-  return onlyFuel(find) && !near.length ? all.filter(pump).slice(0, 1) : near;
+  const near = all.filter((s) => s.metres <= reach);
+  // None that close: the nearest one, so nobody is left with nothing.
+  return near.length ? near : all.slice(0, 1);
 }
 
 export type Asked<T> = { data: T | null; failed: boolean; status: number; /** When this copy came, if it's an old one. */ saved: number | null; again: () => void };
@@ -73,6 +84,14 @@ export function useServer<T>(path: string | null, copy?: string, any = false): A
   }, [path, copy, any, turn]);
   const mine = got?.path === path ? got : null;
   return { data: mine?.data ?? null, failed: Boolean(mine && !mine.data), status: mine?.status ?? 0, saved: mine?.saved ?? null, again };
+}
+/** What the list shows: every toll when only tolls were picked, otherwise what is near. */
+export function useListed(code: string | null, at: Pin | null, find: Find, pack: Pack | null, copy?: string): Asked<unknown> & { rows: Listed[] | null } {
+  const tolls = allTolls(find), near = useNearby(tolls ? null : code, at, find, pack, copy), key = JSON.stringify(find);
+  const ask = useServer<{ rows: Spot[] }>(tolls && code ? `/toll-prices?country=${code}` : null, copy && 'plug-tolls-last');
+  // eslint-disable-next-line react-hooks/exhaustive-deps -- the point and the filters by what is in them
+  const rows = useMemo(() => (ask.data ? tollsFrom(ask.data.rows, at, find, pack) : null), [ask.data, at?.lat, at?.lng, key, pack]);
+  return tolls ? { ...ask, rows } : near;
 }
 export function useNearby(code: string | null, at: Pin | null, find: Find, pack: Pack | null, copy?: string) {
   const path = code && at ? nearbyPath(code, at, find) : null;

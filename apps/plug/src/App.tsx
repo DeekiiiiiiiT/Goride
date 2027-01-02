@@ -12,7 +12,7 @@ import { PlugDeleteAccount } from './PlugDeleteAccount';
 import { AddScreen, SentScreen } from './app/Add';
 import { HomeScreen } from './app/Home';
 import { NearbyScreen } from './app/Nearby';
-import { CountryScreen, Door, KeepsAgreement, ResetScreen, SignInScreen, TownScreen, WelcomeScreen } from './app/Opening';
+import { CountryScreen, Door, KeepsAgreement, ResetScreen, SignInScreen, WelcomeScreen } from './app/Opening';
 import { AddVehicleScreen } from './app/AddVehicle';
 import { LabelScreen } from './app/Label';
 import { FuelSavedScreen, LogFuelScreen } from './app/Fuel';
@@ -93,7 +93,7 @@ const OLD: [string, string][] = [
   ...['/gps', '/offline', '/admin'].map((path): [string, string] => [path, '/home']),
   ...['/signup', '/login', '/otp', '/consent', '/profile', '/how', '/permissions'].map((path): [string, string] => [path, '/signin']),
   ['/tolls', '/nearby?show=tolls'], ['/account', '/me'], ['/contributions/*', '/me/reports'], ['/map/withdraw', '/me/reports'], ['/map/*', '/add'], ['/pending', '/home'],
-  ['/parts/results', '/parts'], ['/parts/soon', '/parts'], ['/inbox/*', '/me/alerts'], ['/account/notifications', '/me/alert-settings'], ['/account/privacy', '/me/privacy'], ['/settings', '/me/settings'], ['/help', '/me/support'],
+  ['/parts/results', '/parts'], ['/parts/find', '/parts'], ['/inbox/*', '/me/alerts'], ['/account/notifications', '/me/alert-settings'], ['/account/privacy', '/me/privacy'], ['/settings', '/me/settings'], ['/help', '/me/support'],
   ['/garage/empty', '/garage'], ['/garage/added', '/garage'], ['/garage/add/*', '/garage/add'], ['/fuel/first', '/fuel/saved'], ['/fuel/*', '/fuel'], ['/parts/soon', '/parts'],
 ];
 
@@ -114,7 +114,7 @@ export default function App() {
             <Route path="/signin" element={<SignInScreen />} />
             <Route path="/reset" element={<ResetScreen />} />
             <Route path="/country" element={<CountryScreen />} />
-            <Route path="/town" element={<TownScreen />} />
+            <Route path="/town" element={<Navigate to="/nearby" replace />} />
             <Route path="/home" element={<HomeScreen />} />
             <Route path="/nearby" element={<NearbyScreen />} />
             <Route path="/search" element={<SearchScreen />} />
@@ -157,7 +157,6 @@ export default function App() {
             <Route path="/fuel" element={<LogFuelScreen />} />
             <Route path="/fuel/saved" element={<FuelSavedScreen />} />
             <Route path="/parts" element={<FindPartScreen />} />
-            <Route path="/parts/find" element={<FindPartScreen />} />
             <Route path="/parts/:id" element={<PartScreen />} />
             <Route path="/mechanics" element={<MechanicsScreen />} />
             <Route path="/mechanics/problem" element={<ProblemScreen />} />

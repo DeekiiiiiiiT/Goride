@@ -9,19 +9,19 @@ const find = (s: string) => readFind(new URLSearchParams(s));
 const spot = (id: string, lat: number, more = {}) => ({ id, name: id, type: 'atm', lat, lng: -76.79, address: null, area: null, country: 'JM', phone: null, shop: false, hours: null, has: [], prices: {}, price_updated_at: null, ...more });
 
 describe('what to look for lives in the address', () => {
-  it('reads it, and leaves out what it does not know', () => { expect(find('show=food,nonsense&open=1&far=1000&must=atm,x')).toEqual({ show: ['food'], open: true, far: 1000, must: ['atm'] }); expect(filtersOn(find('show=food&open=1&far=1000&must=atm'))).toBe(3); });
+  it('reads it, and leaves out what it does not know', () => { expect(find('show=food,nonsense&open=1&far=2000&must=atm,x')).toEqual({ show: ['food'], open: true, far: 2000, must: ['atm'] }); expect(filtersOn(find('show=food&open=1&far=2000&must=atm'))).toBe(2); });
   it('writes it back the same, and drops the picked pin', () => { expect(writeFind(new URLSearchParams('p=1&open=1&x=2'), { show: ['atm'], open: false, far: 0, must: [] }).toString()).toBe('x=2&show=atm'); });
 });
 describe('the question to the server', () => {
-  it('never carries the exact place', () => { const path = nearbyPath('JM', { lat: 18.012377, lng: -76.797713 }, find('show=atm&far=500')); expect(path).toBe('/nearby?country=JM&lat=18.01&lng=-76.80&types=atm&metres=1400&has=atm'); });
+  it('never carries the exact place', () => { const path = nearbyPath('JM', { lat: 18.012377, lng: -76.797713 }, find('show=atm&far=500')); expect(path).toBe('/nearby?country=JM&lat=18.01&lng=-76.80&types=atm&metres=10900&has=atm'); });
   it('asks for the everyday things when nothing is picked', () => { const path = nearbyPath('JM', { lat: 18, lng: -77 }, find('')); expect(path).toContain('gas_station'); expect(path).toContain('taxi_stand'); expect(nearbyPath('JM', { lat: 18, lng: -77 }, find('show=nothing'))).toBe(path); });
 });
 describe('the list', () => {
   it('is nearest first, within reach, and open when asked', () => {
     const rows = [spot('far', 18.05), spot('near', 18.012), spot('shut', 18.011, { hours: { mon: null, tue: ['08:00', '09:00'] } }), spot('always', 18.013, { hours: Object.fromEntries(['sun', 'mon', 'tue', 'wed', 'thu', 'fri', 'sat'].map((d) => [d, ['00:00', '24:00']])) })];
     const here = { lat: 18.01, lng: -76.79 };
-    expect(seenFrom(rows, here, find(''), JM).map((s) => s.id)).toEqual(['shut', 'near', 'always', 'far']);
-    expect(seenFrom(rows, here, find('far=1000'), JM).map((s) => s.id)).toEqual(['shut', 'near', 'always']);
+    expect(seenFrom(rows, here, find(''), JM).map((s) => s.id)).toEqual(['shut', 'near', 'always']);
+    expect(seenFrom(rows, here, find('far=6000'), JM).map((s) => s.id)).toEqual(['shut', 'near', 'always', 'far']);
     expect(seenFrom(rows, here, find('open=1'), JM).map((s) => s.id)).toEqual(['always']);
   });
   it('shows pump prices with who said so', () => { expect(fuelSigns({ prices: { e10_87: 178.4 }, jaa_prices: { diesel: { price: 182.1, price_date: '2026-12-18' } }, price_updated_at: null })).toMatchObject([{ grade: 'e10_87', name: '87', price: 178.4, said: 'Community price' }, { grade: 'diesel', name: 'Diesel', price: 182.1, said: 'JAA · 18 Dec' }]); });

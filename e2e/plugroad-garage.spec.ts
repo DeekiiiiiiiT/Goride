@@ -25,10 +25,10 @@ test("look: one that does both is found under each, with its stock", async ({ pa
   const s = await shop(["auto_parts", "mechanics"]); await s.item({}); for (const k of ["mechanic", "parts"]) { await near(page, s, k); await expect(row(page, s.name), k).toBeVisible(); }
   await page.goto(`/#/places/${s.place}`); await page.getByRole("tab", { name: "Parts" }).click(); await expect(page.getByText("Oil filter").first()).toBeVisible();
 });
-test("a tyre shop already on the map stays a tyre shop: under Mechanic and Air", async ({ page }) => {
+test("a tyre shop already on the map stays a tyre shop: under Mechanic", async ({ page }) => {
   const at = { lat: 17.62 + Math.random() * 0.02, lng: -78.5 + Math.random() * 2.4 }, id = `e2e-${randomUUID()}`, name = `Tyres ${randomUUID().slice(0, 5)}`; sql(`insert into places.place (id, place_type, name, lat, lng, country, status, pin_state) values (${lit(id)}, 'tyre_shop', 'Old tyres', ${at.lat}, ${at.lng}, 'JM', 'verified', 'confirmed')`);
   const s = await store("approved", name, ["mechanics"]); roam ??= roamPerson("platform_owner").then((p) => p.id); sql(`update partners.location set name = ${lit(name)}, address = '5 Garage Road', lat = ${at.lat}, lng = ${at.lng}, on_plug = true where id = ${lit(s.shop)}; select partners.admin_check_shop(${lit(await roam)}, l.id, 'same', ${lit(id)}, partners.plug_print(l), null, ${lit(`k-${randomUUID()}`)}) from partners.location l where l.id = ${lit(s.shop)}`);
-  for (const k of ["mechanic", "air"]) { await near(page, at, k); await expect(row(page, name), k).toBeVisible(); }
+  for (const k of ["mechanic"]) { await near(page, at, k); await expect(row(page, name), k).toBeVisible(); }
 });
 test("Mechanics off, refused or paused takes the garage off the map; on again puts it back", async () => {
   const s = await shop(["mechanics"]); const shown = () => sql(`select count(*) from partners.on_plug_garage where shop_id = ${lit(s.shop)}`) + sql(`select count(*) from places.place where id = ${lit(s.place)} and status = 'verified'`); expect(shown()).toBe("11");

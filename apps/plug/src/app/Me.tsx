@@ -211,7 +211,7 @@ const HELP: { id: string; label: string; look: Pic; asked: [string, ReactNode, s
     ['How do I fix a fill?', <>Open <Link to="/garage/spending">Spending</Link>, tap the fill, then Fix it.</>, 'history edit delete wrong'],
     ['How do I add a part or a car wash?', 'On Vehicle, tap the plus beside Log fuel, then say what you paid for.', 'spending cost parking toll money'] ] },
   { id: 'parts', label: 'Parts', look: pic('nut-and-bolt', 'slate'), asked: [
-    ['How do I find a part?', <>Open <Link to="/parts/find">Find a part</Link> and type its name or number. Call the shop before you drive.</>, 'shop store search'],
+    ['How do I find a part?', <>Add your vehicle, then open <Link to="/parts">Find a part</Link> to see the parts for it. Call the shop before you drive.</>, 'shop store search'],
     ['How do I know it fits?', "Add your vehicle. Parts that fit it say Fits your car.", 'compatible'],
     ['How do I get a shop to hold a part?', 'Open the shop and tap Ask to hold beside the part. The shop has 30 minutes to answer. It sees your name and number.', 'reserve keep'],
     ['Can I buy in the app?', 'No. You call the shop or go there.', 'order pay'] ] },

@@ -119,14 +119,14 @@ function OneHold({ id }: { id: string }) {
     setBusy(true);
     try { await plugSend(`/holds/${h.id}/cancel`, 'POST', undefined, true, key); mine.set({ rows: mine.rows!.map((x) => (x.id === h.id ? { ...x, state: 'cancelled', until: null, answerBy: null } : x)) }); toast('Cancelled'); } catch (err) { toast(errText(err)); } finally { setBusy(false); sheet.close(); mine.again(); }
   };
-  const elsewhere = () => navigate(h.partId ? `/parts/${h.partId}` : `/parts/find?q=${encodeURIComponent(h.part.slice(0, 80))}`);
+  const elsewhere = () => navigate(h.partId ? `/parts/${h.partId}` : `/parts?near=1&q=${encodeURIComponent(h.part.slice(0, 80))}`);
   const callBtn = (kind: string) => (call ? <LinkBtn kind={kind} icon="call" href={call} onClick={() => countShop(shop.place, 'call')}>Call</LinkBtn> : null);
   const chatBtn = chat ? <LinkBtn kind="second" icon="chat" href={chat} onClick={() => countShop(shop.place, 'whatsapp')}>WhatsApp</LinkBtn> : null;
   const way = live ? <LinkBtn icon="directions" href={directions(shop, fix)} onClick={() => countShop(shop.place, 'directions')}>Directions</LinkBtn> : null;
   const seeOthers = others ? <Btn kind={state === 'no_answer' && call ? 'second wide' : ''} icon="storefront" onClick={elsewhere}>Other shops that have it</Btn> : null;
   // They have it now, so it can go in their spending. They say yes, because the shop may have charged something else.
   const costs = state === 'picked_up' && car?.vehicle ? car.costs : undefined, had = costs?.find((c) => c.hold_ask_id === h.id);
-  const spent = !costs ? null : had ? <Btn kind="second" icon="bar_chart" onClick={() => navigate(`/garage/spending?month=${had.paid_on.slice(0, 7)}`)}>See it in Spending</Btn> : <Btn icon="add" onClick={() => navigate(`/garage/cost?hold=${h.id}`)}>Add to spending</Btn>;
+  const spent = !costs ? null : had ? <Btn kind="second" icon="receipt_long" onClick={() => navigate(`/garage/spending?month=${had.paid_on.slice(0, 7)}`)}>See it in Spending</Btn> : <Btn icon="add" onClick={() => navigate(`/garage/cost?hold=${h.id}`)}>Add to spending</Btn>;
   // One solid button: the way there, the call, or another shop.
   const callFirst = !live && call && (state === 'no_answer' || state === 'ran_out');
   const foot = way || (callFirst ? callBtn('') : others ? seeOthers : spent);

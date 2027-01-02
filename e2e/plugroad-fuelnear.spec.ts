@@ -47,25 +47,64 @@ async function driver(label: string, fuelWords = "Regular unleaded"): Promise<Pe
 async function signedIn(page: Page, who: Person, path: string) { await page.goto("/#/welcome"); await page.evaluate(([k, s]) => localStorage.setItem(k, s), [PLUG_KEY, JSON.stringify(who.session)]); await page.goto("about:blank"); await go(page, path); }
 const pins = (page: Page) => page.locator(".rp-pin"), tags = (page: Page) => page.locator(".rp-pinprice");
 
-test("starts at 4 km, 2 and 6 to choose, and never asks the server again for it", async ({ page }) => {
-  const at = spot(); await stand(page, at); pump(at, 900, "One"); pump(at, 3200, "Three"); pump(at, 5200, "Five"); pump(at, 9000, "Nine");
-  await fuel(page); await listed(page, ["One", "Three"]); const asked = nearby().length;
-  await btn(page, /^More/).click(); const far = page.getByRole("group", { name: "How far" }); await expect(far.getByRole("button")).toHaveText(["2 km", "4 km", "6 km"]); await expect(far.getByRole("button", { name: "4 km" })).toHaveAttribute("aria-pressed", "true");
-  await far.getByRole("button", { name: "6 km" }).click(); await look(page, "fn-filter"); await btn(page, "Show 3 places").click(); await listed(page, ["One", "Three", "Five"]);
-  await btn(page, /^More/).click(); await far.getByRole("button", { name: "2 km" }).click(); await btn(page, "Show 1 place").click(); await listed(page, ["One"]); expect(nearby().length).toBeLessThanOrEqual(asked + 2); expect(new Set(nearby()).size).toBe(1);
+const fars = (page: Page) => page.getByRole("group", { name: "How far" }), far = (page: Page, km: number) => fars(page).getByRole("button", { name: `${km} km`, exact: true });
+test("look: distance buttons: starts at 4 km, 2, 6 and 10 to choose, and never asks the server again for it", async ({ page }) => {
+  const at = spot(); await stand(page, at); pump(at, 900, "One"); pump(at, 3200, "Three"); pump(at, 5200, "Five"); pump(at, 9000, "Nine"); pump(at, 12_000, "Twelve");
+  await fuel(page); await listed(page, ["One", "Three"]); const asked = nearby().length; await expect(fars(page).getByRole("button")).toHaveText(["2 km", "4 km", "6 km", "10 km"]); await expect(far(page, 4)).toHaveAttribute("aria-pressed", "true"); await look(page, "fn-far");
+  await far(page, 6).click(); await listed(page, ["One", "Three", "Five"]); await far(page, 10).click(); await listed(page, ["One", "Three", "Five", "Nine"]); await expect(far(page, 10)).toHaveAttribute("aria-pressed", "true"); await expect.poll(() => pinsInView(page)).toBe(true); await look(page, "fn-far-10");
+  await far(page, 2).click(); await listed(page, ["One"]); await page.reload(); await listed(page, ["One"]); expect(nearby().length).toBeLessThanOrEqual(asked + 2); expect(new Set(nearby()).size).toBe(1);
+  // No second set of them in the filter, and nothing to pick a place with.
+  await btn(page, /^More/).click(); await expect(page.getByRole("dialog", { name: "What are you looking for?" })).toBeVisible(); await expect(page.getByRole("dialog").getByText(/km|How far/)).toHaveCount(0);
 });
-test("a phone that is slow to step back still keeps the distance they chose", async ({ page }) => {
-  await page.addInitScript(() => { const go = history.go.bind(history); history.go = (n) => { setTimeout(() => go(n), 400); }; }); const at = spot(); await stand(page, at); pump(at, 900, "One"); pump(at, 3200, "Three"); await fuel(page); await listed(page, ["One", "Three"]);
-  await btn(page, /^More/).click(); await btn(page, "2 km").click(); await btn(page, "Show 1 place").click(); await expect(page.getByRole("dialog")).toHaveCount(0); await listed(page, ["One"]); await page.waitForTimeout(600); await listed(page, ["One"]);
+test("every kind of place keeps to the distance, and the distance stays with another kind", async ({ page }) => {
+  const at = spot(); await stand(page, at); pump(at, 1000, "Pharm", {}, { type: "pharmacy" }); pump(at, 7000, "Pharm far", {}, { type: "pharmacy" }); pump(at, 8000, "Fuel far");
+  await go(page, "/nearby"); await listed(page, ["Pharm"]); await far(page, 10).click(); await listed(page, ["Pharm", "Pharm far", "Fuel far"]); await go(page, "/nearby?show=pharmacy&far=10000"); await listed(page, ["Pharm", "Pharm far"]); await go(page, "/nearby?show=fuel"); await expect(page.getByText("None within 4 km. The nearest:")).toBeVisible(); await listed(page, ["Fuel far"]);
+});
+test("mechanics and parts stores: no picture to pick them by, and only Roam's partners are ever shown", async ({ page }) => {
+  const at = spot(), w = `Wre${randomUUID().slice(0, 4)}`; await stand(page, at); pump(at, 300, `${w} Garage`, {}, { type: "mechanic_garage" }); pump(at, 400, `${w} Parts`, {}, { type: "parts_store" }); pump(at, 500, `${w} Tyres`, {}, { type: "tyre_shop" }); pump(at, 600, `${w} Chemist`, {}, { type: "pharmacy" });
+  await go(page, "/nearby"); await listed(page, [`${w} Chemist`]); await btn(page, /^More/).click(); const sheet = page.getByRole("dialog"); await expect(sheet.getByRole("button", { name: "Air", exact: true })).toBeVisible(); await expect(sheet.getByRole("button", { name: /Mechanic|Parts/ })).toHaveCount(0); await btn(page, "Close").click();
+  for (const kind of ["mechanic", "parts"]) { await go(page, `/nearby?show=${kind}`); await expect(page.getByText("Nothing close by right now")).toBeVisible(); await listed(page, []); }
+  await go(page, "/search"); await expect(btn(page, "Beach")).toBeVisible(); await expect(page.getByRole("button", { name: /^(Mechanic|Parts store)$/ })).toHaveCount(0); await page.getByRole("textbox", { name: "Search" }).fill(w); await expect(row(page, `${w} Chemist`)).toBeVisible(); expect(await rows(page)).toEqual([`${w} Chemist`]);
+  await go(page, "/add"); await expect(page.getByRole("radio", { name: "ATM" })).toBeVisible(); await expect(page.getByRole("radio", { name: "Mechanic" })).toHaveCount(0);
+});
+/** Every pin and group is in the part of the map that shows: not under the list, the round buttons or the edge. */
+const pinsInView = (page: Page, only = "") => page.evaluate((only) => {
+  const box = (e: Element) => e.getBoundingClientRect(), map = box(document.querySelector(".rp-map")!), list = box(document.querySelector(".rp-panel")!), side = [...document.querySelectorAll(".rp-over button")].map(box), marks = [...document.querySelectorAll(".leaflet-marker-icon")].filter((e) => !e.querySelector(".rp-me") && (!only || e.querySelector("button")?.getAttribute("aria-label")?.startsWith(only))).map((e) => box(e.firstElementChild || e));
+  return marks.length > 0 && marks.every((m) => m.left >= map.left && m.right <= map.right && m.top >= map.top && m.bottom <= list.top + 1 && side.every((b) => m.right <= b.left || m.left >= b.right || m.bottom <= b.top || m.top >= b.bottom));
+}, only);
+for (const [name, two] of [["side by side", [[1500, 0], [1500, 140]]], ["one above the other", [[1400, 0], [1560, 0]]], ["three of them", [[1400, 0], [1500, 150], [1620, -60]]]] as const) test(`look: a group is tapped: ${name} come apart and every one is in view`, async ({ page }) => {
+  const at = spot(); await stand(page, at); two.forEach(([north, east], i) => pump(at, north, `G${i}`, { e10_87: [210 + i, 1] }, { east })); pump(at, -1700, "Lone");
+  await fuel(page); await expect(row(page, "G0")).toBeVisible(); const group = page.locator(".leaflet-marker-icon:has(.rp-pincount)"), ours = page.locator('.leaflet-marker-icon button[aria-label^="G"]'); await expect(group).toHaveCount(1); await page.waitForTimeout(500);
+  // On the smallest phone the lone one is in the group as well: that one comes off first.
+  for (let i = 0; i < 3 && await group.count(); i++) { await group.first().click(); await page.waitForTimeout(700); } expect(await ours.count()).toBe(two.length); expect(await pinsInView(page, "G")).toBe(true); await expect(row(page, "G1")).toHaveCount(1); await look(page, `fn-split-${two.length}`);
+});
+const CARD = { versions: [{ effectiveFrom: "2021-01-01", vehicleClasses: [{ id: "class1", label: "Class 1", examples: "Cars, SUVs", description: "Less than 1.7m high" }, { id: "class2", label: "Class 2", examples: "Minibuses, small trucks", description: "More than 1.7m high, less than 5.5m long" }] }] };
+const tollRows = (near: Here) => [["Portmore", 17.968, -76.854, 380, 370, 710], ["May Pen", 17.939, -77.238, 270, 260, 430], ["Mammee Bay", 18.346, -77.148, 0, 0, 0]].map(([name, lat, lng, cash, tag, van]) => ({ id: `t-${name}`, name, type: "toll_plaza", lat, lng, address: null, area: null, country: "JM", phone: null, shop: false, hours: null, has: [], prices: {}, price_updated_at: null, toll: { trips: [], prices: cash ? CARD.versions[0].vehicleClasses.map((c, i) => ({ id: c.id, label: c.label, who: c.examples, about: c.description, tag: i ? null : tag, cash: i ? van : cash })) : [] }, near }));
+test("look: tolls: every one with its price, however far, and with the location off", async ({ page }) => {
+  await page.route("**/v1/toll-prices**", (r) => r.fulfill({ json: { rows: tollRows(spot()), next: null } }));
+  await go(page, "/nearby?show=tolls"); await page.evaluate(() => { localStorage.setItem("plug-country", '"JM"'); }); await page.reload(); await go(page, "/nearby?show=tolls"); await listed(page, ["Mammee Bay", "May Pen", "Portmore"]); await expect(row(page, "Portmore")).toContainText(/Cash\$380.*Tag\$370/); await expect(fars(page)).toHaveCount(0); await expect(page.getByText("Where are you?")).toHaveCount(0); await expect.poll(() => pinsInView(page)).toBe(true); await look(page, "fn-tolls-off");
+  await page.getByRole("group", { name: "Vehicle" }).getByRole("button", { name: "Minibuses" }).click(); await expect(row(page, "Portmore")).toContainText("$710"); await page.reload(); await expect(row(page, "May Pen")).toContainText("$430");
+  await stand(page, { lat: 17.94, lng: -77.2 }); await page.reload(); await listed(page, ["May Pen", "Portmore", "Mammee Bay"]); await expect(row(page, "Portmore")).toContainText("37 km"); await expect(page.getByText(/None within/)).toHaveCount(0); await look(page, "fn-tolls");
+  // My location tapped while looking at something else never hides the tolls.
+  await go(page, "/nearby?show=fuel"); await expect(fars(page)).toBeVisible(); await btn(page, "My location").click(); await page.waitForTimeout(600); await go(page, "/nearby?show=tolls"); await expect.poll(() => pinsInView(page)).toBe(true); await fuel(page); await expect(fars(page)).toBeVisible(); await expect(page.getByRole("group", { name: "Vehicle" })).toHaveCount(0);
+});
+test("look: one toll says what every vehicle pays", async ({ page }) => {
+  const id = pump(spot(), 0, "Toll Road", {}, { type: "toll_plaza" }); await page.route("**/v1/toll-prices**", (r) => r.fulfill({ json: { rows: [{ ...tollRows(spot())[0], id }] } }));
+  await go(page, `/places/${id}`); const card = page.getByRole("region", { name: "Toll prices" }); await expect(card).toContainText(/Cars, SUVs.*Cash\$380.*Tag\$370.*Minibuses.*Cash\$710/s); await look(page, "fn-toll-page");
+});
+test("the server gives every toll to anyone, and finds one by name from anywhere", async () => {
+  const id = pump(spot(), 0, `Zoll ${randomUUID().slice(0, 4)}`, {}, { type: "toll_plaza" }), ask = async (q: string) => (await (await fetch(`${TESTCOPY_API}/functions/v1/platform-catalog${q}`, { headers: { "x-forwarded-for": "10.9.8.6" } })).json()) as any;
+  expect((await ask("/v1/toll-prices?country=JM")).rows.map((r: { id: string }) => r.id)).toContain(id); expect((await ask("/v1/search?country=JM&q=zoll")).places.map((r: { id: string }) => r.id)).toContain(id); expect(Array.isArray((await ask("/v1/tolls")).plazas)).toBe(true);
 });
 test("nothing within 4 km: the nearest one, and it says so; nothing at all says so too", async ({ page }) => {
   const at = spot(); await stand(page, at); pump(at, 12_000, "Twelve"); pump(at, 15_000, "Fifteen"); await fuel(page); await listed(page, ["Twelve"]); await expect(page.getByText("None within 4 km. The nearest:")).toBeVisible(); await look(page, "fn-nearest");
   sql(`delete from places.place where id in (${mine.map(lit).join(",")})`); mine = []; await page.route("**/v1/nearby**", (r) => r.fulfill({ json: { rows: [], next: null } })); await page.reload(); await expect(page.getByText("Know a good one?")).toBeVisible();
 });
 test("the server keeps the rest to itself, whatever is asked", async () => {
-  const at = spot(); const a = pump(at, 3000, "Near"), b = pump(at, 9000, "Away"), atm = pump(at, 9000, "Cash", {}, { type: "pharmacy" });
+  const at = spot(); const a = pump(at, 3000, "Near"), b = pump(at, 12_500, "Away"), atm = pump(at, 9000, "Cash", {}, { type: "pharmacy" });
   const ask = async (q: string, app?: string) => { const r = await fetch(`${TESTCOPY_API}/functions/v1/platform-catalog${q}`, { headers: { "x-forwarded-for": "10.9.8.7", ...(app ? { "x-roam-app": app } : {}) } }); return { status: r.status, body: await r.json() as any }; };
   const got = (await ask(`/v1/nearby?country=JM&lat=${at.lat}&lng=${at.lng}&types=gas_station,pharmacy&metres=50000`)).body.rows.map((r: { id: string }) => r.id); expect([got.includes(a), got.includes(b), got.includes(atm)]).toEqual([true, false, true]);
+  const words = `Hid${randomUUID().slice(0, 5)}`, far = pump(at, 14_000, words), found = async (q: string) => (await ask(`/v1/search?country=JM&q=${words}${q}`)).body.places.map((r: { id: string }) => r.id); expect([await found(""), await found(`&lat=${at.lat}&lng=${at.lng}`), await found(`&lat=${at.lat + 0.1}&lng=${at.lng}`)]).toEqual([[], [], [far]]);
   expect([(await ask("/v1/stations")).status, (await ask("/stations")).status, (await ask("/v1/places")).status, (await ask("/places")).status, (await ask(`/places/search?facility=fuel_pump&lat=${at.lat}&lng=${at.lng}`)).status]).toEqual([410, 410, 410, 410, 410]);
   // Roam Fleet and Roam Driver already on phones, and one station by itself.
   expect((await ask("/v1/stations?limit=5", "fleet")).body.stations.length).toBeGreaterThan(0); expect((await ask(`/v1/stations/${a}`)).body.station.name).toBe("Near"); expect((await ask(`/v1/places/${atm}`)).status).toBe(200);
@@ -126,4 +165,7 @@ test("a picked station stays on the map while they drive", async ({ page }) => {
 test("dark, and the small phone: look", async ({ page }) => {
   await page.addInitScript(() => { try { localStorage.setItem("plug-theme", "dark"); } catch { /* a blank page */ } }); const at = spot(); await stand(page, at); pump(at, 650, "A Very Long Gas Station Name Half Way Tree", { e10_87: [211.7, 1], e10_90: [219.4, 30], diesel: [280.5, 1] }); pump(at, -700, "Two", { e10_87: [209.89, 12] }); pump(at, -710, "Three", { e10_87: [214, 12] });
   await signedIn(page, await driver("confirmed"), "/nearby?show=fuel"); await expect(tags(page)).toHaveCount(2); await expect(tags(page).filter({ hasText: "from" })).toHaveClass(/old/); await look(page, "fn-dark");
+});
+test("Search with the location off asks where they are, and never says nothing was found", async ({ page }) => {
+  await go(page, "/nearby?show=tolls"); await page.evaluate(() => { localStorage.setItem("plug-country", "\"JM\""); }); await page.reload(); await go(page, "/search"); await page.getByRole("textbox", { name: "Search" }).fill("half way tree pharm"); await expect(page.getByText("Where are you?")).toBeVisible({ timeout: 15_000 }); await expect(page.getByText(/Nothing found/)).toHaveCount(0); await expect(btn(page, "Add a place")).toHaveCount(0);
 });

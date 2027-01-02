@@ -38,11 +38,9 @@ export function farLabel(metres: number, unit: Pack['distanceUnit'] = 'km'): str
   if (metres < 995) return `${Math.max(10, Math.round(metres / 10) * 10)} m`;
   return `${metres < 9950 ? (metres / 1000).toFixed(1) : Math.round(metres / 1000)} km`;
 }
-/** How far to look, in metres. 0 is any distance. */
-export const howFar = (unit: Pack['distanceUnit'] = 'km') => [...(unit === 'mi' ? [402, 805, 1609, 3219, 8047] : [500, 1000, 2000, 5000, 10_000]), 0];
-/** Gas stations: never further than the server tells. The middle one is where it starts. */
-export const fuelFar = (unit: Pack['distanceUnit'] = 'km') => (unit === 'mi' ? [1609, 3219, 4828] : [2000, 4000, 6000]);
-export const howFarLabel = (metres: number, unit: Pack['distanceUnit'] = 'km') => (!metres ? 'Any' : unit === 'mi' ? (metres < 1000 ? `${metres < 600 ? '¼' : '½'} mi` : `${Math.round(metres / 1609)} mi`) : metres < 1000 ? `${metres} m` : `${metres / 1000} km`);
+/** How far to look, the second one to start with. Nothing is ever listed further than the last. */
+export const howFar = (unit: Pack['distanceUnit'] = 'km') => (unit === 'mi' ? [1609, 3219, 6437, 9656] : [2000, 4000, 6000, 10_000]);
+export const howFarLabel = (metres: number, unit: Pack['distanceUnit'] = 'km') => (unit === 'mi' ? `${Math.round(metres / 1609)} mi` : `${metres / 1000} km`);
 
 const digits = (v: string) => v.replace(/\D/g, '');
 /** A number the phone can ring anywhere: "+18765550101". People type theirs many ways; one we can't place is rung as typed. */

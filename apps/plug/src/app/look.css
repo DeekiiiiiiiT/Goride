@@ -154,6 +154,11 @@ section + section > .rp-group:first-child { margin-top: 20px; }
 .rp-panel.drag { transition: none; }
 .rp .rp-grip { flex: none; width: 100%; height: 48px; margin-bottom: -10px; border: 0; background: none; display: flex; align-items: flex-start; touch-action: none; border-radius: 24px 24px 0 0; }
 .rp-panel .rp-list { flex: 1; min-height: 0; overflow-y: auto; overscroll-behavior: contain; padding: 0 16px 16px; scrollbar-width: none; }
+.rp-addcard { background: none; border: 2px dashed var(--app-primary) !important; color: var(--app-primary); font-size: 28px; }
+/* Four or five cards still fit beside Add and More on the smallest phone. */
+.rp-services:has(.snug) .rp-tile { width: 48px; height: 48px; } .rp .rp-services:has(.snug) { gap: 2px; } .rp .rp-services:has(.snug) .own { gap: 2px; } .rp .rp-services:has(.snug) .rp-service { font-size: clamp(10.5px, 3.05vw, 12px); } .rp-near-top:has(.snug) { padding-left: 8px; padding-right: 8px; } .rp .rp-services:not(:has(.own)) { justify-content: center; } .rp .rp-services:not(:has(.own)) > .rp-service { flex: 0 0 72px; }
+.rp-tollrow { display: flex; align-items: center; gap: 16px; padding: 12px 0; border-top: 1px solid var(--app-border); } .rp-tollrow:first-of-type { border-top: 0; } .rp-tollrow .mid { flex: 1; min-width: 0; } .rp-tollrow > span:not(.mid) { text-align: right; } .rp-tollrow b { font: 600 16px/1.3 var(--app-font-body); } .rp-tollrow small { display: block; font-size: 13px; line-height: 1.35; color: var(--app-muted); } .rp-tollrow strong { font: 700 18px/1.3 var(--app-font-numbers); }
+.rp-fars { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 8px; padding: 0 16px 8px; } .rp-fars .rp-pill { justify-content: center; padding: 0 4px; white-space: nowrap; }
 .rp-over { position: absolute; right: 16px; z-index: 2; display: grid; gap: 8px; transition: bottom 240ms ease-out; }
 .rp-pin { width: 48px; height: 48px; display: flex; align-items: center; justify-content: center; background: none; border: 0; padding: 0; }
 .rp-pin span { width: 42px; height: 42px; border-radius: 50%; border: 3px solid #fff; box-shadow: 0 4px 10px rgba(12, 22, 48, 0.3); display: flex; align-items: center; justify-content: center; } .rp-pin img { width: 24px !important; height: 24px !important; }
@@ -200,7 +205,7 @@ section + section > .rp-group:first-child { margin-top: 20px; }
 .rp-about { margin-top: 20px; padding: 4px 16px; } .rp-about > div { padding: 12px 0; } .rp-about > div + div { border-top: 1px solid var(--app-border); } .rp-about h3 { font: 600 14px/1.3 var(--app-font-body); color: var(--app-muted); letter-spacing: 0; } .rp-about p { margin: 2px 0 0; overflow-wrap: anywhere; }
 
 .rp-part .rp-sub, .rp-fit .rp-sub { overflow-wrap: anywhere; } .rp-part .rp-sub > * { min-width: 0; }
-@media (max-width: 359px) { .rp-mycar { flex-wrap: wrap; } .rp-mycar .only { width: 100%; justify-content: space-between; } .rp-mycar .only > :first-child { max-width: none; } .rp-part.find { flex-wrap: wrap; } .rp-part.find .whole { flex: 1 0 100%; } .rp-part.find .side { width: 100%; flex-direction: row; align-items: center; justify-content: space-between; } .rp-part.find .side .price.ask { width: auto; } }
+@media (max-width: 359px) { .rp-mycar { flex-wrap: wrap; } .rp-mycar .only { width: 100%; justify-content: space-between; } .rp-mycar .only > :first-child { max-width: none; } }
 
 /* Adding a place */
 .rp-steps { flex: none; display: flex; align-items: center; padding: 18px 44px 8px; }
@@ -259,9 +264,6 @@ section + section > .rp-group:first-child { margin-top: 20px; }
 .rp-routeform { position: relative; padding-left: 36px; } .rp-routeform::before { content: ''; position: absolute; left: 7px; top: 54px; bottom: 42px; width: 6px; background: var(--app-primary); } .rp-routeform .rp-input { position: relative; } .rp-routeform .rp-input::before { content: ''; position: absolute; left: -36px; top: 15px; width: 20px; height: 20px; border-radius: 50%; border: 5px solid var(--app-primary); background: var(--app-surface); box-sizing: border-box; }
 
 /* Help */
-.rp-sos { display: grid; gap: 12px; } .rp-sos a { display: flex; align-items: center; gap: 14px; min-height: 92px; padding: 14px 16px; border-radius: 20px; color: #fff; text-decoration: none; background: #1456f0; box-shadow: var(--app-shadow-card); } .rp-sos a.ambulance { background: #c01f2e; } .rp-sos a.fire { background: #b45309; }
-.rp-sos a > span:not(.rp-tile) { flex: 1; min-width: 0; } .rp-sos b { display: block; font: 700 20px/1.2 var(--app-font-heading); } .rp-sos strong { display: block; font: 800 28px/1.15 var(--app-font-numbers); } .rp-sos i { flex: none; width: 52px; height: 52px; border-radius: 50%; background: #fff; color: #0c1630; display: flex; align-items: center; justify-content: center; font-size: 26px; font-style: normal; }
-.rp-sos.three { grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; } .rp-sos.three a { flex-direction: column; justify-content: flex-start; text-align: center; gap: 8px; padding: 14px 4px 12px; } .rp-sos.three b { font-size: 15px; } .rp-sos.three a > span:not(.rp-tile) { flex: none; width: 100%; } .rp-sos.three i { width: 36px; height: 36px; font-size: 20px; }
 .rp-helprow { display: flex; align-items: center; gap: 8px; padding: 2px 14px; } .rp-helprow .rp-row { flex: 1; min-width: 0; } .rp-helprow .rp-sub b { color: var(--app-text); font-family: var(--app-font-numbers); } .rp-one > .rp-btn { width: 100%; }
 .rp a.rp-btn, .rp a.rp-round { text-decoration: none; }
 

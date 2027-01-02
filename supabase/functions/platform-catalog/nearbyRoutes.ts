@@ -13,23 +13,14 @@ export type NearbyDeps = {
 };
 export const LOOK_A_MINUTE = 60;
 export const TYPE_A_MINUTE = 30;
-export const FARTHEST = 50_000;
-/** Gas stations are only told this far out, whatever is asked: nobody takes the whole list. The phone's point can be 900 m off. */
-export const FUEL_FARTHEST = 6_900;
+/** Places are only told this far out, whatever is asked: nobody takes the whole list. 10 km, and the phone's point can be 900 m off. */
+export const FARTHEST = 10_900;
+/** With nothing that close, the nearest one may be this far. */
+export const NEAREST = 50_000;
 
-const metresBetween = (a: { lat: number; lng: number }, b: { lat: number; lng: number }) => {
-  const rad = (v: number) => (v * Math.PI) / 180;
-  const h = Math.sin(rad(b.lat - a.lat) / 2) ** 2 + Math.cos(rad(a.lat)) * Math.cos(rad(b.lat)) * Math.sin(rad(b.lng - a.lng) / 2) ** 2;
-  return 2 * 6_371_000 * Math.asin(Math.min(1, Math.sqrt(h)));
-};
-/** Drops the gas stations too far out. With none close, the nearest one stays, so the country isn't an empty screen. */
-export function fuelNearby(rows: Row[], at: { lat: number; lng: number }): Row[] {
-  const far = (r: Row) => metresBetween(at, { lat: Number(r.lat), lng: Number(r.lng) });
-  const pumps = rows.filter((r) => r.type === "gas_station");
-  const close = new Set(pumps.filter((r) => far(r) <= FUEL_FARTHEST));
-  if (!close.size && pumps.length) close.add(pumps.reduce((a, b) => (far(b) < far(a) ? b : a)));
-  return rows.filter((r) => r.type !== "gas_station" || close.has(r));
-}
+/** Repairs and parts are sold through Roam's own partners: nobody is sent to another mechanic or parts store. */
+const SOLD = ["mechanic_garage", "tyre_shop", "roadside_assistance", "parts_store"];
+const ours = (rows: Row[]) => rows.filter((r) => !SOLD.includes(r.type ?? "") || r.shop === true || r.garage === true);
 
 class Bad extends Error {
   constructor(readonly status: 400 | 429, message: string, readonly retryAfter?: number) { super(message); }
@@ -97,11 +88,19 @@ export function registerNearbyRoutes(app: Hono<any>, deps: NearbyDeps) {
     if (!(metres > 0)) throw new Bad(400, "Choose how far");
     const args = { p_country: country(c.req.query("country")), p_lat: at.lat, p_lng: at.lng, p_types: slugs(c.req.query("types")), p_has: slugs(c.req.query("has")), p_must: slugs(c.req.query("must")), p_metres: Math.round(Math.min(metres, FARTHEST)) };
     await limit(c, "plug-near", LOOK_A_MINUTE);
-    const found = await call<Row[]>("places", "plug_nearby", args);
-    // Nothing that close and gas was asked for: look once more for the nearest one.
-    const none = args.p_metres < FARTHEST && args.p_types.includes("gas_station") && !found.some((r) => r.type === "gas_station");
-    const nearest = none ? await call<Row[]>("places", "plug_nearby", { ...args, p_types: ["gas_station"], p_has: [], p_metres: FARTHEST, p_limit: 1 }) : [];
-    return { rows: await deps.jaa(fuelNearby([...found, ...nearest], at)), next: null };
+    const found = ours(await call<Row[]>("places", "plug_nearby", args));
+    // Nothing that close: the nearest one, so the country isn't an empty screen.
+    const near = found.length ? found : ours(await call<Row[]>("places", "plug_nearby", { ...args, p_metres: NEAREST, p_limit: 200 })).slice(0, 1);
+    const tolls = near.some((r) => r.type === "toll_plaza") ? new Map((await call<Row[]>("places", "plug_tolls", { p_country: args.p_country })).map((r) => [r.id, r.toll])) : null;
+    const rows = tolls ? near.map((r) => (tolls.has(r.id) ? { ...r, toll: tolls.get(r.id) } : r)) : near;
+    return { rows: await deps.jaa(rows), next: null };
+  }));
+
+  /** Every toll and its prices. The one list that is given away whole: anyone should know what a toll costs. Not /v1/tolls: app copies people already have read that one another way. */
+  app.get("/v1/toll-prices", answer("Couldn't load tolls", async (c) => {
+    const code = country(c.req.query("country"));
+    await limit(c, "plug-near", LOOK_A_MINUTE);
+    return { rows: await call<Row[]>("places", "plug_tolls", { p_country: code }), next: null };
   }));
 
   app.get("/v1/search", answer("Couldn't search", async (c) => {
@@ -112,7 +111,7 @@ export function registerNearbyRoutes(app: Hono<any>, deps: NearbyDeps) {
       call<Row[]>("places", "plug_search", { p_country: code, p_words: q, p_lat: at?.lat ?? null, p_lng: at?.lng ?? null }),
       call<Row[]>("places", "plug_taxis", { p_country: code, p_words: q, p_lat: at?.lat ?? null, p_lng: at?.lng ?? null }),
     ]);
-    return { towns, places, taxis };
+    return { towns, places: ours(places), taxis };
   }));
 
   app.get("/v1/towns", answer("Couldn't load towns", async (c) => {
