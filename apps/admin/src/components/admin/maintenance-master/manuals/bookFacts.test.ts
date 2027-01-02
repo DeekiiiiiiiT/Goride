@@ -548,3 +548,29 @@ describe("R9-2 absorbed the old readers: the same book gives the same answer", (
     expect(facts.not_a_manual.value).toBeNull();
   });
 });
+
+describe("Nissan's books (1 Jan 2027): what the real text of the Note, March, Cube, Serena and Kicks books says", () => {
+  const page = (pdf_page: number, text: string) => ({ pdf_page, text });
+
+  it("an e-POWER car is a hybrid, though its front pages compare it with an electric car", () => {
+    const note = [
+      page(2, "■ 外観フロント .2 P.2 ■ ⽇産 e-POWER の特徴 .12 ■ ⽇ 産 e - P O W E R と 上 ⼿ に 付 き 合 う た め に .19"),
+      page(14, "エンジンが始動し⾃動的に充電を⾏うため、電気⾃動⾞のような外部からの充電は必要ありません。 e-POWER システムを始動できない場合は"),
+    ];
+    expect(bookPowertrainOf(note)?.kind).toBe("hev");
+    expect(bookPowertrainClue(note)).toBe("hev");
+  });
+
+  it("a real electric car stays electric, and a passing e-POWER proves nothing", () => {
+    expect(bookPowertrainOf([page(2, "電気自動車の特徴 EV システム"), page(300, "e-POWER システム")])?.kind).toBe("bev");
+    expect(bookPowertrainOf([page(2, "目次"), page(5, "e-POWER 車は別冊をお読みください")])).toBeNull();
+  });
+
+  it("a petrol car with a motor-assisted 4WD is petrol; a motor assist of its own is still a hybrid", () => {
+    const fuel = page(208, "使用燃料 無鉛レギュラーガソリン");
+    for (const words of ["4WD (モーターアシスト方式) ・ ・ 123", "“ 4WD ( モーターアシスト 方 式 ) ★ ” (P.5-18)", "4WD（モーターアシスト方式）"]) {
+      expect(bookPowertrainClue([page(3, words), fuel]), words).toBe("ice");
+    }
+    expect(bookPowertrainClue([page(3, "モーターアシストが作動しているとき"), fuel])).toBe("hev");
+  });
+});

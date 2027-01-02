@@ -8,6 +8,8 @@
  *
  * A schedule that names no car (Honda prints one for all its petrol cars) uses the same list: the maker's cars whose
  * owner's manual is on file, none ticked. It is saved for the ticked cars only, with no build dates.
+ *
+ * A model the owner chose by hand uses it too: every version of that model, none ticked, saved for the ticked ones only.
  */
 import { builtRunLabel, type CarChoice, type CarChoices, type ScopePreviewAnswer } from "../manualsApi";
 import { engineWords } from "./engineWords";
@@ -27,6 +29,30 @@ const sameCountry = (car: CarChoice, market: string | null) => Boolean(market) &
 /** The ticks a booklet starts with: its country's versions that were on sale on its date. */
 export function defaultVersionTicks(choices: CarChoices, market: string | null): string[] {
   return choices.cars.filter((car) => car.ticked && sameCountry(car, market)).map((car) => car.id);
+}
+
+/** Every version of a country that can be ticked. */
+export function tickable(choices: CarChoices, market: string | null): string[] {
+  return choices.cars.filter((car) => car.can_tick && sameCountry(car, market)).map((car) => car.id);
+}
+
+/** Every make in the catalogue with its models, in order, for choosing the car by hand. */
+export function catalogueModels(
+  catalog: Array<{ make?: string | null; model?: string | null; status?: string | null }>,
+): Array<{ make: string; models: string[] }> {
+  const makes = new Map<string, { make: string; models: Map<string, string> }>();
+  for (const car of catalog) {
+    const make = String(car.make ?? "").trim();
+    const model = String(car.model ?? "").trim();
+    if (!make || !model || car.status === "retired" || car.status === "merged") continue;
+    const one = makes.get(make.toLowerCase()) ?? { make, models: new Map<string, string>() };
+    if (!one.models.has(model.toLowerCase())) one.models.set(model.toLowerCase(), model);
+    makes.set(make.toLowerCase(), one);
+  }
+  const byName = (a: string, b: string) => a.localeCompare(b, undefined, { numeric: true });
+  return [...makes.values()]
+    .map((one) => ({ make: one.make, models: [...one.models.values()].sort(byName) }))
+    .sort((a, b) => byName(a.make, b.make));
 }
 
 export type VersionLine = CarChoice & { locked: boolean; why: string };
@@ -76,9 +102,13 @@ export function basisLine(choices: CarChoices): string {
   if (choices.listed) return "Ticked: the versions on the maker's own list for this note.";
   if (choices.basis === "print_date") return `Ticked: the versions on sale when the booklet was printed, ${monthOf(choices.date)}.`;
   if (choices.basis === "first_edition") return `Ticked: the versions on sale at the booklet's first edition, ${monthOf(choices.date)}.`;
+  if (choices.basis === "picked") return `You chose the ${pickedName(choices)}. Tick the versions this book is for.`;
   if (choices.basis === "owners_manuals") return "This booklet names no car. Tick the cars whose owner's manual goes with it.";
   return "The booklet prints no date, so Roam can't tell which versions it is for. Tick them yourself.";
 }
+
+/** "Nissan Note". */
+const pickedName = (choices: CarChoices) => [choices.cars[0]?.make, choices.cars[0]?.model].filter(Boolean).join(" ");
 
 /** "Roomy and Tank". */
 const list = (names: string[]) => (names.length < 2 ? names.join("") : `${names.slice(0, -1).join(", ")} and ${names[names.length - 1]}`);
@@ -97,6 +127,10 @@ export function carVersionsQuestion(choices: CarChoices, answer: CarVersionsAnsw
   if (answer.error) return answer.error;
   const noName = choices.basis === "owners_manuals";
   const { main, others } = versionLines(choices, market);
+  if (choices.basis === "picked") {
+    if (!main.length) return `Your catalogue has no ${pickedName(choices)} sold in this country. Choose another model, or change the country.`;
+    return main.some((car) => !car.locked) ? `Tick the ${pickedName(choices)} versions this book is for.` : main[0].why;
+  }
   if (noName && !main.length) return "This booklet names no car, and no owner's manual on file fits it. Add the cars' owner's manuals first.";
   if (!main.some((car) => !car.locked)) {
     const blank = [...main, ...others].filter((car) => car.state === "not_ready" || (car.can_tick && !car.market));
