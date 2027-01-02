@@ -22,7 +22,7 @@ BEGIN
     FOR UPDATE SKIP LOCKED
   LOOP
     IF r.attempts >= 3 THEN
-      PERFORM public.maintenance_manual_finish_page(r.id, 'failed', NULL::integer, 'Reading this page stopped the reader three times.');
+      PERFORM public.maintenance_manual_finish_page(r.id, 'failed', NULL::integer, 'The reader stopped on this page and gave up after three tries.');
     ELSE
       -- A page only claimed, never started, has no try counted and is ready at once.
       UPDATE public.maintenance_manual_page_job
@@ -54,6 +54,31 @@ AS $$
 $$;
 REVOKE ALL ON FUNCTION public.maintenance_manual_page_counts(uuid[]) FROM PUBLIC, anon, authenticated;
 GRANT EXECUTE ON FUNCTION public.maintenance_manual_page_counts(uuid[]) TO service_role;
+
+-- The Manuals tab's lists: the families with a book on file or the ones without (null = both), and a search by the
+-- family's own names or by the platforms of the catalogue cars that matched.
+CREATE FUNCTION public.maintenance_manual_families(p_has_manual boolean, p_search text, p_car_platforms uuid[])
+RETURNS SETOF public.vehicle_platform
+LANGUAGE sql
+STABLE
+SECURITY DEFINER
+SET search_path = ''
+AS $$
+  SELECT p.*
+  FROM public.vehicle_platform p
+  WHERE (p_has_manual IS NULL OR p_has_manual = (p.id IN (
+      SELECT m.platform_id FROM public.maintenance_manual m WHERE m.platform_id IS NOT NULL
+      UNION
+      SELECT e.id FROM public.maintenance_manual m CROSS JOIN LATERAL unnest(m.extra_platform_ids) AS e(id) WHERE e.id IS NOT NULL
+    )))
+    AND (p_search IS NULL
+      OR p.code ILIKE '%' || p_search || '%'
+      OR p.maker ILIKE '%' || p_search || '%'
+      OR p.label ILIKE '%' || p_search || '%'
+      OR p.id IN (SELECT coalesce(c.parent_id, c.id) FROM public.vehicle_platform c WHERE c.id = ANY (p_car_platforms)));
+$$;
+REVOKE ALL ON FUNCTION public.maintenance_manual_families(boolean, text, uuid[]) FROM PUBLIC, anon, authenticated;
+GRANT EXECUTE ON FUNCTION public.maintenance_manual_families(boolean, text, uuid[]) TO service_role;
 
 -- 3. The reader's calls carry its name, so a failed one is reported as the reader's and never as some other job's.
 DO $$

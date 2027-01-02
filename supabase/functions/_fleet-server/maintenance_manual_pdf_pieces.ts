@@ -155,6 +155,8 @@ class Book {
     }
     const block = this.#fetch(no * BLOCK, Math.min((no + 1) * BLOCK, this.file.size));
     this.#blocks.set(no, block);
+    // A failed read is not kept: the next page asks storage again.
+    block.catch(() => this.#blocks.delete(no));
     if (this.#blocks.size > BLOCKS_KEPT) this.#blocks.delete(this.#blocks.keys().next().value!);
     return block;
   }
@@ -452,6 +454,7 @@ class Book {
         return out;
       })();
       this.#opened.set(no, opened);
+      opened.catch(() => this.#opened.delete(no));
     }
     return opened;
   }

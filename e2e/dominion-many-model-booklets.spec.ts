@@ -198,3 +198,20 @@ test("10 another country has none of these cars: it says so, and nothing can be 
   await expect(versions(page)).toHaveCount(0);
   await expect(keep(page)).toBeDisabled();
 });
+
+test("11 the reader's daily limit is used up: it says when it starts again, and the file reads once it does", async ({ page }) => {
+  let paused = true;
+  await page.route("**/maintenance-manuals/identify**", (route) => paused && route.request().method() === "POST"
+    ? route.fulfill({ status: 429, contentType: "application/json", headers: { "access-control-allow-origin": "*" }, body: JSON.stringify({ error: "Roam's reader has used today's limit. It starts again at 7:00 pm.", code: "READER_PAUSED" }) })
+    : route.continue());
+  await page.goto("/?page=maintenance-templates&tab=manuals");
+  await page.getByRole("button", { name: "Add a document" }).first().click();
+  await page.getByTestId("mm-batch").locator('input[type="file"]').setInputFiles(pdf("MLA-G001"));
+  const notice = page.getByTestId("mm-batch-reader-off");
+  await expect(notice).toContainText("Roam's reader has used today's limit. It starts again at 7:00 pm.");
+  await expect(row(page)).toHaveCount(1);
+  paused = false;
+  await page.getByTestId("mm-batch").getByRole("button", { name: /try again/i }).first().click();
+  await status(page, "needs_you");
+  await expect(notice).toHaveCount(0);
+});

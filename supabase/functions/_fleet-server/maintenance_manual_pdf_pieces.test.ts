@@ -92,11 +92,20 @@ Deno.test("a packed list stored as differences from the row above is put back", 
 Deno.test("storage not answering is said as that, never as a bad book", async () => {
   const good = pieces(await book(3));
   await assertRejects(() => bookPageCutter({ size: good.size, read: () => Promise.reject(new Error("R2 GET range 503")) }), BookStorageError);
-  let calls = 0;
-  const cut = await storedPageCutter({ size: good.size, read: (a, b) => good.read(a, b) }, () => Promise.reject(new Error("not asked")));
+});
+
+Deno.test("one failed read is not remembered: the next page asks storage again", async () => {
+  const good = pieces(await book(8, { heavy: 150_000 }));
+  let down = false;
+  const cut = await storedPageCutter(
+    { size: good.size, read: (a, b) => down ? Promise.reject(new Error("503")) : good.read(a, b) },
+    () => Promise.reject(new Error("the whole book is not asked for")),
+  );
   await cut(1);
-  const flaky = await storedPageCutter({ size: good.size, read: (a, b) => calls++ < 1 ? good.read(a, b) : Promise.reject(new Error("503")) }, () => Promise.reject(new Error("not asked"))).catch((e) => e);
-  assert(typeof flaky === "function" || flaky instanceof BookStorageError);
+  down = true;
+  await assertRejects(() => cut(2), BookStorageError);
+  down = false;
+  assert((await readPageText(await cut(2))).includes("Specifications page 2"));
 });
 
 Deno.test("a damaged book is opened whole when small, and refused in plain words when it is too big to open", async () => {

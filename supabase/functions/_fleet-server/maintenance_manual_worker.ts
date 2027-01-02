@@ -240,13 +240,16 @@ async function openBookRun(
 ): Promise<(pageNo: number) => Promise<Uint8Array>> {
   const { head, readRange } = store;
   if (openBook || !head || !readRange) return await (openBook ?? pdfPageCutter)(await wholeBook(store, run, fileKey));
-  let size: number | undefined;
+  let file: { size: number } | null;
   try {
-    size = (await head.call(store, MANUAL_BUCKET, fileKey))?.size;
+    file = await head.call(store, MANUAL_BUCKET, fileKey);
   } catch (err) {
     throw new BookStorageError(err);
   }
-  if (!size) throw new BookStorageError("the book's file is not in storage");
+  // Storage answered, and the file is not there: asking again can't help.
+  if (!file) throw new PdfProblemError("This book's file is no longer in storage. Upload the book again.");
+  const { size } = file;
+  if (!size) throw new BookStorageError("storage gave no size for the book's file");
   return await storedPageCutter(
     { size, read: (from, to) => readRange.call(store, MANUAL_BUCKET, fileKey, from, to) },
     () => wholeBook(store, run, fileKey),

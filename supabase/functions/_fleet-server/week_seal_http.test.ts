@@ -2,6 +2,7 @@
 import { assertEquals, assertRejects } from "jsr:@std/assert@1";
 import { sealEarningsWeekViaHttp } from "./earnings_seal_http.ts";
 import { sealFuelWeekViaHttp } from "./fuel_seal_http.ts";
+import { WeekSealLogError } from "./week_seal_log.ts";
 
 const RUNNING = { status: 409, body: { error: "Seal lane already in progress", code: "CLOSE_IN_PROGRESS" } };
 const FAILED = { status: 500, body: { error: "boom" } };
@@ -33,6 +34,7 @@ for (const [lane, seal] of [["earnings", sealEarningsWeekViaHttp], ["fuel", seal
   });
   Deno.test(`${lane}: three failed tries, or one that never ends, is an error`, async () => {
     await assertRejects(() => withAnswers([FAILED], ask), Error, "boom");
-    await assertRejects(() => withAnswers([RUNNING], ask), Error, "already in progress");
+    const err = await assertRejects(() => withAnswers([RUNNING], ask), WeekSealLogError, "already in progress");
+    assertEquals(err.code, "CLOSE_IN_PROGRESS");
   });
 }

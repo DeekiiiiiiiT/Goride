@@ -929,6 +929,20 @@ Deno.test("a book whose pieces can be read is never downloaded whole, and its tr
   assertEquals(db.finished.map((f) => f.status), ["done"]);
 });
 
+Deno.test("a book whose file is gone from storage fails its page with that reason", async () => {
+  const db = new FakeDb([3]);
+  db.manuals.set(MANUAL_ID, manual());
+  await runMaintenanceManualWorker({
+    now: clock().now,
+    jobDb: db,
+    store: { head: async () => null, read: async () => new Uint8Array(), readRange: async () => new Uint8Array(), put: async () => {} },
+    readPage: async () => ({ raw: ONE_ROW_ANSWER, reader: "deepseek" }),
+    checkGuards: async () => {},
+    model: "test-model",
+  });
+  assertEquals([db.finished[0]?.status, db.finished[0]?.error?.includes("no longer in storage"), db.requeued.length], ["failed", true, 0]);
+});
+
 Deno.test("storage failing half-way through a book gives the page back", async () => {
   const db = new FakeDb([3]);
   db.manuals.set(MANUAL_ID, manual());

@@ -91,6 +91,8 @@ function fakeDb(db: Record<string, Row[]>, rpcAnswers: Record<string, unknown>) 
     },
     rpc(name: string, args?: Record<string, unknown>) {
       rpcCalls.push({ name, args });
+      // This one answers families, and the list is narrowed, ordered and paged like a table.
+      if (name === "maintenance_manual_families") return client.from("vehicle_platform");
       const answer = rpcAnswers[name];
       const data = typeof answer === "function" ? (answer as (a: unknown) => unknown)(args) : answer ?? null;
       return Promise.resolve({ data, error: null });
@@ -315,4 +317,26 @@ Deno.test("R9-4: a book the view says nothing about is not flagged", async () =>
   const books = body.items.flatMap((item) => item.manuals);
   assertEquals(books[0].problem_count, 0);
   assertEquals(books[0].has_problems, false);
+});
+
+Deno.test("the Manuals list hands its filter and search to the database, never a list of families in the address", async () => {
+  const platforms = Array.from({ length: 300 }, (_, i) => `${String(i).padStart(8, "0")}-0000-4000-8000-000000000000`);
+  const { client, rpcCalls } = fakeDb(
+    { vehicle_platform: [], vehicle_catalog: platforms.map((platform_id) => ({ platform_id, make: "Toyota" })) },
+    {},
+  );
+  const list = routes(client).get("GET /maintenance-manuals");
+  assert(list);
+  const asked = async (query: string) => {
+    rpcCalls.length = 0;
+    assertEquals((await list(ctx("", query))).status, 200);
+    return rpcCalls.find((call) => call.name === "maintenance_manual_families")?.args;
+  };
+  assertEquals(await asked("has_manual=true&q=Toyota,%20(SUV)"), {
+    p_has_manual: true,
+    p_search: "Toyota SUV",
+    p_car_platforms: platforms,
+  });
+  assertEquals(await asked("has_manual=false"), { p_has_manual: false, p_search: null, p_car_platforms: [] });
+  assertEquals(await asked(""), { p_has_manual: null, p_search: null, p_car_platforms: [] });
 });

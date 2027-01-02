@@ -3103,24 +3103,8 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
       const q = String(c.req.query("q") ?? "").trim();
       const page = Math.max(1, Number(c.req.query("page") ?? 1) || 1);
 
-      const manualPlatformIds: string[] = [];
-      if (hasManualRaw === "true" || hasManualRaw === "false") {
-        const { data: manualRows, error: manualError } = await readAllRows(supabase, "maintenance_manual", "platform_id, extra_platform_ids");
-        if (manualError) throw manualError;
-        for (const row of (manualRows ?? []) as Array<Record<string, unknown>>) {
-          for (const pid of familiesOf(row)) {
-            if (!manualPlatformIds.includes(pid)) manualPlatformIds.push(pid);
-          }
-        }
-      }
-
-      let query = supabase
-        .from("vehicle_platform")
-        .select("id, code, maker, label, parent_id", { count: "exact" })
-        .is("parent_id", null)
-        .order("code", { ascending: true });
-
-      if (isUuid(platformId)) query = query.eq("id", platformId);
+      let search: string | null = null;
+      let carPlatforms: string[] = [];
       if (q) {
         const like = q.replace(/[%,()]/g, " ").replace(/\s+/g, " ").trim();
         if (like) {
@@ -3131,29 +3115,21 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
           for (const w of words) carQuery = carQuery.or(`make.ilike.%${w}%,model.ilike.%${w}%,body_type.ilike.%${w}%`);
           const { data: carHits, error: carHitError } = await carQuery;
           if (carHitError) throw carHitError;
-          const hitPlatforms = [...new Set(((carHits ?? []) as Array<{ platform_id: string }>).map((r) => r.platform_id))];
-          const familyIds = new Set<string>();
-          if (hitPlatforms.length) {
-            const { data: hitRows, error: hitRowError } = await supabase
-              .from("vehicle_platform")
-              .select("id, parent_id")
-              .in("id", hitPlatforms);
-            if (hitRowError) throw hitRowError;
-            for (const p of (hitRows ?? []) as Array<{ id: string; parent_id: string | null }>) {
-              familyIds.add(p.parent_id ?? p.id);
-            }
-          }
-          const ors = [`code.ilike.%${like}%`, `maker.ilike.%${like}%`, `label.ilike.%${like}%`];
-          if (familyIds.size) ors.push(`id.in.(${[...familyIds].join(",")})`);
-          query = query.or(ors.join(","));
+          carPlatforms = [...new Set(((carHits ?? []) as Array<{ platform_id: string }>).map((r) => r.platform_id))];
+          search = like;
         }
       }
-      if (hasManualRaw === "true") {
-        if (!manualPlatformIds.length) return c.json({ items: [], page, page_size: PAGE_SIZE, total: 0 });
-        query = query.in("id", manualPlatformIds);
-      } else if (hasManualRaw === "false") {
-        if (manualPlatformIds.length) query = query.not("id", "in", `(${manualPlatformIds.join(",")})`);
-      }
+
+      // The database picks the families: hundreds of them have a book or match a make, too many to name in an address.
+      let query = supabase.rpc("maintenance_manual_families", {
+        p_has_manual: hasManualRaw === "true" ? true : hasManualRaw === "false" ? false : null,
+        p_search: search,
+        p_car_platforms: carPlatforms,
+      }, { count: "exact" })
+        .select("id, code, maker, label, parent_id")
+        .is("parent_id", null)
+        .order("code", { ascending: true });
+      if (isUuid(platformId)) query = query.eq("id", platformId);
 
       const from = (page - 1) * PAGE_SIZE;
       const { data: platforms, error: platformError, count } = await query.range(from, from + PAGE_SIZE - 1);
