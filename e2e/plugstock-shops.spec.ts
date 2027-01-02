@@ -153,7 +153,7 @@ test("look: a shop's page shows only what's for the person's car, and never tell
   await owner(page, p.car, 2018); await page.goto("about:blank"); await page.goto(`/#/places/${a.place}`); await expect(page.getByRole("heading", { name: /Fits your car/ })).toBeVisible(); await expect.poll(() => names(page, "In stock here")).toEqual([`Pads ${p.w}`, `Swap ${p.w}`]);
   sql(`update explorer.user_vehicle set label_state = 'waiting' where catalog_variant_id = ${lit(p.car)}`); await page.reload(); await expect(page.getByRole("heading", { name: "Ask the shop if it fits" })).toBeVisible(); await expect(page.getByRole("heading", { name: /Fits your car/ })).toHaveCount(0); await expect.poll(() => names(page, "In stock here")).toEqual([`Pads ${p.w}`, `Swap ${p.w}`]); await look(page, "k4-ask");
   // A year the parts aren't for.
-  sql(`update explorer.user_vehicle set year = 2021 where catalog_variant_id = ${lit(p.car)}`); await page.reload(); await expect(page.getByText("Nothing for your car here right now")).toBeVisible(); expect(heard.length).toBeGreaterThan(2); expect(heard.join()).not.toMatch(/Loose bulb|Civic/);
+  sql(`update explorer.user_vehicle set year = 2021 where catalog_variant_id = ${lit(p.car)}`); await page.reload(); await expect(page.getByText("Nothing for your car here right now")).toBeVisible(); await expect.poll(() => heard.length).toBeGreaterThan(2); expect(heard.join()).not.toMatch(/Loose bulb|Civic/);
 });
 
 test("a shared link to a shop that's off, or never was (5, 6, 25)", async ({ page }) => {

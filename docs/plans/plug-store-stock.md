@@ -597,7 +597,7 @@ A person suspended in Roam Plug can't ask, but still sees and can cancel their o
 
 - **R41. An ask holds nothing.** Only the shop's yes does. The sheet says so: "The shop will tell you if it's held."
 - **R42. An ask has:** the part, the shop, how many (1 to 10), the price on screen, the customer's name and phone, and when they'll come: **Today** or **Tomorrow**, by the shop's clock. The name comes filled in from the account. The phone is checked by the rule of the shop's country, and kept on the person's phone for next time, never in the account.
-- **R43. Asking works only while the shop is open** by its own hours, with 30 minutes or more left. Otherwise the button isn't there, and it says "Ask to hold: from 8:00 am". A shop with no hours can't be asked. Tomorrow is offered only if the shop opens tomorrow.
+- **R43. Asking works only while the shop is open** by its own hours, with 30 minutes or more left. A shop open round the clock never closes at midnight (2 Jan 2027); an ask for today made after 11:30 PM is for the day that then starts. Otherwise the button isn't there, and it says "Ask to hold: from 8:00 am". A shop with no hours can't be asked. Tomorrow is offered only if the shop opens tomorrow.
 - **R44. The shop has 30 minutes.** After that: "The shop didn't answer", with Call and WhatsApp. The clock decides, to the second. A small job every 5 minutes does the rest: erases the details, tells the customer and counts it for R52.
 - **R45. A yes makes a normal hold,** by the same rules (Partners P1-54 to P1-67): only free parts, the part locked first, then the hold. It ends at the end of the day the customer picked. The shop can change that after, as with any hold.
 - **R46. The price:** if it changed since the ask, the shop sees both and picks. The customer sees the held price with the yes.
@@ -816,4 +816,4 @@ Roam Plug: `apps/plug/src/app/Holds.tsx` (K1 to K3), `src/live/holds.ts` (the ru
 
 **The review found 9 faults, all fixed.** The main ones: a yes in the last seconds could show as "The shop didn't answer"; Ask to hold still showed with Parts turned off; a shop computer with a wrong clock hid asks; with two shops, an ask at the other one wasn't announced.
 
-**When running the checks:** the hold checks can't run from 11:30 PM to midnight in Jamaica, because asking stops 30 minutes before a shop closes.
+**When running the checks:** hold checks that set their own hours can fail from 11:30 PM to midnight in Jamaica, because asking stops 30 minutes before a shop closes.
