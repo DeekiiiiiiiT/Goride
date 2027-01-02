@@ -12,6 +12,7 @@ import { PdfProblemError } from "./maintenance_manual_pdf.ts";
 import type { ManualReaderName } from "./maintenance_manual_settings.ts";
 import { readPageText } from "./maintenance_manual_text.ts";
 import {
+  EMPTY_MEASURE_AFTER_A_PAGE,
   EMPTY_MEASURE_PER_RUN,
   EMPTY_REREADS_PER_RUN,
   otherReaderName,
@@ -926,11 +927,11 @@ Deno.test("computing time: a run as long as a minute, and a run of a page or two
 Deno.test("computing time: while many pages wait, the empty pages still get their look every ten minutes", async () => {
   const looked = async (minute: number) => {
     const { db } = await computingRun([1, 2, 3, 4, 5], { startMs: Date.UTC(2026, 10, 27, 12, minute, 0) });
-    return [db.finished.length, db.measureLimit === EMPTY_MEASURE_PER_RUN];
+    return [db.finished.length, db.measureLimit === EMPTY_MEASURE_AFTER_A_PAGE];
   };
   assertEquals(await looked(2), [5, false]);
-  assertEquals(await looked(4), [2, true]);
-  assertEquals(await looked(15), [2, true], "runs every second minute always meet one of the two minutes");
+  assertEquals(await looked(4), [1, true]);
+  assertEquals(await looked(15), [1, true], "runs every second minute always meet one of the two minutes");
 });
 
 Deno.test("computing time: pages put away unread cost nothing, so the run goes on to all of them", async () => {

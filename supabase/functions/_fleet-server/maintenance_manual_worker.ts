@@ -156,7 +156,7 @@ export const PAGES_BEFORE_OTHER_WORK_WAITS = 3;
 export const MAX_PAGES_PER_RUN = 10;
 /**
  * While pages wait, every run would be a run of pages only, and the empty pages would never get their second look. In these
- * two minutes of every ten a run reads a page or two and then looks at the empty ones.
+ * two minutes of every ten a run reads one page and then looks at the empty ones (after two, some runs were killed).
  */
 const isEmptyPagesTurn = (at: Date) => at.getUTCMinutes() % 10 === 4 || at.getUTCMinutes() % 10 === 5;
 /** A run that did pages only keeps the reader's lock this long, so that the next minute's run does the other jobs. */
@@ -336,6 +336,8 @@ async function pageAboveText(
 
 /** How many empty pages one run may measure (the page's own text: no model call, no spend). */
 export const EMPTY_MEASURE_PER_RUN = 20;
+/** After a page was read only this many: one page and 20 measured ones are more than a run's computing time. */
+export const EMPTY_MEASURE_AFTER_A_PAGE = 5;
 /** How many of them one run may read again (a paid model call; the run's own time budget gates it too). */
 export const EMPTY_REREADS_PER_RUN = 2;
 
@@ -612,9 +614,11 @@ export async function runMaintenanceManualWorker(deps: ManualWorkerDeps): Promis
   let pagesFailed = 0;
   let rowsWritten = 0;
   let stopped: string | null = null;
-  const maxPages = deps.maxPages ?? (isEmptyPagesTurn(deps.now()) ? PAGES_BEFORE_OTHER_WORK_WAITS - 1 : MAX_PAGES_PER_RUN);
+  const maxPages = deps.maxPages ?? (isEmptyPagesTurn(deps.now()) ? 1 : MAX_PAGES_PER_RUN);
   let pagesStarted = 0;
-  const spent = () => pagesStarted >= PAGES_BEFORE_OTHER_WORK_WAITS || deps.computingTimeLow?.() === true;
+  let lookedAtEmpty = false;
+  const spent = () =>
+    pagesStarted >= PAGES_BEFORE_OTHER_WORK_WAITS || (pagesStarted > 0 && lookedAtEmpty) || deps.computingTimeLow?.() === true;
 
   try {
     await deps.jobDb.sweepStuck();
@@ -696,7 +700,11 @@ export async function runMaintenanceManualWorker(deps: ManualWorkerDeps): Promis
     try {
       const empty = spent()
         ? { measured: 0, rereads: 0, rows: 0, stopped: null }
-        : await emptyPagesPass(deps, { started, budget, minPageTime });
+        : await emptyPagesPass(
+          pagesStarted ? { ...deps, maxEmptyMeasure: Math.min(deps.maxEmptyMeasure ?? EMPTY_MEASURE_PER_RUN, EMPTY_MEASURE_AFTER_A_PAGE) } : deps,
+          { started, budget, minPageTime },
+        );
+      lookedAtEmpty = empty.measured + empty.rereads > 0;
       pagesRead += empty.rereads;
       rowsWritten += empty.rows;
       if (empty.stopped && !stopped) stopped = empty.stopped;

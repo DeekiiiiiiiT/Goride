@@ -54,6 +54,14 @@ export const VERSION_EVIDENCE_PAGES_MAX = 6;
 export const VERSION_AFTER_EVIDENCE_PAGES = 6;
 /** Pages whose own text is measured per book (free, no model call) before any page is read. */
 export const VERSION_PAGE_PROBES = 18;
+/**
+ * Working out a page's words is nearly all of a hunt's computing time, and a worker has 2 seconds in all. After this much
+ * of it the hunt goes on in the next run (2 Jan 2027: the 18 heavy pages of an NV350 Caravan book were too much for one
+ * run; it was killed three times on each of three books, and they were then left out for good).
+ */
+export const VERSION_WORDS_MS = 900;
+/** Every run measures at least this many new pages, so a book's 18 are always done within its 3 tries. */
+export const VERSION_MIN_NEW_PAGES = 6;
 /** A run's own budget: the edge call has 150 s, and this pass is never the only thing in it. */
 export const VERSION_RUN_BUDGET_MS = 45_000;
 /** A book is only started with this much of the budget left (one page read plus the adder and the re-place). */
@@ -177,6 +185,9 @@ export function versionPageCandidates(
   return out.slice(0, max);
 }
 
+/** What a page's own text said: its score as a version page, and whether it has a usable text layer. */
+export type MeasuredPage = { score: number; typed: boolean };
+
 /**
  * Measures the candidate pages' own text (free: no model call) and answers the pages that really print a version
  * table. Stops at `maxPages` findings and at `maxProbes` measured pages, so one long book cannot eat a run.
@@ -188,34 +199,49 @@ export async function findVersionPages(args: {
   maxProbes?: number;
   timeLeft?: () => number;
   minTimeMs?: number;
-}): Promise<{ pages: number[]; probed: number; typed: boolean }> {
+  /** The pages measured by an earlier run: they cost nothing now. */
+  measured?: Map<number, MeasuredPage>;
+  /** Called after each newly measured page, so that a run that is killed loses none. */
+  onMeasured?: (measured: Map<number, MeasuredPage>) => Promise<void>;
+  /** True when the run has no computing time for another page: the hunt then goes on in the next run. */
+  enough?: (newPages: number) => boolean;
+}): Promise<{ pages: number[]; probed: number; typed: boolean; unfinished: boolean }> {
   const maxPages = Math.max(1, args.maxPages ?? VERSION_PAGES_PER_BOOK);
   const maxProbes = Math.max(1, args.maxProbes ?? VERSION_PAGE_PROBES);
   const hits: Array<{ page: number; score: number; order: number }> = [];
   let probed = 0;
   let typed = false;
+  let newPages = 0;
+  const measured = args.measured ?? new Map<number, MeasuredPage>();
   for (const pageNo of args.candidates) {
     // Claude go-live review: the pages are ranked before any is read, so a capacity page tried first can no longer take
     // every slot from the real table beside it. Probing stops early only once enough pages NAME the table.
     if (hits.filter((h) => h.score >= 2).length >= maxPages || probed >= maxProbes) break;
     if (args.timeLeft && args.timeLeft() < (args.minTimeMs ?? 5_000)) break;
-    let text = "";
-    try {
-      text = await args.textOfPage(pageNo);
-    } catch {
-      text = "";
+    let page = measured.get(pageNo);
+    if (!page) {
+      if (args.enough?.(newPages)) return { pages: [], probed, typed, unfinished: true };
+      try {
+        const text = await args.textOfPage(pageNo);
+        // A page with a usable text layer: a version table would have been found here if it printed one.
+        page = { score: versionPageScore(text), typed: text.trim().length >= 200 };
+        newPages += 1;
+        measured.set(pageNo, page);
+        await args.onMeasured?.(measured);
+      } catch {
+        // No saved copy, or storage did not answer: nothing is known about the page, so nothing is kept about it.
+        page ??= { score: 0, typed: false };
+      }
     }
     probed += 1;
-    // A page with a usable text layer: a version table would have been found here if it printed one.
-    if (text.trim().length >= 200) typed = true;
-    const score = versionPageScore(text);
-    if (score > 0) hits.push({ page: pageNo, score, order: hits.length });
+    if (page.typed) typed = true;
+    if (page.score > 0) hits.push({ page: pageNo, score: page.score, order: hits.length });
   }
   const pages = hits
     .sort((a, b) => b.score - a.score || a.order - b.order)
     .slice(0, maxPages)
     .map((h) => h.page);
-  return { pages, probed, typed };
+  return { pages, probed, typed, unfinished: false };
 }
 
 /* ----------------------------------------------------------------------------------------------------------------
@@ -338,6 +364,8 @@ export type VersionPassResult = {
   books_left: number;
   /** "time" / "budget" / "storage" when the pass had to stop before its books. */
   stopped: string | null;
+  /** True when a book's hunt used this run's computing time: the run should end here. */
+  spent?: boolean;
 };
 
 export type VersionPassDeps = {
@@ -355,6 +383,13 @@ export type VersionPassDeps = {
   pagePdf: (manual: DecideManual, pageNo: number) => Promise<Uint8Array>;
   /** A one-page PDF's own text layer, "" for a scanned page. */
   pageText: (pageBytes: Uint8Array) => Promise<string>;
+  /** What earlier runs measured of this book. With these two a hunt may stop half-way and go on in the next run. */
+  loadMeasured?: (manualId: string) => Promise<Map<number, MeasuredPage>>;
+  saveMeasured?: (manualId: string, measured: Map<number, MeasuredPage>) => Promise<void>;
+  /** True once the runtime has said the computing time is nearly used. */
+  computingTimeLow?: () => boolean;
+  /** Milliseconds, for timing the words of a page. */
+  clock?: () => number;
   /** The shared provider guards: kill switch, monthly / daily budget. */
   checkGuardsFor: (reader: ManualReaderName) => Promise<void>;
   /** What one page read cost, added to today's figure (best effort). */
@@ -462,6 +497,11 @@ export async function runVersionPagePass(
       minTimeMs: VERSION_MIN_BOOK_MS,
     });
     result.books.push(outcome);
+    if (outcome.note === HUNT_UNFINISHED) {
+      result.stopped = outcome.note;
+      result.spent = true;
+      break;
+    }
     done += 1;
     if (outcome.note && outcome.stamp === "not_stamped") result.stopped = result.stopped ?? outcome.note;
   }
@@ -469,6 +509,9 @@ export async function runVersionPagePass(
   result.books_left = Math.max(0, leftAtStart - done);
   return result;
 }
+
+/** A book's note when its hunt goes on in the next run. */
+const HUNT_UNFINISHED = "computing time";
 
 /** One book: find, read, save, add the cars, place the drafts again, stamp. Never throws for a reading problem. */
 async function versionBookPass(
@@ -517,11 +560,28 @@ async function versionBookPass(
   } catch {
     candidates = [];
   }
-  let found: { pages: number[]; probed: number; typed: boolean };
+  const { loadMeasured, saveMeasured } = deps;
+  const clock = deps.clock ?? (() => performance.now());
+  let wordsMs = 0;
+  let found: Awaited<ReturnType<typeof findVersionPages>>;
   try {
     found = await findVersionPages({
       candidates,
-      textOfPage: async (pageNo) => deps.pageText(await pageBytes(pageNo)),
+      textOfPage: async (pageNo) => {
+        const bytes = await pageBytes(pageNo);
+        const from = clock();
+        const text = await deps.pageText(bytes);
+        wordsMs += clock() - from;
+        return text;
+      },
+      ...(loadMeasured && saveMeasured
+        ? {
+          measured: await loadMeasured(book.manual_id),
+          onMeasured: (measured: Map<number, MeasuredPage>) => saveMeasured(book.manual_id, measured),
+          enough: (newPages: number) =>
+            newPages > 0 && (deps.computingTimeLow?.() === true || (wordsMs >= VERSION_WORDS_MS && newPages >= VERSION_MIN_NEW_PAGES)),
+        }
+        : {}),
       maxPages: VERSION_PAGES_PER_BOOK,
       maxProbes: VERSION_PAGE_PROBES,
       timeLeft: opts.timeLeft,
@@ -532,6 +592,10 @@ async function versionBookPass(
     return outcome;
   }
   outcome.pages_probed = found.probed;
+  if (found.unfinished) {
+    outcome.note = HUNT_UNFINISHED;
+    return outcome;
+  }
 
   // A scanned book (no usable text layer) keeps its table on the page it already marks as a specification page.
   // Claude go-live review: only a scanned book. A typed book's text was measured, so no table there means none.

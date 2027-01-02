@@ -14,7 +14,7 @@
  */
 import { createClient } from "npm:@supabase/supabase-js@2";
 import { authorizeCronOrServiceRole } from "../_shared/authorizeCronOrServiceRole.ts";
-import { manualFiles } from "../_fleet-server/maintenance_manual_storage.ts";
+import { loadMeasuredPages, manualFiles, saveMeasuredPages } from "../_fleet-server/maintenance_manual_storage.ts";
 import { checkProviderGuards } from "../_fleet-server/api_usage_logger.ts";
 import { createManualJobDb } from "../_fleet-server/maintenance_manual_job_db.ts";
 import {
@@ -53,6 +53,7 @@ import { type ReplaceResult, runReplacePass } from "../_fleet-server/maintenance
 import { computingTimeLow } from "../_shared/computingTime.ts";
 import { withErrorReports } from "../_shared/reportServerError.ts";
 import {
+  type MeasuredPage,
   PageNotSavedError,
   runVersionPagePass,
   VERSION_BOOKS_PER_RUN,
@@ -190,6 +191,7 @@ Deno.serve(withErrorReports("maintenance-manual-worker", async (req) => {
         if (copy) return copy;
         throw new PageNotSavedError(pageNo);
       };
+      const measuredIn = store;
       const left = startedAt + 115_000 - Date.now();
       // Claude review R-E2: the pass can add cars, so it follows the same switch as the decide step (Roam's rule).
       versions = !settings.auto_approve
@@ -203,6 +205,13 @@ Deno.serve(withErrorReports("maintenance-manual-worker", async (req) => {
             readPage: (reader, input) => (reader === "gemini" ? gemini(input) : deepseek(input)),
             pagePdf: versionPage,
             pageText: readPageText,
+            ...(measuredIn
+              ? {
+                loadMeasured: (id: string) => loadMeasuredPages(measuredIn, id),
+                saveMeasured: (id: string, pages: Map<number, MeasuredPage>) => saveMeasuredPages(measuredIn, id, pages),
+              }
+              : {}),
+            computingTimeLow,
             checkGuardsFor: (reader) => manualProviderGuards(reader),
             noteSpend: async (provider, usd) => {
               const { error } = await supabase.rpc("mm_second_read_spend_add", {
@@ -223,6 +232,8 @@ Deno.serve(withErrorReports("maintenance-manual-worker", async (req) => {
           },
         );
       if (versions.books.length) console.log("[maintenance-manual-worker] versions " + JSON.stringify(versions));
+      // The hunt used this run's computing time. What it found is kept, and the next run does the rest and the jobs below.
+      if (versions.spent) return json({ success: true, reader: settings.manual_reader, ...result, cars, replace, versions });
     } catch (err) {
       console.error("[maintenance-manual-worker] version page pass failed", err);
       versions = { error: err instanceof Error ? err.message : String(err) };

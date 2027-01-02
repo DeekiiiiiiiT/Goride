@@ -38,6 +38,36 @@ export function manualPagePdfKey(manualId: string, pageNo: number): string {
   return `maintenance-manuals/${manualId}/page-${pageNo}.pdf`;
 }
 
+/**
+ * Which pages of a book the hunt for its version table has measured, and what they said. One small file per book. Raise the
+ * number when the scoring changes, and every book is measured afresh.
+ */
+function measuredPagesKey(manualId: string): string {
+  return `maintenance-manuals/${manualId}/version-pages-1.json`;
+}
+
+/** Nothing kept, or unreadable: the pages are measured again. */
+export async function loadMeasuredPages(store: R2Client, manualId: string): Promise<Map<number, { score: number; typed: boolean }>> {
+  try {
+    const key = measuredPagesKey(manualId);
+    const head = await store.head(MANUAL_BUCKET, key);
+    if (!head) return new Map();
+    return new Map(JSON.parse(new TextDecoder().decode(await store.read(MANUAL_BUCKET, key))));
+  } catch (err) {
+    console.error("[maintenance-manual-storage] measured pages unreadable", manualId, err);
+    return new Map();
+  }
+}
+
+/** Best effort: a page that could not be kept is only measured again. */
+export async function saveMeasuredPages(store: R2Client, manualId: string, pages: Map<number, { score: number; typed: boolean }>): Promise<void> {
+  try {
+    await store.put(MANUAL_BUCKET, measuredPagesKey(manualId), new TextEncoder().encode(JSON.stringify([...pages])), "application/json", "private, no-store");
+  } catch (err) {
+    console.error("[maintenance-manual-storage] measured pages not kept", manualId, err);
+  }
+}
+
 /** R2 and the file link both need their keys; without them an upload must not pretend it worked. */
 let storageEnabledForTests: boolean | null = null;
 
