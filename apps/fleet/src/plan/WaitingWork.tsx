@@ -162,7 +162,7 @@ export function WaitingThisWeek({ week, onDone, className, inBar }: { week: stri
         <MoneyPopup open onOpenChange={setOpen} title={title} description={`Week of ${weekWords(week)}`} icon={<span aria-hidden className="inline-flex h-11 w-11 items-center justify-center rounded-[14px] bg-[#fef3c7] text-[#b45309]"><Sym name="front_hand" /></span>} footer={<button type="button" className={btn.secondary} onClick={() => setOpen(false)}>Not yet</button>}>
           <ul className="space-y-3">
             {items.map((w) => {
-              const kind = KINDS[w.workType] ?? KINDS.question;
+              const kind = w.workType === 'manual_trip' ? { ...KINDS.question, low: 'trip' } : KINDS[w.workType] ?? KINDS.question;
               return (
                 <li key={w.id} className="rounded-[16px] border border-[#eef0f6] bg-[#f5f6fe] p-3 dark:border-slate-800 dark:bg-slate-800/60">
                   <div className="flex items-center gap-3"><Tile feature={kind.tile} size={40} /><div className="min-w-0"><p className="break-words text-[15px] font-semibold text-[#0b1026] dark:text-slate-100">{`${w.driverName ?? 'Driver'}, ${kind.low}`}</p><p className="text-[13px] text-[#475569] dark:text-slate-300">{w.capturedAt ? dayWords(w.capturedAt) : ''}</p></div></div>

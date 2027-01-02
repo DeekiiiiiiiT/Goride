@@ -247,7 +247,7 @@ function normalizeCourierRow(
 
 export function Dashboard({ onSelectDriver, onNavigate }: Props) {
   const queryClient = useQueryClient();
-  const { rideshareVisible, rushVisible } = useServiceLineScope();
+  const { rideshareVisible, rushVisible, serviceLines: orgServiceLines } = useServiceLineScope();
   const { can } = usePermissions();
   const plan = usePlan();
   const canLogCash = can('settlements.collect') && plan.on('driver_pay');
@@ -965,6 +965,7 @@ export function Dashboard({ onSelectDriver, onNavigate }: Props) {
       <AddVehicleFlow
         onClose={() => setIsAddVehicleOpen(false)}
         existingVehicles={vehicleList}
+        orgServiceLines={orgServiceLines}
         onVehicleAdded={() => {
           void queryClient.invalidateQueries({ queryKey: ['vehicles'] });
         }}

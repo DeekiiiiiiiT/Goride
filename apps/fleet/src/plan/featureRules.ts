@@ -1,6 +1,15 @@
 /** Which features go together while a package is being filled. The database checks the same rules again when it saves. */
 export type RuleFeature = { key: string; partOf: string | null; name: string; needs: string[] };
 
+/** The same features with what one service changes: a company that only rents out has no drivers' weeks, and Rental is only in Rental packages. */
+export function rulesFor<T extends RuleFeature>(all: T[], line: string | null): T[] {
+  if (line === 'rideshare') return all.filter((f) => f.key !== 'rental' && f.partOf !== 'rental');
+  if (line === 'rental') return all.map((f) => (f.key === 'statements' ? { ...f, needs: f.needs.filter((n) => n !== 'driver_pay') } : f));
+  return all;
+}
+/** What can't be taken out of a package for this service. */
+export const alwaysIn = (line: string | null) => (line === 'rental' ? ['base', 'rental'] : ['base']);
+
 const byKey = (all: RuleFeature[]) => new Map(all.map((f) => [f.key, f]));
 
 /** Everything this needs, and itself. */

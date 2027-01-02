@@ -5,7 +5,7 @@ import { Loader2 } from 'lucide-react';
 import { MoneyPopup, btn, headingFont, inputCls, labelCls } from '../components/money/moneyLook';
 import { cn } from '../components/ui/utils';
 import { usePermissions } from '../hooks/usePermissions';
-import { CHARGED_BY, jmd, lidCss, lookOf, shortName } from './planLook';
+import { CHARGED_BY, hasLid, jmd, lidCss, lookOf, shortName } from './planLook';
 import { askPlan, type AskWhat, type Mine, type MineFeature, type MinePackage } from './planClient';
 import { MINE_KEY, useMine } from './PlanContext';
 
@@ -47,13 +47,13 @@ export function Gets({ list }: { list: string[] }) {
 /** J$4,000 a month, J$500 a tracked car, a month. Nothing at all when Roam has set no price. */
 export const priceLine = (f?: MineFeature) => (f?.priceMinor == null ? null : `${jmd(f.priceMinor)}${CHARGED_BY[f.chargedBy ?? 'company']?.each ?? ''}${f.chargedBy && f.chargedBy !== 'company' ? ',' : ''} a month`);
 
-/** What they would pay with a package: its price on the cars counted now, and the extras it doesn't hold. */
+/** What they would pay with a package: the server's sum on the cars counted now, and the extras it doesn't hold. */
 function withPackage(mine: Mine, p: MinePackage): number | null {
   const t = mine.total;
-  if (!t || p.priceMinor == null) return null;
+  if (!t || p.comesToMinor == null) return null;
   const kept = [...t.extras, ...(t.later ?? [])].filter((e) => !p.features.includes(e.name));
   if (kept.some((e) => e.totalMinor == null)) return null;
-  return Math.max(p.priceMinor * t.cars, p.minChargeMinor ?? 0) + kept.reduce((a, e) => a + (e.totalMinor ?? 0), 0) + (t.readsMinor ?? 0);
+  return p.comesToMinor + kept.reduce((a, e) => a + (e.totalMinor ?? 0), 0) + (t.readsMinor ?? 0);
 }
 
 /** Is this already with Roam (or, for staff, with their owner)? */
@@ -144,10 +144,15 @@ export function AskPlan({ ask, name, onClose }: { ask: AskWhat; name: string; on
   );
 }
 
+/** One thing that still works, or doesn't, when a plan is over. */
+export function Can({ not, children }: { not?: boolean; children: React.ReactNode }) {
+  return <p className="flex items-center gap-4 rounded-2xl bg-[#f5f6fe] px-5 py-4 text-[15px] leading-6 text-[#0b1026] dark:bg-slate-800/60 dark:text-slate-100"><Sym name={not ? 'cancel' : 'check_circle'} className={cn('shrink-0', not ? 'text-[#64748b] dark:text-slate-400' : 'text-[#059669]')} />{children}</p>;
+}
+
 /** The coloured lid of a package's toolbox. Their own plan always wears the Roam colours. */
-export function Lid({ name, own, className, children }: { name: string; own?: boolean; className?: string; children?: React.ReactNode }) {
+export function Lid({ name, own, custom, centre, className, children }: { name: string; own?: boolean; custom?: boolean; centre?: boolean; className?: string; children?: React.ReactNode }) {
   return (
-    <div className={cn('relative flex min-h-[72px] items-center justify-between gap-3 px-5 pt-1', className)} style={{ background: own ? 'linear-gradient(135deg, #4f46e5, #0ea5e9)' : lidCss(name) }}>
+    <div className={cn('relative flex min-h-[72px] items-center gap-3 px-5 pt-1', centre ? 'justify-center pt-3' : 'justify-between', className)} style={{ background: own && !custom && !hasLid(name) ? 'linear-gradient(135deg, #4f46e5, #0ea5e9)' : lidCss(custom ? 'custom' : name, false, centre) }}>
       <span aria-hidden className="absolute left-1/2 top-2.5 h-[5px] w-11 -translate-x-1/2 rounded-full bg-white/80" />
       <h2 className="min-w-0 truncate text-[22px] font-bold text-white" style={headingFont}>{name}</h2>
       {children}

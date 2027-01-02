@@ -142,12 +142,16 @@ export function FleetOwnerSignupComplete({
   // A new Google/Apple account can land here even when joining is invite-only; say so
   // now instead of at the last step (the server refuses to create the fleet).
   const [inviteOnly, setInviteOnly] = useState(false);
+  const [freeDays, setFreeDays] = useState<number | null>(null);
   useEffect(() => {
     fetch(`${API_ENDPOINTS.admin}/platform-status`, {
       headers: withProductLineHeaders(supabaseAnonFunctionHeaders()),
     })
       .then((res) => res.json())
-      .then((data) => setInviteOnly(data?.registrationMode === 'invite_only'))
+      .then((data) => {
+        setInviteOnly(data?.registrationMode === 'invite_only');
+        setFreeDays(data?.trialDays ?? null);
+      })
       .catch(() => {});
   }, []);
   const [companyName, setCompanyName] = useState('');
@@ -337,7 +341,7 @@ export function FleetOwnerSignupComplete({
               go('company');
             }}
           >
-            <KindPicker value={kind} onChange={setKind} />
+            <KindPicker value={kind} onChange={setKind} freeDays={freeDays} />
             <PrimaryButton type="submit" className="mt-6">
               Continue
             </PrimaryButton>

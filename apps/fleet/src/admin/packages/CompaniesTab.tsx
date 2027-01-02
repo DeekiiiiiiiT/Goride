@@ -2,7 +2,7 @@
 import React, { useEffect, useState } from 'react';
 import { Button, Card, CompanyAvatar, cx, EmptyState, ErrorState, FilterPills, Icon, LoadingRows, SearchBox, StatTile } from '../revamp/ui';
 import { useIsPhone } from '../revamp/phoneBar';
-import { companies, FEATURE_ORDER, jmd, many, NO_PRICE, shortName } from '../../plan/planLook';
+import { companies, FEATURE_ORDER, jmd, many, NO_PRICE, packName, planName, shortName } from '../../plan/planLook';
 import { readPlans, usePlans, type CompaniesAnswer, type CompanyRow, type FeaturesAnswer, type PackagesAnswer, type Read } from './packagesApi';
 import { FeatureIcon, Foot, InfoTip, MiniLid, Pop, Problem, StateChip, Switch, useBusy } from './packagesUi';
 import type { Go } from './PackagesPage';
@@ -81,7 +81,7 @@ export function CompaniesTab({ token, packages, features, go, setAction }: { tok
         <>
           <div className="grid grid-cols-3 gap-5">
             <StatTile tone="teal" value={d?.all.count ?? '…'} label={d?.all.count === 1 ? 'Company' : 'Companies'} />
-            <div className="relative"><StatTile tone="sky" value={month} label="A month" /><span className="absolute right-3 top-3"><InfoTip about="the monthly total">Every company that has a price, added up with its extras and this month’s car count.</InfoTip></span></div>
+            <div className="relative"><StatTile tone="sky" value={month} label="A month" /><span className="absolute right-3 top-3"><InfoTip about="the monthly total">Every company that has a price, added up with its extras and this month’s vehicle count.</InfoTip></span></div>
             <StatTile tone="amber" value={d?.all.waiting ?? '…'} label={d?.all.waiting === 1 ? 'Change waiting' : 'Changes waiting'} />
           </div>
           <Card className="!p-5">
@@ -117,7 +117,7 @@ function Row({ c, phone, open }: { c: CompanyRow; phone: boolean; open: () => vo
         <CompanyAvatar id={c.id} name={c.name} size={48} />
         <span className="min-w-0 flex-1 space-y-2">
           <span className="block truncate text-[16px] font-bold text-[#0f172a]">{c.name}</span>
-          <span className="flex flex-wrap items-center gap-1.5"><MiniLid name={c.package} staffOnly={c.staffOnly} />{extras}</span>
+          <span className="flex flex-wrap items-center gap-1.5"><MiniLid name={planName(c.package, c.lines)} staffOnly={c.staffOnly} custom={c.level === 'custom'} />{extras}</span>
           {waiting}
         </span>
         <span className="shrink-0">{amount}</span>
@@ -125,10 +125,10 @@ function Row({ c, phone, open }: { c: CompanyRow; phone: boolean; open: () => vo
     );
   }
   return (
-    <button type="button" onClick={open} className="grid min-h-[76px] w-full grid-cols-[minmax(0,1.5fr)_minmax(0,2fr)_80px_auto_24px] items-center gap-4 rounded-[14px] px-2 text-left hover:bg-[#f8fafc]">
+    <button type="button" onClick={open} className="grid min-h-[76px] w-full grid-cols-[minmax(0,1.5fr)_minmax(0,2fr)_96px_auto_24px] items-center gap-4 rounded-[14px] px-2 text-left hover:bg-[#f8fafc]">
       <span className="flex min-w-0 items-center gap-3"><CompanyAvatar id={c.id} name={c.name} size={40} /><span className="truncate font-bold text-[#0f172a]">{c.name}</span></span>
-      <span className="flex flex-wrap items-center gap-2 py-2"><MiniLid name={c.package} staffOnly={c.staffOnly} />{extras}{waiting}</span>
-      <span className="fa-nums text-[14px] text-[#475569]">{many(c.total.cars, 'car')}</span>
+      <span className="flex flex-wrap items-center gap-2 py-2"><MiniLid name={planName(c.package, c.lines)} staffOnly={c.staffOnly} custom={c.level === 'custom'} />{extras}{waiting}</span>
+      <span className="fa-nums text-[14px] text-[#475569]">{many(c.total.vehicles, 'vehicle')}</span>
       <span className="text-right">{amount}</span>
       <Icon name="chevron_right" />
     </button>
@@ -143,7 +143,7 @@ function FilterPop({ token, q, now, packages, features, phone, onClose, onUse, o
   const pill = (on: boolean) => cx('inline-flex min-h-[48px] items-center gap-2 rounded-full border-2 px-4 text-[15px] font-semibold', on ? 'border-[#0d9488] bg-[#f0fdfa] text-[#0f766e]' : 'border-[#e2e8f0] bg-white text-[#334155]');
   return (
     <Pop title="Filter" onClose={onClose} footer={<Foot other={<Button onClick={() => onUse(NONE)}>Clear</Button>} main={<Button kind="primary" onClick={() => onUse(f)}>{n === null ? 'Show companies' : `Show ${companies(n)}`}</Button>} />}>
-      <div><h3 className="mb-2 font-bold text-[#0f172a]">Package</h3><div className="flex flex-wrap gap-2">{(packages?.packages ?? []).filter((p) => p.companies > 0 || p.state === 'live').map((p) => <button key={p.id} type="button" aria-pressed={f.packageId === p.id} onClick={() => setF({ ...f, packageId: f.packageId === p.id ? '' : p.id })} className={pill(f.packageId === p.id)}>{p.name}</button>)}</div></div>
+      <div><h3 className="mb-2 font-bold text-[#0f172a]">Package</h3><div className="flex flex-wrap gap-2">{(packages?.packages ?? []).filter((p) => p.companies > 0 || p.state === 'live').map((p) => <button key={p.id} type="button" aria-pressed={f.packageId === p.id} onClick={() => setF({ ...f, packageId: f.packageId === p.id ? '' : p.id })} className={pill(f.packageId === p.id)}>{packName(p)}</button>)}</div></div>
       <div><h3 className="mb-2 font-bold text-[#0f172a]">Has</h3><div className="flex flex-wrap gap-2">{main.map((x) => <button key={x.key} type="button" aria-pressed={f.feature === x.key} onClick={() => setF({ ...f, feature: f.feature === x.key ? '' : x.key })} className={cx(pill(f.feature === x.key), '!pl-1.5')}><FeatureIcon feature={x.key} size={32} className="!rounded-full" />{shortName(x.key, x.name)}</button>)}</div></div>
       {phone ? (
         <div className="divide-y divide-[#e2e8f0]">
@@ -157,7 +157,7 @@ function FilterPop({ token, q, now, packages, features, phone, onClose, onUse, o
 
 function saveCsv(list: CompanyRow[]) {
   const safe = (v: string | number) => { const s = String(v); return `"${(/^[=+\-@\t\r]/.test(s) ? `'${s}` : s).replace(/"/g, '""')}"`; };
-  const rows = [['Company', 'Package', 'Extras', 'Given free', 'More photo reads', 'Cars', 'A month (J$)', 'Change waiting'], ...list.map((c) => [c.name, c.package, c.extras.filter((e) => e.kind === 'extra').map((e) => e.name).join('; '), c.extras.filter((e) => e.kind === 'free').map((e) => e.name).join('; '), c.extraReads, c.total.cars, c.total.totalMinor === null ? NO_PRICE : (c.total.totalMinor / 100).toFixed(2), c.changes.map((x) => `${x.name} ${x.dueOn}`).join('; ')])];
+  const rows = [['Company', 'Package', 'Extras', 'Given free', 'More photo reads', 'Vehicles', 'A month (J$)', 'Change waiting'], ...list.map((c) => [c.name, planName(c.package, c.lines), c.extras.filter((e) => e.kind === 'extra').map((e) => e.name).join('; '), c.extras.filter((e) => e.kind === 'free').map((e) => e.name).join('; '), c.extraReads, c.total.vehicles, c.total.totalMinor === null ? NO_PRICE : (c.total.totalMinor / 100).toFixed(2), c.changes.map((x) => `${x.name} ${x.dueOn}`).join('; ')])];
   const url = URL.createObjectURL(new Blob([`\uFEFF${rows.map((r) => r.map(safe).join(',')).join('\r\n')}`], { type: 'text/csv;charset=utf-8' }));
   const a = Object.assign(document.createElement('a'), { href: url, download: `fleet-packages-${new Date().toLocaleDateString('en-CA')}.csv` });
   a.click();

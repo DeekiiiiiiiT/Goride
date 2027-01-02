@@ -1,0 +1,420 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Your plan</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-container-low": "#f3f2ff",
+            "secondary-fixed": "#c9e6ff",
+            "on-tertiary-fixed": "#23005c",
+            "on-error-container": "#93000a",
+            "on-tertiary": "#ffffff",
+            "surface-container-high": "#e5e7ff",
+            "tertiary-fixed-dim": "#d0bcff",
+            "surface-tint": "#4d44e3",
+            "primary-fixed-dim": "#c3c0ff",
+            "on-secondary": "#ffffff",
+            "surface-container-lowest": "#ffffff",
+            "surface-container": "#ececff",
+            "error": "#ba1a1a",
+            "surface-variant": "#dde1ff",
+            "primary": "#3525cd",
+            "secondary-fixed-dim": "#89ceff",
+            "inverse-primary": "#c3c0ff",
+            "tertiary-container": "#6f3dd9",
+            "on-tertiary-fixed-variant": "#5516be",
+            "on-background": "#151a31",
+            "tertiary": "#571ac0",
+            "secondary-container": "#39b8fd",
+            "primary-container": "#4f46e5",
+            "background": "#fbf8ff",
+            "on-primary-fixed-variant": "#3323cc",
+            "on-surface-variant": "#464555",
+            "tertiary-fixed": "#e9ddff",
+            "on-secondary-fixed-variant": "#004c6e",
+            "on-primary-container": "#dad7ff",
+            "surface-bright": "#fbf8ff",
+            "surface-dim": "#d4d8f7",
+            "surface": "#fbf8ff",
+            "on-secondary-container": "#004666",
+            "inverse-on-surface": "#f0efff",
+            "on-surface": "#151a31",
+            "on-secondary-fixed": "#001e2f",
+            "on-primary": "#ffffff",
+            "error-container": "#ffdad6",
+            "secondary": "#006591",
+            "primary-fixed": "#e2dfff",
+            "surface-container-highest": "#dde1ff",
+            "outline": "#777587",
+            "on-error": "#ffffff",
+            "on-primary-fixed": "#0f0069",
+            "outline-variant": "#c7c4d8",
+            "inverse-surface": "#2a2f47",
+            "on-tertiary-container": "#e3d5ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-sm": "0.5rem",
+            "space-xs": "0.25rem",
+            "space-xl": "1.5rem",
+            "space-md": "1rem",
+            "space-lg": "1.25rem",
+            "margin": "1.25rem",
+            "gutter": "0.75rem"
+          },
+          "fontFamily": {
+            "body-sm": [
+              "Inter"
+            ],
+            "label-md": [
+              "Plus Jakarta Sans"
+            ],
+            "label-lg": [
+              "Plus Jakarta Sans"
+            ],
+            "headline-lg": [
+              "Plus Jakarta Sans"
+            ],
+            "display-lg": [
+              "Plus Jakarta Sans"
+            ],
+            "body-md": [
+              "Inter"
+            ],
+            "label-sm": [
+              "Plus Jakarta Sans"
+            ],
+            "headline-sm": [
+              "Plus Jakarta Sans"
+            ],
+            "headline-md": [
+              "Plus Jakarta Sans"
+            ],
+            "body-lg": [
+              "Inter"
+            ]
+          },
+          "fontSize": {
+            "body-sm": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "fontWeight": "400"
+              }
+            ],
+            "label-md": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "fontWeight": "600"
+              }
+            ],
+            "label-lg": [
+              "15px",
+              {
+                "lineHeight": "20px",
+                "fontWeight": "600"
+              }
+            ],
+            "headline-lg": [
+              "24px",
+              {
+                "lineHeight": "32px",
+                "letterSpacing": "-0.015em",
+                "fontWeight": "700"
+              }
+            ],
+            "display-lg": [
+              "32px",
+              {
+                "lineHeight": "40px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "700"
+              }
+            ],
+            "body-md": [
+              "15px",
+              {
+                "lineHeight": "22px",
+                "fontWeight": "400"
+              }
+            ],
+            "label-sm": [
+              "11px",
+              {
+                "lineHeight": "16px",
+                "letterSpacing": "0.02em",
+                "fontWeight": "600"
+              }
+            ],
+            "headline-sm": [
+              "17px",
+              {
+                "lineHeight": "24px",
+                "fontWeight": "600"
+              }
+            ],
+            "headline-md": [
+              "20px",
+              {
+                "lineHeight": "28px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "700"
+              }
+            ],
+            "body-lg": [
+              "16px",
+              {
+                "lineHeight": "24px",
+                "fontWeight": "400"
+              }
+            ]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+    .atmospheric-canvas {
+      background-color: #f7f8fc;
+      background-image: linear-gradient(180deg, rgba(224, 231, 255, 0.85) 0%, rgba(224, 242, 254, 0.7) 180px, rgba(252, 231, 243, 0.45) 320px, rgba(247, 248, 252, 0) 480px);
+    }
+    .card-elevation {
+      border: 1px solid #eef0f6;
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .lid-complete {
+      background: linear-gradient(135deg, #4f46e5 0%, #8b5cf6 100%);
+    }
+    .lid-custom {
+      background: linear-gradient(135deg, #1e3a8a 0%, #0369a1 100%);
+    }
+    .btn-secondary {
+      background-color: #ffffff;
+      border: 1.5px solid #d7dbe8;
+      color: #0b1026;
+      border-radius: 14px;
+    }
+    .zigzag-bottom {
+      position: relative;
+      border-bottom: none;
+    }
+    .zigzag-bottom::after {
+      content: "";
+      position: absolute;
+      left: -1px;
+      right: -1px;
+      bottom: -10px;
+      height: 10px;
+      background: linear-gradient(135deg, #ffffff 50%, transparent 50%),
+                  linear-gradient(225deg, #ffffff 50%, transparent 50%);
+      background-position: 0 0;
+      background-size: 16px 10px;
+      background-repeat: repeat-x;
+      filter: drop-shadow(0 4px 6px rgba(79, 70, 229, 0.08));
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="atmospheric-canvas min-h-screen flex justify-center antialiased text-on-surface">
+<div class="w-full max-w-[390px] min-h-screen flex flex-col">
+<header class="sticky top-0 z-30 docked full-width top h-16 bg-surface-container-lowest dark:bg-inverse-surface border-b border-outline-variant dark:border-outline flex items-center gap-3 w-full px-5">
+<button aria-label="Back" class="w-10 h-10 rounded-full flex items-center justify-center bg-surface-container-low hover:bg-surface-container-high active:scale-95 transition-transform duration-150 text-on-surface" type="button">
+<span class="material-symbols-outlined text-[22px]">arrow_back</span>
+</button>
+<h1 class="text-headline-md font-headline-md text-on-surface dark:text-inverse-on-surface">Your plan</h1>
+</header>
+<main class="px-5 pt-5 pb-10 flex flex-col gap-5">
+<!-- 1. Full-width Toolbox card -->
+<section class="bg-surface-container-lowest rounded-[24px] card-elevation overflow-hidden">
+<!-- 72px Lid -->
+<div class="h-[72px] lid-complete px-5 flex flex-col items-center justify-center relative">
+<div class="w-10 h-1.5 rounded-full bg-surface-container-lowest/90 mb-2"></div>
+<span class="font-headline-md text-headline-md text-on-primary tracking-tight">Complete</span>
+</div>
+<!-- Open tray with 10 tool tiles -->
+<div class="p-4 grid grid-cols-2 gap-3">
+<!-- Base -->
+<div class="bg-[#f7f8fc] rounded-2xl p-3 flex flex-col items-center text-center gap-2">
+<div class="w-11 h-11 rounded-xl bg-[#f1f5f9] flex items-center justify-center">
+<span class="material-symbols-outlined text-[24px] text-[#475569]">home</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface">Base</span>
+</div>
+<!-- Fuel -->
+<div class="bg-[#f7f8fc] rounded-2xl p-3 flex flex-col items-center text-center gap-2">
+<div class="w-11 h-11 rounded-xl bg-[#ffedd5] flex items-center justify-center">
+<span class="material-symbols-outlined text-[24px] text-[#ea580c]">local_gas_station</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface">Fuel</span>
+</div>
+<!-- Tolls -->
+<div class="bg-[#f7f8fc] rounded-2xl p-3 flex flex-col items-center text-center gap-2">
+<div class="w-11 h-11 rounded-xl bg-[#e0f2fe] flex items-center justify-center">
+<span class="material-symbols-outlined text-[24px] text-[#0284c7]">toll</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface">Tolls</span>
+</div>
+<!-- Driver pay -->
+<div class="bg-[#f7f8fc] rounded-2xl p-3 flex flex-col items-center text-center gap-2">
+<div class="w-11 h-11 rounded-xl bg-[#d1fae5] flex items-center justify-center">
+<span class="material-symbols-outlined text-[24px] text-[#059669]">account_balance_wallet</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface">Driver pay</span>
+</div>
+<!-- Expenses -->
+<div class="bg-[#f7f8fc] rounded-2xl p-3 flex flex-col items-center text-center gap-2">
+<div class="w-11 h-11 rounded-xl bg-[#ffe4e6] flex items-center justify-center">
+<span class="material-symbols-outlined text-[24px] text-[#e11d48]">receipt_long</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface">Expenses</span>
+</div>
+<!-- Maintenance -->
+<div class="bg-[#f7f8fc] rounded-2xl p-3 flex flex-col items-center text-center gap-2">
+<div class="w-11 h-11 rounded-xl bg-[#fef3c7] flex items-center justify-center">
+<span class="material-symbols-outlined text-[24px] text-[#d97706]">build</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface">Maintenance</span>
+</div>
+<!-- Inventory -->
+<div class="bg-[#f7f8fc] rounded-2xl p-3 flex flex-col items-center text-center gap-2">
+<div class="w-11 h-11 rounded-xl bg-[#fdf0e0] flex items-center justify-center">
+<span class="material-symbols-outlined text-[24px] text-[#92400e]">inventory_2</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface">Inventory</span>
+</div>
+<!-- Bank & Cards -->
+<div class="bg-[#f7f8fc] rounded-2xl p-3 flex flex-col items-center text-center gap-2">
+<div class="w-11 h-11 rounded-xl bg-[#e0e7ff] flex items-center justify-center">
+<span class="material-symbols-outlined text-[24px] text-[#4f46e5]">account_balance</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface">Bank &amp; Cards</span>
+</div>
+<!-- Statements -->
+<div class="bg-[#f7f8fc] rounded-2xl p-3 flex flex-col items-center text-center gap-2">
+<div class="w-11 h-11 rounded-xl bg-[#ede9fe] flex items-center justify-center">
+<span class="material-symbols-outlined text-[24px] text-[#7c3aed]">bar_chart</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface">Statements</span>
+</div>
+<!-- Emailed reports -->
+<div class="bg-[#f7f8fc] rounded-2xl p-3 flex flex-col items-center text-center gap-2">
+<div class="w-11 h-11 rounded-xl bg-[#cffafe] flex items-center justify-center">
+<span class="material-symbols-outlined text-[24px] text-[#0891b2]">mail</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface">Emailed reports</span>
+</div>
+</div>
+</section>
+<!-- 2. Bill card -->
+<section class="bg-surface-container-lowest rounded-t-[24px] card-elevation zigzag-bottom px-5 pt-5 pb-6 mb-2">
+<div class="flex flex-col gap-3">
+<div class="flex items-center justify-between font-label-lg text-label-lg tabular-nums text-on-surface">
+<span class="text-on-surface-variant font-medium">10 cars × J$1,900</span>
+<span class="font-semibold">J$19,000</span>
+</div>
+<div class="flex items-center justify-between font-label-lg text-label-lg tabular-nums text-on-surface">
+<span class="text-on-surface-variant font-medium">15 cars × J$1,710</span>
+<span class="font-semibold">J$25,650</span>
+</div>
+<div class="flex items-center justify-between font-label-lg text-label-lg tabular-nums text-on-surface">
+<span class="text-on-surface-variant font-medium">35 cars × J$1,520</span>
+<span class="font-semibold">J$53,200</span>
+</div>
+</div>
+<div class="my-4 h-px bg-[#e9ecf5]"></div>
+<div class="flex items-baseline gap-2 flex-wrap">
+<span class="font-display-lg text-display-lg font-extrabold tabular-nums text-on-surface">J$97,850</span>
+<span class="font-body-md text-body-md text-on-surface-variant">a month</span>
+</div>
+</section>
+<!-- 3. Section "You can add" -->
+<section class="flex flex-col gap-3">
+<h2 class="font-headline-md text-headline-md text-on-surface px-1">You can add</h2>
+<!-- Gas card updates -->
+<div class="bg-surface-container-lowest rounded-[24px] card-elevation p-4 flex items-center justify-between gap-3">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-12 h-12 rounded-2xl bg-[#ecfccb] flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[24px] text-[#4d7c0f]">credit_card</span>
+</div>
+<div class="min-w-0">
+<h3 class="font-headline-sm text-headline-sm text-on-surface leading-tight">Gas card updates</h3>
+<p class="font-body-md text-body-md text-[#475569] mt-0.5">Your cards, read for you</p>
+</div>
+</div>
+<button class="btn-secondary px-3.5 h-10 font-label-md text-label-md shrink-0 active:scale-95 transition-transform duration-150" type="button">
+            Ask for this
+          </button>
+</div>
+<!-- Tracking -->
+<div class="bg-surface-container-lowest rounded-[24px] card-elevation p-4 flex items-center justify-between gap-3">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-12 h-12 rounded-2xl bg-[#ccfbf1] flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[24px] text-[#0d9488]">share_location</span>
+</div>
+<div class="min-w-0">
+<h3 class="font-headline-sm text-headline-sm text-on-surface leading-tight">Tracking</h3>
+<p class="font-body-md text-body-md text-[#475569] mt-0.5">See where every car is</p>
+</div>
+</div>
+<button class="btn-secondary px-3.5 h-10 font-label-md text-label-md shrink-0 active:scale-95 transition-transform duration-150" type="button">
+            Ask for this
+          </button>
+</div>
+<!-- Rental -->
+<div class="bg-surface-container-lowest rounded-[24px] card-elevation p-4 flex items-center justify-between gap-3">
+<div class="flex items-center gap-3 min-w-0">
+<div class="w-12 h-12 rounded-2xl bg-[#fae8ff] flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[24px] text-[#c026d3]">car_rental</span>
+</div>
+<div class="min-w-0">
+<h3 class="font-headline-sm text-headline-sm text-on-surface leading-tight">Rental</h3>
+<p class="font-body-md text-body-md text-[#475569] mt-0.5">Rent out your cars</p>
+</div>
+</div>
+<button class="btn-secondary px-3.5 h-10 font-label-md text-label-md shrink-0 active:scale-95 transition-transform duration-150" type="button">
+            Ask for this
+          </button>
+</div>
+</section>
+<!-- 4. Custom toolbox card -->
+<section class="bg-surface-container-lowest rounded-[24px] card-elevation overflow-hidden">
+<!-- 72px Lid -->
+<div class="h-[72px] lid-custom px-5 flex flex-col items-center justify-center relative">
+<div class="w-10 h-1.5 rounded-full bg-surface-container-lowest/90 mb-2"></div>
+<span class="font-headline-md text-headline-md text-on-primary tracking-tight">Custom</span>
+</div>
+<div class="p-5 flex flex-col gap-4">
+<p class="font-body-md text-body-md text-on-surface-variant text-center leading-relaxed">
+            50 cars or more, more than one company, or something special
+          </p>
+<button class="btn-secondary w-full h-[52px] font-label-lg text-label-lg active:scale-95 transition-transform duration-150" type="button">
+            Contact sales
+          </button>
+</div>
+</section>
+</main>
+</div>
+</body></html>

@@ -1,0 +1,215 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Your plan - Contact sales</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-container-low": "#f3f2ff",
+            "secondary-fixed": "#c9e6ff",
+            "on-tertiary-fixed": "#23005c",
+            "on-error-container": "#93000a",
+            "on-tertiary": "#ffffff",
+            "surface-container-high": "#e5e7ff",
+            "tertiary-fixed-dim": "#d0bcff",
+            "surface-tint": "#4d44e3",
+            "primary-fixed-dim": "#c3c0ff",
+            "on-secondary": "#ffffff",
+            "surface-container-lowest": "#ffffff",
+            "surface-container": "#ececff",
+            "error": "#ba1a1a",
+            "surface-variant": "#dde1ff",
+            "primary": "#3525cd",
+            "secondary-fixed-dim": "#89ceff",
+            "inverse-primary": "#c3c0ff",
+            "tertiary-container": "#6f3dd9",
+            "on-tertiary-fixed-variant": "#5516be",
+            "on-background": "#151a31",
+            "tertiary": "#571ac0",
+            "secondary-container": "#39b8fd",
+            "primary-container": "#4f46e5",
+            "background": "#fbf8ff",
+            "on-primary-fixed-variant": "#3323cc",
+            "on-surface-variant": "#464555",
+            "tertiary-fixed": "#e9ddff",
+            "on-secondary-fixed-variant": "#004c6e",
+            "on-primary-container": "#dad7ff",
+            "surface-bright": "#fbf8ff",
+            "surface-dim": "#d4d8f7",
+            "surface": "#fbf8ff",
+            "on-secondary-container": "#004666",
+            "inverse-on-surface": "#f0efff",
+            "on-surface": "#151a31",
+            "on-secondary-fixed": "#001e2f",
+            "on-primary": "#ffffff",
+            "error-container": "#ffdad6",
+            "secondary": "#006591",
+            "primary-fixed": "#e2dfff",
+            "surface-container-highest": "#dde1ff",
+            "outline": "#777587",
+            "on-error": "#ffffff",
+            "on-primary-fixed": "#0f0069",
+            "outline-variant": "#c7c4d8",
+            "inverse-surface": "#2a2f47",
+            "on-tertiary-container": "#e3d5ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-sm": "0.5rem",
+            "space-xs": "0.25rem",
+            "space-xl": "1.5rem",
+            "space-md": "1rem",
+            "space-lg": "1.25rem",
+            "margin": "1.25rem",
+            "gutter": "0.75rem"
+          },
+          "fontFamily": {
+            "body-sm": ["Inter"],
+            "label-md": ["Plus Jakarta Sans"],
+            "label-lg": ["Plus Jakarta Sans"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "display-lg": ["Plus Jakarta Sans"],
+            "body-md": ["Inter"],
+            "label-sm": ["Plus Jakarta Sans"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "body-lg": ["Inter"]
+          },
+          "fontSize": {
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "label-md": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "headline-lg": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "display-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "label-sm": ["11px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "headline-sm": ["17px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "headline-md": ["20px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .roam-dusk-gradient {
+      background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
+    }
+    .atmospheric-wash {
+      background: linear-gradient(180deg, #e0e7ff 0%, #e0f2fe 18%, #fce7f3 34%, #fbf8ff 58%);
+    }
+    .card-ambient-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+  </style>
+</head>
+<body class="bg-surface-container-high flex justify-center min-h-screen antialiased">
+<div class="relative w-[390px] min-h-screen bg-background atmospheric-wash overflow-hidden flex flex-col">
+<!-- Background Page: Your plan -->
+<header class="bg-surface-container-lowest dark:bg-inverse-surface border-b border-outline-variant dark:border-outline docked full-width top h-16 shrink-0 z-10">
+<div class="flex items-center gap-3 w-full px-5 h-16">
+<button aria-label="Back" class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-transform duration-150" type="button">
+<span class="material-symbols-outlined text-on-surface">arrow_back</span>
+</button>
+<h1 class="text-headline-md font-headline-md text-on-surface dark:text-inverse-on-surface">Your plan</h1>
+</div>
+</header>
+<main class="flex-1 px-5 pt-5 pb-8 space-y-4">
+<!-- Complete toolbox card -->
+<section class="bg-surface-container-lowest rounded-3xl p-5 border border-outline-variant/40 card-ambient-shadow">
+<div class="flex items-center justify-between mb-3">
+<span class="px-3 py-1 rounded-full bg-primary-fixed text-on-primary-fixed text-label-sm font-label-sm">Active plan</span>
+<span class="text-label-md font-label-md text-primary">Fleet Pro</span>
+</div>
+<h2 class="text-headline-md font-headline-md text-on-surface mb-1">Complete toolbox</h2>
+<p class="text-body-sm font-body-sm text-on-surface-variant mb-4">Full fleet telemetry, automated billing, and multi-branch dispatch.</p>
+<div class="bg-surface-container-low rounded-2xl p-4 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-primary-fixed flex items-center justify-center text-primary">
+<span class="material-symbols-outlined">directions_car</span>
+</div>
+<div>
+<p class="text-label-md font-label-md text-on-surface">60 vehicles</p>
+<p class="text-body-sm font-body-sm text-on-surface-variant">Billed monthly</p>
+</div>
+</div>
+<span class="text-headline-sm font-headline-sm text-on-surface">$1,440</span>
+</div>
+</section>
+<!-- Bill card -->
+<section class="bg-surface-container-lowest rounded-3xl p-5 border border-outline-variant/40 card-ambient-shadow">
+<div class="flex items-center gap-3 mb-4">
+<div class="w-10 h-10 rounded-xl bg-secondary-fixed flex items-center justify-center text-secondary">
+<span class="material-symbols-outlined">receipt_long</span>
+</div>
+<div>
+<h3 class="text-headline-sm font-headline-sm text-on-surface">Next bill</h3>
+<p class="text-body-sm font-body-sm text-on-surface-variant">Due May 1, 2025</p>
+</div>
+</div>
+<div class="flex items-baseline justify-between pt-3 border-t border-outline-variant/50">
+<span class="text-body-md font-body-md text-on-surface-variant">Total amount</span>
+<span class="text-headline-lg font-headline-lg text-on-surface">$1,440.00</span>
+</div>
+</section>
+</main>
+<!-- Dimmed Backdrop Overlay -->
+<div class="absolute inset-0 bg-on-surface/50 z-20 transition-opacity"></div>
+<!-- Bottom Sheet: Contact sales -->
+<div class="absolute inset-x-0 bottom-0 z-30 bg-surface-container-lowest rounded-t-[28px] px-5 pt-3 pb-7 shadow-2xl">
+<!-- Grab Handle -->
+<div class="w-9 h-1 bg-outline-variant rounded-full mx-auto mb-3"></div>
+<!-- Header Row -->
+<div class="flex items-center justify-between mb-4">
+<h2 class="text-headline-md font-headline-md text-on-surface">Contact sales</h2>
+<button aria-label="Close" class="w-12 h-12 -mr-2 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-transform duration-150" type="button">
+<span class="material-symbols-outlined">close</span>
+</button>
+</div>
+<!-- Form Fields -->
+<form class="space-y-3.5" onsubmit="return false;">
+<div>
+<label class="block text-label-md font-label-md text-on-surface mb-1.5" for="your-name">Your name</label>
+<input class="w-full h-[52px] px-4 rounded-[14px] bg-surface-container-lowest border border-outline-variant text-body-md font-body-md text-on-surface focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container" id="your-name" type="text" value="Marcia Bennett"/>
+</div>
+<div>
+<label class="block text-label-md font-label-md text-on-surface mb-1.5" for="phone">Phone</label>
+<input class="w-full h-[52px] px-4 rounded-[14px] bg-surface-container-lowest border border-outline-variant text-body-md font-body-md text-on-surface focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container" id="phone" type="tel" value="876 555 0142"/>
+</div>
+<div>
+<label class="block text-label-md font-label-md text-on-surface mb-1.5" for="vehicles">Number of vehicles</label>
+<input class="w-full h-[52px] px-4 rounded-[14px] bg-surface-container-lowest border border-outline-variant text-body-md font-headline-sm text-on-surface focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container" id="vehicles" inputmode="numeric" type="text" value="60"/>
+</div>
+<div>
+<label class="block text-label-md font-label-md text-on-surface mb-1.5" for="needs">What do you need?</label>
+<textarea class="w-full p-4 rounded-[14px] bg-surface-container-lowest border border-outline-variant text-body-md font-body-md text-on-surface resize-none focus:outline-none focus:border-primary-container focus:ring-1 focus:ring-primary-container" id="needs" rows="3">Two branches, and we need our own price.</textarea>
+</div>
+<!-- Bottom Actions -->
+<div class="pt-2 space-y-2.5">
+<button class="w-full h-[52px] rounded-[14px] roam-dusk-gradient text-on-primary text-label-lg font-label-lg flex items-center justify-center active:scale-[0.99] transition-transform duration-150" type="submit">
+            Send
+          </button>
+<button class="w-full h-[52px] rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant text-on-surface text-label-lg font-label-lg flex items-center justify-center hover:bg-surface-container-low active:scale-[0.99] transition-transform duration-150" type="button">
+            Not now
+          </button>
+</div>
+</form>
+</div>
+</div>
+</body></html>

@@ -1,0 +1,297 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet Admin - Packages: Custom</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "primary": "#00685f",
+            "surface-container-highest": "#dae2fd",
+            "secondary-fixed-dim": "#89ceff",
+            "on-error-container": "#93000a",
+            "primary-container": "#008378",
+            "outline": "#6d7a77",
+            "on-tertiary-fixed-variant": "#3323cc",
+            "secondary": "#006591",
+            "on-primary-container": "#f4fffc",
+            "secondary-container": "#39b8fd",
+            "error-container": "#ffdad6",
+            "on-primary-fixed-variant": "#005049",
+            "tertiary-fixed-dim": "#c3c0ff",
+            "on-tertiary": "#ffffff",
+            "on-surface-variant": "#3d4947",
+            "on-secondary-container": "#004666",
+            "surface-variant": "#dae2fd",
+            "on-background": "#131b2e",
+            "on-tertiary-fixed": "#0f0069",
+            "surface-bright": "#faf8ff",
+            "inverse-primary": "#6bd8cb",
+            "on-tertiary-container": "#fffbff",
+            "primary-fixed": "#89f5e7",
+            "surface-container": "#eaedff",
+            "tertiary-fixed": "#e2dfff",
+            "on-surface": "#131b2e",
+            "surface-tint": "#006a61",
+            "on-secondary-fixed-variant": "#004c6e",
+            "on-primary": "#ffffff",
+            "error": "#ba1a1a",
+            "secondary-fixed": "#c9e6ff",
+            "outline-variant": "#bcc9c6",
+            "surface-container-lowest": "#ffffff",
+            "surface-dim": "#d2d9f4",
+            "surface-container-high": "#e2e7ff",
+            "on-secondary": "#ffffff",
+            "inverse-on-surface": "#eef0ff",
+            "surface-container-low": "#f2f3ff",
+            "on-error": "#ffffff",
+            "primary-fixed-dim": "#6bd8cb",
+            "tertiary-container": "#645efb",
+            "surface": "#faf8ff",
+            "tertiary": "#4b41e1",
+            "inverse-surface": "#283044",
+            "background": "#faf8ff",
+            "on-secondary-fixed": "#001e2f",
+            "on-primary-fixed": "#00201d"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin": "1rem",
+            "space-md": "1rem",
+            "gutter": "0.75rem",
+            "space-xs": "0.25rem",
+            "space-lg": "1.25rem",
+            "space-xl": "1.5rem",
+            "space-sm": "0.5rem"
+          },
+          "fontFamily": {
+            "label-chip": ["Inter"],
+            "label-button": ["Inter"],
+            "headline-sm": ["Manrope"],
+            "metric-lg": ["Manrope"],
+            "body-md": ["Inter"],
+            "body-md-semibold": ["Inter"],
+            "headline-md": ["Manrope"],
+            "headline-lg": ["Manrope"],
+            "metric-md": ["Manrope"],
+            "body-sm": ["Inter"],
+            "display-lg": ["Manrope"]
+          },
+          "fontSize": {
+            "label-chip": ["13px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "label-button": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "headline-sm": ["17px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "metric-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "body-md-semibold": ["15px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "headline-md": ["20px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "headline-lg": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "metric-md": ["20px", { "lineHeight": "26px", "fontWeight": "700" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "display-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .harbour-gradient {
+      background: linear-gradient(135deg, #0d9488 0%, #0ea5e9 100%);
+    }
+    .navy-blue-lid {
+      background: linear-gradient(135deg, #1e3a8a 0%, #0284c7 100%);
+    }
+    .card-shadow {
+      box-shadow: 0 16px 36px -16px rgba(13, 148, 136, 0.22);
+    }
+    .ambient-canvas {
+      background-color: #f6f8fb;
+      background-image:
+        radial-gradient(circle at 90% 8%, rgba(20, 184, 166, 0.10) 0%, transparent 45%),
+        radial-gradient(circle at 10% 85%, rgba(56, 189, 248, 0.08) 0%, transparent 45%),
+        linear-gradient(180deg, rgba(224, 242, 254, 0.45) 0%, rgba(220, 252, 231, 0.25) 28%, transparent 55%);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased min-h-screen flex justify-center">
+<!-- 390px Mobile Shell -->
+<div class="w-full max-w-[390px] min-h-screen ambient-canvas relative flex flex-col shadow-xl">
+<!-- TopAppBar (64px solid white) -->
+<header class="bg-surface-container-lowest dark:bg-inverse-surface shadow-sm dark:shadow-none flex justify-between items-center w-full h-16 px-4 max-w-md mx-auto sticky top-0 z-30">
+<button aria-label="Open menu" class="w-12 h-12 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-200" id="menuBtn" type="button">
+<span class="material-symbols-outlined">menu</span>
+</button>
+<h1 class="font-headline-md text-headline-md text-on-surface dark:text-inverse-on-surface tracking-tight">Packages</h1>
+<button aria-label="Search" class="w-12 h-12 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined">search</span>
+</button>
+</header>
+<!-- Four Fixed Navigation Tabs -->
+<nav aria-label="Primary navigation" class="bg-surface-container-lowest/90 backdrop-blur-sm px-4 py-2.5 flex items-center justify-between gap-1 shadow-sm z-20">
+<a class="harbour-gradient text-on-primary rounded-full px-3.5 py-1.5 font-label-chip text-label-chip whitespace-nowrap active:scale-95 transition-all duration-200" href="#">
+        Packages
+      </a>
+<a class="text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface rounded-full px-3 py-1.5 font-label-chip text-label-chip whitespace-nowrap active:scale-95 transition-all duration-200" href="#">
+        Features
+      </a>
+<a class="text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface rounded-full px-3 py-1.5 font-label-chip text-label-chip whitespace-nowrap active:scale-95 transition-all duration-200" href="#">
+        Companies
+      </a>
+<a class="text-on-surface-variant hover:bg-surface-container-low hover:text-on-surface rounded-full px-3 py-1.5 font-label-chip text-label-chip whitespace-nowrap flex items-center gap-1.5 active:scale-95 transition-all duration-200" href="#">
+<span>Requests</span>
+<span class="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full bg-error-container text-on-error-container font-label-chip text-[11px] leading-none">2</span>
+</a>
+</nav>
+<!-- Main Content -->
+<main class="flex-1 px-margin pt-4 pb-28 flex flex-col gap-space-md">
+<!-- Four-part Segmented Service Switch -->
+<div class="bg-surface-container-low p-1 rounded-xl grid grid-cols-4 gap-1 border border-outline-variant/40">
+<button class="py-2 px-1 rounded-lg font-label-chip text-label-chip text-on-surface-variant hover:text-on-surface transition-all duration-200 whitespace-nowrap" type="button">
+          Rideshare
+        </button>
+<button class="py-2 px-1 rounded-lg font-label-chip text-label-chip text-on-surface-variant hover:text-on-surface transition-all duration-200 whitespace-nowrap" type="button">
+          Rental
+        </button>
+<button class="py-2 px-1 rounded-lg font-label-chip text-label-chip bg-surface-container-lowest text-primary border border-primary shadow-sm transition-all duration-200 whitespace-nowrap" type="button">
+          Custom
+        </button>
+<button class="py-2 px-1 rounded-lg font-label-chip text-label-chip text-on-surface-variant hover:text-on-surface transition-all duration-200 whitespace-nowrap" type="button">
+          Staff
+        </button>
+</div>
+<!-- Stacked Custom Package Cards -->
+<div class="flex flex-col gap-space-md">
+<!-- Card 1: Kingston Rides Ltd -->
+<article class="bg-surface-container-lowest rounded-[20px] border border-outline-variant/60 card-shadow p-4 flex flex-col gap-3.5 hover:border-primary/40 transition-all duration-200">
+<!-- Company Header Row -->
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl harbour-gradient flex items-center justify-center text-on-primary font-headline-sm text-headline-sm shrink-0 shadow-sm">
+              KR
+            </div>
+<div class="min-w-0">
+<h2 class="font-body-md-semibold text-body-md-semibold text-on-surface truncate">Kingston Rides Ltd</h2>
+</div>
+</div>
+<!-- Small Navy-to-Blue Gradient Toolbox Lid -->
+<div class="relative pt-2">
+<!-- White Top Handle -->
+<div class="w-12 h-2 bg-surface-container-lowest border border-outline-variant/70 rounded-t-md mx-auto -mb-0.5 relative z-10 shadow-xs"></div>
+<!-- Toolbox Lid Body -->
+<div class="navy-blue-lid rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-on-primary">
+<span class="font-headline-sm text-headline-sm text-on-primary truncate">Kingston Rides</span>
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-chip text-label-chip whitespace-nowrap shrink-0">
+<span class="material-symbols-outlined text-[14px]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+                Live
+              </span>
+</div>
+</div>
+<!-- Bottom Row: Price & Chevron -->
+<div class="flex items-center justify-between pt-1 border-t border-outline-variant/40">
+<span class="font-metric-md text-[22px] leading-[28px] font-bold tabular-nums text-on-surface">J$85,000 a month</span>
+<span class="material-symbols-outlined text-on-surface-variant">chevron_right</span>
+</div>
+</article>
+<!-- Card 2: Blue Mountain Fleet -->
+<article class="bg-surface-container-lowest rounded-[20px] border border-outline-variant/60 card-shadow p-4 flex flex-col gap-3.5 hover:border-primary/40 transition-all duration-200">
+<!-- Company Header Row -->
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-tertiary-container flex items-center justify-center text-on-tertiary-container font-headline-sm text-headline-sm shrink-0 shadow-sm">
+              BM
+            </div>
+<div class="min-w-0">
+<h2 class="font-body-md-semibold text-body-md-semibold text-on-surface truncate">Blue Mountain Fleet</h2>
+</div>
+</div>
+<!-- Small Navy-to-Blue Gradient Toolbox Lid -->
+<div class="relative pt-2">
+<!-- White Top Handle -->
+<div class="w-12 h-2 bg-surface-container-lowest border border-outline-variant/70 rounded-t-md mx-auto -mb-0.5 relative z-10 shadow-xs"></div>
+<!-- Toolbox Lid Body -->
+<div class="navy-blue-lid rounded-xl px-3.5 py-2.5 flex items-center justify-between gap-2 text-on-primary">
+<span class="font-headline-sm text-headline-sm text-on-primary truncate">Blue Mountain 60</span>
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full bg-surface-container-high text-on-surface-variant font-label-chip text-label-chip whitespace-nowrap shrink-0">
+<span class="material-symbols-outlined text-[14px]">edit_note</span>
+                Draft
+              </span>
+</div>
+</div>
+<!-- Bottom Row: Price & Chevron -->
+<div class="flex items-center justify-between pt-1 border-t border-outline-variant/40">
+<span class="font-metric-md text-[22px] leading-[28px] font-bold tabular-nums text-on-surface">J$900 a vehicle</span>
+<span class="material-symbols-outlined text-on-surface-variant">chevron_right</span>
+</div>
+</article>
+</div>
+</main>
+<!-- Fixed Bottom Bar -->
+<div class="fixed bottom-0 w-full max-w-[390px] bg-surface-container-lowest px-4 py-3 shadow-[0_-4px_20px_rgba(19,27,46,0.06)] z-30">
+<button class="w-full h-[52px] rounded-[14px] harbour-gradient text-on-primary font-label-button text-label-button flex items-center justify-center gap-2 active:scale-95 transition-all duration-200 shadow-sm" type="button">
+<span class="material-symbols-outlined text-[20px]">add</span>
+<span>New custom package</span>
+</button>
+</div>
+<!-- NavigationDrawer Overlay (Hidden by default, toggled via menu button) -->
+<div class="fixed inset-0 bg-on-surface/30 backdrop-blur-xs z-40 hidden transition-opacity duration-200" id="drawerBackdrop"></div>
+<aside class="fixed top-0 left-0 h-full w-72 bg-surface-container-lowest dark:bg-inverse-surface shadow-lg dark:shadow-none z-50 -translate-x-full transition-transform duration-200 flex flex-col gap-2 p-4" id="navigationDrawer">
+<div class="flex items-center justify-between px-2 py-3 mb-2">
+<span class="font-headline-md text-headline-md text-on-surface dark:text-inverse-on-surface">Roam Fleet Admin</span>
+<button aria-label="Close menu" class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low" id="closeDrawerBtn" type="button">
+<span class="material-symbols-outlined">close</span>
+</button>
+</div>
+<nav class="flex flex-col gap-1">
+<a class="bg-primary-container dark:bg-primary text-on-primary-container dark:text-on-primary rounded-xl px-4 py-3 flex items-center gap-3 font-body-md-semibold text-body-md-semibold active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined">inventory_2</span>
+<span>Packages</span>
+</a>
+<a class="text-on-surface-variant dark:text-surface-variant px-4 py-3 rounded-xl flex items-center gap-3 font-body-md text-body-md hover:bg-surface-container-low dark:hover:bg-surface-variant hover:text-on-surface dark:hover:text-inverse-on-surface active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined">tune</span>
+<span>Features</span>
+</a>
+<a class="text-on-surface-variant dark:text-surface-variant px-4 py-3 rounded-xl flex items-center gap-3 font-body-md text-body-md hover:bg-surface-container-low dark:hover:bg-surface-variant hover:text-on-surface dark:hover:text-inverse-on-surface active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined">business</span>
+<span>Companies</span>
+</a>
+<a class="text-on-surface-variant dark:text-surface-variant px-4 py-3 rounded-xl flex items-center gap-3 font-body-md text-body-md hover:bg-surface-container-low dark:hover:bg-surface-variant hover:text-on-surface dark:hover:text-inverse-on-surface active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined">inbox</span>
+<span>Requests</span>
+</a>
+</nav>
+</aside>
+</div>
+<script>
+    const menuBtn = document.getElementById('menuBtn');
+    const closeDrawerBtn = document.getElementById('closeDrawerBtn');
+    const drawer = document.getElementById('navigationDrawer');
+    const backdrop = document.getElementById('drawerBackdrop');
+
+    function openDrawer() {
+      drawer.classList.remove('-translate-x-full');
+      backdrop.classList.remove('hidden');
+    }
+
+    function closeDrawer() {
+      drawer.classList.add('-translate-x-full');
+      backdrop.classList.add('hidden');
+    }
+
+    menuBtn.addEventListener('click', openDrawer);
+    closeDrawerBtn.addEventListener('click', closeDrawer);
+    backdrop.addEventListener('click', closeDrawer);
+  </script>
+</body></html>

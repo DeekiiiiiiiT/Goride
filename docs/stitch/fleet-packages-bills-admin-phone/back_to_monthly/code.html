@@ -1,0 +1,251 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet Admin - Back to monthly</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Manrope:wght@600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "inverse-on-surface": "#eef0ff",
+            "on-secondary-container": "#004666",
+            "surface-bright": "#faf8ff",
+            "on-error-container": "#93000a",
+            "primary-fixed": "#89f5e7",
+            "secondary-fixed-dim": "#89ceff",
+            "surface-variant": "#dae2fd",
+            "surface-container-lowest": "#ffffff",
+            "secondary-container": "#39b8fd",
+            "tertiary-fixed-dim": "#4fdbc8",
+            "on-primary-fixed-variant": "#005049",
+            "tertiary": "#00685d",
+            "tertiary-fixed": "#71f8e4",
+            "on-surface": "#131b2e",
+            "outline": "#6d7a77",
+            "on-tertiary": "#ffffff",
+            "primary-container": "#008378",
+            "inverse-primary": "#6bd8cb",
+            "on-error": "#ffffff",
+            "on-tertiary-container": "#f4fffb",
+            "surface-container-high": "#e2e7ff",
+            "on-tertiary-fixed": "#00201c",
+            "on-primary-container": "#f4fffc",
+            "on-tertiary-fixed-variant": "#005048",
+            "on-primary": "#ffffff",
+            "on-secondary-fixed": "#001e2f",
+            "inverse-surface": "#283044",
+            "on-secondary": "#ffffff",
+            "on-secondary-fixed-variant": "#004c6e",
+            "secondary": "#006591",
+            "surface-tint": "#006a61",
+            "primary": "#00685f",
+            "on-primary-fixed": "#00201d",
+            "surface-dim": "#d2d9f4",
+            "primary-fixed-dim": "#6bd8cb",
+            "on-surface-variant": "#3d4947",
+            "on-background": "#131b2e",
+            "surface-container-low": "#f2f3ff",
+            "surface-container-highest": "#dae2fd",
+            "error-container": "#ffdad6",
+            "error": "#ba1a1a",
+            "surface": "#faf8ff",
+            "surface-container": "#eaedff",
+            "outline-variant": "#bcc9c6",
+            "tertiary-container": "#008376",
+            "background": "#faf8ff",
+            "secondary-fixed": "#c9e6ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-md": "1rem",
+            "margin": "1rem",
+            "space-sm": "0.5rem",
+            "space-lg": "1.25rem",
+            "gutter": "0.75rem",
+            "space-xs": "0.25rem",
+            "space-xl": "1.5rem"
+          },
+          "fontFamily": {
+            "label-md": ["Inter"],
+            "body-sm": ["Inter"],
+            "headline-sm": ["Manrope"],
+            "headline-md": ["Manrope"],
+            "headline-lg": ["Manrope"],
+            "metric-lg": ["Manrope"],
+            "metric-md": ["Manrope"],
+            "body-lg": ["Inter"],
+            "body-md": ["Inter"],
+            "label-sm": ["Inter"],
+            "label-lg": ["Inter"]
+          },
+          "fontSize": {
+            "label-md": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "headline-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "metric-lg": ["28px", { "lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "metric-md": ["20px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "body-lg": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "500" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      font-family: 'Inter', sans-serif;
+      background-color: #f6f8fb;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+      min-height: 100vh;
+    }
+    .mobile-canvas {
+      width: 390px;
+      min-height: 844px;
+      position: relative;
+      background-color: #f6f8fb;
+      overflow: hidden;
+      display: flex;
+      flex-direction: column;
+      justify-content: flex-end;
+    }
+    .harbour-gradient {
+      background: linear-gradient(135deg, #0d9488 0%, #0ea5e9 100%);
+    }
+    .sheet-top-radius {
+      border-top-left-radius: 28px;
+      border-top-right-radius: 28px;
+    }
+    .control-radius {
+      border-radius: 14px;
+    }
+    .card-radius {
+      border-radius: 20px;
+    }
+    .card-shadow {
+      box-shadow: 0 16px 36px -16px rgba(13, 148, 136, 0.22);
+    }
+    .amber-circle {
+      background-color: #fef3c7;
+      color: #d97706;
+    }
+    .late-chip {
+      background-color: #ffe4e6;
+      color: #be123c;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .input-focus:focus {
+      outline: none;
+      border-color: #0d9488;
+      box-shadow: 0 0 0 3px rgba(20, 184, 166, 0.15);
+    }
+  </style>
+</head>
+<body>
+<div class="mobile-canvas">
+<!-- Dimmed Background Bill Page -->
+<div class="absolute inset-0 flex flex-col bg-surface-container-low pointer-events-none select-none">
+<!-- TopAppBar -->
+<header class="flex justify-between items-center w-full px-4 h-16 bg-surface-container-lowest">
+<button class="p-2 -ml-2 text-on-surface-variant rounded-full" type="button">
+<span class="material-symbols-outlined">arrow_back</span>
+</button>
+<span class="font-headline-sm text-headline-sm text-on-surface">RF-000031</span>
+<button class="p-2 -mr-2 text-on-surface-variant rounded-full" type="button">
+<span class="material-symbols-outlined">more_vert</span>
+</button>
+</header>
+<!-- Bill Content -->
+<main class="px-4 pt-5 space-y-5">
+<!-- Summary Card -->
+<section class="bg-surface-container-lowest card-radius p-5 border border-outline-variant card-shadow">
+<div class="flex items-start justify-between mb-3">
+<div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Company</p>
+<h2 class="font-headline-sm text-headline-sm text-on-surface mt-0.5">Ocho Rios Wheels</h2>
+</div>
+<span class="late-chip font-label-md text-label-md px-2.5 py-1 rounded-full">Late</span>
+</div>
+<div class="pt-3 border-t border-outline-variant flex items-baseline justify-between">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Amount due</span>
+<span class="font-metric-lg text-metric-lg text-on-surface tabular-nums">J$12,000</span>
+</div>
+</section>
+<!-- Details Card -->
+<section class="bg-surface-container-lowest card-radius p-5 border border-outline-variant space-y-3.5">
+<div class="flex justify-between items-center">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Billing cycle</span>
+<span class="font-body-md text-body-md text-on-surface">Annual</span>
+</div>
+<div class="border-t border-outline-variant pt-3.5 flex justify-between items-center">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Due date</span>
+<span class="font-body-md text-body-md text-on-surface">12 Mar 2025</span>
+</div>
+<div class="border-t border-outline-variant pt-3.5 flex justify-between items-center">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Vehicles</span>
+<span class="font-body-md text-body-md text-on-surface tabular-nums">14 active</span>
+</div>
+</section>
+</main>
+</div>
+<!-- Soft Dark Overlay -->
+<div class="absolute inset-0 bg-on-surface/45 backdrop-blur-[1px]"></div>
+<!-- Bottom Sheet -->
+<section class="relative z-10 w-full bg-surface-container-lowest sheet-top-radius px-5 pt-3 pb-8 shadow-2xl">
+<!-- Centered Grey Grab Handle -->
+<div class="w-10 h-1.5 bg-outline-variant rounded-full mx-auto mb-5"></div>
+<!-- Header Row -->
+<div class="flex items-center justify-between gap-3 mb-3.5">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full amber-circle flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined">calendar_today</span>
+</div>
+<h1 class="font-headline-md text-headline-md text-on-surface">Back to monthly?</h1>
+</div>
+<button aria-label="Close" class="w-9 h-9 rounded-full bg-surface-container-low text-on-surface-variant flex items-center justify-center hover:bg-surface-container active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</div>
+<!-- Description -->
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-5">
+        The year's bill is cancelled and each month since it began is billed. What they paid is used on those, and the rest is credit.
+      </p>
+<!-- Input Field -->
+<div class="mb-6">
+<label class="block font-label-md text-label-md text-on-surface mb-2" for="reason-input">Why?</label>
+<input class="w-full h-[52px] control-radius bg-surface-container-lowest border border-outline-variant px-4 font-body-lg text-body-lg text-on-surface input-focus transition-all" id="reason-input" type="text" value="They asked"/>
+</div>
+<!-- Stacked Full-Width Buttons -->
+<div class="space-y-3">
+<button class="w-full h-[52px] control-radius harbour-gradient text-on-primary font-label-lg text-label-lg flex items-center justify-center active:scale-95 transition-all duration-150" type="button">
+          Back to monthly
+        </button>
+<button class="w-full h-[52px] control-radius bg-surface-container-lowest border-[1.5px] border-outline-variant text-on-surface font-label-lg text-label-lg flex items-center justify-center hover:bg-surface-container-low active:scale-95 transition-all duration-150" type="button">
+          Not now
+        </button>
+</div>
+</section>
+</div>
+</body></html>

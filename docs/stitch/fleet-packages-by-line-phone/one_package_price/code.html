@@ -1,0 +1,232 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Rideshare Standard — Price | Roam Fleet Admin</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "primary-fixed": "#89f5e7",
+            "tertiary": "#4b41e1",
+            "error-container": "#ffdad6",
+            "surface-variant": "#dae2fd",
+            "tertiary-fixed-dim": "#c3c0ff",
+            "on-primary-fixed-variant": "#005049",
+            "outline": "#6d7a77",
+            "on-tertiary": "#ffffff",
+            "on-surface-variant": "#3d4947",
+            "on-surface": "#131b2e",
+            "inverse-on-surface": "#eef0ff",
+            "primary-container": "#008378",
+            "on-tertiary-fixed-variant": "#3323cc",
+            "on-error-container": "#93000a",
+            "on-primary-fixed": "#00201d",
+            "surface-container": "#eaedff",
+            "on-secondary-fixed-variant": "#004c6e",
+            "surface-container-lowest": "#ffffff",
+            "on-secondary-fixed": "#001e2f",
+            "error": "#ba1a1a",
+            "surface-bright": "#faf8ff",
+            "primary-fixed-dim": "#6bd8cb",
+            "on-secondary": "#ffffff",
+            "on-secondary-container": "#004666",
+            "outline-variant": "#bcc9c6",
+            "on-error": "#ffffff",
+            "on-background": "#131b2e",
+            "surface-container-high": "#e2e7ff",
+            "surface-tint": "#006a61",
+            "tertiary-fixed": "#e2dfff",
+            "tertiary-container": "#645efb",
+            "surface-container-low": "#f2f3ff",
+            "secondary-fixed-dim": "#89ceff",
+            "on-primary-container": "#f4fffc",
+            "on-primary": "#ffffff",
+            "inverse-surface": "#283044",
+            "secondary-container": "#39b8fd",
+            "secondary": "#006591",
+            "secondary-fixed": "#c9e6ff",
+            "on-tertiary-fixed": "#0f0069",
+            "surface-container-highest": "#dae2fd",
+            "inverse-primary": "#6bd8cb",
+            "primary": "#00685f",
+            "background": "#faf8ff",
+            "surface": "#faf8ff",
+            "on-tertiary-container": "#fffbff",
+            "surface-dim": "#d2d9f4"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-sm": "0.5rem",
+            "gutter": "0.75rem",
+            "space-lg": "1.25rem",
+            "margin": "1rem",
+            "space-xs": "0.25rem",
+            "space-xl": "1.5rem",
+            "space-md": "1rem"
+          },
+          "fontFamily": {
+            "label-button": ["Inter"],
+            "headline-md": ["Manrope"],
+            "headline-lg": ["Manrope"],
+            "display-lg": ["Manrope"],
+            "body-md": ["Inter"],
+            "label-chip": ["Inter"],
+            "body-md-semibold": ["Inter"],
+            "body-sm": ["Inter"],
+            "metric-lg": ["Manrope"],
+            "metric-md": ["Manrope"],
+            "headline-sm": ["Manrope"]
+          },
+          "fontSize": {
+            "label-button": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "headline-md": ["20px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "headline-lg": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "display-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "label-chip": ["13px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "body-md-semibold": ["15px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "metric-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "metric-md": ["20px", { "lineHeight": "26px", "fontWeight": "700" }],
+            "headline-sm": ["17px", { "lineHeight": "24px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased min-h-screen flex justify-center">
+<!-- Mobile 390px Frame -->
+<div class="relative w-full max-w-sm min-h-screen bg-surface flex flex-col overflow-hidden shadow-xl">
+<!-- Ambient Sky-to-Mint Top Wash & Glows -->
+<div class="pointer-events-none absolute inset-x-0 top-0 h-72 bg-gradient-to-b from-secondary-fixed/50 via-primary-fixed/25 to-transparent"></div>
+<div class="pointer-events-none absolute -top-12 -right-12 w-56 h-56 rounded-full bg-primary-fixed/30 blur-3xl"></div>
+<div class="pointer-events-none absolute bottom-24 -left-16 w-64 h-64 rounded-full bg-secondary-fixed/30 blur-3xl"></div>
+<!-- Top App Bar (64px) -->
+<header class="relative z-20 flex justify-between items-center w-full h-16 px-4 bg-surface-container-lowest shadow-sm">
+<button aria-label="Back" class="w-12 h-12 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined" data-icon="arrow_back">arrow_back</span>
+</button>
+<h1 class="font-headline-md text-headline-md text-on-surface tracking-tight">Rideshare Standard</h1>
+<button aria-label="More options" class="w-12 h-12 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined" data-icon="more_horiz">more_horiz</span>
+</button>
+</header>
+<!-- Main Scroll-Free Content Canvas -->
+<main class="relative z-10 flex-1 px-4 pt-4 pb-28 flex flex-col gap-4">
+<!-- Status & Highlight Chips -->
+<div class="flex items-center gap-2">
+<span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-primary-fixed text-on-primary-fixed-variant font-label-chip text-label-chip whitespace-nowrap">
+<span class="material-symbols-outlined text-base" data-icon="check_circle" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+          Live
+        </span>
+<span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-tertiary-fixed text-on-tertiary-fixed-variant font-label-chip text-label-chip whitespace-nowrap">
+<span class="material-symbols-outlined text-base" data-icon="workspace_premium" style="font-variation-settings: 'FILL' 1;">workspace_premium</span>
+          Best value
+        </span>
+</div>
+<!-- Three-Part Segmented Switch -->
+<div class="grid grid-cols-3 gap-1.5 p-1 rounded-2xl bg-surface-container-low border border-outline-variant/40">
+<button class="py-2.5 rounded-xl font-label-button text-label-button text-on-surface-variant hover:text-on-surface transition-all duration-200" type="button">
+          Tools
+        </button>
+<button class="py-2.5 rounded-xl font-label-button text-label-button bg-surface-container-lowest text-primary-container border border-primary-container shadow-sm transition-all duration-200" type="button">
+          Price
+        </button>
+<button class="py-2.5 rounded-xl font-label-button text-label-button text-on-surface-variant hover:text-on-surface transition-all duration-200" type="button">
+          Bill
+        </button>
+</div>
+<!-- Card 1: Pricing Inputs -->
+<section class="bg-surface-container-lowest rounded-2xl border border-outline-variant/50 shadow-sm p-4 flex flex-col gap-4">
+<div class="flex flex-col gap-1.5">
+<label class="font-body-sm text-body-sm text-on-surface-variant" for="price-per-vehicle">Price for each vehicle, a month</label>
+<input class="w-full px-4 py-3 rounded-xl bg-surface-container-lowest border border-outline-variant/70 font-metric-md text-metric-md text-on-surface tabular-nums focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-fixed/50 transition-all" id="price-per-vehicle" type="text" value="J$1,200"/>
+</div>
+<div class="flex flex-col gap-1.5">
+<label class="font-body-sm text-body-sm text-on-surface-variant" for="smallest-bill">Smallest monthly bill</label>
+<input class="w-full px-4 py-3 rounded-xl bg-surface-container-lowest border border-outline-variant/70 font-metric-md text-metric-md text-on-surface tabular-nums focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-fixed/50 transition-all" id="smallest-bill" type="text" value="J$3,600"/>
+</div>
+<div class="flex flex-col gap-1.5">
+<label class="font-body-sm text-body-sm text-on-surface-variant" for="months-paid">Months paid in a year</label>
+<div class="flex items-center gap-3">
+<input class="w-24 px-4 py-3 rounded-xl bg-surface-container-lowest border border-outline-variant/70 font-metric-md text-metric-md text-on-surface tabular-nums focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-fixed/50 transition-all" id="months-paid" type="text" value="10"/>
+<span class="font-body-md-semibold text-body-md-semibold text-primary">2 months free</span>
+</div>
+</div>
+</section>
+<!-- Card 2: Volume Discounts -->
+<section class="bg-surface-container-lowest rounded-2xl border border-outline-variant/50 shadow-sm p-4 flex flex-col gap-3">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Lower price for more vehicles</h2>
+<div class="flex flex-col divide-y divide-outline-variant/40">
+<button class="flex items-center justify-between py-3.5 text-left hover:bg-surface-container-low/60 -mx-2 px-2 rounded-xl transition-colors" type="button">
+<span class="font-body-md text-body-md text-on-surface">From 11 vehicles</span>
+<span class="inline-flex items-center gap-1.5 font-body-md-semibold text-body-md-semibold text-primary">
+              10% less
+              <span class="material-symbols-outlined text-on-surface-variant text-xl" data-icon="chevron_right">chevron_right</span>
+</span>
+</button>
+<button class="flex items-center justify-between py-3.5 text-left hover:bg-surface-container-low/60 -mx-2 px-2 rounded-xl transition-colors" type="button">
+<span class="font-body-md text-body-md text-on-surface">From 26 vehicles</span>
+<span class="inline-flex items-center gap-1.5 font-body-md-semibold text-body-md-semibold text-primary">
+              20% less
+              <span class="material-symbols-outlined text-on-surface-variant text-xl" data-icon="chevron_right">chevron_right</span>
+</span>
+</button>
+</div>
+<button class="w-full py-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-label-button text-label-button hover:bg-surface-container-low active:scale-95 transition-all duration-200" type="button">
+          Add a step
+        </button>
+</section>
+<!-- Card 3: Package Details -->
+<section class="bg-surface-container-lowest rounded-2xl border border-outline-variant/50 shadow-sm p-4 flex flex-col gap-4">
+<div class="flex flex-col gap-1.5">
+<label class="font-body-sm text-body-sm text-on-surface-variant" for="pkg-name">Name</label>
+<input class="w-full px-4 py-3.5 rounded-xl bg-surface-container-lowest border border-outline-variant/70 font-body-md text-body-md text-on-surface focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-fixed/50 transition-all" id="pkg-name" type="text" value="Standard"/>
+</div>
+<div class="flex flex-col gap-1.5">
+<label class="font-body-sm text-body-sm text-on-surface-variant" for="pkg-desc">What customers read</label>
+<textarea class="w-full px-4 py-3 rounded-xl bg-surface-container-lowest border border-outline-variant/70 font-body-md text-body-md text-on-surface resize-none focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-fixed/50 transition-all" id="pkg-desc" rows="2">Starter, plus driver pay, fuel, tolls and maintenance</textarea>
+</div>
+<div class="grid grid-cols-2 gap-3">
+<div class="flex flex-col gap-1.5">
+<label class="font-body-sm text-body-sm text-on-surface-variant" for="photo-reads">Photo reads for each driver, a month</label>
+<input class="w-full px-4 py-3 rounded-xl bg-surface-container-lowest border border-outline-variant/70 font-metric-md text-metric-md text-on-surface tabular-nums focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-fixed/50 transition-all" id="photo-reads" type="text" value="200"/>
+</div>
+<div class="flex flex-col gap-1.5 justify-end">
+<label class="font-body-sm text-body-sm text-on-surface-variant" for="at-least">At least</label>
+<input class="w-full px-4 py-3 rounded-xl bg-surface-container-lowest border border-outline-variant/70 font-metric-md text-metric-md text-on-surface tabular-nums focus:outline-none focus:border-primary-container focus:ring-2 focus:ring-primary-fixed/50 transition-all" id="at-least" type="text" value="500"/>
+</div>
+</div>
+</section>
+</main>
+<!-- Fixed Bottom Bar -->
+<div class="fixed bottom-0 inset-x-0 z-30 flex justify-center pointer-events-none">
+<div class="w-full max-w-sm bg-surface-container-lowest px-4 py-3.5 shadow-lg pointer-events-auto">
+<button class="w-full py-3.5 rounded-xl bg-gradient-to-r from-primary-container to-secondary-container text-on-primary font-label-button text-label-button shadow-sm active:scale-95 transition-all duration-200" type="button">
+          Save
+        </button>
+</div>
+</div>
+</div>
+</body></html>

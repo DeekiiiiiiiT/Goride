@@ -1,0 +1,413 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Your plan - Roam Fleet</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Rounded:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "error": "#ba1a1a",
+            "outline-variant": "#c7c4d8",
+            "secondary": "#006591",
+            "on-error": "#ffffff",
+            "tertiary-fixed": "#e9ddff",
+            "surface-bright": "#f8f9fd",
+            "on-secondary-fixed-variant": "#004c6e",
+            "tertiary": "#571ac0",
+            "secondary-fixed-dim": "#89ceff",
+            "on-tertiary": "#ffffff",
+            "on-surface": "#191c1f",
+            "surface": "#f8f9fd",
+            "primary-container": "#4f46e5",
+            "tertiary-fixed-dim": "#d0bcff",
+            "inverse-primary": "#c3c0ff",
+            "on-primary": "#ffffff",
+            "surface-container": "#edeef2",
+            "on-primary-container": "#dad7ff",
+            "surface-container-low": "#f2f3f7",
+            "on-error-container": "#93000a",
+            "on-secondary-container": "#004666",
+            "on-tertiary-container": "#e3d5ff",
+            "surface-dim": "#d9dade",
+            "on-primary-fixed-variant": "#3323cc",
+            "surface-container-highest": "#e1e2e6",
+            "background": "#f8f9fd",
+            "tertiary-container": "#6f3dd9",
+            "on-tertiary-fixed": "#23005c",
+            "error-container": "#ffdad6",
+            "secondary-container": "#39b8fd",
+            "secondary-fixed": "#c9e6ff",
+            "on-surface-variant": "#464555",
+            "surface-variant": "#e1e2e6",
+            "surface-container-lowest": "#ffffff",
+            "on-primary-fixed": "#0f0069",
+            "primary-fixed": "#e2dfff",
+            "surface-tint": "#4d44e3",
+            "on-tertiary-fixed-variant": "#5516be",
+            "on-background": "#191c1f",
+            "inverse-on-surface": "#eff1f5",
+            "surface-container-high": "#e7e8ec",
+            "on-secondary-fixed": "#001e2f",
+            "primary-fixed-dim": "#c3c0ff",
+            "primary": "#3525cd",
+            "inverse-surface": "#2e3134",
+            "outline": "#777587",
+            "on-secondary": "#ffffff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "gutter": "0.75rem",
+            "margin": "1.25rem",
+            "space-xl": "2rem",
+            "space-lg": "1.5rem",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "space-md": "1rem"
+          },
+          "fontFamily": {
+            "metric-md": [
+              "Plus Jakarta Sans"
+            ],
+            "body-md": [
+              "Inter"
+            ],
+            "title-md": [
+              "Plus Jakarta Sans"
+            ],
+            "headline-md": [
+              "Plus Jakarta Sans"
+            ],
+            "label-sm": [
+              "Plus Jakarta Sans"
+            ],
+            "headline-sm": [
+              "Plus Jakarta Sans"
+            ],
+            "headline-lg": [
+              "Plus Jakarta Sans"
+            ],
+            "body-lg": [
+              "Inter"
+            ],
+            "title-lg": [
+              "Plus Jakarta Sans"
+            ],
+            "body-sm": [
+              "Inter"
+            ],
+            "label-md": [
+              "Plus Jakarta Sans"
+            ],
+            "metric-lg": [
+              "Plus Jakarta Sans"
+            ],
+            "label-lg": [
+              "Plus Jakarta Sans"
+            ]
+          },
+          "fontSize": {
+            "metric-md": [
+              "20px",
+              {
+                "lineHeight": "24px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "700"
+              }
+            ],
+            "body-md": [
+              "14px",
+              {
+                "lineHeight": "20px",
+                "fontWeight": "400"
+              }
+            ],
+            "title-md": [
+              "16px",
+              {
+                "lineHeight": "22px",
+                "fontWeight": "600"
+              }
+            ],
+            "headline-md": [
+              "24px",
+              {
+                "lineHeight": "30px",
+                "letterSpacing": "-0.015em",
+                "fontWeight": "700"
+              }
+            ],
+            "label-sm": [
+              "11px",
+              {
+                "lineHeight": "14px",
+                "letterSpacing": "0.02em",
+                "fontWeight": "600"
+              }
+            ],
+            "headline-sm": [
+              "20px",
+              {
+                "lineHeight": "26px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "700"
+              }
+            ],
+            "headline-lg": [
+              "28px",
+              {
+                "lineHeight": "34px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "700"
+              }
+            ],
+            "body-lg": [
+              "15px",
+              {
+                "lineHeight": "22px",
+                "fontWeight": "400"
+              }
+            ],
+            "title-lg": [
+              "18px",
+              {
+                "lineHeight": "24px",
+                "fontWeight": "600"
+              }
+            ],
+            "body-sm": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "fontWeight": "400"
+              }
+            ],
+            "label-md": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "fontWeight": "600"
+              }
+            ],
+            "metric-lg": [
+              "28px",
+              {
+                "lineHeight": "34px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "700"
+              }
+            ],
+            "label-lg": [
+              "15px",
+              {
+                "lineHeight": "20px",
+                "fontWeight": "600"
+              }
+            ]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    body {
+      background-color: #f7f8fc;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      justify-content: center;
+    }
+
+    .mobile-canvas {
+      width: 390px;
+      min-height: 100vh;
+      background-color: #f7f8fc;
+      position: relative;
+      overflow-x: hidden;
+    }
+
+    .top-wash {
+      position: absolute;
+      top: 64px;
+      left: 0;
+      right: 0;
+      height: 280px;
+      background: linear-gradient(125deg, #e0e7ff 0%, #e0f2fe 50%, #fce7f3 100%);
+      mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0) 100%);
+      -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.9) 0%, rgba(0, 0, 0, 0) 100%);
+      pointer-events: none;
+      z-index: 0;
+    }
+
+    .toolbox-card {
+      background-color: #ffffff;
+      border-radius: 24px;
+      border: 1px solid #eef0f6;
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+
+    .standard-lid {
+      height: 72px;
+      background: linear-gradient(135deg, #0d9488 0%, #0ea5e9 100%);
+    }
+
+    .roam-dusk-btn {
+      height: 52px;
+      border-radius: 14px;
+      background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
+      box-shadow: 0 10px 24px -10px rgba(79, 70, 229, 0.5);
+    }
+
+    .secondary-btn {
+      height: 52px;
+      border-radius: 14px;
+      background-color: #ffffff;
+      border: 1.5px solid #d7dbe8;
+      color: #0b1026;
+    }
+
+    .bill-card-wrapper {
+      filter: drop-shadow(0 12px 24px rgba(79, 70, 229, 0.08));
+    }
+
+    .bill-card {
+      background-color: #ffffff;
+      border-top-left-radius: 24px;
+      border-top-right-radius: 24px;
+      border-top: 1px solid #eef0f6;
+      border-left: 1px solid #eef0f6;
+      border-right: 1px solid #eef0f6;
+      position: relative;
+    }
+
+    .bill-zigzag {
+      height: 14px;
+      width: 100%;
+      background-image: linear-gradient(135deg, #ffffff 50%, transparent 50%),
+                        linear-gradient(225deg, #ffffff 50%, transparent 50%);
+      background-position: top left;
+      background-size: 16px 16px;
+      background-repeat: repeat-x;
+    }
+  </style>
+</head>
+<body>
+<div class="mobile-canvas">
+<div class="top-wash"></div>
+<!-- TopAppBar -->
+<header class="fixed top-0 left-1/2 -translate-x-1/2 w-[390px] z-50 flex items-center gap-3 px-5 h-16 bg-surface-container-lowest border-b border-outline-variant">
+<button aria-label="Back" class="w-10 h-10 rounded-full flex items-center justify-center bg-surface-container-low text-on-surface hover:bg-surface-container active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-[20px]">arrow_back</span>
+</button>
+<h1 class="text-headline-sm font-headline-sm text-on-surface" style="color: #0b1026;">Your plan</h1>
+</header>
+<!-- Main Content -->
+<main class="relative z-10 pt-20 pb-8 px-5 flex flex-col gap-5">
+<!-- 1. Toolbox Card -->
+<section class="toolbox-card overflow-hidden">
+<!-- Top 72px Lid -->
+<div class="standard-lid relative flex flex-col items-center justify-center px-5">
+<div class="w-9 h-1 rounded-full bg-on-primary/50 absolute top-2.5"></div>
+<span class="text-title-lg font-title-lg text-on-primary tracking-tight mt-1">Standard</span>
+</div>
+<!-- Card Body -->
+<div class="p-5 flex flex-col gap-4">
+<!-- Sky Status Line -->
+<div class="flex items-center justify-center gap-2 py-1" style="color: #0369a1;">
+<span class="material-symbols-rounded text-[18px]" style="font-variation-settings: 'FILL' 1;">schedule</span>
+<span class="text-label-md font-label-md">11 free days left, until 21 January</span>
+</div>
+<!-- Action Buttons -->
+<div class="flex flex-col gap-3">
+<button class="roam-dusk-btn w-full flex items-center justify-center text-label-lg font-label-lg text-on-primary active:scale-95 transition-all duration-200" type="button">
+              Choose a package
+            </button>
+<button class="secondary-btn w-full flex items-center justify-center text-label-lg font-label-lg active:scale-95 transition-all duration-200" type="button">
+              Add Rental
+            </button>
+</div>
+<!-- Open Tray: 6 Tool Tiles in 2-Column Grid -->
+<div class="mt-2 pt-4 border-t border-surface-container grid grid-cols-2 gap-3">
+<!-- Base -->
+<div class="flex items-center gap-3 p-2.5 rounded-xl bg-surface-container-low/60">
+<div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style="background-color: #f1f5f9; color: #475569;">
+<span class="material-symbols-rounded text-[22px]" style="font-variation-settings: 'FILL' 1;">home</span>
+</div>
+<span class="text-label-md font-label-md text-on-surface">Base</span>
+</div>
+<!-- Fuel -->
+<div class="flex items-center gap-3 p-2.5 rounded-xl bg-surface-container-low/60">
+<div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style="background-color: #ffedd5; color: #ea580c;">
+<span class="material-symbols-rounded text-[22px]" style="font-variation-settings: 'FILL' 1;">local_gas_station</span>
+</div>
+<span class="text-label-md font-label-md text-on-surface">Fuel</span>
+</div>
+<!-- Tolls -->
+<div class="flex items-center gap-3 p-2.5 rounded-xl bg-surface-container-low/60">
+<div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style="background-color: #e0f2fe; color: #0284c7;">
+<span class="material-symbols-rounded text-[22px]" style="font-variation-settings: 'FILL' 1;">toll</span>
+</div>
+<span class="text-label-md font-label-md text-on-surface">Tolls</span>
+</div>
+<!-- Driver pay -->
+<div class="flex items-center gap-3 p-2.5 rounded-xl bg-surface-container-low/60">
+<div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style="background-color: #d1fae5; color: #059669;">
+<span class="material-symbols-rounded text-[22px]" style="font-variation-settings: 'FILL' 1;">account_balance_wallet</span>
+</div>
+<span class="text-label-md font-label-md text-on-surface">Driver pay</span>
+</div>
+<!-- Expenses -->
+<div class="flex items-center gap-3 p-2.5 rounded-xl bg-surface-container-low/60">
+<div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style="background-color: #ffe4e6; color: #e11d48;">
+<span class="material-symbols-rounded text-[22px]" style="font-variation-settings: 'FILL' 1;">receipt_long</span>
+</div>
+<span class="text-label-md font-label-md text-on-surface">Expenses</span>
+</div>
+<!-- Maintenance -->
+<div class="flex items-center gap-3 p-2.5 rounded-xl bg-surface-container-low/60">
+<div class="w-10 h-10 rounded-xl flex items-center justify-center shrink-0" style="background-color: #fef3c7; color: #d97706;">
+<span class="material-symbols-rounded text-[22px]" style="font-variation-settings: 'FILL' 1;">build</span>
+</div>
+<span class="text-label-md font-label-md text-on-surface">Maintenance</span>
+</div>
+</div>
+</div>
+</section>
+<!-- 2. Bill Card -->
+<section class="bill-card-wrapper">
+<div class="bill-card px-5 pt-5 pb-4 flex flex-col gap-3">
+<!-- Line Item -->
+<div class="flex items-center justify-between text-body-md font-body-md text-on-surface-variant">
+<span>10 cars × J$1,200</span>
+<span class="font-medium text-on-surface tabular-nums">J$12,000</span>
+</div>
+<!-- Main Total -->
+<div class="font-metric-lg text-on-surface tabular-nums" style="font-size: 32px; line-height: 38px; font-weight: 800; letter-spacing: -0.02em;">
+            J$12,000 a month
+          </div>
+<!-- Emerald Status Line -->
+<div class="flex items-center gap-2 pt-1" style="color: #047857;">
+<span class="material-symbols-rounded text-[18px]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+<span class="text-label-md font-label-md">Nothing to pay now</span>
+</div>
+</div>
+<div class="bill-zigzag"></div>
+</section>
+</main>
+</div>
+</body></html>

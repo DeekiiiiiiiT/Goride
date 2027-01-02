@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet - Bills</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "inverse-primary": "#c3c0ff",
+            "tertiary-fixed": "#f1dde9",
+            "surface-bright": "#fbf8ff",
+            "on-secondary-fixed": "#001e2f",
+            "error-container": "#ffdad6",
+            "surface": "#fbf8ff",
+            "on-tertiary-container": "#ead6e2",
+            "primary-container": "#4f46e5",
+            "surface-container-high": "#e5e7ff",
+            "on-surface-variant": "#464555",
+            "on-primary": "#ffffff",
+            "secondary-fixed": "#c9e6ff",
+            "on-primary-container": "#dad7ff",
+            "surface-container": "#ececff",
+            "surface-tint": "#4d44e3",
+            "on-tertiary-fixed": "#231820",
+            "on-secondary-fixed-variant": "#004c6e",
+            "primary-fixed-dim": "#c3c0ff",
+            "tertiary-container": "#6b5c66",
+            "on-tertiary-fixed-variant": "#51434c",
+            "outline": "#777587",
+            "inverse-surface": "#2a2f47",
+            "on-secondary": "#ffffff",
+            "surface-dim": "#d4d8f7",
+            "on-error": "#ffffff",
+            "primary": "#3525cd",
+            "secondary": "#006591",
+            "on-error-container": "#93000a",
+            "background": "#fbf8ff",
+            "secondary-container": "#39b8fd",
+            "surface-variant": "#dde1ff",
+            "on-tertiary": "#ffffff",
+            "secondary-fixed-dim": "#89ceff",
+            "surface-container-low": "#f3f2ff",
+            "surface-container-highest": "#dde1ff",
+            "on-background": "#151a31",
+            "inverse-on-surface": "#f0efff",
+            "on-secondary-container": "#004666",
+            "on-primary-fixed": "#0f0069",
+            "primary-fixed": "#e2dfff",
+            "error": "#ba1a1a",
+            "outline-variant": "#c7c4d8",
+            "tertiary": "#53454e",
+            "surface-container-lowest": "#ffffff",
+            "tertiary-fixed-dim": "#d5c1cd",
+            "on-surface": "#151a31",
+            "on-primary-fixed-variant": "#3323cc"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xs": "0.25rem",
+            "margin": "1.25rem",
+            "space-lg": "1.5rem",
+            "space-xl": "2rem",
+            "gutter": "0.75rem",
+            "space-sm": "0.5rem",
+            "space-md": "1rem"
+          },
+          "fontFamily": {
+            "label-lg": ["Inter"],
+            "title-lg": ["Plus Jakarta Sans"],
+            "label-md": ["Inter"],
+            "body-sm": ["Inter"],
+            "label-sm": ["Inter"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "title-md": ["Plus Jakarta Sans"],
+            "body-lg": ["Inter"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "body-md": ["Inter"],
+            "headline-lg": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "title-lg": ["18px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "label-md": ["13px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "headline-sm": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "title-md": ["16px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "headline-md": ["24px", { "lineHeight": "30px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "headline-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+    .atmospheric-wash {
+      background: linear-gradient(135deg, #e0e7ff 0%, #e0f2fe 50%, #fce7f3 100%);
+      mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0) 100%);
+      -webkit-mask-image: linear-gradient(to bottom, rgba(0, 0, 0, 0.85) 0%, rgba(0, 0, 0, 0) 100%);
+    }
+    .card-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .chip-late {
+      color: #be123c;
+      background-color: #ffe4e6;
+    }
+    .chip-paid {
+      color: #047857;
+      background-color: #d1fae5;
+    }
+    .chip-cancelled {
+      color: #334155;
+      background-color: #f1f5f9;
+    }
+    .text-emerald-brand {
+      color: #047857;
+    }
+    .text-muted-brand {
+      color: #64748b;
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface antialiased min-h-screen flex flex-col items-center">
+<div class="w-full max-w-[390px] min-h-screen bg-background relative flex flex-col">
+<!-- TopAppBar -->
+<header class="sticky top-0 z-20 bg-surface-container-lowest dark:bg-inverse-surface border-b border-outline-variant dark:border-outline docked full-width h-16">
+<div class="flex items-center gap-3 px-margin h-16 w-full max-w-md mx-auto">
+<button aria-label="Go back" class="w-10 h-10 -ml-2 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container-low dark:hover:bg-surface-container-high active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[22px]" data-icon="arrow_back">arrow_back</span>
+</button>
+<h1 class="text-headline-sm font-headline-sm text-on-surface dark:text-inverse-on-surface">Bills</h1>
+</div>
+</header>
+<!-- Main Content -->
+<main class="relative flex-1 px-margin pt-space-lg pb-space-xl flex flex-col gap-space-lg">
+<!-- Atmospheric Wash -->
+<div class="atmospheric-wash absolute top-0 left-0 right-0 h-56 pointer-events-none z-0"></div>
+<!-- Summary Cards -->
+<section class="relative z-10 grid grid-cols-2 gap-gutter">
+<div class="bg-surface-container-lowest rounded-[24px] border border-outline-variant/40 p-space-md card-shadow flex flex-col justify-between gap-space-sm">
+<span class="font-body-sm text-body-sm text-muted-brand">Next bill, 1 March</span>
+<span class="font-headline-sm text-headline-sm font-extrabold text-on-surface tabular-nums">J$12,000</span>
+</div>
+<div class="bg-surface-container-lowest rounded-[24px] border border-outline-variant/40 p-space-md card-shadow flex flex-col justify-between gap-space-sm">
+<span class="font-body-sm text-body-sm text-muted-brand">Paid ahead</span>
+<span class="font-headline-sm text-headline-sm font-extrabold text-emerald-brand tabular-nums">J$2,500</span>
+</div>
+</section>
+<!-- Bills List -->
+<section class="relative z-10 flex flex-col gap-gutter">
+<!-- Bill 1: February 2027 (Late) -->
+<button class="w-full text-left bg-surface-container-lowest rounded-[20px] border border-outline-variant/40 p-space-md card-shadow flex items-center justify-between gap-space-sm hover:bg-surface-container-low/50 active:scale-[0.98] transition-all duration-150" type="button">
+<div class="flex flex-col gap-0.5 min-w-0">
+<span class="font-title-md text-title-md text-on-surface truncate">February 2027</span>
+<span class="font-body-sm text-body-sm text-muted-brand">RF-000031</span>
+</div>
+<div class="flex items-center gap-space-sm shrink-0">
+<div class="flex flex-col items-end gap-1">
+<span class="font-title-md text-title-md font-bold text-on-surface tabular-nums">J$12,000</span>
+<span class="chip-late inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-label-md text-label-md whitespace-nowrap">
+<span class="material-symbols-outlined text-[16px]" data-icon="error">error</span>
+                Late
+              </span>
+</div>
+<span class="material-symbols-outlined text-[20px] text-muted-brand" data-icon="chevron_right">chevron_right</span>
+</div>
+</button>
+<!-- Bill 2: January 2027 (Paid) -->
+<button class="w-full text-left bg-surface-container-lowest rounded-[20px] border border-outline-variant/40 p-space-md card-shadow flex items-center justify-between gap-space-sm hover:bg-surface-container-low/50 active:scale-[0.98] transition-all duration-150" type="button">
+<div class="flex flex-col gap-0.5 min-w-0">
+<span class="font-title-md text-title-md text-on-surface truncate">January 2027</span>
+<span class="font-body-sm text-body-sm text-muted-brand">RF-000018</span>
+</div>
+<div class="flex items-center gap-space-sm shrink-0">
+<div class="flex flex-col items-end gap-1">
+<span class="font-title-md text-title-md font-bold text-on-surface tabular-nums">J$12,350</span>
+<span class="chip-paid inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-label-md text-label-md whitespace-nowrap">
+<span class="material-symbols-outlined text-[16px]" data-icon="check_circle">check_circle</span>
+                Paid
+              </span>
+</div>
+<span class="material-symbols-outlined text-[20px] text-muted-brand" data-icon="chevron_right">chevron_right</span>
+</div>
+</button>
+<!-- Bill 3: Year from December 2025 (Paid) -->
+<button class="w-full text-left bg-surface-container-lowest rounded-[20px] border border-outline-variant/40 p-space-md card-shadow flex items-center justify-between gap-space-sm hover:bg-surface-container-low/50 active:scale-[0.98] transition-all duration-150" type="button">
+<div class="flex flex-col gap-0.5 min-w-0">
+<span class="font-title-md text-title-md text-on-surface truncate">Year from December 2025</span>
+<span class="font-body-sm text-body-sm text-muted-brand">RF-000004</span>
+</div>
+<div class="flex items-center gap-space-sm shrink-0">
+<div class="flex flex-col items-end gap-1">
+<span class="font-title-md text-title-md font-bold text-on-surface tabular-nums">J$96,000</span>
+<span class="chip-paid inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-label-md text-label-md whitespace-nowrap">
+<span class="material-symbols-outlined text-[16px]" data-icon="check_circle">check_circle</span>
+                Paid
+              </span>
+</div>
+<span class="material-symbols-outlined text-[20px] text-muted-brand" data-icon="chevron_right">chevron_right</span>
+</div>
+</button>
+<!-- Bill 4: November 2025 (Cancelled) -->
+<button class="w-full text-left bg-surface-container-lowest rounded-[20px] border border-outline-variant/40 p-space-md card-shadow flex items-center justify-between gap-space-sm hover:bg-surface-container-low/50 active:scale-[0.98] transition-all duration-150" type="button">
+<div class="flex flex-col gap-0.5 min-w-0">
+<span class="font-title-md text-title-md text-on-surface truncate">November 2025</span>
+<span class="font-body-sm text-body-sm text-muted-brand">RF-000002</span>
+</div>
+<div class="flex items-center gap-space-sm shrink-0">
+<div class="flex flex-col items-end gap-1">
+<span class="font-title-md text-title-md font-bold text-muted-brand line-through tabular-nums">J$8,400</span>
+<span class="chip-cancelled inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full font-label-md text-label-md whitespace-nowrap">
+<span class="material-symbols-outlined text-[16px]" data-icon="cancel">cancel</span>
+                Cancelled
+              </span>
+</div>
+<span class="material-symbols-outlined text-[20px] text-muted-brand" data-icon="chevron_right">chevron_right</span>
+</div>
+</button>
+</section>
+</main>
+</div>
+</body></html>

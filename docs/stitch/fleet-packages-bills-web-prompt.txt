@@ -1,0 +1,101 @@
+ROAM FLEET: BILLS: DESKTOP (WEB): DESIGN PROMPT (GOOGLE STITCH)
+
+HOW TO USE THIS FILE
+0) In Stitch, start a brand NEW project, choose "Web" and "Balanced". Don't reuse an older project.
+1) First paste everything from the line "FIRST PASTE" down to the line "END OF FIRST PASTE" (the look, the rules, SCREEN 1 and SCREEN 2).
+2) Then paste one SCREEN block at a time, in order, from SCREEN 3 to SCREEN 6. Each block stands alone.
+3) Finished means 6 drawings, one for each SCREEN number. Stitch sometimes skips one, so count them.
+
+
+==================== FIRST PASTE ====================
+
+Roam Fleet - Bills (1440 wide):
+
+Roam Fleet is the app a Jamaican vehicle-fleet owner and their managers use to run their vehicles, drivers and money. This set designs the bills an owner gets from Roam: seeing them, reading the sum, and paying one by bank transfer. Concept: a bill is a clean paper slip with the sum written out like a shop receipt, so the owner can check every line; how to pay sits right beside it, ready to copy into their bank's app. It must feel calm and honest, even when a bill is late: no alarm, no big red boxes. Design it as a bright, colourful, premium web app in the spirit of the newest Airbnb, Stripe and Revolut. Every screen is a desktop page, 1440px wide. Light mode, tall enough to show everything, no inner scrolling, nothing cut off. Draw only the screens asked for in this message.
+
+
+BRAND IDENTITY
+- Toolbox card: a white 24px rounded card shaped like an open toolbox. A 72px lid in the "Roam dusk" gradient holds the package name in white and a small white handle on top; under it an open tray holds the tool tiles in neat slots.
+- The tool tiles, one picture and colour for each feature, the same everywhere (a rounded square in the soft tint holding a rounded two-tone icon): Base = house, slate on #f1f5f9. Fuel = fuel pump, orange #ea580c on #ffedd5. Tolls = road with a barrier, sky #0284c7 on #e0f2fe. Driver pay = wallet, emerald #059669 on #d1fae5. Expenses = receipt, rose #e11d48 on #ffe4e6. Maintenance = wrench, amber #d97706 on #fef3c7. Inventory = box, brown #92400e on #fdf0e0. Bank & Cards = bank building, indigo #4f46e5 on #e0e7ff. Statements = bar chart, violet #7c3aed on #ede9fe. Emailed reports = envelope, cyan #0891b2 on #cffafe. Gas card updates = card with a round arrow, lime #4d7c0f on #ecfccb. Tracking = map pin with waves, teal #0d9488 on #ccfbf1. Rental = car key, fuchsia #c026d3 on #fae8ff.
+- Custom: the lid is navy #1e3a8a to blue #0369a1. Its tile is a star, blue #1d4ed8 on #dbeafe.
+- Canvas: #f7f8fc with a soft colour wash across the top from periwinkle #e0e7ff through sky #e0f2fe to blush #fce7f3, fading into the canvas.
+- Cards: pure white, 24px rounded, 1px #eef0f6 border, soft colourful shadow 0 20px 40px -20px rgba(79,70,229,0.25). Inner panels light lavender #f5f6fe, 16px corners.
+- Primary: the "Roam dusk" gradient from electric indigo #4f46e5 to bright sky #0ea5e9 for the one main button and the selected tab. Headings #0b1026, body #475569, small print #64748b, lines #e9ecf5.
+- Chips: full pills, 13px semibold, an icon and a word, never wrapping. In your plan, Added = emerald #047857 on #d1fae5. Asked, Waiting = amber #b45309 on #fef3c7. View only = sky #0369a1 on #e0f2fe with an eye icon. Extra = indigo #4338ca on #e0e7ff. Not this time = slate #334155 on #f1f5f9.
+- Type: Plus Jakarta Sans for headings and every number with lined-up figures; Inter for body 15px; small print 13px. No monospace.
+- Car plates sit in a small white rounded box with a 1px #d7dbe8 border. Avatars are white initials on a soft gradient.
+- Icons: rounded Material Symbols.
+- NO PICTURES: no people, faces or hands anywhere, and no generated photos. A photo spot is a plain light-grey #eef0f5 rounded box with a small outline image icon. No other company's logo.
+- Frame: a plain white top bar 56px tall with a hairline bottom border; at the left the small Roam Fleet mark and wordmark; then the quiet menu words Dashboard, Fleet Operations, Driver Operations, Money, Vehicle Operations, Analytics, Reports, Business Finance. No left side menu. At the right a 44px round bell and a 40px gradient avatar "MB". Page content is 1200px wide and centred. Page title 36px extra bold.
+- Buttons: 48px tall, 14px rounded. Primary = Roam dusk gradient, white text. Secondary = white, 1.5px #d7dbe8 border, ink text.
+- Pop-ups: a white 28px rounded card, 520px wide, a round X at the top right, buttons at the bottom right.
+- Inputs: 48px tall, 14px rounded, the label always above.
+- Package lids: Starter = sky #0ea5e9 to cyan #22d3ee. Standard = teal #0d9488 to sky #0ea5e9. Complete = indigo #4f46e5 to violet #8b5cf6. Custom = navy #1e3a8a to blue #0369a1. Each lid has the name in white in the middle and a small white handle above it.
+- Status lines: an icon and a few words in one colour. Free days = sky #0369a1 with a clock. Starts later = emerald #047857 with a ticked calendar. Ending, Look only = amber #92400e.
+- Sample data (use it exactly; made-up): today is Wed 17 Feb 2027. Fleet "Harbour View Cars", 10 cars, Rideshare, on Standard. Signed in: Marcia Bennett (MB), Owner. Money is always J$ with commas.
+  Bills: February 2027, RF-000031, J$12,000, Due 15 February, now Late. January 2027, RF-000018, J$12,350, Paid. Year from December 2025, RF-000004, J$96,000, Paid. November 2025, RF-000002, J$8,400, Cancelled.
+  February's sum: 10 cars × J$1,200 J$12,000. Paid J$4,000 on 16 February, reference TR 88410. Still to pay J$8,000.
+  January's sum: 10 cars × J$1,200 J$12,000; Inventory added 22 January, 10 of 31 days J$350.
+  Next bill, 1 March: J$12,000. Paid ahead: J$2,500.
+  Bank details, made up: Bank "Example Bank", Branch "Any Town", Name "Example Company Ltd", Savings account "000 000 001", Reference "RF-000031".
+- Bill chips: Paid = emerald #047857 on #d1fae5 with a tick. Due 15 February = amber #b45309 on #fef3c7 with a clock. Late = rose #be123c on #ffe4e6 with an exclamation in a circle. Cancelled = slate #334155 on #f1f5f9 with a crossed circle.
+
+
+DESIGN PRINCIPLES
+- One job for each screen and one main button where the eye ends.
+- Little text. An explanation sits behind a small round (i) button, never as a sentence under a title.
+- Plain words a person would say out loud. No codes, no ids, no technical words.
+- Status is always an icon and a word, never colour alone. Every tap target is at least 48 px.
+- Every action is a button that looks like a button, never an underlined link.
+- Names and amounts match on every screen. Do not invent extra sections, buttons, numbers or warnings.
+
+
+SCREEN 1: BILLS
+The frame, colours, cards and style described above.
+The page "Bills", with a secondary button "Your plan" with a back arrow before the title.
+- First, two white cards side by side: "Next bill, 1 March" small, "J$12,000" in 28px extra bold; and "Paid ahead" small, "J$2,500" in 28px extra bold emerald.
+- Then the star of the page, four bills, one under the other, each its own white 20px rounded card that is pressed as a whole, with a small arrow at the far right; the amount and the chip line up in two neat columns:
+  "February 2027", "RF-000031" small under it, J$12,000, the Late chip.
+  "January 2027", "RF-000018", J$12,350, the Paid chip.
+  "Year from December 2025", "RF-000004", J$96,000, the Paid chip.
+  "November 2025", "RF-000002", J$8,400 in grey with a line through it, the Cancelled chip.
+
+
+SCREEN 2: A LATE BILL
+The frame, colours, cards and style described above.
+The page "RF-000031", with a secondary button "Bills" with a back arrow before the title. Two columns.
+- Left, about 60% wide, the paper slip, with a softly torn lower edge: "February 2027" in 20px bold, "Standard" small under it, the Late chip at the right. A lavender panel: "10 cars × J$1,200" J$12,000; a thin line; "Total" and "J$12,000" in 24px extra bold. Under the panel "Paid" in 16px bold: one row "16 February", "TR 88410" small under it, J$4,000. A thin line, then "Still to pay" and "J$8,000" in bold.
+- Right, a white card with a thin soft rose border: "Pay by bank transfer" in 18px bold; "J$8,000" in 26px extra bold; "It was due 15 February" in rose. Under it a lavender panel of five rows, a small grey label over a bold value: Bank "Example Bank"; Branch "Any Town"; Name "Example Company Ltd"; Savings account "000 000 001" with a secondary "Copy" button at the right; Reference "RF-000031" with a secondary "Copy" button at the right.
+- Under the right card, one full-width main button: "Download" with a download icon.
+
+END OF FIRST PASTE
+
+
+SCREEN 3: A PAID BILL
+Same Roam Fleet desktop frame, colours, cards and style as the earlier screens in this project. Desktop, 1440px wide, light mode, tall enough to show everything, no inner scrolling. No people, no photos.
+The page "RF-000018", with a secondary button "Bills" with a back arrow before the title. Two columns.
+- Left, about 60% wide, the paper slip, with a softly torn lower edge: "January 2027" in 20px bold, "Standard" small under it, the Paid chip at the right. A lavender panel: "10 cars × J$1,200" J$12,000; "Inventory added" with "22 January, 10 of 31 days" small under it, J$350; a thin line; "Total" and "J$12,350" in 24px extra bold. Under the panel "Paid" in 16px bold: one row "9 January", "TR 77102" small under it, J$12,350.
+- Right, only one full-width main button: "Download" with a download icon. Nothing about how to pay.
+
+
+SCREEN 4: TOLD THAT A BILL IS LATE
+Same Roam Fleet desktop frame, colours, cards and style as the earlier screens in this project. Desktop, 1440px wide, light mode, tall enough to show everything, no inner scrolling. No people, no photos.
+The Roam Fleet dashboard frame, with plain white cards. In the top bar, just before the bell, a small amber pill "Bill late". A small white pop-up card, 380px wide, hangs under the pill with a little pointer.
+- One line in 16px semibold: "J$8,000 is late. Pay by 1 March to keep adding to your fleet".
+- One full-width main button: "See the bill".
+
+
+SCREEN 5: LOOK ONLY, A BILL IS LATE
+Same Roam Fleet desktop frame, colours, cards and style as the earlier screens in this project. Desktop, 1440px wide, light mode, tall enough to show everything, no inner scrolling. No people, no photos.
+The Roam Fleet dashboard frame behind, dimmed but recognisable, with plain white cards. In the top bar, just before the bell, a small amber pill "Look only". A pop-up over it. Title "Look only", a round X.
+- One line in 16px semibold: "A bill is late. Pay it to carry on."
+- Three lavender rows, each with an icon and a few words: a green tick "See and export everything"; a green tick "Finish weeks that had already begun"; a grey cross "Add or change anything else".
+- Buttons: "See the bill" (primary) and "Close" (secondary).
+
+
+SCREEN 6: NOTHING, WAITING, WRONG
+Same Roam Fleet desktop frame, colours, cards and style as the earlier screens in this project. Desktop, 1440px wide, light mode, tall enough to show everything, no inner scrolling. No people, no photos.
+One page that shows three small states side by side, each in its own white card, each with a small grey caption above the card.
+- Caption "No bills": a 64px lavender tile with a receipt icon and "No bills yet" in 18px bold.
+- Caption "Loading": three grey rounded bars shaped like the bill rows, softly shining.
+- Caption "No signal": a 64px soft amber tile with a cloud and a line through it, "No internet. Try again when you have signal." in 16px semibold, and a secondary button "Try again".

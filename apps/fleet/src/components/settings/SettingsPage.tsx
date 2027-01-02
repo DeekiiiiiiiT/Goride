@@ -48,6 +48,9 @@ import { SettingsHead } from './SettingsHead';
 import { PhoneHelp, PhoneTitle } from '../phone/PhoneFrame';
 import { PhoneRow } from './PhoneRow';
 import { YourPlan } from '../../plan/YourPlan';
+import { ChoosePlan } from '../../plan/ChoosePlan';
+import { Bills } from '../../plan/Bills';
+import { inApp } from '../../plan/PlanContext';
 
 /**
  * Settings (Stitch "Roam Fleet Settings", 16 Dec): General, Integrations, Help & Training.
@@ -60,7 +63,8 @@ import { YourPlan } from '../../plan/YourPlan';
 type Tab = 'general' | 'plan' | 'integrations' | 'help';
 /** Parts of General: cards on one page on desktop, a screen each on a phone. */
 type Part = 'driving' | 'checklist' | 'platforms' | 'preferences' | 'ownership';
-type View = 'home' | Tab | Part;
+/** Choosing a package, and the bills, are pages of their own, reached from Your plan. */
+type View = 'home' | 'choose' | 'bills' | Tab | Part;
 
 const TABS: { id: Tab; label: string; helper: string; tone: Tone; icon: React.ReactNode }[] = [
   { id: 'general', label: 'General', helper: 'Checklist, preferences, ownership', tone: 'indigo', icon: <SlidersHorizontal className="h-5 w-5" /> },
@@ -78,7 +82,7 @@ const PARTS: Record<Part, string> = {
 };
 const isPart = (v: View): v is Part => v in PARTS;
 
-const VIEWS: View[] = ['general', 'plan', 'integrations', 'help', ...(Object.keys(PARTS) as Part[])];
+const VIEWS: View[] = ['general', 'plan', 'choose', 'bills', 'integrations', 'help', ...(Object.keys(PARTS) as Part[])];
 
 /** Old bookmarks (?tab=hardening / maintenance) land on General. */
 function readView(): View {
@@ -91,7 +95,10 @@ function readView(): View {
 
 export function SettingsPage() {
   const isPhone = useIsMobile();
-  const [view, setView] = useState<View>(readView);
+  const [asked, setView] = useState<View>(readView);
+  // Only the owner chooses a package, and never in the installed app: anyone else gets Your plan.
+  const picks = usePermissions().role === 'fleet_owner' && !inApp(), view: View = (asked === 'choose' || asked === 'bills') && !picks ? 'plan' : asked;
+  const own = view === 'choose' || view === 'bills';
   // Old bookmarks (?tab=hardening / maintenance) open General: fix the address to match.
   useEffect(() => {
     const t = new URLSearchParams(window.location.search).get('tab');
@@ -113,6 +120,7 @@ export function SettingsPage() {
   const go = useCallback((next: View) => {
     setView(next);
     const url = next === 'home' ? '/settings' : `/settings?tab=${next}`;
+    if (next === 'bills' && readView() === 'bills') return; // one bill is open: its address stays
     if (`${window.location.pathname}${window.location.search}` !== url) {
       window.history.pushState({ page: 'settings' }, '', url);
     }
@@ -133,7 +141,7 @@ export function SettingsPage() {
   }, [go]);
 
   // Desktop/tablet: Home and every part show General (the parts are cards there).
-  const tab: Tab = view === 'home' || isPart(view) ? 'general' : view;
+  const tab: Tab = view === 'home' || isPart(view) ? 'general' : own ? 'plan' : view;
 
   if (isPhone) {
     if (view === 'home') {
@@ -143,22 +151,27 @@ export function SettingsPage() {
         </div>
       );
     }
-    const title = isPart(view) ? PARTS[view] : TABS.find((t) => t.id === view)?.label ?? 'Settings';
+    const title = view === 'choose' ? 'Choose a package' : view === 'bills' ? 'Bills' : isPart(view) ? PARTS[view] : TABS.find((t) => t.id === view)?.label ?? 'Settings';
     return (
       <div ref={rootRef} className="space-y-4 pb-2">
-        <PhoneTitle title={title} level={1} onBack={() => go(isPart(view) ? 'general' : 'home')} />
+        <PhoneTitle title={title} level={1} onBack={() => go(isPart(view) ? 'general' : own ? 'plan' : 'home')} />
         {view === 'general' ? <PhoneGeneral onOpen={go} /> : null}
         {view === 'driving' ? <FleetEnableDriverCard onDone={() => go('general')} /> : null}
         {view === 'checklist' ? <FleetSetupChecklistCard /> : null}
         {view === 'platforms' ? <ServiceLinesSettingsCard /> : null}
         {view === 'ownership' ? <OwnerSecurityCard /> : null}
         {view === 'preferences' ? <PreferencesCard phone /> : null}
-        {view === 'plan' ? <YourPlan /> : null}
+        {view === 'plan' ? <YourPlan onChoose={() => go('choose')} onBills={() => go('bills')} /> : null}
+        {view === 'choose' ? <ChoosePlan onBack={() => go('plan')} /> : null}
+        {view === 'bills' ? <Bills onBack={() => go('plan')} /> : null}
         {view === 'integrations' ? <IntegrationsPanel phone /> : null}
         {view === 'help' ? <HelpPanel phone /> : null}
       </div>
     );
   }
+
+  // A page of its own, with its own way back.
+  if (own) return <div ref={rootRef}>{view === 'bills' ? <Bills onBack={() => go('plan')} /> : <ChoosePlan onBack={() => go('plan')} />}</div>;
 
   return (
     <div ref={rootRef} className="space-y-6">
@@ -199,7 +212,7 @@ export function SettingsPage() {
 
       <div role="tabpanel" id={`settings-panel-${tab}`} aria-labelledby={`settings-tab-${tab}`}>
         {tab === 'general' ? <GeneralPanel /> : null}
-        {tab === 'plan' ? <YourPlan /> : null}
+        {tab === 'plan' ? <YourPlan onChoose={() => go('choose')} onBills={() => go('bills')} /> : null}
         {tab === 'integrations' ? <IntegrationsPanel /> : null}
         {tab === 'help' ? <HelpPanel /> : null}
       </div>

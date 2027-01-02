@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet - Standard Plan</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-container": "#edeef2",
+            "surface-container-high": "#e7e8ec",
+            "primary-fixed-dim": "#c3c0ff",
+            "secondary-fixed": "#c9e6ff",
+            "on-secondary": "#ffffff",
+            "surface-tint": "#4d44e3",
+            "surface-container-low": "#f2f3f7",
+            "primary-fixed": "#e2dfff",
+            "tertiary-fixed": "#e9ddff",
+            "inverse-on-surface": "#eff1f5",
+            "primary": "#3525cd",
+            "surface-dim": "#d9dade",
+            "on-tertiary": "#ffffff",
+            "surface-bright": "#f8f9fd",
+            "on-surface": "#191c1f",
+            "secondary-container": "#39b8fd",
+            "on-error-container": "#93000a",
+            "tertiary-fixed-dim": "#d0bcff",
+            "secondary-fixed-dim": "#89ceff",
+            "on-primary-container": "#dad7ff",
+            "error": "#ba1a1a",
+            "on-error": "#ffffff",
+            "inverse-surface": "#2e3134",
+            "on-secondary-container": "#004666",
+            "on-tertiary-fixed-variant": "#5516be",
+            "error-container": "#ffdad6",
+            "surface-container-lowest": "#ffffff",
+            "on-primary-fixed-variant": "#3323cc",
+            "surface-variant": "#e1e2e6",
+            "surface-container-highest": "#e1e2e6",
+            "on-background": "#191c1f",
+            "on-tertiary-fixed": "#23005c",
+            "tertiary": "#571ac0",
+            "tertiary-container": "#6f3dd9",
+            "on-surface-variant": "#464555",
+            "inverse-primary": "#c3c0ff",
+            "surface": "#f8f9fd",
+            "on-secondary-fixed": "#001e2f",
+            "on-primary": "#ffffff",
+            "on-primary-fixed": "#0f0069",
+            "on-tertiary-container": "#e3d5ff",
+            "outline": "#777587",
+            "outline-variant": "#c7c4d8",
+            "secondary": "#006591",
+            "background": "#f8f9fd",
+            "on-secondary-fixed-variant": "#004c6e",
+            "primary-container": "#4f46e5"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-md": "1rem",
+            "space-lg": "1.5rem",
+            "gutter": "0.75rem",
+            "margin": "1.25rem",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "space-xl": "2rem"
+          },
+          "fontFamily": {
+            "label-lg": ["Plus Jakarta Sans"],
+            "metric-lg": ["Plus Jakarta Sans"],
+            "body-sm": ["Inter"],
+            "body-lg": ["Inter"],
+            "body-md": ["Inter"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "label-sm": ["Plus Jakarta Sans"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "title-lg": ["Plus Jakarta Sans"],
+            "label-md": ["Plus Jakarta Sans"],
+            "metric-md": ["Plus Jakarta Sans"],
+            "title-md": ["Plus Jakarta Sans"],
+            "headline-lg": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "metric-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "body-lg": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "headline-md": ["24px", { "lineHeight": "30px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "headline-sm": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "title-lg": ["18px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "label-md": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "metric-md": ["20px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "title-md": ["16px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "headline-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="bg-surface-container-high flex justify-center min-h-screen antialiased">
+<div class="w-full max-w-[390px] min-h-screen bg-surface relative flex flex-col justify-between shadow-2xl overflow-hidden">
+<!-- Background Screen: Choose a package -->
+<div aria-hidden="true" class="flex flex-col w-full pointer-events-none select-none">
+<!-- TopAppBar -->
+<header class="w-full h-16 px-5 bg-surface-container-lowest flex items-center gap-3">
+<button class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container transition-all duration-200" type="button">
+<span class="material-symbols-outlined text-on-surface">arrow_back</span>
+</button>
+<h1 class="font-headline-sm text-headline-sm text-on-surface tracking-tight font-bold">Choose a package</h1>
+</header>
+<!-- Background Content -->
+<div class="px-5 pt-5 pb-8 flex flex-col gap-5">
+<!-- Monthly / Yearly Pill Switch -->
+<div class="flex justify-center">
+<div class="inline-flex items-center p-1 rounded-full bg-surface-container-lowest border border-outline-variant/50 shadow-sm">
+<span class="px-5 py-1.5 rounded-full bg-primary-fixed text-primary font-label-md text-label-md">Monthly</span>
+<span class="px-5 py-1.5 rounded-full text-on-surface-variant font-label-md text-label-md">Yearly</span>
+</div>
+</div>
+<!-- Starter Package Card -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant/40 overflow-hidden shadow-sm">
+<div class="h-14 px-5 flex items-center justify-between bg-gradient-to-r from-secondary-container to-secondary-fixed-dim">
+<span class="font-title-lg text-title-lg text-on-primary font-bold">Starter</span>
+<span class="font-label-sm text-label-sm bg-surface-container-lowest/25 text-on-primary px-2.5 py-1 rounded-full">Up to 5 cars</span>
+</div>
+<div class="p-5 flex flex-col gap-3">
+<div class="flex items-baseline gap-1">
+<span class="font-metric-lg text-metric-lg text-on-surface tabular-nums">J$1,500</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">/ car / month</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Essential fleet tracking and basic trip logs for small teams.</p>
+</div>
+</div>
+<!-- Standard Package Card -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant/40 overflow-hidden shadow-sm">
+<div class="h-14 px-5 flex items-center justify-between bg-gradient-to-r from-secondary to-secondary-container">
+<span class="font-title-lg text-title-lg text-on-primary font-bold">Standard</span>
+<span class="font-label-sm text-label-sm bg-surface-container-lowest/25 text-on-primary px-2.5 py-1 rounded-full">Popular</span>
+</div>
+<div class="p-5 flex flex-col gap-3">
+<div class="flex items-baseline gap-1">
+<span class="font-metric-lg text-metric-lg text-on-surface tabular-nums">J$1,200</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">/ car / month</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Automated billing, live GPS diagnostics, and driver insights.</p>
+</div>
+</div>
+</div>
+</div>
+<!-- Dimmed Dark/Slate Scrim Overlay -->
+<div class="absolute inset-0 bg-on-surface/50 backdrop-blur-[1px] z-10"></div>
+<!-- Foreground: White Bottom Sheet -->
+<section class="relative z-20 w-full bg-surface-container-lowest rounded-t-[28px] px-5 pt-3 pb-7 shadow-[0_-12px_40px_-10px_rgba(25,28,31,0.25)] flex flex-col">
+<!-- Grey Grab Handle -->
+<div class="w-10 h-1 rounded-full bg-outline-variant/80 mx-auto mb-5"></div>
+<!-- Bottom Sheet Header -->
+<div class="flex items-center justify-between mb-5">
+<h2 class="font-headline-sm text-headline-sm text-on-surface font-bold">Standard</h2>
+<button aria-label="Close" class="w-9 h-9 rounded-full bg-surface-container-low hover:bg-surface-container flex items-center justify-center text-on-surface-variant transition-all duration-200 active:scale-95" type="button">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</div>
+<!-- 1. Light Lavender Summary Panel -->
+<div class="bg-primary-fixed/35 rounded-xl p-5 mb-5">
+<div class="flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface-variant">10 cars × J$1,200</span>
+<span class="font-label-lg text-label-lg text-on-surface tabular-nums">J$12,000</span>
+</div>
+<div class="h-px bg-outline-variant/40 my-3.5"></div>
+<div class="flex items-center justify-between">
+<span class="font-title-md text-title-md text-on-surface">Total</span>
+<span class="font-headline-sm text-headline-sm text-on-surface font-extrabold tabular-nums">J$12,000 a month</span>
+</div>
+</div>
+<!-- 2. Section "Your first bill" -->
+<div class="mb-6">
+<p class="font-label-md text-label-md text-on-surface-variant mb-2.5">Your first bill</p>
+<div class="bg-surface-container-lowest border border-outline-variant/60 rounded-xl px-4 py-3.5 flex items-center justify-between">
+<span class="font-body-md text-body-md text-on-surface">22 January, until 31 January</span>
+<span class="font-label-lg text-label-lg text-on-surface tabular-nums">J$3,870.97</span>
+</div>
+</div>
+<!-- 3. Stacked Full-Width Buttons -->
+<div class="flex flex-col gap-3">
+<button class="w-full h-[52px] rounded-[14px] bg-gradient-to-r from-primary-container to-secondary-container text-on-primary font-label-lg text-label-lg shadow-[0_12px_24px_-8px_rgba(79,70,229,0.4)] hover:opacity-95 active:scale-[0.99] transition-all duration-200 flex items-center justify-center" type="button">
+          Start Standard, J$12,000 a month
+        </button>
+<button class="w-full h-[52px] rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant text-on-surface font-label-lg text-label-lg hover:bg-surface-container-low active:scale-[0.99] transition-all duration-200 flex items-center justify-center" type="button">
+          Not now
+        </button>
+</div>
+</section>
+</div>
+</body></html>

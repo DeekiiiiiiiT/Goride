@@ -1,0 +1,209 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Bills - Roam Fleet Admin</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-bright": "#faf8ff",
+            "on-tertiary-fixed": "#00201c",
+            "on-tertiary-fixed-variant": "#005048",
+            "surface-dim": "#d2d9f4",
+            "outline": "#6d7a77",
+            "outline-variant": "#bcc9c6",
+            "error-container": "#ffdad6",
+            "on-secondary-container": "#004666",
+            "on-primary-container": "#f4fffc",
+            "surface-container-highest": "#dae2fd",
+            "on-primary": "#ffffff",
+            "secondary": "#006591",
+            "surface-container-lowest": "#ffffff",
+            "tertiary-fixed-dim": "#4fdbc8",
+            "secondary-fixed-dim": "#89ceff",
+            "surface-variant": "#dae2fd",
+            "tertiary": "#00685d",
+            "on-secondary-fixed": "#001e2f",
+            "on-error": "#ffffff",
+            "primary-container": "#008378",
+            "on-background": "#131b2e",
+            "secondary-fixed": "#c9e6ff",
+            "surface-container": "#eaedff",
+            "on-secondary": "#ffffff",
+            "on-primary-fixed-variant": "#005049",
+            "primary-fixed": "#89f5e7",
+            "surface": "#faf8ff",
+            "inverse-on-surface": "#eef0ff",
+            "tertiary-container": "#008376",
+            "surface-container-low": "#f2f3ff",
+            "on-surface-variant": "#3d4947",
+            "on-error-container": "#93000a",
+            "on-tertiary-container": "#f4fffb",
+            "on-surface": "#131b2e",
+            "on-secondary-fixed-variant": "#004c6e",
+            "on-primary-fixed": "#00201d",
+            "inverse-surface": "#283044",
+            "primary": "#00685f",
+            "surface-tint": "#006a61",
+            "background": "#faf8ff",
+            "on-tertiary": "#ffffff",
+            "primary-fixed-dim": "#6bd8cb",
+            "surface-container-high": "#e2e7ff",
+            "tertiary-fixed": "#71f8e4",
+            "error": "#ba1a1a",
+            "inverse-primary": "#6bd8cb",
+            "secondary-container": "#39b8fd"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xl": "1.5rem",
+            "space-lg": "1.25rem",
+            "space-md": "1rem",
+            "gutter": "0.75rem",
+            "margin": "1rem",
+            "space-sm": "0.5rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "label-md": ["Inter"],
+            "headline-sm": ["Manrope"],
+            "metric-md": ["Manrope"],
+            "body-md": ["Inter"],
+            "metric-lg": ["Manrope"],
+            "body-lg": ["Inter"],
+            "body-sm": ["Inter"],
+            "label-lg": ["Inter"],
+            "headline-md": ["Manrope"],
+            "label-sm": ["Inter"],
+            "headline-lg": ["Manrope"]
+          },
+          "fontSize": {
+            "label-md": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "metric-md": ["20px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "500" }],
+            "metric-lg": ["28px", { "lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "body-lg": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "headline-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+    .roam-card-shadow {
+      box-shadow: 0 16px 36px -16px rgba(13, 148, 136, 0.22);
+    }
+    @keyframes shimmer {
+      0% { background-position: -200% 0; }
+      100% { background-position: 200% 0; }
+    }
+    .skeleton-shimmer {
+      background: linear-gradient(90deg, #eaedff 25%, #f2f3ff 50%, #eaedff 75%);
+      background-size: 200% 100%;
+      animation: shimmer 1.8s infinite linear;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased flex justify-center min-h-screen">
+<div class="relative w-full max-w-[390px] min-h-screen bg-surface overflow-x-hidden flex flex-col">
+<!-- Subtle atmospheric sky-to-mint wash -->
+<div class="pointer-events-none absolute top-0 left-0 right-0 h-56 overflow-hidden">
+<div class="absolute -top-24 -left-12 w-64 h-64 rounded-full bg-primary-fixed/30 blur-3xl"></div>
+<div class="absolute -top-20 -right-10 w-60 h-60 rounded-full bg-secondary-fixed/35 blur-3xl"></div>
+</div>
+<!-- TopAppBar -->
+<header class="sticky top-0 z-40 w-full h-16 bg-surface-container-lowest/90 backdrop-blur-md flex justify-between items-center px-4">
+<button aria-label="Menu" class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined">menu</span>
+</button>
+<h1 class="font-headline-sm text-headline-sm font-bold tracking-tight text-on-surface">Bills</h1>
+<button aria-label="More options" class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined">more_vert</span>
+</button>
+</header>
+<!-- Main Content -->
+<main class="relative z-10 flex-1 px-margin pt-space-md pb-24 flex flex-col gap-space-lg">
+<!-- State 1: No bills -->
+<section class="flex flex-col gap-space-sm">
+<span class="font-label-md text-label-md text-on-surface-variant px-1">No bills</span>
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant/40 roam-card-shadow p-space-lg flex flex-col items-center justify-center text-center py-8">
+<div class="w-16 h-16 rounded-xl bg-primary-fixed/50 flex items-center justify-center text-primary mb-space-md">
+<span class="material-symbols-outlined text-3xl">receipt_long</span>
+</div>
+<p class="font-headline-sm text-headline-sm font-bold text-on-surface">No bills yet</p>
+</div>
+</section>
+<!-- State 2: Loading -->
+<section class="flex flex-col gap-space-sm">
+<span class="font-label-md text-label-md text-on-surface-variant px-1">Loading</span>
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant/40 roam-card-shadow p-space-md flex flex-col gap-3">
+<div class="h-14 w-full rounded-xl skeleton-shimmer"></div>
+<div class="h-14 w-full rounded-xl skeleton-shimmer"></div>
+<div class="h-14 w-full rounded-xl skeleton-shimmer"></div>
+<div class="h-14 w-full rounded-xl skeleton-shimmer"></div>
+</div>
+</section>
+<!-- State 3: No signal -->
+<section class="flex flex-col gap-space-sm">
+<span class="font-label-md text-label-md text-on-surface-variant px-1">No signal</span>
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant/40 roam-card-shadow p-space-lg flex flex-col items-center text-center">
+<div class="w-16 h-16 rounded-xl bg-error-container/60 flex items-center justify-center text-on-error-container mb-space-md">
+<span class="material-symbols-outlined text-3xl">cloud_off</span>
+</div>
+<p class="font-body-md text-body-md font-semibold text-on-surface mb-space-lg max-w-[260px]">
+            No internet. Try again when you have signal.
+          </p>
+<button class="w-full h-[52px] rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-label-lg text-label-lg hover:bg-surface-container-low active:scale-95 transition-all duration-150" type="button">
+            Try again
+          </button>
+</div>
+</section>
+</main>
+<!-- BottomNavBar -->
+<nav class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] z-50 bg-surface-container-lowest shadow-sm flex justify-around items-center px-2 py-2">
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 rounded-full hover:bg-surface-container hover:text-on-surface active:scale-95 transition-all duration-150" href="#">
+<span class="material-symbols-outlined text-[22px]">inventory_2</span>
+<span class="font-label-sm text-label-sm mt-0.5">Packages</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 rounded-full hover:bg-surface-container hover:text-on-surface active:scale-95 transition-all duration-150" href="#">
+<span class="material-symbols-outlined text-[22px]">extension</span>
+<span class="font-label-sm text-label-sm mt-0.5">Features</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 rounded-full hover:bg-surface-container hover:text-on-surface active:scale-95 transition-all duration-150" href="#">
+<span class="material-symbols-outlined text-[22px]">business</span>
+<span class="font-label-sm text-label-sm mt-0.5">Companies</span>
+</a>
+<a class="flex flex-col items-center justify-center bg-primary-container text-on-primary-container rounded-full px-3 py-1.5 active:scale-95 transition-all duration-150" href="#">
+<span class="material-symbols-outlined text-[22px]" style="font-variation-settings: 'FILL' 1;">receipt_long</span>
+<span class="font-label-sm text-label-sm mt-0.5">Bills</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant px-3 py-1.5 rounded-full hover:bg-surface-container hover:text-on-surface active:scale-95 transition-all duration-150" href="#">
+<span class="material-symbols-outlined text-[22px]">inbox</span>
+<span class="font-label-sm text-label-sm mt-0.5">Requests</span>
+</a>
+</nav>
+</div>
+</body></html>

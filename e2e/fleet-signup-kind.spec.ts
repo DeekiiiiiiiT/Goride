@@ -554,10 +554,8 @@ test("27. Server: phone apps already installed send no kind and get Rideshare", 
 });
 
 test("28. Server: Deliveries can't be bought", async () => {
-  const before = sql("select count(*) from fleet.module_purchases");
   const r = await call("/fleet/module-checkout", { serviceLines: ["rush_delivery"] }, (await session(owner.email, owner.password)).access_token);
-  expect([r.status, r.j.code]).toEqual([403, "coming_soon"]);
-  expect(sql("select count(*) from fleet.module_purchases")).toBe(before);
+  expect(r.status).toBe(404); // the old checkout is gone
 });
 
 // Its answer is an error with or without this change: a driver with no company can't be saved (docs/plans/fleet-signup-kind.md, Findings).
@@ -618,7 +616,7 @@ for (const [size, width, height] of [["phone", 393, 852], ["tablet", 820, 1180],
         await shot("setup-choice");
         await expect(go(page)).toBeInViewport({ ratio: 1 });
         // Someone with no company is refused company data by the server: that is the rule working (company_gate.ts).
-        const refused = /status of 403 .*\/(enterprise\/me\/modules|settings\/preferences|recon\/switch)$/;
+        const refused = /status of 403 .*\/(enterprise\/me\/modules|settings\/preferences|recon\/switch|your-plan\/state)$/;
         expect(errors.filter((e) => !refused.test(e))).toEqual([]);
       });
     });

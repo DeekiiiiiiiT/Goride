@@ -1,0 +1,365 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet Admin — Packages</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "error-container": "#ffdad6",
+            "surface-container-high": "#e2e7ff",
+            "surface-container": "#eaedff",
+            "on-tertiary": "#ffffff",
+            "primary-fixed": "#89f5e7",
+            "on-tertiary-container": "#f4fffb",
+            "tertiary": "#00685d",
+            "secondary-container": "#39b8fd",
+            "surface": "#faf8ff",
+            "inverse-primary": "#6bd8cb",
+            "primary": "#00685f",
+            "on-secondary-container": "#004666",
+            "on-surface": "#131b2e",
+            "surface-container-low": "#f2f3ff",
+            "inverse-on-surface": "#eef0ff",
+            "on-surface-variant": "#3d4947",
+            "surface-bright": "#faf8ff",
+            "on-tertiary-fixed-variant": "#005048",
+            "surface-container-lowest": "#ffffff",
+            "background": "#faf8ff",
+            "on-tertiary-fixed": "#00201c",
+            "on-primary-fixed-variant": "#005049",
+            "inverse-surface": "#283044",
+            "secondary-fixed-dim": "#89ceff",
+            "surface-dim": "#d2d9f4",
+            "surface-variant": "#dae2fd",
+            "on-background": "#131b2e",
+            "tertiary-fixed-dim": "#4fdbc8",
+            "surface-tint": "#006a61",
+            "primary-container": "#008378",
+            "on-error-container": "#93000a",
+            "tertiary-fixed": "#71f8e4",
+            "on-secondary": "#ffffff",
+            "outline-variant": "#bcc9c6",
+            "primary-fixed-dim": "#6bd8cb",
+            "surface-container-highest": "#dae2fd",
+            "secondary": "#006591",
+            "tertiary-container": "#008376",
+            "on-error": "#ffffff",
+            "on-primary-fixed": "#00201d",
+            "on-secondary-fixed": "#001e2f",
+            "outline": "#6d7a77",
+            "on-primary-container": "#f4fffc",
+            "on-primary": "#ffffff",
+            "on-secondary-fixed-variant": "#004c6e",
+            "secondary-fixed": "#c9e6ff",
+            "error": "#ba1a1a"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xl": "1.5rem",
+            "space-lg": "1.25rem",
+            "margin": "1rem",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem",
+            "space-md": "1rem",
+            "gutter": "0.75rem"
+          },
+          "fontFamily": {
+            "label-md": [
+              "Inter"
+            ],
+            "headline-lg": [
+              "Manrope"
+            ],
+            "body-sm": [
+              "Inter"
+            ],
+            "label-lg": [
+              "Inter"
+            ],
+            "body-lg": [
+              "Inter"
+            ],
+            "label-sm": [
+              "Inter"
+            ],
+            "headline-sm": [
+              "Manrope"
+            ],
+            "headline-md": [
+              "Manrope"
+            ],
+            "metric-lg": [
+              "Manrope"
+            ],
+            "body-md": [
+              "Inter"
+            ],
+            "metric-md": [
+              "Manrope"
+            ]
+          },
+          "fontSize": {
+            "label-md": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "fontWeight": "600"
+              }
+            ],
+            "headline-lg": [
+              "28px",
+              {
+                "lineHeight": "34px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "700"
+              }
+            ],
+            "body-sm": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "fontWeight": "400"
+              }
+            ],
+            "label-lg": [
+              "15px",
+              {
+                "lineHeight": "20px",
+                "fontWeight": "600"
+              }
+            ],
+            "body-lg": [
+              "15px",
+              {
+                "lineHeight": "22px",
+                "fontWeight": "400"
+              }
+            ],
+            "label-sm": [
+              "11px",
+              {
+                "lineHeight": "14px",
+                "letterSpacing": "0.02em",
+                "fontWeight": "600"
+              }
+            ],
+            "headline-sm": [
+              "18px",
+              {
+                "lineHeight": "24px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "600"
+              }
+            ],
+            "headline-md": [
+              "22px",
+              {
+                "lineHeight": "28px",
+                "letterSpacing": "-0.015em",
+                "fontWeight": "700"
+              }
+            ],
+            "metric-lg": [
+              "28px",
+              {
+                "lineHeight": "32px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "700"
+              }
+            ],
+            "body-md": [
+              "15px",
+              {
+                "lineHeight": "22px",
+                "fontWeight": "500"
+              }
+            ],
+            "metric-md": [
+              "20px",
+              {
+                "lineHeight": "24px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "700"
+              }
+            ]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+    .no-scrollbar::-webkit-scrollbar {
+      display: none;
+    }
+    .no-scrollbar {
+      -ms-overflow-style: none;
+      scrollbar-width: none;
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface antialiased flex justify-center min-h-screen">
+<div class="w-full max-w-[390px] bg-surface relative min-h-screen flex flex-col pb-24 overflow-x-hidden">
+<!-- Subtle atmospheric sky-to-mint wash -->
+<div class="pointer-events-none absolute top-0 left-0 right-0 h-56 bg-gradient-to-b from-primary-fixed/25 via-secondary-fixed/15 to-transparent"></div>
+<!-- TopAppBar -->
+<header class="sticky top-0 z-40 bg-surface-container-lowest/90 backdrop-blur-md flex justify-between items-center w-full px-4 h-16">
+<button aria-label="Menu" class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined" data-icon="menu">menu</span>
+</button>
+<h1 class="font-headline-sm text-headline-sm font-bold tracking-tight text-on-surface">Packages</h1>
+<button aria-label="More options" class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined" data-icon="more_vert">more_vert</span>
+</button>
+</header>
+<!-- Main Content -->
+<main class="relative z-10 px-margin pt-space-sm flex flex-col gap-space-lg">
+<!-- Open for sale status card -->
+<section class="bg-surface-container-lowest rounded-xl border border-outline-variant/50 p-space-md shadow-[0_16px_36px_-16px_rgba(13,148,136,0.22)]">
+<div class="flex items-start gap-3.5">
+<div class="w-12 h-12 rounded-xl bg-surface-container-low flex items-center justify-center text-on-surface-variant shrink-0">
+<span class="material-symbols-outlined text-2xl" data-icon="storefront">storefront</span>
+</div>
+<div class="flex-1 min-w-0">
+<div class="flex items-center gap-2 flex-wrap">
+<h2 class="font-headline-sm text-headline-sm font-bold text-on-surface">Open for sale</h2>
+<span class="inline-flex items-center rounded-full bg-error-container text-on-error-container px-2.5 py-0.5 font-label-md text-label-md">Off</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">2 things to do first</p>
+</div>
+</div>
+<button class="mt-space-md w-full h-[52px] rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-label-lg text-label-lg flex items-center justify-center hover:bg-surface-container-low active:scale-95 transition-all duration-150" type="button">
+          Get ready
+        </button>
+</section>
+<!-- Horizontally scrollable filter pills -->
+<section aria-label="Package categories" class="-mx-margin px-margin">
+<div class="flex items-center gap-2 overflow-x-auto no-scrollbar py-0.5">
+<button class="shrink-0 rounded-full px-4 py-2 bg-primary text-on-primary font-label-md text-label-md active:scale-95 transition-all duration-150" type="button">
+            Rideshare
+          </button>
+<button class="shrink-0 rounded-full px-4 py-2 bg-surface-container-lowest text-on-surface-variant border border-outline-variant/60 font-label-md text-label-md hover:bg-surface-container active:scale-95 transition-all duration-150" type="button">
+            Rental
+          </button>
+<button class="shrink-0 rounded-full px-4 py-2 bg-surface-container-lowest text-on-surface-variant border border-outline-variant/60 font-label-md text-label-md hover:bg-surface-container active:scale-95 transition-all duration-150" type="button">
+            Custom
+          </button>
+<button class="shrink-0 rounded-full px-4 py-2 bg-surface-container-lowest text-on-surface-variant border border-outline-variant/60 font-label-md text-label-md hover:bg-surface-container active:scale-95 transition-all duration-150" type="button">
+            Staff
+          </button>
+</div>
+</section>
+<!-- Stacked toolbox cards -->
+<section class="flex flex-col gap-space-md">
+<!-- Starter Package Card -->
+<article class="bg-surface-container-lowest rounded-xl border border-outline-variant/50 overflow-hidden shadow-[0_16px_36px_-16px_rgba(13,148,136,0.22)]">
+<div class="h-1.5 w-full bg-primary"></div>
+<div class="p-space-md">
+<div class="flex items-start justify-between gap-3">
+<div>
+<h3 class="font-headline-sm text-headline-sm font-bold text-on-surface">Starter</h3>
+<p class="font-body-md text-body-md text-on-surface-variant mt-0.5 tabular-nums">J$600 a vehicle</p>
+</div>
+<span class="inline-flex items-center rounded-full bg-primary-fixed text-on-primary-fixed-variant px-2.5 py-0.5 font-label-md text-label-md shrink-0">Live</span>
+</div>
+<!-- Tray of clean tool/feature tiles -->
+<div class="mt-space-md bg-surface-container-low/70 rounded-xl p-2.5 grid grid-cols-2 gap-2">
+<div class="bg-surface-container-lowest rounded-lg p-2.5 border border-outline-variant/40 flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-xl" data-icon="location_on">location_on</span>
+<span class="font-label-md text-label-md text-on-surface truncate">GPS tracking</span>
+</div>
+<div class="bg-surface-container-lowest rounded-lg p-2.5 border border-outline-variant/40 flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-xl" data-icon="route">route</span>
+<span class="font-label-md text-label-md text-on-surface truncate">Trip logs</span>
+</div>
+<div class="bg-surface-container-lowest rounded-lg p-2.5 border border-outline-variant/40 flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-xl" data-icon="smartphone">smartphone</span>
+<span class="font-label-md text-label-md text-on-surface truncate">Driver app</span>
+</div>
+<div class="bg-surface-container-lowest rounded-lg p-2.5 border border-outline-variant/40 flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-xl" data-icon="notifications">notifications</span>
+<span class="font-label-md text-label-md text-on-surface truncate">Basic alerts</span>
+</div>
+</div>
+</div>
+</article>
+<!-- Standard Package Card -->
+<article class="bg-surface-container-lowest rounded-xl border border-outline-variant/50 overflow-hidden shadow-[0_16px_36px_-16px_rgba(13,148,136,0.22)]">
+<div class="h-1.5 w-full bg-gradient-to-r from-primary to-secondary-container"></div>
+<div class="p-space-md">
+<div class="flex items-start justify-between gap-3">
+<div>
+<div class="flex items-center gap-2 flex-wrap">
+<h3 class="font-headline-sm text-headline-sm font-bold text-on-surface">Standard</h3>
+<span class="inline-flex items-center rounded-full bg-secondary-fixed text-on-secondary-fixed-variant px-2.5 py-0.5 font-label-sm text-label-sm">Best value</span>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant mt-0.5 tabular-nums">J$1,200 a vehicle</p>
+</div>
+<span class="inline-flex items-center rounded-full bg-primary-fixed text-on-primary-fixed-variant px-2.5 py-0.5 font-label-md text-label-md shrink-0">Live</span>
+</div>
+<!-- Tray of clean tool/feature tiles -->
+<div class="mt-space-md bg-surface-container-low/70 rounded-xl p-2.5 grid grid-cols-2 gap-2">
+<div class="bg-surface-container-lowest rounded-lg p-2.5 border border-outline-variant/40 flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-xl" data-icon="hub">hub</span>
+<span class="font-label-md text-label-md text-on-surface truncate">Live dispatch</span>
+</div>
+<div class="bg-surface-container-lowest rounded-lg p-2.5 border border-outline-variant/40 flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-xl" data-icon="payments">payments</span>
+<span class="font-label-md text-label-md text-on-surface truncate">Auto billing</span>
+</div>
+<div class="bg-surface-container-lowest rounded-lg p-2.5 border border-outline-variant/40 flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-xl" data-icon="build">build</span>
+<span class="font-label-md text-label-md text-on-surface truncate">Maintenance</span>
+</div>
+<div class="bg-surface-container-lowest rounded-lg p-2.5 border border-outline-variant/40 flex items-center gap-2">
+<span class="material-symbols-outlined text-primary text-xl" data-icon="monitoring">monitoring</span>
+<span class="font-label-md text-label-md text-on-surface truncate">Analytics</span>
+</div>
+</div>
+</div>
+</article>
+</section>
+</main>
+<!-- BottomNavBar -->
+<nav aria-label="Primary navigation" class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] z-50 bg-surface-container-lowest shadow-sm flex justify-around items-center px-2 py-2">
+<a aria-current="page" class="flex flex-col items-center justify-center bg-primary-container dark:bg-primary text-on-primary-container dark:text-on-primary rounded-full px-3 py-1.5 active:scale-95 transition-all duration-150" href="#">
+<span class="material-symbols-outlined text-xl" data-icon="inventory_2" data-weight="fill" style="font-variation-settings: 'FILL' 1;">inventory_2</span>
+<span class="font-label-sm text-label-sm mt-0.5">Packages</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant px-3 py-1.5 hover:bg-surface-container hover:text-on-surface rounded-full active:scale-95 transition-all duration-150" href="#">
+<span class="material-symbols-outlined text-xl" data-icon="extension">extension</span>
+<span class="font-label-sm text-label-sm mt-0.5">Features</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant px-3 py-1.5 hover:bg-surface-container hover:text-on-surface rounded-full active:scale-95 transition-all duration-150" href="#">
+<span class="material-symbols-outlined text-xl" data-icon="business">business</span>
+<span class="font-label-sm text-label-sm mt-0.5">Companies</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant px-3 py-1.5 hover:bg-surface-container hover:text-on-surface rounded-full active:scale-95 transition-all duration-150" href="#">
+<span class="material-symbols-outlined text-xl" data-icon="receipt_long">receipt_long</span>
+<span class="font-label-sm text-label-sm mt-0.5">Bills</span>
+</a>
+<a class="flex flex-col items-center justify-center text-on-surface-variant dark:text-surface-variant px-3 py-1.5 hover:bg-surface-container hover:text-on-surface rounded-full active:scale-95 transition-all duration-150" href="#">
+<span class="material-symbols-outlined text-xl" data-icon="inbox">inbox</span>
+<span class="font-label-sm text-label-sm mt-0.5">Requests</span>
+</a>
+</nav>
+</div>
+</body></html>

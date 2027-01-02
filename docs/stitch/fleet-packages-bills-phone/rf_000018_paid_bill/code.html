@@ -1,0 +1,219 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>RF-000018 — Roam Fleet</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-primary-fixed": "#0f0069",
+            "surface-dim": "#d4d8f7",
+            "primary-fixed-dim": "#c3c0ff",
+            "outline": "#777587",
+            "on-primary-fixed-variant": "#3323cc",
+            "surface-container-low": "#f3f2ff",
+            "background": "#fbf8ff",
+            "on-secondary": "#ffffff",
+            "tertiary-container": "#6b5c66",
+            "on-tertiary-container": "#ead6e2",
+            "on-error-container": "#93000a",
+            "surface-bright": "#fbf8ff",
+            "surface-tint": "#4d44e3",
+            "on-primary-container": "#dad7ff",
+            "outline-variant": "#c7c4d8",
+            "inverse-on-surface": "#f0efff",
+            "inverse-surface": "#2a2f47",
+            "surface-container-lowest": "#ffffff",
+            "surface-container": "#ececff",
+            "error-container": "#ffdad6",
+            "on-tertiary-fixed": "#231820",
+            "primary": "#3525cd",
+            "surface": "#fbf8ff",
+            "primary-fixed": "#e2dfff",
+            "on-primary": "#ffffff",
+            "tertiary-fixed": "#f1dde9",
+            "on-secondary-fixed-variant": "#004c6e",
+            "surface-container-high": "#e5e7ff",
+            "tertiary": "#53454e",
+            "tertiary-fixed-dim": "#d5c1cd",
+            "surface-variant": "#dde1ff",
+            "on-surface": "#151a31",
+            "error": "#ba1a1a",
+            "surface-container-highest": "#dde1ff",
+            "on-surface-variant": "#464555",
+            "secondary-fixed": "#c9e6ff",
+            "primary-container": "#4f46e5",
+            "on-tertiary-fixed-variant": "#51434c",
+            "on-secondary-container": "#004666",
+            "secondary": "#006591",
+            "on-secondary-fixed": "#001e2f",
+            "on-error": "#ffffff",
+            "on-tertiary": "#ffffff",
+            "secondary-fixed-dim": "#89ceff",
+            "on-background": "#151a31",
+            "inverse-primary": "#c3c0ff",
+            "secondary-container": "#39b8fd"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-lg": "1.5rem",
+            "space-xs": "0.25rem",
+            "space-md": "1rem",
+            "space-xl": "2rem",
+            "gutter": "0.75rem",
+            "space-sm": "0.5rem",
+            "margin": "1.25rem"
+          },
+          "fontFamily": {
+            "title-md": ["Plus Jakarta Sans"],
+            "label-lg": ["Inter"],
+            "label-md": ["Inter"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "label-sm": ["Inter"],
+            "body-sm": ["Inter"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "body-lg": ["Inter"],
+            "title-lg": ["Plus Jakarta Sans"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "body-md": ["Inter"]
+          },
+          "fontSize": {
+            "title-md": ["16px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "label-md": ["13px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "headline-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "headline-md": ["24px", { "lineHeight": "30px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "title-lg": ["18px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "headline-sm": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+    .canvas-wash {
+      background-color: #f7f8fc;
+      background-image: linear-gradient(180deg, #e0e7ff 0%, #e0f2fe 18%, #fce7f3 36%, #f7f8fc 62%);
+    }
+    .roam-dusk-gradient {
+      background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
+    }
+    .status-paid {
+      background-color: #d1fae5;
+      color: #047857;
+    }
+    .paper-card-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .paper-slip-edge {
+      position: relative;
+      border-top-left-radius: 24px;
+      border-top-right-radius: 24px;
+      border-bottom-left-radius: 4px;
+      border-bottom-right-radius: 4px;
+    }
+    .paper-slip-edge::after {
+      content: "";
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: -8px;
+      height: 8px;
+      background-image: radial-gradient(circle at 8px 8px, transparent 5px, #ffffff 5.5px);
+      background-size: 16px 8px;
+      background-repeat: repeat-x;
+    }
+    .download-btn {
+      height: 52px;
+      border-radius: 14px;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="canvas-wash min-h-screen flex flex-col justify-between antialiased text-on-surface">
+<div class="w-full max-w-[390px] mx-auto flex flex-col min-h-screen">
+<!-- TopAppBar -->
+<header class="docked full-width top-0 h-16 bg-surface-container-lowest border-b border-outline-variant/40 sticky z-20">
+<div class="flex items-center gap-3 px-margin h-16 w-full">
+<button aria-label="Go back" class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[22px]">arrow_back</span>
+</button>
+<h1 class="text-headline-sm font-headline-sm text-on-surface">RF-000018</h1>
+</div>
+</header>
+<!-- Main Content -->
+<main class="flex-1 px-margin pt-space-lg pb-space-xl">
+<div class="bg-surface-container-lowest border border-outline-variant/30 paper-card-shadow paper-slip-edge p-5">
+<!-- Header Row -->
+<div class="flex items-start justify-between gap-3 mb-5">
+<div>
+<h2 class="text-headline-sm font-headline-sm text-on-surface">January 2027</h2>
+<p class="text-body-sm font-body-sm text-on-surface-variant mt-0.5">Standard</p>
+</div>
+<span class="status-paid rounded-full px-3 py-1.5 inline-flex items-center gap-1.5 text-label-md font-label-md whitespace-nowrap shrink-0">
+<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+            Paid
+          </span>
+</div>
+<!-- Inner Lavender Panel -->
+<div class="bg-surface-container-low rounded-xl p-4 space-y-3.5">
+<div class="flex items-center justify-between gap-3">
+<span class="text-body-md font-body-md text-on-surface">10 cars × J$1,200</span>
+<span class="text-title-md font-title-md text-on-surface tabular-nums">J$12,000</span>
+</div>
+<div class="flex items-start justify-between gap-3">
+<div>
+<p class="text-body-md font-body-md text-on-surface">Inventory added</p>
+<p class="text-body-sm font-body-sm text-on-surface-variant mt-0.5">22 January, 10 of 31 days</p>
+</div>
+<span class="text-title-md font-title-md text-on-surface tabular-nums">J$350</span>
+</div>
+<div class="border-t border-outline-variant/40 pt-3.5 flex items-center justify-between gap-3">
+<span class="text-title-md font-title-md text-on-surface">Total</span>
+<span class="text-headline-md font-headline-md text-on-surface tabular-nums">J$12,350</span>
+</div>
+</div>
+<!-- Paid Section -->
+<div class="mt-6 pt-1">
+<h3 class="text-title-md font-title-md text-on-surface mb-3">Paid</h3>
+<div class="flex items-start justify-between gap-3">
+<div>
+<p class="text-body-md font-body-md text-on-surface">9 January</p>
+<p class="text-body-sm font-body-sm text-on-surface-variant mt-0.5">TR 77102</p>
+</div>
+<span class="text-title-md font-title-md text-on-surface tabular-nums">J$12,350</span>
+</div>
+</div>
+</div>
+</main>
+<!-- Fixed Bottom Bar -->
+<footer class="bg-surface-container-lowest border-t border-outline-variant/40 px-margin py-4 sticky bottom-0 z-20">
+<button class="w-full download-btn roam-dusk-gradient text-on-primary text-label-lg font-label-lg flex items-center justify-center gap-2 active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-[20px]">download</span>
+<span>Download</span>
+</button>
+</footer>
+</div>
+</body></html>

@@ -28,6 +28,17 @@ const HELD: readonly (readonly [RegExp, WorkType, FeatureKey, string])[] = [
   [/^\/claims$/, "question", "tolls", "fleet-claims"],
 ];
 
+/** More that is kept while the whole company is look only: Base work, and "I sent the money". */
+const HELD_LOOKING: typeof HELD = [
+  [/^\/trips$/, "manual_trip", "base", "fleet-core"],
+  [/^\/check-ins$/, "handover", "base", "fleet-core"],
+  [/^\/driver-pay-info\/sent$/, "question", "driver_pay", "fleet-ops"],
+];
+export function heldWhileLooking(method: string, path: string, record: FeatureKey | null): HeldKind | null {
+  const hit = method === "POST" ? HELD_LOOKING.find(([at]) => at.test(path)) : undefined;
+  return hit ? { type: hit[1], feature: hit[2], server: hit[3] } : heldKind(method, path, record);
+}
+
 /** What kind of driver work this is, or null when it isn't something to keep. `record` is the kind of /transactions record. */
 export function heldKind(method: string, path: string, record: FeatureKey | null): HeldKind | null {
   if (method !== "POST") return null;
@@ -42,17 +53,21 @@ export function heldKind(method: string, path: string, record: FeatureKey | null
 
 const str = (v: unknown): string => (typeof v === "string" ? v.trim() : typeof v === "number" ? String(v) : "");
 const obj = (v: unknown): Rec => (v && typeof v === "object" && !Array.isArray(v) ? (v as Rec) : {});
-/** What was sent, or null when it isn't a JSON record. The request stays readable for the next step. */
-export async function sentRecord(c: Context): Promise<Rec | null> {
+/** What was sent, a record or a list, or null when it is neither. The request stays readable for the next step. */
+export async function sentBody(c: Context): Promise<Rec | unknown[] | null> {
   const text = await c.req.raw.clone().text();
-  if (!/^\s*\{/.test(text)) return null;
-  try { return JSON.parse(text) as Rec; } catch (e) { console.warn("[plan] the request was not readable:", e instanceof Error ? e.message : e); return null; }
+  if (!/^\s*[{[]/.test(text)) return null;
+  try { return JSON.parse(text) as Rec | unknown[]; } catch (e) { console.warn("[plan] the request was not readable:", e instanceof Error ? e.message : e); return null; }
 }
-/** The record inside the request, whatever wraps it. */
-export const innerRecord = (body: Rec): Rec => ("cashTransaction" in body ? obj(body.cashTransaction) : "transaction" in body ? obj(body.transaction) : body);
+export async function sentRecord(c: Context): Promise<Rec | null> {
+  const body = await sentBody(c);
+  return body && !Array.isArray(body) ? body : null;
+}
+/** The record inside the request, whatever wraps it. A phone sends one trip as a list of one. */
+export const innerRecord = (body: Rec | unknown[]): Rec => (Array.isArray(body) ? obj(body[0]) : "cashTransaction" in body ? obj(body.cashTransaction) : "transaction" in body ? obj(body.transaction) : body);
 
 /** When it happened. The day typed on the record decides the week, so it comes first. */
-export function workTime(body: Rec, now = new Date()): string {
+export function workTime(body: Rec | unknown[], now = new Date()): string {
   const r = innerRecord(body);
   const day = /^\d{4}-\d{2}-\d{2}/.exec(str(r.date))?.[0];
   if (day) {
@@ -67,7 +82,7 @@ export function workTime(body: Rec, now = new Date()): string {
 }
 
 /** One key per item. Old apps send none, so the same content gives the same key. */
-export async function workKey(header: string | undefined, userId: string, path: string, body: Rec): Promise<string> {
+export async function workKey(header: string | undefined, userId: string, path: string, body: Rec | unknown[]): Promise<string> {
   const sent = readIdempotencyKey(header);
   if (sent) return sent;
   const hash = new Uint8Array(await crypto.subtle.digest("SHA-256", new TextEncoder().encode(`${userId}\n${path}\n${stableJson(body)}`)));
@@ -82,7 +97,7 @@ const saved = (c: Context, id: string, reason: ReviewReason) =>
   c.json({ id, ...acceptedForReviewBody({ reviewId: id, reason, data: { id } }) }) as unknown as Response;
 
 /** Was this same item kept earlier? Then the phone hears "Saved" again, even after the feature came back. */
-export async function alreadyKept(c: Context, userId: string, path: string, body: Rec): Promise<Response | null> {
+export async function alreadyKept(c: Context, userId: string, path: string, body: Rec | unknown[]): Promise<Response | null> {
   const key = await workKey(c.req.header("Idempotency-Key"), userId, path, body);
   const { data, error } = await (await db()).from("fleet_driver_work_review").select("id, reason_code").eq("user_id", userId).eq("client_item_id", key).not("feature_key", "is", null).maybeSingle();
   if (error) throw new Error(error.message);
@@ -90,7 +105,7 @@ export async function alreadyKept(c: Context, userId: string, path: string, body
 }
 
 /** null = this item already went in before, so its own address answers with the first result. */
-export async function keepDriverWork(c: Context, user: { userId: string }, orgId: string, path: string, body: Rec, kind: HeldKind, reason: "MODULE_DISABLED" | "PAUSED"): Promise<Response | null> {
+export async function keepDriverWork(c: Context, user: { userId: string }, orgId: string, path: string, body: Rec | unknown[], kind: HeldKind, reason: "MODULE_DISABLED" | "PAUSED"): Promise<Response | null> {
   const client = await db();
   const key = await workKey(c.req.header("Idempotency-Key"), user.userId, path, body);
   if (c.req.header("Idempotency-Key") && await supabaseReceiptStore(client as never).get(user.userId, key)) return null;
@@ -132,8 +147,8 @@ export function typedNumbers(v: unknown): TypedNumbers | null {
   return t.amount || t.litres || t.odometer ? t : null;
 }
 /** Only a fuel fill is typed by hand. The money keeps the sign it was sent with. */
-export function withTyped(type: string, body: Rec, t?: TypedNumbers | null): Rec {
-  if (!t || type !== "fuel_fill") return body;
+export function withTyped(type: string, body: Rec | unknown[], t?: TypedNumbers | null): Rec | unknown[] {
+  if (!t || type !== "fuel_fill" || Array.isArray(body)) return body;
   const wrap = "cashTransaction" in body ? "cashTransaction" : "transaction" in body ? "transaction" : null;
   const r = innerRecord(body);
   const out = { ...r };
@@ -149,10 +164,17 @@ export function withTyped(type: string, body: Rec, t?: TypedNumbers | null): Rec
  * A cash toll keeps its day too: the toll screen books it into the open week itself.
  * Never a day still to come: put in before that week starts, it goes into the week running now, which is still open.
  */
-export function inLaterWeek(row: Pick<WorkReviewRow, "later_week" | "payload_json">, body: Rec, now = new Date()): Rec {
+export function inLaterWeek(row: Pick<WorkReviewRow, "later_week" | "payload_json">, body: Rec | unknown[], now = new Date()): Rec | unknown[] {
   const here = new Date(now.getTime() - 5 * 36e5); // Jamaica, all year
   const thisMonday = new Date(here.getTime() - ((here.getUTCDay() + 6) % 7) * 864e5).toISOString().slice(0, 10);
   const moved = str(row.later_week).slice(0, 10), week = moved > thisMonday ? thisMonday : moved, path = str((row.payload_json as Rec).path);
+  if (path === "/trips" && week) {
+    return (Array.isArray(body) ? body : [body]).map((one) => {
+      const t = obj(one), was = str(t.date);
+      return was.slice(0, 10) >= week ? one : { ...t, capturedDate: t.capturedDate ?? (was || null), date: week, requestTime: `${week}T17:00:00.000Z`, bookedIntoOpenWeek: true };
+    });
+  }
+  if (Array.isArray(body)) return body;
   if (!/^\d{4}-\d{2}-\d{2}$/.test(week) || !["/transactions", "/fuel-entries", "/fuel/split-fill"].includes(path)) return body;
   const wrap = "cashTransaction" in body ? "cashTransaction" : "transaction" in body ? "transaction" : null;
   const r = innerRecord(body), m = obj(r.metadata);
@@ -165,7 +187,7 @@ export function inLaterWeek(row: Pick<WorkReviewRow, "later_week" | "payload_jso
 
 /** Sends the kept request again. The item's own id is the key, so a second try can't add it twice. */
 export async function putInKeptWork(row: Pick<WorkReviewRow, "id" | "work_type" | "payload_json" | "later_week">, send: typeof fetch = fetch, typed?: TypedNumbers | null): Promise<PutInResult> {
-  const p = row.payload_json as { server?: string; path?: string; body?: Rec };
+  const p = row.payload_json as { server?: string; path?: string; body?: Rec | unknown[] };
   if (!p.server || !p.path || !heldServers.has(p.server)) return { ok: false, status: 409, code: "NOT_ADDED" };
   const res = await send(`${Deno.env.get("SUPABASE_URL") ?? ""}/functions/v1/${p.server}${p.path}`, {
     method: "POST",
@@ -184,8 +206,8 @@ const heldServers = new Set(["fleet-core", "fleet-fuel", "fleet-toll", "fleet-op
 
 /** What the fleet sees of one kept item: never the whole request. */
 export function keptSummary(row: Pick<WorkReviewRow, "payload_json">): Rec {
-  const body = obj((row.payload_json as Rec).body);
-  const r = innerRecord(body);
+  const sent = (row.payload_json as Rec).body, body = obj(sent);
+  const r = innerRecord(Array.isArray(sent) ? sent : body);
   const m = obj(r.metadata);
   const n = (...v: unknown[]) => { for (const x of v) { const k = Number(x); if (x !== null && x !== undefined && x !== "" && Number.isFinite(k) && k !== 0) return Math.abs(k); } return null; };
   const pages = Array.isArray(body.pages) ? (body.pages as Rec[]) : [];

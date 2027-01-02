@@ -2,6 +2,7 @@ import { useState } from 'react';
 import { AlertTriangle, Info, X } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '../ui/popover';
 import { cn } from '../ui/utils';
+import { btn } from '../money/moneyLook';
 import type { PageAlert } from './PhoneFrame';
 
 const LOOK = {
@@ -12,6 +13,17 @@ const LOOK = {
 
 /** One alert in a list: behind the bell, or under the header's alert button. */
 export function AlertNotice({ alert, onClose, onDismiss }: { alert: PageAlert; /** Closes the list before the alert's own button does its job. */ onClose: () => void; onDismiss?: () => void }) {
+  if (alert.icon) {
+    return (
+      <div className="space-y-4 rounded-3xl border border-[#e9ecf5] bg-white p-4 shadow-[0_12px_28px_-18px_rgba(79,70,229,0.35)] dark:border-slate-700 dark:bg-slate-900">
+        <div className="flex items-center gap-3.5">
+          <span aria-hidden className={cn('inline-flex h-12 w-12 shrink-0 items-center justify-center rounded-2xl', alert.tone === 'danger' ? 'bg-[#ffe4e6] text-[#be123c]' : 'bg-[#fef3c7] text-[#b45309]')}><span className="material-symbols-outlined text-[24px]">{alert.icon}</span></span>
+          <p className="min-w-0 flex-1 text-[15px] font-semibold text-[#0b1026] dark:text-slate-100">{alert.title}</p>
+        </div>
+        {alert.onAction && alert.actionLabel ? <button type="button" className={cn(btn.primary, 'w-full')} onClick={() => { onClose(); alert.onAction?.(); }}>{alert.actionLabel}</button> : null}
+      </div>
+    );
+  }
   const Icon = alert.tone === 'info' || !alert.tone ? Info : AlertTriangle;
   return (
     <div className={cn('rounded-2xl p-4', LOOK[alert.tone ?? 'info'])}>

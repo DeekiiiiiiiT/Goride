@@ -190,12 +190,13 @@ export function StatTile({
 
 /* ── Filters ─────────────────────────────────────────────────────────────── */
 
-export function SearchBox({ value, onChange, placeholder, className }: { value: string; onChange: (v: string) => void; placeholder: string; className?: string }) {
+export function SearchBox({ value, onChange, placeholder, className, autoFocus }: { value: string; onChange: (v: string) => void; placeholder: string; className?: string; /** It was just opened with a button: ready to type. */ autoFocus?: boolean }) {
   return (
     <div className={cx('relative w-full max-w-[360px]', className)}>
       <Icon name="search" className="pointer-events-none absolute left-3.5 top-1/2 -translate-y-1/2 text-[20px] text-[#64748b]" />
       <input
         type="search"
+        ref={(el) => { if (el && autoFocus && !el.dataset.met) { el.dataset.met = '1'; el.focus(); } }}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         placeholder={placeholder}

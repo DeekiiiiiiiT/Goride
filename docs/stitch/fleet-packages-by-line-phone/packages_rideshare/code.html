@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet Admin — Packages: Rideshare</title>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "error-container": "#ffdad6",
+            "tertiary": "#4b41e1",
+            "secondary": "#006591",
+            "on-surface": "#131b2e",
+            "on-surface-variant": "#3d4947",
+            "primary": "#00685f",
+            "error": "#ba1a1a",
+            "primary-fixed-dim": "#6bd8cb",
+            "on-tertiary-fixed": "#0f0069",
+            "on-tertiary-fixed-variant": "#3323cc",
+            "surface-container-low": "#f2f3ff",
+            "primary-fixed": "#89f5e7",
+            "on-background": "#131b2e",
+            "outline": "#6d7a77",
+            "background": "#faf8ff",
+            "surface-variant": "#dae2fd",
+            "tertiary-fixed": "#e2dfff",
+            "on-error": "#ffffff",
+            "on-tertiary": "#ffffff",
+            "outline-variant": "#bcc9c6",
+            "on-primary-fixed-variant": "#005049",
+            "inverse-primary": "#6bd8cb",
+            "inverse-surface": "#283044",
+            "surface-container-high": "#e2e7ff",
+            "surface-tint": "#006a61",
+            "surface-container": "#eaedff",
+            "surface": "#faf8ff",
+            "on-primary-container": "#f4fffc",
+            "inverse-on-surface": "#eef0ff",
+            "surface-container-highest": "#dae2fd",
+            "primary-container": "#008378",
+            "on-secondary": "#ffffff",
+            "tertiary-fixed-dim": "#c3c0ff",
+            "surface-container-lowest": "#ffffff",
+            "secondary-container": "#39b8fd",
+            "secondary-fixed": "#c9e6ff",
+            "surface-dim": "#d2d9f4",
+            "on-secondary-fixed-variant": "#004c6e",
+            "secondary-fixed-dim": "#89ceff",
+            "surface-bright": "#faf8ff",
+            "tertiary-container": "#645efb",
+            "on-primary-fixed": "#00201d",
+            "on-tertiary-container": "#fffbff",
+            "on-primary": "#ffffff",
+            "on-error-container": "#93000a",
+            "on-secondary-fixed": "#001e2f",
+            "on-secondary-container": "#004666"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "gutter": "0.75rem",
+            "space-sm": "0.5rem",
+            "space-lg": "1.25rem",
+            "space-xl": "1.5rem",
+            "space-md": "1rem",
+            "space-xs": "0.25rem",
+            "margin": "1rem"
+          },
+          "fontFamily": {
+            "metric-lg": ["Manrope"],
+            "metric-md": ["Manrope"],
+            "body-md": ["Inter"],
+            "label-chip": ["Inter"],
+            "body-md-semibold": ["Inter"],
+            "headline-md": ["Manrope"],
+            "body-sm": ["Inter"],
+            "headline-lg": ["Manrope"],
+            "display-lg": ["Manrope"],
+            "headline-sm": ["Manrope"],
+            "label-button": ["Inter"]
+          },
+          "fontSize": {
+            "metric-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "metric-md": ["20px", { "lineHeight": "26px", "fontWeight": "700" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "label-chip": ["13px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "body-md-semibold": ["15px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "headline-md": ["20px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "headline-lg": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "display-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "headline-sm": ["17px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "label-button": ["15px", { "lineHeight": "20px", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 20;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-surface-container-low flex justify-center items-start antialiased text-on-surface">
+<div class="relative w-[390px] min-h-screen overflow-hidden shadow-xl" style="background-color: #f6f8fb;">
+<div class="pointer-events-none absolute inset-x-0 top-0 h-64" style="background: linear-gradient(135deg, #e0f2fe 0%, #dcfce7 60%, transparent 100%); opacity: 0.75;"></div>
+<div class="pointer-events-none absolute -top-16 -right-16 w-72 h-72 rounded-full blur-3xl" style="background-color: rgba(20, 184, 166, 0.10);"></div>
+<div class="pointer-events-none absolute -bottom-16 -left-16 w-72 h-72 rounded-full blur-3xl" style="background-color: rgba(56, 189, 248, 0.08);"></div>
+<header class="relative z-20 bg-surface-container-lowest shadow-sm">
+<div class="flex justify-between items-center w-full h-16 px-4 max-w-md mx-auto">
+<button aria-label="Menu" class="w-12 h-12 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-200" id="menu-btn" type="button">
+<span class="material-symbols-outlined" data-icon="menu">menu</span>
+</button>
+<h1 class="font-headline-md text-headline-md font-bold tracking-tight" style="color: #0f172a;">Packages</h1>
+<button aria-label="Search" class="w-12 h-12 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined" data-icon="search">search</span>
+</button>
+</div>
+<nav aria-label="Primary sections" class="px-4 pb-3 pt-1 bg-surface-container-lowest">
+<div class="flex items-center justify-between gap-1">
+<a class="flex-1 text-center py-2 px-2.5 rounded-full font-label-chip text-label-chip text-on-primary shadow-sm active:scale-95 transition-all duration-200" href="#" style="background: linear-gradient(135deg, #0d9488 0%, #0ea5e9 100%);">Packages</a>
+<a class="flex-1 text-center py-2 px-2 rounded-full font-label-chip text-label-chip text-on-surface-variant hover:bg-surface-container-low active:scale-95 transition-all duration-200" href="#">Features</a>
+<a class="flex-1 text-center py-2 px-2 rounded-full font-label-chip text-label-chip text-on-surface-variant hover:bg-surface-container-low active:scale-95 transition-all duration-200" href="#">Companies</a>
+<a class="flex-1 inline-flex items-center justify-center gap-1 py-2 px-2 rounded-full font-label-chip text-label-chip text-on-surface-variant hover:bg-surface-container-low active:scale-95 transition-all duration-200" href="#">
+<span>Requests</span>
+<span class="inline-flex items-center justify-center min-w-[18px] h-[18px] px-1 rounded-full text-[11px] font-bold leading-none" style="background-color: #fef3c7; color: #b45309;">2</span>
+</a>
+</div>
+</nav>
+</header>
+<div class="fixed inset-0 z-30 bg-on-surface/30 backdrop-blur-xs hidden transition-opacity" id="drawer-backdrop"></div>
+<aside class="fixed top-0 left-0 z-40 h-full w-72 bg-surface-container-lowest shadow-lg -translate-x-full transition-transform duration-200 ease-out flex flex-col gap-2 p-4" id="nav-drawer">
+<div class="flex items-center justify-between px-2 py-3 mb-2">
+<span class="font-headline-md text-headline-md text-on-surface font-bold">Roam Fleet Admin</span>
+<button aria-label="Close menu" class="w-9 h-9 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low" id="close-drawer-btn" type="button">
+<span class="material-symbols-outlined">close</span>
+</button>
+</div>
+<a class="flex items-center gap-3 bg-primary-container text-on-primary-container rounded-xl px-4 py-3 font-body-md-semibold text-body-md-semibold active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined" data-icon="inventory_2">inventory_2</span>
+<span>Packages</span>
+</a>
+<a class="flex items-center gap-3 text-on-surface-variant px-4 py-3 rounded-xl font-body-md text-body-md hover:bg-surface-container-low hover:text-on-surface active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined" data-icon="tune">tune</span>
+<span>Features</span>
+</a>
+<a class="flex items-center gap-3 text-on-surface-variant px-4 py-3 rounded-xl font-body-md text-body-md hover:bg-surface-container-low hover:text-on-surface active:scale-95 transition-all duration-200" href="#">
+<span class="material-symbols-outlined" data-icon="business">business</span>
+<span>Companies</span>
+</a>
+<a class="flex items-center justify-between text-on-surface-variant px-4 py-3 rounded-xl font-body-md text-body-md hover:bg-surface-container-low hover:text-on-surface active:scale-95 transition-all duration-200" href="#">
+<span class="flex items-center gap-3">
+<span class="material-symbols-outlined" data-icon="inbox">inbox</span>
+<span>Requests</span>
+</span>
+<span class="inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[11px] font-bold" style="background-color: #fef3c7; color: #b45309;">2</span>
+</a>
+</aside>
+<main class="relative z-10 px-4 pt-4 pb-6 flex flex-col gap-4">
+<div aria-label="Package category" class="grid grid-cols-4 gap-1 p-1 rounded-xl bg-surface-container-lowest/70 border border-outline-variant/40" role="tablist">
+<button aria-selected="true" class="segment-btn py-2 px-1 rounded-lg font-label-chip text-label-chip bg-surface-container-lowest text-on-surface shadow-xs transition-all duration-150" role="tab" style="border: 1.5px solid #0d9488;" type="button">Rideshare</button>
+<button aria-selected="false" class="segment-btn py-2 px-1 rounded-lg font-label-chip text-label-chip text-on-surface-variant hover:text-on-surface transition-all duration-150" role="tab" type="button">Rental</button>
+<button aria-selected="false" class="segment-btn py-2 px-1 rounded-lg font-label-chip text-label-chip text-on-surface-variant hover:text-on-surface transition-all duration-150" role="tab" type="button">Custom</button>
+<button aria-selected="false" class="segment-btn py-2 px-1 rounded-lg font-label-chip text-label-chip text-on-surface-variant hover:text-on-surface transition-all duration-150" role="tab" type="button">Staff</button>
+</div>
+<section aria-label="Rideshare packages" class="flex flex-col gap-4">
+<article class="w-full h-[168px] bg-surface-container-lowest rounded-[24px] overflow-hidden flex flex-col justify-between cursor-pointer active:scale-[0.99] transition-transform duration-150" style="border: 1px solid #e2e8f0; box-shadow: 0 16px 36px -16px rgba(13, 148, 136, 0.22);">
+<div class="relative h-[72px] px-4 pt-3 pb-2.5 flex flex-col justify-between" style="background: linear-gradient(135deg, #0ea5e9 0%, #22d3ee 100%);">
+<div class="w-9 h-1 rounded-full bg-on-primary/80 mx-auto"></div>
+<div class="flex items-center justify-between">
+<h2 class="font-headline-md text-headline-md font-bold text-on-primary">Starter</h2>
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-label-chip text-label-chip whitespace-nowrap" style="background-color: #d1fae5; color: #047857;">
+<span class="material-symbols-outlined text-[14px]" style="font-variation-settings: 'FILL' 1, 'wght' 600, 'GRAD' 0, 'opsz' 20;">check_circle</span>
+<span>Live</span>
+</span>
+</div>
+</div>
+<div class="px-4 pt-2.5 pb-3 flex-1 flex flex-col justify-between">
+<div class="flex items-center gap-2">
+<div class="w-9 h-9 rounded-xl flex items-center justify-center" style="background-color: #f1f5f9; color: #475569;" title="Base">
+<span class="material-symbols-outlined text-[18px]">home</span>
+</div>
+<div class="w-9 h-9 rounded-xl flex items-center justify-center" style="background-color: #ffe4e6; color: #e11d48;" title="Expenses">
+<span class="material-symbols-outlined text-[18px]">receipt_long</span>
+</div>
+<div class="w-9 h-9 rounded-xl border border-dashed" style="border-color: #cbd5e1;"></div>
+<div class="w-9 h-9 rounded-xl border border-dashed" style="border-color: #cbd5e1;"></div>
+<div class="w-9 h-9 rounded-xl border border-dashed" style="border-color: #cbd5e1;"></div>
+</div>
+<div class="flex items-center justify-between">
+<div class="flex items-baseline gap-2">
+<span class="font-metric-lg text-[22px] leading-[26px] font-bold tracking-tight tabular-nums text-on-surface">J$600 a vehicle</span>
+<span class="font-body-sm text-body-sm" style="color: #64748b;">1 company</span>
+</div>
+<span class="material-symbols-outlined text-[20px]" style="color: #64748b;">chevron_right</span>
+</div>
+</div>
+</article>
+<article class="w-full h-[168px] bg-surface-container-lowest rounded-[24px] overflow-hidden flex flex-col justify-between cursor-pointer active:scale-[0.99] transition-transform duration-150" style="border: 1px solid #e2e8f0; box-shadow: 0 16px 36px -16px rgba(13, 148, 136, 0.22);">
+<div class="relative h-[72px] px-4 pt-3 pb-2.5 flex flex-col justify-between" style="background: linear-gradient(135deg, #0d9488 0%, #0ea5e9 100%);">
+<div class="w-9 h-1 rounded-full bg-on-primary/80 mx-auto"></div>
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-2">
+<h2 class="font-headline-md text-headline-md font-bold text-on-primary">Standard</h2>
+<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-[11px] font-semibold whitespace-nowrap" style="background-color: #fef3c7; color: #92400e;">
+<span class="material-symbols-outlined text-[12px]" style="font-variation-settings: 'FILL' 1, 'wght' 600, 'GRAD' 0, 'opsz' 20;">workspace_premium</span>
+<span>Best value</span>
+</span>
+</div>
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-label-chip text-label-chip whitespace-nowrap" style="background-color: #d1fae5; color: #047857;">
+<span class="material-symbols-outlined text-[14px]" style="font-variation-settings: 'FILL' 1, 'wght' 600, 'GRAD' 0, 'opsz' 20;">check_circle</span>
+<span>Live</span>
+</span>
+</div>
+</div>
+<div class="px-4 pt-2.5 pb-3 flex-1 flex flex-col justify-between">
+<div class="flex items-center gap-2">
+<div class="w-9 h-9 rounded-xl flex items-center justify-center" style="background-color: #f1f5f9; color: #475569;" title="Base">
+<span class="material-symbols-outlined text-[18px]">home</span>
+</div>
+<div class="w-9 h-9 rounded-xl flex items-center justify-center" style="background-color: #fef3c7; color: #d97706;" title="Fuel">
+<span class="material-symbols-outlined text-[18px]">local_gas_station</span>
+</div>
+<div class="w-9 h-9 rounded-xl flex items-center justify-center" style="background-color: #e0f2fe; color: #0284c7;" title="Tolls">
+<span class="material-symbols-outlined text-[18px]">toll</span>
+</div>
+<div class="w-9 h-9 rounded-xl flex items-center justify-center" style="background-color: #dcfce7; color: #16a34a;" title="Driver pay">
+<span class="material-symbols-outlined text-[18px]">payments</span>
+</div>
+<div class="w-9 h-9 rounded-xl flex items-center justify-center" style="background-color: #ffe4e6; color: #e11d48;" title="Expenses">
+<span class="material-symbols-outlined text-[18px]">receipt_long</span>
+</div>
+<div class="w-9 h-9 rounded-xl flex items-center justify-center font-label-chip text-label-chip" style="background-color: #f1f5f9; color: #475569;">+1</div>
+</div>
+<div class="flex items-center justify-between">
+<div class="flex items-baseline gap-2">
+<span class="font-metric-lg text-[22px] leading-[26px] font-bold tracking-tight tabular-nums text-on-surface">J$1,200 a vehicle</span>
+<span class="font-body-sm text-body-sm" style="color: #64748b;">2 companies</span>
+</div>
+<span class="material-symbols-outlined text-[20px]" style="color: #64748b;">chevron_right</span>
+</div>
+</div>
+</article>
+<article class="w-full h-[168px] bg-surface-container-lowest rounded-[24px] overflow-hidden flex flex-col justify-between cursor-pointer active:scale-[0.99] transition-transform duration-150" style="border: 1px solid #e2e8f0; box-shadow: 0 16px 36px -16px rgba(13, 148, 136, 0.22);">
+<div class="relative h-[72px] px-4 pt-3 pb-2.5 flex flex-col justify-between" style="background: linear-gradient(135deg, #4f46e5 0%, #8b5cf6 100%);">
+<div class="w-9 h-1 rounded-full bg-on-primary/80 mx-auto"></div>
+<div class="flex items-center justify-between">
+<h2 class="font-headline-md text-headline-md font-bold text-on-primary">Complete</h2>
+<span class="inline-flex items-center gap-1 px-2.5 py-1 rounded-full font-label-chip text-label-chip whitespace-nowrap" style="background-color: #d1fae5; color: #047857;">
+<span class="material-symbols-outlined text-[14px]" style="font-variation-settings: 'FILL' 1, 'wght' 600, 'GRAD' 0, 'opsz' 20;">check_circle</span>
+<span>Live</span>
+</span>
+</div>
+</div>
+<div class="px-4 pt-2.5 pb-3 flex-1 flex flex-col justify-between">
+<div class="flex items-center gap-2">
+<div class="w-9 h-9 rounded-xl flex items-center justify-center" style="background-color: #f1f5f9; color: #475569;" title="Base">
+<span class="material-symbols-outlined text-[18px]">home</span>
+</div>
+<div class="w-9 h-9 rounded-xl flex items-center justify-center" style="background-color: #fef3c7; color: #d97706;" title="Fuel">
+<span class="material-symbols-outlined text-[18px]">local_gas_station</span>
+</div>
+<div class="w-9 h-9 rounded-xl flex items-center justify-center" style="background-color: #e0f2fe; color: #0284c7;" title="Tolls">
+<span class="material-symbols-outlined text-[18px]">toll</span>
+</div>
+<div class="w-9 h-9 rounded-xl flex items-center justify-center" style="background-color: #dcfce7; color: #16a34a;" title="Driver pay">
+<span class="material-symbols-outlined text-[18px]">payments</span>
+</div>
+<div class="w-9 h-9 rounded-xl flex items-center justify-center" style="background-color: #ffe4e6; color: #e11d48;" title="Expenses">
+<span class="material-symbols-outlined text-[18px]">receipt_long</span>
+</div>
+<div class="w-9 h-9 rounded-xl flex items-center justify-center font-label-chip text-label-chip" style="background-color: #f1f5f9; color: #475569;">+5</div>
+</div>
+<div class="flex items-center justify-between">
+<div class="flex items-baseline gap-2">
+<span class="font-metric-lg text-[22px] leading-[26px] font-bold tracking-tight tabular-nums text-on-surface">J$1,900 a vehicle</span>
+<span class="font-body-sm text-body-sm" style="color: #64748b;">1 company</span>
+</div>
+<span class="material-symbols-outlined text-[20px]" style="color: #64748b;">chevron_right</span>
+</div>
+</div>
+</article>
+</section>
+</main>
+</div>
+<script>
+    const menuBtn = document.getElementById('menu-btn');
+    const closeDrawerBtn = document.getElementById('close-drawer-btn');
+    const navDrawer = document.getElementById('nav-drawer');
+    const drawerBackdrop = document.getElementById('drawer-backdrop');
+
+    function openDrawer() {
+      navDrawer.classList.remove('-translate-x-full');
+      drawerBackdrop.classList.remove('hidden');
+    }
+
+    function closeDrawer() {
+      navDrawer.classList.add('-translate-x-full');
+      drawerBackdrop.classList.add('hidden');
+    }
+
+    menuBtn.addEventListener('click', openDrawer);
+    closeDrawerBtn.addEventListener('click', closeDrawer);
+    drawerBackdrop.addEventListener('click', closeDrawer);
+
+    const segmentBtns = document.querySelectorAll('.segment-btn');
+    segmentBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        segmentBtns.forEach((b) => {
+          b.setAttribute('aria-selected', 'false');
+          b.classList.remove('bg-surface-container-lowest', 'text-on-surface', 'shadow-xs');
+          b.classList.add('text-on-surface-variant');
+          b.style.border = 'none';
+        });
+        btn.setAttribute('aria-selected', 'true');
+        btn.classList.add('bg-surface-container-lowest', 'text-on-surface', 'shadow-xs');
+        btn.classList.remove('text-on-surface-variant');
+        btn.style.border = '1.5px solid #0d9488';
+      });
+    });
+  </script>
+</body></html>

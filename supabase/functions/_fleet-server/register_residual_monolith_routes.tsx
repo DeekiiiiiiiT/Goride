@@ -311,7 +311,6 @@ import {
   removeStaffSeat,
 } from "./team_staff_service.ts";
 import { isTeamRole } from "./team_staff_policy.ts";
-import { registerFleetModuleCheckoutRoutes } from "./fleet_module_checkout.ts";
 import { checkSignupKinds } from "../_shared/transportKinds.ts";
 import {
   clearCourierFleetMembership,
@@ -11197,12 +11196,6 @@ export function registerResidualMonolithRoutes(app: Hono) {
       ),
   });
 
-  registerFleetModuleCheckoutRoutes(app, {
-    supabase,
-    requireAuth,
-    getOrgId,
-  });
-
   app.get("/make-server-37f42386/rush/trip-recon", requireAuth(), async (c) => {
     try {
       const orgId = getOrgId(c);
@@ -11917,7 +11910,8 @@ export function registerResidualMonolithRoutes(app: Hono) {
         .eq("id", orgId)
         .maybeSingle();
 
-      const result = await applyOrgServiceLines(supabase, orgId, lines);
+      const { canChangePlans } = await import("./plan_routes.ts");
+      const result = await applyOrgServiceLines(supabase, orgId, lines, auth.email, canChangePlans(auth) ? null : "This company pays for each service, and your login can only look at packages.");
       await invalidateCustomerCache();
 
       await logAdminAction({
@@ -11934,11 +11928,14 @@ export function registerResidualMonolithRoutes(app: Hono) {
         serviceLines: result.serviceLines,
         businessType: result.businessType,
         enabledModules: result.enabledModules,
+        dueOn: result.dueOn,
       });
     } catch (e: unknown) {
-      const msg = e instanceof Error ? e.message : String(e);
-      console.error("[FleetAdmin Org Service Lines] PATCH error:", msg);
-      return c.json({ error: msg }, 500);
+      const { planRefusal } = await import("./plan_refusal.ts");
+      const no = planRefusal(e as { message?: string });
+      if (no) return c.json(no.body, no.status as 422);
+      console.error("[FleetAdmin Org Service Lines] PATCH error:", (e as { message?: string })?.message ?? String(e));
+      return c.json({ error: "Something went wrong. Try again." }, 500);
     }
   });
 

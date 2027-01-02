@@ -306,7 +306,7 @@ jobs:
           supabase/functions/_fleet-server/fuel_week_closable_same_fills.test.ts
 
       - name: Deno test packages
-        run: deno test --no-check --allow-read --allow-env supabase/functions/_fleet-server/plan_gate.test.ts
+        run: deno test --no-check --allow-read --allow-env supabase/functions/_fleet-server/plan_gate.test.ts supabase/functions/_fleet-server/plan_look_only.test.ts supabase/functions/_fleet-server/driver_work_review_decide.test.ts
 
       - name: Deno test places review chips
         run: deno test --allow-read --allow-env supabase/functions/explorer/place_admin.test.ts
@@ -393,7 +393,7 @@ jobs:
       # Plug journeys now reach this step; do not block green CI on that backlog.
       - name: Deno check edge functions
         continue-on-error: true
-        run: deno check supabase/functions/_shared/orderToFleetTrip.ts supabase/functions/_fleet-server/workforce_invite_routes.ts supabase/functions/_fleet-server/rush_settlement_routes.ts supabase/functions/_fleet-server/fleet_module_checkout.ts supabase/functions/_fleet-server/fleet_wipay.ts supabase/functions/_fleet-server/trips_org_scope.ts supabase/functions/delivery/courierFleetAttribution.ts supabase/functions/_fleet-server/fuel_period_routes.ts
+        run: deno check supabase/functions/_shared/orderToFleetTrip.ts supabase/functions/_fleet-server/workforce_invite_routes.ts supabase/functions/_fleet-server/rush_settlement_routes.ts supabase/functions/_fleet-server/trips_org_scope.ts supabase/functions/delivery/courierFleetAttribution.ts supabase/functions/_fleet-server/fuel_period_routes.ts
 
       - name: Server code uses only things that exist
         run: node scripts/check-edge-names.mjs

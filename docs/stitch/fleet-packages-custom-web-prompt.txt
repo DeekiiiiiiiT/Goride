@@ -1,0 +1,78 @@
+ROAM FLEET ADMIN: CUSTOM PACKAGES: DESKTOP (WEB): DESIGN PROMPT (GOOGLE STITCH)
+
+HOW TO USE THIS FILE
+0) In Stitch, start a brand NEW project, choose "Web" and "Balanced". Don't reuse an older project.
+1) First paste everything from the line "FIRST PASTE" down to the line "END OF FIRST PASTE" (the look, the rules, SCREEN 1 and SCREEN 2).
+2) Then paste SCREEN 3. It stands alone.
+3) Finished means 3 drawings, one for each SCREEN number. Stitch sometimes skips one, so count them.
+
+
+==================== FIRST PASTE ====================
+
+Roam Fleet Admin - Custom packages (1440 wide):
+
+Roam Fleet is an app that vehicle-fleet companies in Jamaica use to run their vehicles, drivers and money. Roam Fleet Admin is where Roam's own staff look after those companies. This set designs how Roam deals with a big company: the company asks Roam to call, Roam staff talk to them, then make a package just for that company and put them on it. Concept: every package is a toolbox, and a custom one is a toolbox built to order, with the company's own name on a navy lid. Design it as a bright, modern, premium console in the spirit of the newest Linear, Stripe and Apple designs, but warmer and more colourful: a fresh airy canvas, crisp white cards with soft depth, big clear type and big obvious buttons. Never an old admin table. Desktop, 1440 px wide, light mode. Each screen is one full page, tall enough to show everything, with no inner scrolling. Draw only the screens asked for in this message.
+
+
+BRAND IDENTITY
+- Toolbox card (one for each package): a white 24 px rounded card shaped like an open toolbox. A 72 px lid in the package's gradient holds the package name in white and a small white handle on top; under it an open tray holds the tool tiles in neat slots. A tool that isn't in the package is an empty dashed slot.
+- Package colours: Rideshare Starter = sky #0ea5e9 to cyan #22d3ee. Rideshare Standard = teal #0d9488 to sky #0ea5e9. Rideshare Complete = indigo #4f46e5 to violet #8b5cf6. Rental Starter = fuchsia #c026d3 to rose #fb7185. Rental Standard = #a21caf to #e879f9. Rental Complete = violet #7e22ce to pink #db2777. Fleet Ultra (the staff package) = slate #334155 to #64748b with a small padlock and the chip "Staff only". A custom package = navy #0f172a to blue #1d4ed8.
+- Service pictures: Rideshare = a car, teal on #ccfbf1. Rental = a car with a key, fuchsia on #fae8ff. Custom = a small star badge, blue on #dbeafe. Staff = a padlock, slate on #f1f5f9.
+- The tool tiles, one picture and colour for each feature, the same everywhere (a rounded square in the soft tint holding a rounded two-tone icon): Base = house, slate on #f1f5f9. Fuel = fuel pump, orange #ea580c on #ffedd5. Tolls = road with a barrier, sky #0284c7 on #e0f2fe. Driver pay = wallet, emerald #059669 on #d1fae5. Expenses = receipt, rose #e11d48 on #ffe4e6. Maintenance = wrench, amber #d97706 on #fef3c7. Inventory = box, brown #92400e on #fdf0e0. Bank & Cards = bank building, indigo #4f46e5 on #e0e7ff. Statements = bar chart, violet #7c3aed on #ede9fe. Emailed reports = envelope, cyan #0891b2 on #cffafe. Gas card updates = card with a round arrow, lime #4d7c0f on #ecfccb. Tracking = map pin with waves, teal #0d9488 on #ccfbf1. Rental = car key, fuchsia #c026d3 on #fae8ff.
+- Canvas: cool white #f6f8fb with a soft wash from sky #e0f2fe to mint #dcfce7 across the top, and two large blurred glows (teal #14b8a6 at 10% top right, sky #38bdf8 at 8% bottom left).
+- Primary: the "harbour" gradient from teal #0d9488 to sky #0ea5e9 for the one main button, the selected tab and switches that are on. Headings #0f172a, body #475569, small print #64748b, lines #e2e8f0.
+- Cards: pure white, 20 px corners, 1 px #e2e8f0 border, soft colourful shadow 0 16px 36px -16px rgba(13,148,136,0.22).
+- Chips: full pills, 13 px semibold, a small icon and a word, never wrapping. On, Live, Added = emerald #047857 on #d1fae5. Waiting, Paused, Change waiting = amber #b45309 on #fef3c7. Off, Taken away = rose #be123c on #ffe4e6. View only = sky #0369a1 on #e0f2fe. Extra, Given free = indigo #4338ca on #e0e7ff. Draft, Retired, In package, No price yet = slate #334155 on #f1f5f9.
+- Type: headings and numbers in "Manrope" with lined-up figures, body in "Inter" 15 px, small print 13 px. No monospace font.
+- Icons: Material Symbols Rounded, two-tone.
+- Company tile: a rounded square with the company's gradient and white initials. Kingston Rides Ltd "KR" indigo to sky. Portmore Wheels "PW" orange to yellow. Blue Mountain Fleet "BM" rose to orange. Montego Bay Cabs "MB" lime to emerald. Ocho Rios Wheels "OR" cyan to violet.
+- NO PICTURES: no people, faces or hands anywhere, and no generated photos. A photo spot is a plain light-grey #eef0f5 rounded box with a small outline image icon. No other company's logo.
+- Frame: a white floating menu panel on the left, 264 px wide, 24 px rounded, 16 px from the window edges. Top: a 40 px harbour-gradient tile with a white "R", "Roam Fleet" and small "Admin". Groups of 44 px pills: Overview; CUSTOMERS: Companies, Sign-up requests, People; FLEET SETUP: Packages (toolbox icon), Toll platforms, Trackers, Gas cards; SYSTEM: Health, Audit log; ROAM STAFF: Staff & access, Settings. The open page is a harbour-gradient pill with white text. At the bottom a round "SB" avatar, "Shanice Brown", the chip "Fleet admin" and a secondary "Sign out" button.
+- Packages pages: the title "Packages" 36 px extra bold at the left and the page's one main button at the right; under it four tabs in a white pill track: "Packages", "Features", "Companies", "Requests" with a small amber count "2". The chosen tab is a harbour-gradient pill.
+- Buttons: 48 px tall, 14 px rounded. Primary = harbour gradient, white text. Secondary = white, 1.5 px #cbd5e1 border, ink text. Danger = white with a 1.5 px #f43f5e border and #e11d48 text; the last confirm in a danger pop-up is solid #e11d48 with white text.
+- Pop-ups: a white 24 px rounded card, 600 px wide, a 48 px tinted icon circle and the title at the top left, a round X at the top right, buttons at the bottom right.
+- Inputs: 48 px tall, 14 px rounded, the label always above in 14 px semibold. Switches are 52 px wide with the word "On" or "Off" beside them.
+- Sample data (use it exactly):
+  Today is Mon 11 Jan 2027. Signed in: Shanice Brown (SB), Fleet admin. Money is always J$ with commas.
+  Rideshare Starter: J$600 a vehicle each month, smallest monthly bill J$1,200, 1 company. Rideshare Standard: J$1,200 a vehicle, smallest J$3,600, 2 companies. Rideshare Complete: J$1,900 a vehicle, smallest J$9,500, 1 company.
+  Rental Starter: J$750 a vehicle, smallest J$1,500, 0 companies. Rental Standard: J$1,200 a vehicle, smallest J$3,600, 1 company. Rental Complete: J$1,900 a vehicle, smallest J$9,500, 0 companies.
+  Custom: "Kingston Rides", J$85,000 a month, for Kingston Rides Ltd. "Blue Mountain 60", J$900 a vehicle, for Blue Mountain Fleet.
+  Requests waiting: Blue Mountain Fleet asked today at 9:40 AM for Contact sales: call Marcia Bennett, 876 555 0142, 60 vehicles, Rideshare and Rental, "Two branches, and we need our own price." Portmore Wheels asked yesterday to move to Rideshare Complete.
+  The new custom package: "Blue Mountain 60" for Blue Mountain Fleet, J$900 for each vehicle a month, smallest monthly bill J$27,000, they start on Mon 1 Feb 2027.
+
+
+DESIGN PRINCIPLES
+- One job for each screen and one main button where the eye ends.
+- Little text. An explanation sits behind a small round (i) button, never as a sentence under a title.
+- Plain words a person would say out loud. No codes, no ids, no technical words.
+- Status is always an icon and a word, never colour alone. Every tap target is at least 48 px.
+- Every action is a button that looks like a button, never an underlined link.
+- Names and amounts match on every screen. Do not invent extra sections, buttons, numbers or warnings.
+
+
+SCREEN 1: REQUESTS
+The frame, colours, cards and style described above.
+"Packages" open in the menu, the Requests tab chosen. No main button at the top right.
+- "Waiting": two cards side by side.
+  Card one, the star of the page: the BM tile, "Blue Mountain Fleet", "Today, 9:40 AM". Under it the Custom star badge and "Contact sales" in 20 px bold. A soft inner panel: "Marcia Bennett" bold, "876 555 0142" in large lined-up figures, "60 vehicles, Rideshare and Rental", and at its right a secondary button "Call" with a phone icon. Then a quiet note with a speech icon: "Two branches, and we need our own price." Two secondary buttons side by side, "Say no" and "Mark as talked to", and under them the wide main button "Make a custom package".
+  Card two: the PW tile, "Portmore Wheels", "Yesterday, 4:15 PM", the indigo to violet lid "Rideshare Complete", "Move to Rideshare Complete", a secondary button "Say no" and a secondary button "Add it".
+- "Answered": one white card with two slim rows: the KR tile, "Kingston Rides Ltd", "Contact sales", the green chip "Added", "4 Jan"; the MB tile, "Montego Bay Cabs", "Tracking", the slate chip "Not this time", "2 Jan".
+
+
+SCREEN 2: A CUSTOM PACKAGE
+The frame, colours, cards and style described above.
+"Packages" open in the menu. At the top left a round back button, the Custom star badge, and "Blue Mountain 60" in 36 px with the slate chip "Draft"; at the top right a secondary button "Save" and the main button "Put them on it" with a small lightning icon.
+- Full width, one slim white card: the BM tile, "Blue Mountain Fleet" in bold and a chevron; beside it, "Marcia Bennett", "876 555 0142", "60 vehicles, Rideshare and Rental", a secondary button "Call" with a phone icon, and the quiet note "Two branches, and we need our own price."
+- Left, over half the width: the big toolbox with the navy to blue lid "Blue Mountain 60" and "11 features". In the tray, large 120 px tiles with a small tick: Base (with a padlock and "Always in"), Fuel, Tolls, Driver pay, Expenses, Maintenance, Inventory, Bank & Cards, Statements, Emailed reports, Rental. Below, the shelf "Not in this package" with quieter tiles, each with a small plus: Gas card updates, Tracking.
+- Right, two white cards, one above the other.
+  Card one, "Price": a switch of two equal parts, "For each vehicle" (chosen, with a tick) and "One amount a month". Fields side by side: "Price for each vehicle, a month" J$900 and "Smallest monthly bill" J$27,000. A date field "They start on" with Mon 1 Feb 2027.
+  Card two, "What it comes to": a price board with five columns, each a vehicle count in a soft tinted tile above its monthly amount in big bold figures: "1" J$27,000, "5" J$27,000, "10" J$27,000, "30" J$27,000, "50" J$45,000, with the small slate chip "Smallest bill" under the first.
+- Full width at the bottom, one white card "Details": "Name" Blue Mountain 60; "Note for Roam" with "Agreed on the phone, 11 Jan"; "Photo reads for each driver, a month" 200, and beside it "At least" 500.
+
+END OF FIRST PASTE
+
+
+SCREEN 3: WHO IS IT FOR
+Same Roam Fleet Admin desktop frame, colours, cards, toolbox cards, tool tiles and style as the earlier screens in this project. Desktop, 1440 px wide, light mode, tall enough to show everything, no inner scrolling. No people, no photos.
+"Packages" open in the menu. At the top left a round back button and "New custom package" in 36 px. No main button.
+- One white card, 720 px wide: "Who is it for?" in 20 px bold, a large search field "Search companies", and five tall rows, each a white pressable row with the company tile, the name in bold, its vehicle count and a chevron: Blue Mountain Fleet "60 vehicles", Kingston Rides Ltd "82 vehicles", Montego Bay Cabs "12 vehicles", Ocho Rios Wheels "9 vehicles", Portmore Wheels "24 vehicles".

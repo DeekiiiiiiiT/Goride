@@ -1,0 +1,294 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Record a payment - Roam Fleet Admin</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-container": "#eaedff",
+            "inverse-primary": "#6bd8cb",
+            "on-tertiary-container": "#f4fffb",
+            "inverse-on-surface": "#eef0ff",
+            "surface-container-highest": "#dae2fd",
+            "primary-fixed": "#89f5e7",
+            "surface-tint": "#006a61",
+            "on-primary-fixed-variant": "#005049",
+            "inverse-surface": "#283044",
+            "primary": "#00685f",
+            "background": "#faf8ff",
+            "outline-variant": "#bcc9c6",
+            "error": "#ba1a1a",
+            "secondary-fixed-dim": "#89ceff",
+            "secondary-container": "#39b8fd",
+            "surface-container-high": "#e2e7ff",
+            "on-secondary-fixed-variant": "#004c6e",
+            "on-secondary-fixed": "#001e2f",
+            "surface-container-lowest": "#ffffff",
+            "on-secondary-container": "#004666",
+            "on-tertiary-fixed": "#00201c",
+            "on-secondary": "#ffffff",
+            "outline": "#6d7a77",
+            "surface-container-low": "#f2f3ff",
+            "surface": "#faf8ff",
+            "secondary": "#006591",
+            "secondary-fixed": "#c9e6ff",
+            "primary-fixed-dim": "#6bd8cb",
+            "on-primary": "#ffffff",
+            "tertiary": "#00685d",
+            "on-primary-container": "#f4fffc",
+            "on-background": "#131b2e",
+            "tertiary-container": "#008376",
+            "primary-container": "#008378",
+            "surface-dim": "#d2d9f4",
+            "surface-variant": "#dae2fd",
+            "on-error": "#ffffff",
+            "tertiary-fixed": "#71f8e4",
+            "on-surface": "#131b2e",
+            "on-tertiary": "#ffffff",
+            "on-surface-variant": "#3d4947",
+            "on-primary-fixed": "#00201d",
+            "on-error-container": "#93000a",
+            "on-tertiary-fixed-variant": "#005048",
+            "surface-bright": "#faf8ff",
+            "error-container": "#ffdad6",
+            "tertiary-fixed-dim": "#4fdbc8"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-md": "1rem",
+            "gutter": "0.75rem",
+            "space-sm": "0.5rem",
+            "space-lg": "1.25rem",
+            "space-xl": "1.5rem",
+            "space-xs": "0.25rem",
+            "margin": "1rem"
+          },
+          "fontFamily": {
+            "headline-md": ["Manrope"],
+            "label-lg": ["Inter"],
+            "metric-lg": ["Manrope"],
+            "headline-sm": ["Manrope"],
+            "headline-lg": ["Manrope"],
+            "body-lg": ["Inter"],
+            "metric-md": ["Manrope"],
+            "body-md": ["Inter"],
+            "label-sm": ["Inter"],
+            "label-md": ["Inter"],
+            "body-sm": ["Inter"]
+          },
+          "fontSize": {
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "metric-lg": ["28px", { "lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "headline-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "body-lg": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "metric-md": ["20px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "500" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "label-md": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .bg-harbour-gradient {
+      background: linear-gradient(135deg, #0d9488 0%, #0ea5e9 100%);
+    }
+    .rounded-sheet-top {
+      border-top-left-radius: 28px;
+      border-top-right-radius: 28px;
+    }
+    .rounded-input {
+      border-radius: 14px;
+    }
+    .h-input {
+      height: 52px;
+    }
+    .shadow-sheet {
+      box-shadow: 0 -12px 40px -10px rgba(19, 27, 46, 0.22);
+    }
+    .shadow-ambient-card {
+      box-shadow: 0 16px 36px -16px rgba(13, 148, 136, 0.22);
+    }
+    .border-secondary-btn {
+      border: 1.5px solid #cbd5e1;
+    }
+  </style>
+</head>
+<body class="bg-surface-container-low min-h-screen flex justify-center items-start font-body-lg text-on-surface antialiased">
+<!-- 390px Mobile Viewport Container -->
+<div class="relative w-full max-w-[390px] bg-surface overflow-hidden flex flex-col justify-between shadow-2xl">
+<!-- Background: One Bill - RF-000031 (Dimmed but recognisable) -->
+<div aria-hidden="true" class="relative w-full pt-3 pb-24 px-4 select-none pointer-events-none">
+<!-- TopAppBar -->
+<header class="flex items-center justify-between h-14 mb-3">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-on-surface">arrow_back</span>
+<span class="font-headline-sm text-headline-sm text-on-surface font-bold tracking-tight">One Bill - RF-000031</span>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant">more_vert</span>
+</header>
+<!-- Recognisable Bill Summary Card Behind Overlay -->
+<div class="bg-surface-container-lowest rounded-xl p-4 border border-outline-variant/40 shadow-ambient-card space-y-3">
+<div class="flex items-start justify-between">
+<div>
+<p class="font-label-md text-label-md text-on-surface-variant">Ocho Rios Wheels</p>
+<p class="font-metric-lg text-metric-lg text-on-surface tabular-nums mt-0.5">J$8,000</p>
+</div>
+<span class="inline-flex items-center px-2.5 py-1 rounded-full font-label-md text-label-md bg-error-container text-on-error-container">
+            Due
+          </span>
+</div>
+<div class="pt-3 border-t border-outline-variant/30 flex justify-between font-body-sm text-body-sm text-on-surface-variant">
+<span>Issued 01/02/2027</span>
+<span>Due 15/02/2027</span>
+</div>
+</div>
+</div>
+<!-- Dark Dimming Overlay -->
+<div class="absolute inset-0 bg-on-surface/50 backdrop-blur-[1.5px] z-10"></div>
+<!-- Foreground: White Bottom Sheet -->
+<main class="relative z-20 -mt-24 bg-surface-container-lowest rounded-sheet-top shadow-sheet px-4 pt-3 pb-6 flex flex-col">
+<!-- Centered Grey Grab Handle -->
+<div class="w-10 h-1 rounded-full bg-outline-variant/70 mx-auto mb-4"></div>
+<!-- Sheet Header -->
+<div class="flex items-center justify-between mb-3">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-full bg-primary-fixed/40 flex items-center justify-center text-primary">
+<span class="material-symbols-outlined text-[22px]">payments</span>
+</div>
+<h1 class="font-headline-md text-headline-md text-on-surface font-bold">Record a payment</h1>
+</div>
+<button aria-label="Close" class="w-9 h-9 rounded-full bg-surface-container-low text-on-surface-variant hover:bg-surface-container flex items-center justify-center transition-transform active:scale-95" type="button">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</div>
+<!-- Client Name -->
+<p class="font-label-lg text-label-lg text-on-surface font-bold mb-4">Ocho Rios Wheels</p>
+<!-- Form Stack -->
+<div class="space-y-4">
+<!-- 1. Amount Input + Quick Fill Button -->
+<div>
+<label class="block font-label-md text-label-md text-on-surface-variant mb-1.5" for="amount-input">Amount</label>
+<div class="relative flex items-center h-input rounded-input bg-surface-container-lowest border border-outline-variant focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15 transition-all px-3.5">
+<span class="font-body-md text-body-md text-on-surface-variant mr-2 select-none">J$</span>
+<input class="w-full bg-transparent border-0 p-0 font-body-md text-body-md text-on-surface tabular-nums focus:ring-0 focus:outline-none" id="amount-input" inputmode="decimal" type="text" value="8,000"/>
+</div>
+<button class="mt-2 inline-flex items-center px-3 py-1.5 rounded-full bg-surface-container-low border border-outline-variant/60 font-label-md text-label-md text-on-surface hover:bg-surface-container transition-colors active:scale-95" id="fill-all-btn" type="button">
+            All of this bill, J$8,000
+          </button>
+</div>
+<!-- 2. Came in on Input -->
+<div>
+<label class="block font-label-md text-label-md text-on-surface-variant mb-1.5" for="date-input">Came in on</label>
+<div class="relative flex items-center h-input rounded-input bg-surface-container-lowest border border-outline-variant focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15 transition-all px-3.5">
+<input class="w-full bg-transparent border-0 p-0 font-body-md text-body-md text-on-surface tabular-nums focus:ring-0 focus:outline-none" id="date-input" type="text" value="17/02/2027"/>
+<span class="material-symbols-outlined text-on-surface-variant text-[20px] ml-2">calendar_today</span>
+</div>
+</div>
+<!-- 3. How Section (3-part Pill Switch) -->
+<div>
+<span class="block font-label-md text-label-md text-on-surface-variant mb-1.5">How</span>
+<div aria-label="Payment method" class="grid grid-cols-3 gap-1 p-1 rounded-full bg-surface-container-low border border-outline-variant/50" role="radiogroup">
+<button class="method-pill flex items-center justify-center gap-1.5 h-10 rounded-full bg-harbour-gradient text-on-primary font-label-md text-label-md transition-all active:scale-95" data-method="Transfer" type="button">
+<span class="material-symbols-outlined text-[16px]">check</span>
+<span>Transfer</span>
+</button>
+<button class="method-pill flex items-center justify-center gap-1.5 h-10 rounded-full text-on-surface-variant font-label-md text-label-md hover:text-on-surface transition-all active:scale-95" data-method="Cash" type="button">
+<span>Cash</span>
+</button>
+<button class="method-pill flex items-center justify-center gap-1.5 h-10 rounded-full text-on-surface-variant font-label-md text-label-md hover:text-on-surface transition-all active:scale-95" data-method="Cheque" type="button">
+<span>Cheque</span>
+</button>
+</div>
+</div>
+<!-- 4. Bank Reference Input -->
+<div>
+<label class="block font-label-md text-label-md text-on-surface-variant mb-1.5" for="ref-input">Bank reference</label>
+<div class="relative flex items-center h-input rounded-input bg-surface-container-lowest border border-outline-variant focus-within:border-primary focus-within:ring-2 focus-within:ring-primary/15 transition-all px-3.5">
+<input class="w-full bg-transparent border-0 p-0 font-body-md text-body-md text-on-surface focus:ring-0 focus:outline-none" id="ref-input" type="text" value="TR 90233"/>
+</div>
+</div>
+<!-- 5. Soft Mint Panel: It pays the oldest first -->
+<div class="rounded-input bg-primary-fixed/25 border border-primary-fixed-dim/40 p-3.5 space-y-2">
+<p class="font-label-md text-label-md text-on-primary-fixed-variant">It pays the oldest first</p>
+<div class="flex items-center justify-between font-body-sm text-body-sm text-on-surface">
+<span>RF-000031</span>
+<span class="font-label-md text-label-md tabular-nums">J$8,000</span>
+</div>
+<div class="flex items-center justify-between font-body-sm text-body-sm text-on-surface-variant">
+<span>Their credit after</span>
+<span class="font-label-md text-label-md text-on-surface tabular-nums">J$0</span>
+</div>
+</div>
+</div>
+<!-- Stacked Full-Width Action Buttons -->
+<div class="mt-6 space-y-2.5">
+<button class="w-full h-input rounded-input bg-harbour-gradient text-on-primary font-label-lg text-label-lg flex items-center justify-center shadow-ambient-card transition-transform active:scale-95" id="submit-btn" type="button">
+          Record J$8,000
+        </button>
+<button class="w-full h-input rounded-input bg-surface-container-lowest border-secondary-btn text-on-surface font-label-lg text-label-lg flex items-center justify-center hover:bg-surface-container-low transition-colors active:scale-95" type="button">
+          Not now
+        </button>
+</div>
+</main>
+</div>
+<script>
+    // Interactive pill switch for "How"
+    const methodPills = document.querySelectorAll('.method-pill');
+    methodPills.forEach(pill => {
+      pill.addEventListener('click', () => {
+        methodPills.forEach(p => {
+          p.classList.remove('bg-harbour-gradient', 'text-on-primary');
+          p.classList.add('text-on-surface-variant');
+          const icon = p.querySelector('.material-symbols-outlined');
+          if (icon) icon.remove();
+        });
+        pill.classList.remove('text-on-surface-variant');
+        pill.classList.add('bg-harbour-gradient', 'text-on-primary');
+        const checkIcon = document.createElement('span');
+        checkIcon.className = 'material-symbols-outlined text-[16px]';
+        checkIcon.textContent = 'check';
+        pill.prepend(checkIcon);
+      });
+    });
+
+    // Quick fill "All of this bill, J$8,000"
+    const amountInput = document.getElementById('amount-input');
+    const submitBtn = document.getElementById('submit-btn');
+    document.getElementById('fill-all-btn').addEventListener('click', () => {
+      amountInput.value = '8,000';
+      submitBtn.textContent = 'Record J$8,000';
+    });
+
+    amountInput.addEventListener('input', (e) => {
+      const val = e.target.value.trim() || '0';
+      submitBtn.textContent = `Record J$${val}`;
+    });
+  </script>
+</body></html>

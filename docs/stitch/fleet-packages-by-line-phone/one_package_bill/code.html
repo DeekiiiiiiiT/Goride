@@ -1,0 +1,307 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet Admin — Rideshare Standard: Bill</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-secondary-fixed": "#001e2f",
+            "background": "#faf8ff",
+            "outline": "#6d7a77",
+            "on-error-container": "#93000a",
+            "on-primary-fixed": "#00201d",
+            "on-primary": "#ffffff",
+            "on-secondary-fixed-variant": "#004c6e",
+            "surface-container": "#eaedff",
+            "primary-fixed": "#89f5e7",
+            "surface-variant": "#dae2fd",
+            "surface-container-lowest": "#ffffff",
+            "surface-container-high": "#e2e7ff",
+            "secondary-fixed": "#c9e6ff",
+            "primary-fixed-dim": "#6bd8cb",
+            "secondary": "#006591",
+            "error-container": "#ffdad6",
+            "on-surface-variant": "#3d4947",
+            "inverse-surface": "#283044",
+            "on-surface": "#131b2e",
+            "error": "#ba1a1a",
+            "on-primary-fixed-variant": "#005049",
+            "tertiary": "#4b41e1",
+            "on-error": "#ffffff",
+            "tertiary-fixed": "#e2dfff",
+            "primary-container": "#008378",
+            "surface-dim": "#d2d9f4",
+            "surface-tint": "#006a61",
+            "on-tertiary": "#ffffff",
+            "on-secondary": "#ffffff",
+            "on-primary-container": "#f4fffc",
+            "on-secondary-container": "#004666",
+            "surface": "#faf8ff",
+            "on-tertiary-fixed-variant": "#3323cc",
+            "tertiary-fixed-dim": "#c3c0ff",
+            "inverse-on-surface": "#eef0ff",
+            "on-background": "#131b2e",
+            "surface-container-low": "#f2f3ff",
+            "tertiary-container": "#645efb",
+            "outline-variant": "#bcc9c6",
+            "surface-bright": "#faf8ff",
+            "on-tertiary-container": "#fffbff",
+            "secondary-fixed-dim": "#89ceff",
+            "primary": "#00685f",
+            "surface-container-highest": "#dae2fd",
+            "secondary-container": "#39b8fd",
+            "on-tertiary-fixed": "#0f0069",
+            "inverse-primary": "#6bd8cb"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xs": "0.25rem",
+            "gutter": "0.75rem",
+            "space-md": "1rem",
+            "margin": "1rem",
+            "space-sm": "0.5rem",
+            "space-xl": "1.5rem",
+            "space-lg": "1.25rem"
+          },
+          "fontFamily": {
+            "body-md-semibold": ["Inter"],
+            "headline-lg": ["Manrope"],
+            "body-sm": ["Inter"],
+            "metric-md": ["Manrope"],
+            "headline-md": ["Manrope"],
+            "label-chip": ["Inter"],
+            "headline-sm": ["Manrope"],
+            "label-button": ["Inter"],
+            "metric-lg": ["Manrope"],
+            "body-md": ["Inter"],
+            "display-lg": ["Manrope"]
+          },
+          "fontSize": {
+            "body-md-semibold": ["15px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "headline-lg": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "metric-md": ["20px", { "lineHeight": "26px", "fontWeight": "700" }],
+            "headline-md": ["20px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "label-chip": ["13px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "headline-sm": ["17px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "label-button": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "metric-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "display-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      background-color: #f6f8fb;
+      font-family: 'Inter', sans-serif;
+      -webkit-font-smoothing: antialiased;
+    }
+
+    .ambient-canvas {
+      background-color: #f6f8fb;
+      background-image:
+        radial-gradient(circle at 92% 6%, rgba(20, 184, 166, 0.12) 0%, transparent 45%),
+        radial-gradient(circle at 8% 88%, rgba(56, 189, 248, 0.10) 0%, transparent 45%),
+        linear-gradient(180deg, rgba(224, 242, 254, 0.72) 0%, rgba(220, 252, 231, 0.42) 26%, rgba(246, 248, 251, 0) 58%);
+    }
+
+    .card-surface {
+      background-color: #ffffff;
+      border-radius: 20px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 16px 36px -16px rgba(13, 148, 136, 0.22);
+    }
+
+    .harbour-gradient {
+      background: linear-gradient(135deg, #0d9488 0%, #0ea5e9 100%);
+    }
+
+    .harbour-bar-fill {
+      background: linear-gradient(90deg, rgba(13, 148, 136, 0.13) 0%, rgba(14, 165, 233, 0.10) 100%);
+    }
+
+    .chip-live {
+      background-color: #d1fae5;
+      color: #047857;
+    }
+
+    .chip-best-value {
+      background-color: #fef3c7;
+      color: #b45309;
+    }
+
+    .chip-smallest {
+      background-color: #f1f5f9;
+      color: #334155;
+    }
+
+    .vehicle-icon-box {
+      background-color: #ccfbf1;
+      color: #0d9488;
+    }
+
+    .segment-active {
+      background-color: #ffffff;
+      border: 1.5px solid #0d9488;
+      color: #0d9488;
+      box-shadow: 0 2px 8px -2px rgba(13, 148, 136, 0.18);
+    }
+
+    .tile-pw {
+      background: linear-gradient(135deg, #f97316 0%, #facc15 100%);
+    }
+
+    .tile-or {
+      background: linear-gradient(135deg, #06b6d4 0%, #8b5cf6 100%);
+    }
+
+    .btn-save {
+      height: 52px;
+      border-radius: 14px;
+    }
+
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center bg-surface-container-low">
+<div class="w-full max-w-[390px] min-h-screen ambient-canvas relative flex flex-col justify-between shadow-sm">
+<!-- Top App Bar -->
+<header class="sticky top-0 z-20 h-16 w-full bg-surface-container-lowest shadow-sm flex items-center justify-between px-3">
+<button aria-label="Back" class="w-12 h-12 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined">arrow_back</span>
+</button>
+<h1 class="font-headline-md text-headline-md text-on-surface tracking-tight">Rideshare Standard</h1>
+<button aria-label="More options" class="w-12 h-12 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all duration-200" type="button">
+<span class="material-symbols-outlined">more_horiz</span>
+</button>
+</header>
+<!-- Main Content -->
+<main class="flex-1 px-margin pt-space-md pb-28 flex flex-col gap-space-md">
+<!-- Status Chips Row -->
+<div class="flex items-center gap-space-sm">
+<span class="chip-live inline-flex items-center gap-space-xs px-3 py-1.5 rounded-full font-label-chip text-label-chip whitespace-nowrap">
+<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+          Live
+        </span>
+<span class="chip-best-value inline-flex items-center gap-space-xs px-3 py-1.5 rounded-full font-label-chip text-label-chip whitespace-nowrap">
+<span class="material-symbols-outlined text-[16px]" style="font-variation-settings: 'FILL' 1;">workspace_premium</span>
+          Best value
+        </span>
+</div>
+<!-- Three-Part Segmented Switch -->
+<div aria-label="Package sections" class="grid grid-cols-3 gap-1.5 p-1 rounded-xl bg-surface-container-lowest/70 backdrop-blur-sm border border-outline-variant/40" role="tablist">
+<button aria-selected="false" class="py-2 rounded-lg font-label-button text-label-button text-on-surface-variant hover:text-on-surface transition-all duration-200" role="tab" type="button">
+          Tools
+        </button>
+<button aria-selected="false" class="py-2 rounded-lg font-label-button text-label-button text-on-surface-variant hover:text-on-surface transition-all duration-200" role="tab" type="button">
+          Price
+        </button>
+<button aria-selected="true" class="py-2 rounded-lg font-label-button text-label-button segment-active transition-all duration-200" role="tab" type="button">
+          Bill
+        </button>
+</div>
+<!-- Price Board Card -->
+<section aria-labelledby="price-board-title" class="card-surface p-space-lg flex flex-col gap-space-md">
+<h2 class="font-headline-lg text-headline-lg text-on-surface" id="price-board-title">What it comes to</h2>
+<div class="flex flex-col gap-3">
+<!-- Row 1: 1 vehicle -->
+<div class="relative overflow-hidden rounded-xl border border-outline-variant/30 bg-surface-container-lowest px-3.5 py-3.5 flex items-center justify-between">
+<div class="harbour-bar-fill absolute inset-y-0 left-0 rounded-l-xl" style="width: 18%;"></div>
+<div class="relative z-10 flex items-center gap-3">
+<div class="vehicle-icon-box w-10 h-10 rounded-xl flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px]">directions_car</span>
+</div>
+<div class="flex flex-col items-start gap-1">
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">1 vehicle</span>
+<span class="chip-smallest px-2 py-0.5 rounded-full text-[11px] font-semibold leading-tight whitespace-nowrap">Smallest bill</span>
+</div>
+</div>
+<span class="relative z-10 font-headline-lg text-headline-lg text-on-surface tabular-nums">J$3,600</span>
+</div>
+<!-- Row 2: 5 vehicles -->
+<div class="relative overflow-hidden rounded-xl border border-outline-variant/30 bg-surface-container-lowest px-3.5 py-3.5 flex items-center justify-between">
+<div class="harbour-bar-fill absolute inset-y-0 left-0 rounded-l-xl" style="width: 28%;"></div>
+<div class="relative z-10 flex items-center gap-3">
+<div class="vehicle-icon-box w-10 h-10 rounded-xl flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px]">directions_car</span>
+</div>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">5 vehicles</span>
+</div>
+<span class="relative z-10 font-headline-lg text-headline-lg text-on-surface tabular-nums">J$6,000</span>
+</div>
+<!-- Row 3: 10 vehicles -->
+<div class="relative overflow-hidden rounded-xl border border-outline-variant/30 bg-surface-container-lowest px-3.5 py-3.5 flex items-center justify-between">
+<div class="harbour-bar-fill absolute inset-y-0 left-0 rounded-l-xl" style="width: 44%;"></div>
+<div class="relative z-10 flex items-center gap-3">
+<div class="vehicle-icon-box w-10 h-10 rounded-xl flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px]">directions_car</span>
+</div>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">10 vehicles</span>
+</div>
+<span class="relative z-10 font-headline-lg text-headline-lg text-on-surface tabular-nums">J$12,000</span>
+</div>
+<!-- Row 4: 30 vehicles -->
+<div class="relative overflow-hidden rounded-xl border border-outline-variant/30 bg-surface-container-lowest px-3.5 py-3.5 flex items-center justify-between">
+<div class="harbour-bar-fill absolute inset-y-0 left-0 rounded-l-xl" style="width: 72%;"></div>
+<div class="relative z-10 flex items-center gap-3">
+<div class="vehicle-icon-box w-10 h-10 rounded-xl flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px]">directions_car</span>
+</div>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">30 vehicles</span>
+</div>
+<span class="relative z-10 font-headline-lg text-headline-lg text-on-surface tabular-nums">J$33,000</span>
+</div>
+<!-- Row 5: 50 vehicles -->
+<div class="relative overflow-hidden rounded-xl border border-outline-variant/30 bg-surface-container-lowest px-3.5 py-3.5 flex items-center justify-between">
+<div class="harbour-bar-fill absolute inset-y-0 left-0 rounded-xl" style="width: 100%;"></div>
+<div class="relative z-10 flex items-center gap-3">
+<div class="vehicle-icon-box w-10 h-10 rounded-xl flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[20px]">directions_car</span>
+</div>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">50 vehicles</span>
+</div>
+<span class="relative z-10 font-headline-lg text-headline-lg text-on-surface tabular-nums">J$52,200</span>
+</div>
+</div>
+</section>
+<!-- Companies Pressable Card Row -->
+<button class="card-surface w-full px-space-md py-4 flex items-center justify-between text-left active:scale-[0.99] transition-transform duration-150" type="button">
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface">2 companies are on this</span>
+<div class="flex items-center gap-2">
+<div class="flex items-center gap-1.5">
+<span class="tile-pw w-8 h-8 rounded-lg flex items-center justify-center font-label-chip text-label-chip text-on-primary shadow-sm">PW</span>
+<span class="tile-or w-8 h-8 rounded-lg flex items-center justify-center font-label-chip text-label-chip text-on-primary shadow-sm">OR</span>
+</div>
+<span class="material-symbols-outlined text-on-surface-variant text-[20px]">chevron_right</span>
+</div>
+</button>
+</main>
+<!-- Fixed Bottom Bar -->
+<footer class="fixed bottom-0 w-full max-w-[390px] bg-surface-container-lowest px-margin py-3 shadow-[0_-8px_24px_-12px_rgba(15,23,42,0.12)] z-20">
+<button class="btn-save w-full harbour-gradient font-label-button text-label-button text-on-primary flex items-center justify-center shadow-sm active:scale-[0.98] transition-transform duration-150" type="button">
+        Save
+      </button>
+</footer>
+</div>
+</body></html>

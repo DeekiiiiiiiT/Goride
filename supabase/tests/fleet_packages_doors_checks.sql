@@ -10,14 +10,14 @@ begin if p_got is not null then raise exception 'FAILED: %: %', p_what, p_got; e
 create function pg_temp.words(p text) returns text[] language sql as $$ select regexp_split_to_array(btrim(p), '\s+') $$;
 
 -- ── What a signed-in person can reach ───────────────────────────────────────────────────────────
--- Checked one by one on 1 Jan 2027: the toll and fuel ones ask fleet.plan_door first; the rest hold no company's records
+-- Checked one by one on 1 Jan 2027: the toll and fuel ones ask fleet.plan_door or fleet.toll_door first; the rest hold no company's records
 -- for a caller, check the caller themselves, or are closed on live (the test copy gives out more rights than live).
 select pg_temp.none('[38] a function nobody has placed', (select string_agg(distinct n.nspname || '.' || p.proname, ', ') from pg_proc p join pg_namespace n on n.oid = p.pronamespace
   where n.nspname in ('public', 'fleet', 'recon') and has_function_privilege('authenticated', p.oid, 'execute') and p.prorettype <> 'trigger'::regtype
     and not exists (select 1 from pg_depend d where d.objid = p.oid and d.deptype = 'e')
     and not (n.nspname || '.' || p.proname = any (pg_temp.words('
   fleet._map_legacy_checklist_to_category fleet.can_read_org fleet.coverage_day_amount fleet.coverage_overlaps fleet.finance_statement_drift fleet.inv_ledger_canonical
-  fleet.payload_company_id fleet.plan_door fleet.post_expense_bill fleet.recognise_coverage_through_today fleet.record_expense_payment fleet.try_timestamptz
+  fleet.payload_company_id fleet.plan_door fleet.post_expense_bill fleet.recognise_coverage_through_today fleet.record_expense_payment fleet.toll_door fleet.try_timestamptz
   fleet.ttag_pull_can_read fleet.void_expense_bill public.accrue_storage_days public.api_usage_events_between public.api_usage_top_routes public.api_usage_totals
   public.apply_parts_usage_for_work_order public.assert_group_fit_allowed public.backfill_work_order_part_links public.bulk_insert_toll_ledger public.catalog_blast_radius
   public.catalog_coverage_matrix public.decide_part_rule_proposal public.delivery_courier_upsert_presence public.delivery_couriers_in_h3_cells

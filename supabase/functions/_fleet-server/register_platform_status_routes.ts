@@ -9,6 +9,7 @@ import {
   buildPlatformStatusPayload,
 } from "./platform_settings.ts";
 import { loadFleetInventoryFeatureFlags } from "./platform_inventory_flags.ts";
+import { getServiceClient } from "./service_client.ts";
 
 export function registerPlatformStatusRoutes(app: Hono) {
   // Public endpoint: GET /platform-status (no auth required)
@@ -16,7 +17,13 @@ export function registerPlatformStatusRoutes(app: Hono) {
     try {
       const segment = resolveSettingsSegment(c);
       const settings = await getPlatformSettingsCached(segment);
-      return c.json(buildPlatformStatusPayload(segment, settings));
+      const payload = buildPlatformStatusPayload(segment, settings);
+      if (segment !== "fleet") return c.json(payload);
+      // "30 days free" on the sign-up page. Left out when it can't be read: never promised by mistake.
+      const { data, error } = await getServiceClient().rpc("svc_plan_selling");
+      if (error) console.warn("[plan] the sign-up page doesn't know about the free days:", error.message);
+      const sale = data as { selling?: boolean; days?: number } | null;
+      return c.json(sale?.selling ? { ...payload, trialDays: sale.days } : payload);
     } catch (e: any) {
       console.log(`platform-status GET error: ${e.message}`);
       return c.json({ maintenanceMode: false, maintenanceMessage: '', platformName: 'Roam Fleet' });

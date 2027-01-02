@@ -117,3 +117,11 @@ Deno.test("Don't add while someone else is posting is refused", async () => {
   assertEquals(out.status, 409);
   assertEquals(out.body.code, "BEING_DECIDED");
 });
+
+Deno.test("a trip kept as the phone's request goes in again through its own address, never as a record of its own", async () => {
+  const log: string[] = [];
+  const kept = row({ work_type: "manual_trip", feature_key: "base", reason_code: "MODULE_DISABLED", payload_json: { server: "fleet-core", path: "/trips", body: [{ id: "t-9", amount: 900, pickupLocation: "Half Way Tree" }] } });
+  const out = await decideHeldWork({ store: store(kept, log), post: { manual_trip: async () => { log.push("wrong"); return { ok: true as const, recordType: "trip", recordId: "x" }; } }, putIn: async () => { log.push("again"); return { ok: true as const, recordType: "manual_trip", recordId: "t-9" }; } }, { ...input, action: "add_anyway", reason: "" });
+  assertEquals([out.status, log.includes("again"), log.includes("wrong")], [200, true, false]);
+  assertEquals(heldWorkSummary(kept), { amount: 900, pickup: "Half Way Tree", dropoff: null, distanceKm: null, startedAt: null });
+});

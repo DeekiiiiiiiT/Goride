@@ -23,6 +23,7 @@ import { NavCountBadge, NavNewBadge, useFleetNavModel } from './useFleetNavModel
 import { FleetMaintenanceAlertsMenu } from './FleetMaintenanceAlertsMenu';
 import { ReconAlertsMenu } from './ReconAlertsMenu';
 import { ThemeToggleButton } from './ThemeToggleButton';
+import { LookOnlyChip, ReminderChip } from '../../plan/PlanChip';
 import type { NavLeaf } from './nav/types';
 
 type Props = {
@@ -316,6 +317,8 @@ export function AppTopNav({
         </nav>
 
         <div className="flex shrink-0 items-center gap-2">
+          <LookOnlyChip onNavigate={onNavigate} />
+          <ReminderChip onNavigate={onNavigate} />
           <ThemeToggleButton />
           <ReconAlertsMenu onNavigate={go} />
           <FleetMaintenanceAlertsMenu

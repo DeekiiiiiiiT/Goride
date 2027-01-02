@@ -108,45 +108,45 @@ export function primaryBusinessTypeFromServiceLines(lines: string[]): string {
   return businessTypeForLines(lines);
 }
 
+/**
+ * The one way the server changes a company's services. The database writes the list, the business type and, for a company
+ * that pays for each service, its packages in one step (docs/plans/fleet-packages-by-line.md, rule 5). A "no" comes back
+ * as an error whose message starts with PLAN: and planRefusal() turns it into words.
+ */
 export async function applyOrgServiceLines(
   supabase: SupabaseClient,
   orgId: string,
   lines: string[],
+  by: string,
+  /** What to say if the company pays for each service and this person may not change what it pays. */
+  mayNot: string | null = null,
 ): Promise<{
   serviceLines: string[];
   businessType: string;
   enabledModules: Record<string, boolean>;
+  /** Set when a service comes off on a later Monday instead of now. */
+  dueOn: string | null;
 }> {
-  const primary = primaryBusinessTypeFromServiceLines(lines);
-  const { data: existing } = await supabase
+  const { data: existing, error: unread } = await supabase
     .from("organizations")
     .select("enabled_modules")
     .eq("id", orgId)
     .maybeSingle();
+  // Going on without them would save an empty list over the company's own.
+  if (unread) throw unread;
 
-  const enabledModules = rushModuleOverridesForServiceLines(
-    lines,
-    (existing?.enabled_modules as Record<string, boolean> | null) ?? null,
-  );
-
-  const { data, error } = await supabase
-    .from("organizations")
-    .update({
-      service_lines: lines,
-      business_type: primary,
-      enabled_modules: enabledModules,
-    })
-    .eq("id", orgId)
-    .select("service_lines, business_type, enabled_modules")
-    .single();
-
+  const { data, error } = await supabase.rpc("svc_plan_set_lines", {
+    p_org: orgId,
+    p_lines: lines,
+    p_modules: rushModuleOverridesForServiceLines(
+      lines,
+      (existing?.enabled_modules as Record<string, boolean> | null) ?? null,
+    ),
+    p_by: by,
+    p_may_not: mayNot,
+  });
   if (error) throw error;
-
-  return {
-    serviceLines: data.service_lines as string[],
-    businessType: data.business_type as string,
-    enabledModules: data.enabled_modules as Record<string, boolean>,
-  };
+  return data;
 }
 
 export function pickRushModules(

@@ -1,7 +1,7 @@
 {
   "slug": "fleet-ops",
-  "generatedAt": "2027-01-01T13:54:47.207Z",
-  "routeCount": 326,
+  "generatedAt": "2027-01-02T03:41:43.228Z",
+  "routeCount": 328,
   "routes": [
     "DELETE ${ADMIN_CAT}/:id",
     "DELETE ${PREFIX}/rules/:id",
@@ -77,6 +77,7 @@
     "GET /driver-bank-account",
     "GET /driver-money-owed",
     "GET /driver-pay-info",
+    "GET /fleet-admin/packages/bill-file/:id",
     "GET /health",
     "GET /maintenance-alerts",
     "GET /maintenance-categories",
@@ -138,6 +139,7 @@
     "GET /service-work-orders/start",
     "GET /vehicles/:vehicleId/maintenance/hard-use",
     "GET /vehicles/:vehicleId/maintenance/schedule-explain",
+    "GET /your-plan/bill-file/:id",
     "PATCH ${PREFIX}/accounts/:id",
     "PATCH ${PREFIX}/schedules/:id",
     "PATCH /admin/maintenance-categories/:id",

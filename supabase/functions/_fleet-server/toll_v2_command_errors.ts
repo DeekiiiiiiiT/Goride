@@ -29,7 +29,8 @@ const STATUS_409 = new Set([
 ]);
 
 const STATUS_404 = new Set(["NOT_FOUND"]);
-const STATUS_403 = new Set(["FORBIDDEN"]);
+// The last three come from the company's plan, asked in the database (fleet.toll_door).
+const STATUS_403 = new Set(["FORBIDDEN", "LOOK_ONLY", "VIEW_ONLY", "NOT_IN_PLAN"]);
 const STATUS_401 = new Set(["NO_COMPANY"]);
 const STATUS_400 = new Set(["BAD_REQUEST", "COMPANY_NOT_ACCEPTED", "UNKNOWN_INTENT"]);
 const STATUS_501 = new Set(["INTENT_NOT_BUILT"]);

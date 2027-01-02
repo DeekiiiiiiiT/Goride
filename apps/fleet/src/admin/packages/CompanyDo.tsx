@@ -3,16 +3,18 @@ import React, { useEffect, useMemo, useState } from 'react';
 import { toast } from 'sonner';
 import { Button, CompanyAvatar, cx, Icon } from '../revamp/ui';
 import { useIsPhone } from '../revamp/phoneBar';
-import { dayWords, longDay, many, mustFinish, perCar, shortName } from '../../plan/planLook';
+import { dayWords, hasStopped, jmd, longDay, many, mustFinish, packName, perVehicle, planName, SERVICE_ICON, SERVICE_NAME, shortName } from '../../plan/planLook';
 import { mainOnly } from '../../plan/featureRules';
-import { totalWith, useChange, usePlans, waitsForWeeks, type Change, type CompanyAnswer, type CompanyFeatureRow, type CompanyPlan, type FeaturesAnswer, type Named, type PackageRow, type PackagesAnswer, type Read, type WaitsFor } from './packagesApi';
-import { BAD_MONEY, Bill, Choices, FeatureIcon, FeaturePills, Foot, fromMinor, IconBadge, Labelled, MiniLid, MoneyField, NumberField, Pop, Problem, SafeLine, SmallHead, StateChip, Switch, TextField, toCount, toMinor, useBusy, extraPrice } from './packagesUi';
+import { useChange, usePlans, waitsForWeeks, type Change, type CompanyAnswer, type CompanyFeatureRow, type CompanyPlan, type FeaturesAnswer, type LineLevel, type Named, type PackageRow, type PackagesAnswer, type Read, type ServiceLine, type WaitsFor } from './packagesApi';
+import { BAD_MONEY, Bill, CHARGE, Choices, DateField, FeatureIcon, FeaturePills, Foot, fromMinor, IconBadge, Labelled, MiniLid, MoneyField, NumberField, Pop, Problem, SafeLine, SmallHead, StateChip, Switch, TextField, toCount, toMinor, useBusy, extraPrice } from './packagesUi';
 import { useLook } from './FeaturesTab';
 
 export type CompanyJob =
   | { kind: 'package'; packageId?: string }
+  | { kind: 'line_add' | 'line_remove'; line: ServiceLine }
   | { kind: 'add'; feature?: string }
   | { kind: 'reads'; reads?: number }
+  | { kind: 'more_time' }
   | { kind: 'feature' | 'off' | 'remove'; feature: string };
 type Shared = { c: CompanyPlan; change: Change; onClose: () => void; onDone: () => void; to: (j: CompanyJob) => void };
 
@@ -27,7 +29,9 @@ export function CompanyDo({ token, org, job, company, packages, features, onClos
   }
   const s: Shared = { c, change, onClose, onDone, to: setNow };
   if (now.kind === 'package') return <ChangePackage {...s} list={packages.data.packages} start={now.packageId} />;
+  if ('line' in now) return <ChangeLine {...s} kind={now.kind} line={now.line} />;
   if (now.kind === 'add') return <AddFeature key={now.feature} {...s} start={now.feature} />;
+  if (now.kind === 'more_time') return <MoreTime {...s} />;
   if (now.kind === 'reads') return <MoreReads {...s} start={now.reads} />;
   const f = c.features.find((x) => x.key === now.feature);
   if (!f) return null;
@@ -53,95 +57,186 @@ const Waiting = () => <div className="fa-shimmer h-40 rounded-[18px]" aria-busy=
 
 /* ── Change package: pick, what changes, price ─────────────────────────────────── */
 
+const LEVEL_NAME: Record<LineLevel, string> = { starter: 'Starter', standard: 'Standard', complete: 'Complete' };
+type Choice = { id: string; name: string; staff: boolean; packs: PackageRow[]; send: { level: LineLevel } | { packageId: string } };
+/** One level for every service they have, their own custom package, or the staff package. */
+function choicesFor(c: CompanyPlan, list: PackageRow[]): Choice[] {
+  const live = list.filter((p) => p.state === 'live' || (p.level === 'custom' && p.state === 'draft')), lines = c.serviceLines ?? [];
+  const one = (p: PackageRow): Choice => ({ id: p.id, name: p.name, staff: p.level === 'staff', packs: [p], send: { packageId: p.id } });
+  return [
+    ...c.levels.map((level): Choice => { const packs = live.filter((p) => p.level === level && p.serviceLine !== null && lines.includes(p.serviceLine)); return { id: level, name: packs.length === 1 ? packName(packs[0]) : LEVEL_NAME[level], staff: false, packs, send: { level } }; }),
+    ...live.filter((p) => p.level === 'custom' && p.forOrg === c.organizationId).map(one),
+    ...live.filter((p) => p.level === 'staff').map(one),
+  ];
+}
+const lineKey = (p: PackageRow) => p.serviceLine ?? 'all';
+const priceOfPack = (p: PackageRow) => (p.charged === 'flat' && p.priceMinor !== null ? `${jmd(p.priceMinor)} a month` : perVehicle(p.priceMinor));
+/** In the free days, or stopped, they are on it but it isn't picked: it can be. */
+const isNowOn = (c: CompanyPlan, x: Choice) => !(c.trial || c.standing?.is === 'look_only' || hasStopped(c.stopsOn)) && x.packs.every((p) => c.lines.some((l) => l.packageId === p.id && l.current));
+
 function ChangePackage({ c, change, list, start, onClose, onDone }: Shared & { list: PackageRow[]; start?: string }) {
   const phone = useIsPhone();
-  const live = list.filter((p) => p.state === 'live').sort((a, b) => Number(a.staffOnly) - Number(b.staffOnly));
-  const isNow = (p: PackageRow) => p.id === c.package.id && c.package.current;
-  const [pick, setPick] = useState(start && live.some((p) => p.id === start) ? start : '');
+  const choices = choicesFor(c, list);
+  const [pick, setPick] = useState(choices.find((x) => x.packs.some((p) => p.id === start))?.id ?? '');
   const [step, setStep] = useState(pick ? 2 : 1);
-  const p = live.find((x) => x.id === pick) ?? null;
-  const [price, setPrice] = useState('');
-  const [min, setMin] = useState('');
+  const x = choices.find((y) => y.id === pick) ?? null;
+  const [typed, setTyped] = useState<Record<string, { price: string; min: string }>>({});
   const [why, setWhy] = useState('');
   const [bad, setBad] = useState<Record<string, string>>({});
   const { busy, error, fieldError, run, clear } = useBusy();
-  useEffect(() => { setPrice(fromMinor(p?.priceMinor)); setMin(fromMinor(p?.minChargeMinor)); setBad({}); }, [p?.id, p?.priceMinor, p?.minChargeMinor]);
-  const look = useLook<CompanyAnswer | null>(() => (pick && step > 1 ? change<CompanyAnswer>('company_package', { packageId: pick, stamp: c.stamp, preview: true }, c.organizationId) : Promise.resolve(null)), step > 1 ? pick : '');
-  const pm = toMinor(price), mm = toMinor(min);
-  const differs = p !== null && (pm !== p.priceMinor || mm !== p.minChargeMinor);
-  const bill = useMemo(() => totalWith(c.total, pm ?? null, mm ?? null, p?.features ?? []), [c.total, pm, mm, p]);
+  useEffect(() => { setTyped({}); setBad({}); }, [pick]);
+  const of = (p: PackageRow) => typed[lineKey(p)] ?? { price: fromMinor(p.priceMinor), min: fromMinor(p.minChargeMinor) };
+  const put = (p: PackageRow, v: Partial<{ price: string; min: string }>) => { setTyped({ ...typed, [lineKey(p)]: { ...of(p), ...v } }); setBad({}); };
+  const own = (x?.packs ?? []).filter((p) => toMinor(of(p).price) !== p.priceMinor || toMinor(of(p).min) !== p.minChargeMinor);
+  const wrong = own.some((p) => toMinor(of(p).price) === undefined || toMinor(of(p).min) === undefined);
+  const prices = own.length ? { prices: Object.fromEntries(own.map((p) => [lineKey(p), { priceMinor: toMinor(of(p).price), minChargeMinor: toMinor(of(p).min) }])) } : {};
+  // The sum is always the server's, for exactly the prices in the boxes. Typing waits for a pause.
+  const asking = x && step > 1 && !wrong ? JSON.stringify({ ...x.send, ...prices }) : '';
+  const [asked, setAsked] = useState('');
+  useEffect(() => { const t = window.setTimeout(() => setAsked(asking), step > 2 ? 400 : 0); return () => window.clearTimeout(t); }, [asking, step]);
+  const look = useLook<CompanyAnswer | null>(() => (asked ? change<CompanyAnswer>('company_package', { ...JSON.parse(asked), ...(asked.includes('"prices"') ? { why: 'Checking' } : {}), stamp: c.stamp, preview: true }, c.organizationId) : Promise.resolve(null)), asked);
+  const fresh = asked === asking && !wrong && !!look.data;
+  const [shown, setShown] = useState<CompanyAnswer | null>(null); // the last sum stays, dimmed, while the next one comes
+  useEffect(() => { if (look.data) setShown(look.data); }, [look.data]);
+  const name = x?.name ?? '';
   const save = () => {
+    if (!x) return;
     const b: Record<string, string> = {};
-    if (pm === undefined) b.price = BAD_MONEY;
-    if (mm === undefined) b.min = BAD_MONEY;
-    if (differs && !why.trim()) b.why = 'Say why it’s different.';
+    for (const p of x.packs) { if (toMinor(of(p).price) === undefined) b[`price${lineKey(p)}`] = BAD_MONEY; if (toMinor(of(p).min) === undefined) b[`min${lineKey(p)}`] = BAD_MONEY; }
+    if (own.length && !why.trim()) b.why = 'Say why it’s different.';
     setBad(b);
-    if (Object.keys(b).length || !p) return;
+    if (Object.keys(b).length) return;
     void run(async () => {
-      const out = await change<CompanyAnswer>('company_package', { packageId: p.id, stamp: c.stamp, ...(differs ? { priceMinor: pm, minChargeMinor: mm, why: why.trim() } : {}) }, c.organizationId);
-      toast.success(out.dueOn ? `${c.name} moves to ${p.name} from ${dayWords(out.dueOn)}` : `${c.name} is on ${p.name}`);
+      const out = await change<CompanyAnswer>('company_package', { ...x.send, stamp: c.stamp, ...(own.length ? { ...prices, why: why.trim() } : {}) }, c.organizationId);
+      toast.success(out.picked && out.startsOn ? `${name} is picked. It starts ${dayWords(out.startsOn)}` : out.dueOn ? `${c.name} moves to ${name} from ${dayWords(out.dueOn)}` : `${c.name} is on ${name}`);
       onDone();
     });
   };
-  const top = p ? (
+  const top = x ? (
     <div className="flex flex-wrap items-center gap-3">
       <CompanyAvatar id={c.organizationId} name={c.name} size={48} />
-      <MiniLid name={c.package.name} staffOnly={c.package.staffOnly} className="!min-h-[40px] !px-3.5 !text-[15px]" />
+      <MiniLid name={planName(c.package.name, c.lines)} staffOnly={c.package.staffOnly} custom={c.level === 'custom'} className="!min-h-[40px] !px-3.5 !text-[15px]" />
       <Icon name="arrow_forward" className="text-[22px]" />
-      <MiniLid name={p.name} staffOnly={p.staffOnly} className="!min-h-[40px] !px-3.5 !text-[15px]" />
+      <MiniLid name={name} staffOnly={x.staff} custom={x.packs[0]?.level === 'custom'} className="!min-h-[40px] !px-3.5 !text-[15px]" />
     </div>
   ) : null;
   const go = (n: number) => { clear(); setStep(n); };
-  const footer = step === 1 ? <Foot row={phone} other={phone ? null : <Button onClick={onClose}>Cancel</Button>} main={<Button kind="primary" disabled={!p} onClick={() => go(2)}>Next</Button>} />
+  const footer = step === 1 ? <Foot row={phone} other={phone ? null : <Button onClick={onClose}>Cancel</Button>} main={<Button kind="primary" disabled={!x} onClick={() => go(2)}>Next</Button>} />
     : step === 2 ? <Foot row other={<Button onClick={() => go(1)}>Back</Button>} main={<Button kind="primary" disabled={!look.data} onClick={() => go(3)}>Next</Button>} />
-    : <Foot row other={<Button disabled={busy} onClick={() => go(2)}>Back</Button>} main={<Button kind="primary" disabled={busy} onClick={save}>{busy ? 'Saving…' : `Put on ${p?.name}`}</Button>} />;
+    : <Foot row other={<Button disabled={busy} onClick={() => go(2)}>Back</Button>} main={<Button kind="primary" disabled={busy} onClick={save}>{busy ? 'Saving…' : `Put on ${name}`}</Button>} />;
   const lose = look.data ? mains(c, look.data.losses) : [], gain = look.data ? mains(c, look.data.gains) : [];
   return (
     <Pop title="Change package" phone="page" width={800} onClose={onClose} busy={busy} step={{ now: step, of: 3 }} footer={footer}>
       {step === 1 ? (
-        <div role="radiogroup" aria-label="Package" className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
-          {live.map((x) => {
-            const on = pick === x.id, here = isNow(x), n = mainOnly(c.features, x.features).length;
-            return (
-              <button key={x.id} type="button" role="radio" aria-checked={on} disabled={here} onClick={() => setPick(x.id)} className={cx('fa-card flex min-h-[110px] flex-col overflow-hidden text-left disabled:cursor-default', on && '!border-[#0d9488] ring-[3px] ring-[#0d9488]')}>
-                <MiniLid name={x.name} staffOnly={x.staffOnly} big className="w-full !rounded-none" />
-                <span className="flex flex-1 flex-col gap-2 p-4">
-                  <span className="text-[15px] font-bold text-[#0f172a]">{perCar(x.priceMinor)}</span>
-                  <span className="text-[14px] text-[#475569]">{many(n, 'feature')}</span>
-                  <span className="flex flex-wrap gap-1.5">{here ? <StateChip is="package" word="Now" /> : x.staffOnly ? <StateChip is="staff" /> : null}{on ? <StateChip is="on" word="Picked" /> : null}</span>
-                </span>
-              </button>
-            );
-          })}
-        </div>
+        <>
+          {c.levels.length ? null : <p className="flex items-start gap-2.5 rounded-[14px] bg-[#fffbeb] px-4 py-3 text-[#92400e]"><Icon name="info" />{(c.serviceLines ?? []).includes('rush_delivery') ? 'Delivery has no packages yet, so a company that has it can’t pay for each service.' : 'Starter, Standard and Complete show here once they are live for every service this company has.'}</p>}
+          <div role="radiogroup" aria-label="Package" className="grid gap-4 md:grid-cols-2 lg:grid-cols-4">
+            {choices.map((y) => {
+              const on = pick === y.id, here = isNowOn(c, y), n = new Set(y.packs.flatMap((p) => mainOnly(c.features, p.features))).size;
+              return (
+                <button key={y.id} type="button" role="radio" aria-checked={on} disabled={here} onClick={() => setPick(y.id)} className={cx('fa-card flex min-h-[110px] flex-col overflow-hidden text-left disabled:cursor-default', on && '!border-[#0d9488] ring-[3px] ring-[#0d9488]')}>
+                  <MiniLid name={y.name} staffOnly={y.staff} custom={y.packs[0]?.level === 'custom'} big className="w-full !rounded-none" />
+                  <span className="flex flex-1 flex-col gap-2 p-4">
+                    {y.packs.map((p) => <span key={p.id} className="text-[15px] font-bold text-[#0f172a]">{y.packs.length > 1 && p.serviceLine ? <span className="block text-[13px] font-semibold text-[#475569]">{SERVICE_NAME[p.serviceLine]}</span> : null}{priceOfPack(p)}</span>)}
+                    <span className="text-[14px] text-[#475569]">{many(n, 'feature')}</span>
+                    <span className="flex flex-wrap gap-1.5">{here ? <StateChip is="package" word="Now" /> : y.staff ? <StateChip is="staff" /> : null}{on ? <StateChip is="on" word="Picked" /> : null}</span>
+                  </span>
+                </button>
+              );
+            })}
+          </div>
+        </>
       ) : step === 2 ? (
         <>
           {top}
-          {look.error ? <Problem say={look.error} /> : !look.data ? <Waiting /> : (
-            <>
-              <div className="grid gap-4 md:grid-cols-2">
-                <div className={cx('space-y-3 rounded-[18px] p-4', lose.length ? 'bg-[#fff1f2]' : 'bg-[#f8fafc]')}><SmallHead>They lose</SmallHead>{lose.length ? <FeaturePills list={lose} /> : <p>Nothing</p>}</div>
-                <div className={cx('space-y-3 rounded-[18px] p-4', gain.length ? 'bg-[#ecfdf5]' : 'bg-[#f8fafc]')}><SmallHead>They gain</SmallHead>{gain.length ? <FeaturePills list={gain} /> : <p>Nothing new</p>}</div>
-              </div>
-              <WaitsBox waits={look.data.waitsFor} losses={look.data.losses} due={look.data.dueOn} />
-              {lose.length ? <SafeLine /> : null}
-            </>
-          )}
+          {look.error ? <Problem say={look.error} /> : !look.data ? <Waiting /> : <LoseAndGain lose={lose} gain={gain} out={look.data} />}
         </>
-      ) : p ? (
+      ) : x ? (
         <>
           {top}
           <div className="grid items-start gap-6 md:grid-cols-2">
-            <div className="space-y-4">
-              <MoneyField label="Price for each car, a month" value={price} onChange={(v) => { setPrice(v); setBad({}); }} error={bad.price ?? fieldError('priceMinor')} note={`Package price ${p.priceMinor === null ? 'not set yet' : perCar(p.priceMinor)}`} />
-              <MoneyField label="Smallest monthly charge" value={min} onChange={(v) => { setMin(v); setBad({}); }} error={bad.min ?? fieldError('minChargeMinor')} />
-              {differs ? <TextField label="Why a different price?" value={why} onChange={(v) => { setWhy(v); setBad({}); }} error={bad.why ?? fieldError('why')} /> : null}
+            <div className="space-y-5">
+              {x.packs.map((p) => (
+                <fieldset key={p.id} className="space-y-4">
+                  {x.packs.length > 1 && p.serviceLine ? <legend className="text-[16px] font-bold text-[#0f172a]">{SERVICE_NAME[p.serviceLine]}</legend> : null}
+                  <MoneyField label={p.charged === 'flat' ? 'Price, a month' : 'Price for each vehicle, a month'} value={of(p).price} onChange={(v) => put(p, { price: v })} error={bad[`price${lineKey(p)}`] ?? fieldError('priceMinor')} note={`Package price ${p.priceMinor === null ? 'not set yet' : priceOfPack(p)}`} />
+                  <MoneyField label="Smallest monthly bill" value={of(p).min} onChange={(v) => put(p, { min: v })} error={bad[`min${lineKey(p)}`] ?? fieldError('minChargeMinor')} />
+                </fieldset>
+              ))}
+              {own.length ? <TextField label="Why a different price?" value={why} onChange={(v) => { setWhy(v); setBad({}); }} error={bad.why ?? fieldError('why')} /> : null}
             </div>
-            <Bill total={bill} price={pm ?? null} min={mm ?? null} reads={c.extraReads} foot={<div className="mt-2">{look.data?.dueOn ? <StateChip is="waiting" word={`From ${dayWords(look.data.dueOn)}`} /> : <StateChip is="now" />}</div>} />
+            {look.error ? <Problem say={look.error} /> : shown?.then ? <div className={cx(!fresh && 'opacity-50')} aria-busy={!fresh}><Bill total={shown.then} reads={c.extraReads} foot={<div className="mt-2">{shown.picked && shown.startsOn ? <StateChip is="waiting" word={`From ${dayWords(shown.startsOn)}`} /> : shown.dueOn ? <StateChip is="waiting" word={`From ${dayWords(shown.dueOn)}`} /> : <StateChip is="now" />}</div>} /></div> : <Waiting />}
           </div>
           <Problem say={error} />
         </>
       ) : null}
+    </Pop>
+  );
+}
+function LoseAndGain({ lose, gain, out }: { lose: Named[]; gain: Named[]; out: CompanyAnswer }) {
+  return (
+    <>
+      <div className="grid gap-4 md:grid-cols-2">
+        <div className={cx('space-y-3 rounded-[18px] p-4', lose.length ? 'bg-[#fff1f2]' : 'bg-[#f8fafc]')}><SmallHead>They lose</SmallHead>{lose.length ? <FeaturePills list={lose} /> : <p>Nothing</p>}</div>
+        <div className={cx('space-y-3 rounded-[18px] p-4', gain.length ? 'bg-[#ecfdf5]' : 'bg-[#f8fafc]')}><SmallHead>They gain</SmallHead>{gain.length ? <FeaturePills list={gain} /> : <p>Nothing new</p>}</div>
+      </div>
+      <WaitsBox waits={out.waitsFor} losses={out.losses} due={out.dueOn} />
+      {lose.length ? <SafeLine /> : null}
+    </>
+  );
+}
+
+/* ── More time to choose, after the free days ─────────────────────────────────── */
+
+function MoreTime({ c, change, onClose, onDone }: Shared) {
+  const today = new Date().toLocaleDateString('en-CA', { timeZone: 'America/Jamaica' });
+  const after = [today, c.trial?.until ?? today].sort()[1];
+  const min = new Date(new Date(`${after}T12:00:00Z`).getTime() + 86_400_000).toISOString().slice(0, 10);
+  const [until, setUntil] = useState(''), [why, setWhy] = useState(''), [bad, setBad] = useState<{ until?: string; why?: string }>({});
+  const { busy, error, fieldError, run } = useBusy();
+  const save = () => {
+    const b = { ...(until >= min ? {} : { until: `Pick a day after ${dayWords(after)}.` }), ...(why.trim() ? {} : { why: 'Say why.' }) };
+    setBad(b);
+    if (Object.keys(b).length) return;
+    void run(async () => {
+      await change('company_more_time', { until, why: why.trim(), stamp: c.stamp }, c.organizationId);
+      toast.success(`${c.name} has until ${dayWords(until)}`);
+      onDone();
+    });
+  };
+  return (
+    <Pop title="Give more time" lead={<IconBadge icon="more_time" tone="teal" />} onClose={onClose} busy={busy} footer={<Foot row other={<Button disabled={busy} onClick={onClose}>Cancel</Button>} main={<Button kind="primary" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Give more time'}</Button>} />}>
+      <p>{`${c.name} can change things until the end of that day. Then it’s look only, until they choose a package.`}</p>
+      <DateField label="Until" min={min} value={until} onChange={(v) => { setUntil(v); setBad({}); }} error={bad.until ?? fieldError('until')} />
+      <TextField label="Why?" value={why} onChange={(v) => { setWhy(v); setBad({}); }} error={bad.why ?? fieldError('why')} />
+      <Problem say={error} />
+    </Pop>
+  );
+}
+
+/* ── Add a service, or take one off ───────────────────────────────────────────── */
+
+function ChangeLine({ c, change, kind, line, onClose, onDone }: Shared & { kind: 'line_add' | 'line_remove'; line: ServiceLine }) {
+  const phone = useIsPhone();
+  const adding = kind === 'line_add', action = adding ? 'company_line_add' : 'company_line_remove', service = SERVICE_NAME[line];
+  const look = useLook<CompanyAnswer>(() => change<CompanyAnswer>(action, { line, stamp: c.stamp, preview: true }, c.organizationId));
+  const { busy, error, run } = useBusy();
+  const save = () => void run(async () => {
+    const out = await change<CompanyAnswer>(action, { line, stamp: c.stamp }, c.organizationId);
+    toast.success(out.dueOn ? `${service} ${adding ? 'is added' : 'comes off'} from ${dayWords(out.dueOn)}` : adding ? `${service} is added` : `${service} is off`);
+    onDone();
+  });
+  const d = look.data;
+  return (
+    <Pop title={adding ? `Add ${service}?` : `Take off ${service}?`} phone="page" width={800} lead={<span className="flex items-center gap-2"><IconBadge icon={SERVICE_ICON[line]} tone={adding ? 'teal' : 'rose'} /><CompanyAvatar id={c.organizationId} name={c.name} size={48} /></span>} onClose={onClose} busy={busy}
+      footer={<Foot row={phone} other={<Button disabled={busy} onClick={onClose}>{adding ? 'Cancel' : `Keep ${service}`}</Button>} main={<Button kind={adding ? 'primary' : 'dangerSolid'} disabled={busy || !d} onClick={save}>{busy ? 'Saving…' : adding ? `Add ${service}` : 'Take it off'}</Button>} />}>
+      {look.error ? <Problem say={look.error} /> : !d ? <Waiting /> : (
+        <div className="grid items-start gap-6 md:grid-cols-[minmax(0,1.2fr)_minmax(0,1fr)]">
+          <div className="space-y-5"><LoseAndGain lose={mains(c, d.losses)} gain={mains(c, d.gains)} out={d} /></div>
+          {d.then ? <Bill title="What it will come to" total={d.then} reads={c.extraReads} /> : null}
+        </div>
+      )}
+      <Problem say={error} />
     </Pop>
   );
 }
@@ -200,10 +295,10 @@ function AddFeature({ c, change, start, onClose, onDone, to }: Shared & { start?
         <>
           {comes.length ? <div className="space-y-2.5 rounded-[18px] bg-[#eef2ff] p-4"><p className="flex items-center gap-2 font-bold text-[#0f172a]"><Icon name="link" />Comes with it</p><FeaturePills list={comes} /></div> : null}
           {blocked ? <Problem say={`${blocked.name} is taken away from everyone. Bring it back in Features first.`} /> : null}
-          {f.why === 'service' ? <p className="flex items-start gap-2.5 rounded-[14px] bg-[#fffbeb] px-4 py-3 text-[#92400e]"><Icon name="info" />This company isn’t set up for Rental yet. Turn that on in its service lines too.</p> : null}
+          {f.why === 'service' ? <p className="flex items-start gap-2.5 rounded-[14px] bg-[#fffbeb] px-4 py-3 text-[#92400e]"><Icon name="info" />This company isn’t set up for Rental yet. Add Rental to its services too.</p> : null}
           <Choices label="How" value={how} onChange={setHow} options={[{ id: 'extra', label: 'As an extra', icon: 'add_circle' }, { id: 'free', label: 'Give free', icon: 'redeem' }]} />
           {how === 'extra' ? (
-            <div className="grid gap-4 md:grid-cols-2">{all.map((x) => <MoneyField key={x.key} label={`${x.name}${x.chargedBy === 'company' ? '' : x.chargedBy === 'card' ? ', each card' : x.chargedBy === 'car' ? ', each car' : ', each tracked car'}, a month`} value={priceOf(x)} onChange={(v) => { setPrices({ ...prices, [x.key]: v }); setBad({}); }} error={bad[x.key]} />)}</div>
+            <div className="grid gap-4 md:grid-cols-2">{all.map((x) => <MoneyField key={x.key} label={`${x.name}${CHARGE[x.chargedBy].field}, a month`} value={priceOf(x)} onChange={(v) => { setPrices({ ...prices, [x.key]: v }); setBad({}); }} error={bad[x.key]} />)}</div>
           ) : (
             <div className="space-y-4">
               <Choices label="Free until" value={end} onChange={setEnd} options={[{ id: 'date', label: 'Until a day', icon: 'event' }, { id: 'none', label: 'No end date', icon: 'all_inclusive' }]} />

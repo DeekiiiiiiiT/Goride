@@ -364,9 +364,9 @@ export function VehiclesPage({
           }
 
           const matchesSearch = 
-            vehicle.model.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            (vehicle.model || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
             (vehicle.make || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
-            vehicle.licensePlate.toLowerCase().includes(searchQuery.toLowerCase()) ||
+            (vehicle.licensePlate || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
             (vehicle.vin || '').toLowerCase().includes(searchQuery.toLowerCase()) ||
             (vehicle.currentDriverName || '').toLowerCase().includes(searchQuery.toLowerCase());
 
