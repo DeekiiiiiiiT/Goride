@@ -852,12 +852,91 @@ Deno.test("R9-1: a book with no page copies is downloaded and opened ONCE for th
   // Four pages, two claimed batches, one book: one download and one parse for the whole run.
   assertEquals(bookReads, [BOOK_KEY], "the stored book is downloaded once per run however many pages");
   assertEquals(opened, 1, "the book is opened (parsed) once per run, never per page");
-  // The page AND the page above both come from that one cutter: 4 above 3, 5 above 4, 6 above 5, 7 above 6.
-  assertEquals(cuts, [4, 3, 5, 4, 6, 5, 7, 6]);
+  // Page 3 is cut only for its text. Each later page's own page above is the page just read, so it is never cut again.
+  assertEquals(cuts, [4, 3, 5, 6, 7]);
   assertEquals(abovePages, [3, 4, 5, 6], "the page above is cut, not downloaded, and its text is sent");
   assertEquals([...new Set(puts)].sort(), [3, 4, 5, 6, 7].map(pageKey), "each cut page is saved as its own copy, the page above included");
   assertEquals(db.finished.length, 4);
   assertEquals(db.finished.every((f) => f.status === "done"), true);
+});
+
+/** A run over `pages` where each page takes `seconds`; `low` says when the computing time is nearly used. */
+async function computingRun(pages: number[], opts: { seconds?: number; low?: (read: number) => boolean; docType?: string; maxPages?: number; startMs?: number } = {}) {
+  const db = new FakeDb(pages);
+  db.manuals.set(MANUAL_ID, manual(opts.docType ? { doc_type: opts.docType } : {}));
+  const claims: number[] = [];
+  const claim = db.claimPages.bind(db);
+  db.claimPages = async (limit: number) => {
+    claims.push(limit);
+    return await claim(limit);
+  };
+  const locks: number[] = [];
+  const time = clock(opts.startMs);
+  const began = time.now().getTime();
+  db.tryAcquireWorkerLease = async (_holder?: string, until?: string) => {
+    locks.push((Date.parse(until!) - began) / 1000);
+    return true;
+  };
+  let read = 0;
+  const result = await runMaintenanceManualWorker({
+    now: time.now,
+    jobDb: db,
+    store: { head: async () => ({ size: 3 }), read: async () => new Uint8Array([1, 2, 3]), put: async () => {} },
+    readPage: async () => {
+      read += 1;
+      time.advance((opts.seconds ?? 1) * 1000);
+      return { raw: ONE_ROW_ANSWER, reader: "deepseek" };
+    },
+    computingTimeLow: () => opts.low?.(read) ?? false,
+    maxPages: opts.maxPages,
+    checkGuards: async () => {},
+    model: "test-model",
+  });
+  return { db, result, claims, locks };
+}
+
+Deno.test("computing time: when it is nearly used no other page is claimed, and the page in hand is finished", async () => {
+  const { db, result, claims } = await computingRun([1, 2, 3, 4, 5], { low: (read) => read >= 2 });
+  assertEquals(db.finished.map((f) => f.status), ["done", "done"]);
+  assertEquals(db.queue.length, 3, "the other pages were never claimed, so nothing holds them up");
+  assertEquals(claims, [1, 1], "one page at a time");
+  assertEquals([result.stopped, result.spent], ["time", true]);
+});
+
+Deno.test("computing time: a run stops after its most pages even without a warning", async () => {
+  const { db, result } = await computingRun([1, 2, 3, 4, 5], { maxPages: 4 });
+  assertEquals([db.finished.length, result.stopped, result.spent], [4, "time", true]);
+});
+
+Deno.test("computing time: a short run of pages leaves the next minute's run to the other jobs", async () => {
+  const { db, result, locks } = await computingRun([1, 2, 3]);
+  assertEquals(result.spent, true);
+  assertEquals(db.calls.filter((c) => c.name === "release").length, 1);
+  assertEquals(locks, [120, 100], "the lock is kept past the next minute's run and is free for the one after");
+});
+
+Deno.test("computing time: a run as long as a minute, and a run of a page or two, let the lock go", async () => {
+  // Two pages of 35 seconds: the next minute's run has already done the other jobs beside it.
+  const long = await computingRun([1, 2, 3], { seconds: 35, low: (read) => read >= 2 });
+  assertEquals([long.result.spent, long.locks], [true, [120]]);
+  const few = await computingRun([1, 2]);
+  assertEquals([few.result.spent, few.result.stopped, few.locks], [false, null, [120]]);
+});
+
+Deno.test("computing time: while many pages wait, the empty pages still get their look every ten minutes", async () => {
+  const looked = async (minute: number) => {
+    const { db } = await computingRun([1, 2, 3, 4, 5], { startMs: Date.UTC(2026, 10, 27, 12, minute, 0) });
+    return [db.finished.length, db.measureLimit === EMPTY_MEASURE_PER_RUN];
+  };
+  assertEquals(await looked(2), [5, false]);
+  assertEquals(await looked(4), [2, true]);
+  assertEquals(await looked(15), [2, true], "runs every second minute always meet one of the two minutes");
+});
+
+Deno.test("computing time: pages put away unread cost nothing, so the run goes on to all of them", async () => {
+  const { db, result } = await computingRun([1, 2, 3, 4, 5], { docType: "navigation", maxPages: 2 });
+  assertEquals(db.finished.map((f) => f.status), ["skipped", "skipped", "skipped", "skipped", "skipped"]);
+  assertEquals([result.spent, result.stopped], [false, null]);
 });
 
 Deno.test("R9-1: a book that cannot be downloaded gives the page back, it is never failed for storage", async () => {

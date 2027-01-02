@@ -1,7 +1,7 @@
 import { assertEquals } from "jsr:@std/assert@1";
 import { PDFDocument, PDFName, PDFString } from "npm:@cantoo/pdf-lib@2.11.1";
 import { buildManualPagePrompt } from "./maintenance_manual_prompt.ts";
-import { pageHasInterval, readPageText, replacementSentences } from "./maintenance_manual_text.ts";
+import { pageHasInterval, readPageText, replacementSentences, withoutFontFiles } from "./maintenance_manual_text.ts";
 
 /** Honda MLA-G001 page 24, as the app's own reader gets it: an upright table heading, then the request in words. */
 const HONDA_PAGE_24 = "自 家 用\n1\nか\n月\n6\nか\n月\n日\n常\n点\n検\n12\nか\n月\nご\nと\n24\nか\n月\nご\nと\nブレーキホース交換についてのお願い\n" +
@@ -59,4 +59,42 @@ async function japanesePage(codes: number[]): Promise<Uint8Array> {
 
 Deno.test("a Japanese page whose font does not name its characters is read, not taken for a blank page", async () => {
   assertEquals(await readPageText(await japanesePage([843, 845, 847])), "あいう");
+});
+
+Deno.test("only a composite font's file is left out of the text, and the page itself is not changed", async () => {
+  const doc = await PDFDocument.create();
+  const page = doc.addPage([420, 595]);
+  const c = doc.context;
+  const info = (file: string) => {
+    const made = c.obj({ Type: "FontDescriptor", FontName: "Made-Up", Flags: 4, FontBBox: [0, 0, 1000, 1000], ItalicAngle: 0, Ascent: 800, Descent: -200, CapHeight: 700, StemV: 80 });
+    made.set(PDFName.of(file), c.register(c.stream("not a font")));
+    return c.register(made);
+  };
+  const map = "/CIDInit /ProcSet findresource begin 12 dict begin begincmap 1 begincodespacerange <0000> <FFFF> endcodespacerange " +
+    "3 beginbfchar <0001> <30AA> <0002> <FE11> <0003> <FE13> endbfchar endcmap end end";
+  const child = c.obj({ Type: "Font", Subtype: "CIDFontType2", BaseFont: "Made-Up", FontDescriptor: info("FontFile2"), DW: 1000 });
+  child.set(PDFName.of("CIDSystemInfo"), c.obj({ Registry: PDFString.of("Adobe"), Ordering: PDFString.of("Identity"), Supplement: 0 }));
+  const composite = c.obj({ Type: "Font", Subtype: "Type0", BaseFont: "Made-Up", Encoding: "Identity-H", DescendantFonts: [c.register(child)], ToUnicode: c.register(c.stream(map)) });
+  const simple = c.obj({ Type: "Font", Subtype: "Type1", BaseFont: "Made-Up", FontDescriptor: info("FontFile") });
+  page.node.setFontDictionary(PDFName.of("F1"), c.register(composite));
+  page.node.setFontDictionary(PDFName.of("F2"), c.register(simple));
+  page.node.set(PDFName.of("Contents"), c.register(c.stream("BT /F1 12 Tf 50 500 Td <000100020003> Tj ET")));
+  const bytes = await doc.save({ useObjectStreams: false });
+  const before = bytes.slice();
+  const files = (pdf: Uint8Array) => new TextDecoder("latin1").decode(pdf).match(/\/FontFile\d?/g);
+  assertEquals(files(bytes)?.sort(), ["/FontFile", "/FontFile2"]);
+
+  const light = withoutFontFiles(bytes);
+  assertEquals(light.length, bytes.length, "nothing in the file moves");
+  assertEquals(files(light), ["/FontFile"], "a simple font may need its file to say which character is which");
+  // Marks in their upright form are the same marks.
+  assertEquals(await readPageText(bytes), "オ、：");
+  assertEquals(bytes, before, "the page that is saved and sent to the reader keeps its fonts");
+});
+
+Deno.test("the same page's text is worked out once", async () => {
+  const page = await japanesePage([843]);
+  const first = readPageText(page);
+  assertEquals(readPageText(page) === first, true);
+  assertEquals(await first, "あ");
 });

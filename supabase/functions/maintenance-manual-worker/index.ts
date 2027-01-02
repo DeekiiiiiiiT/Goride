@@ -50,6 +50,7 @@ import { addBookVehicle, missingVehiclesOf, type MissingProposal } from "../_fle
 import { readPageText } from "../_fleet-server/maintenance_manual_text.ts";
 import { runUnsurePass, type UnsureResult } from "../_fleet-server/maintenance_manual_unsure.ts";
 import { type ReplaceResult, runReplacePass } from "../_fleet-server/maintenance_manual_replace.ts";
+import { computingTimeLow } from "../_shared/computingTime.ts";
 import { withErrorReports } from "../_shared/reportServerError.ts";
 import {
   PageNotSavedError,
@@ -127,6 +128,7 @@ Deno.serve(withErrorReports("maintenance-manual-worker", async (req) => {
       // DeepSeek run, and the other way round). Each page re-checks its own provider anyway.
       checkGuards: () => checkProviderGuards(settings.manual_reader),
       model: MANUAL_READ_MODEL,
+      computingTimeLow,
     });
 
     console.log(
@@ -140,6 +142,10 @@ Deno.serve(withErrorReports("maintenance-manual-worker", async (req) => {
           stopped: result.stopped,
         }),
     );
+
+    // Reading pages and the jobs below each use most of a worker's computing time. Together they ran past it, and the
+    // killed run held up the reader for three minutes (2 Jan 2027: 21 of 22 reading runs). The next minute's run does them.
+    if (result.spent) return json({ success: true, reader: settings.manual_reader, ...result });
 
     // A car added or changed in the catalogue picks up the books that cover it. Its own try: a car problem never
     // hides the pages' result, and a page problem never stops the cars.
@@ -156,7 +162,7 @@ Deno.serve(withErrorReports("maintenance-manual-worker", async (req) => {
     // 6 Dec Batch A (A4): place a couple of listed books' WAITING values again with today's rules (draft rows only,
     // no page read, no model call). Its own try and its own 15 s, so it never starves the readers or the decide step.
     let replace: ReplaceResult | { error: string } | null = null;
-    if (settings.auto_approve) {
+    if (settings.auto_approve && !computingTimeLow()) {
       try {
         replace = await runReplacePass(
           { supabase, retick: (book) => retickDrafts(supabase, book) },
@@ -188,7 +194,7 @@ Deno.serve(withErrorReports("maintenance-manual-worker", async (req) => {
       // Claude review R-E2: the pass can add cars, so it follows the same switch as the decide step (Roam's rule).
       versions = !settings.auto_approve
         ? { books: [], books_left: 0, stopped: "switch off" }
-        : left < 25_000
+        : left < 25_000 || computingTimeLow()
         ? { books: [], books_left: 0, stopped: "time" }
         : await runVersionPagePass(
           {
@@ -231,7 +237,7 @@ Deno.serve(withErrorReports("maintenance-manual-worker", async (req) => {
     try {
       const left = startedAt + 115_000 - Date.now();
       const quoteStore = store;
-      if (left >= 35_000 && quoteStore) {
+      if (left >= 35_000 && quoteStore && !computingTimeLow()) {
         quotes = await runQuotePass(
           {
             supabase,
@@ -262,7 +268,7 @@ Deno.serve(withErrorReports("maintenance-manual-worker", async (req) => {
     // that finished a book's last page, so a book that has just been read is decided at once. Its own try: a decide
     // problem never hides the pages' result, and the next minute's run picks the book up again.
     let decide: Awaited<ReturnType<typeof decideReadyBooks>> | { error: string } | null = null;
-    if (settings.auto_approve) {
+    if (settings.auto_approve && !computingTimeLow()) {
       // R9-1: the decide step's own page reads follow the worker's rule — the saved one-page copy first, and the book
       // downloaded and opened ONCE (its one cutter) only for a page that has no copy yet. R5-04: these helpers are
       // imported, so a second read can never fail on a reference that only production reaches.
@@ -320,7 +326,7 @@ Deno.serve(withErrorReports("maintenance-manual-worker", async (req) => {
     // walk's own per-book decide, so it takes the same ONE decide lock: the two can never write at the same time.
     // Bounded on purpose: DECIDE_SELF_BOOKS books (3), DECIDE_SELF_ROWS values a book, one book a call.
     let selfDecide: Awaited<ReturnType<typeof decideSelfBooks>> | { error: string } | null = null;
-    if (settings.auto_approve) {
+    if (settings.auto_approve && !computingTimeLow()) {
       try {
         selfDecide = await decideSelfBooks(
           {
@@ -346,7 +352,7 @@ Deno.serve(withErrorReports("maintenance-manual-worker", async (req) => {
     // for the owner. "dry" (the default) only writes what it would do to mm_final_log. Same switch as the decide steps;
     // saved one-page copies only for its judge read. Its own try: a problem here never hides the rest of the run.
     let final: FinalPassResult | { error: string } | null = null;
-    if (settings.auto_approve && settings.final_check !== "off") {
+    if (settings.auto_approve && !computingTimeLow() && settings.final_check !== "off") {
       try {
         const left = startedAt + 130_000 - Date.now();
         const finalStore = store;
@@ -383,7 +389,7 @@ Deno.serve(withErrorReports("maintenance-manual-worker", async (req) => {
     // set-aside values name that Dominion's catalogue lacks (G2). Same switch as Plan F; each has its own off/dry/on.
     // Own tries: a problem here never hides the rest of the run.
     let finalRules: RulePassResult | { error: string } | null = null;
-    if (settings.auto_approve && settings.final_rules !== "off" && store) {
+    if (settings.auto_approve && !computingTimeLow() && settings.final_rules !== "off" && store) {
       try {
         const left = startedAt + 130_000 - Date.now();
         if (left >= 35_000) {
@@ -420,7 +426,7 @@ Deno.serve(withErrorReports("maintenance-manual-worker", async (req) => {
     // Wording on a service line that nobody has explained yet: two readers say what it means, and only agreement counts.
     // Until then the line reaches no car. Its own try, like the passes around it.
     let conditions: ConditionResult | { error: string } | null = null;
-    if (settings.auto_approve && store) {
+    if (settings.auto_approve && !computingTimeLow() && store) {
       try {
         const wordStore = store;
         const wordBooks = new Map<string, ManualBookRun>();
@@ -448,7 +454,7 @@ Deno.serve(withErrorReports("maintenance-manual-worker", async (req) => {
       }
     }
     let finalCars: CarPassResult | { error: string } | null = null;
-    if (settings.auto_approve && settings.final_cars !== "off") {
+    if (settings.auto_approve && !computingTimeLow() && settings.final_cars !== "off") {
       try {
         const left = startedAt + 130_000 - Date.now();
         if (left >= 20_000) {
@@ -475,7 +481,7 @@ Deno.serve(withErrorReports("maintenance-manual-worker", async (req) => {
     // nothing -> both answers are kept and the value waits for a person. Saved page copies only; the try is counted
     // before the read. Follows Roam's rule switch like the decide steps.
     let unsure: UnsureResult | { error: string } | null = null;
-    if (settings.auto_approve && store) {
+    if (settings.auto_approve && !computingTimeLow() && store) {
       try {
         unsure = await runUnsurePass(
           {

@@ -122,6 +122,10 @@ export type ManualWorkerDeps = {
   minPageTimeMs?: number;
   maxPerRound?: number;
   maxAttempts?: number;
+  /** True when this worker's computing time is nearly used: no new page is started. */
+  computingTimeLow?: () => boolean;
+  /** At most this many pages a run. */
+  maxPages?: number;
 };
 
 export type ManualWorkerResult = {
@@ -131,6 +135,8 @@ export type ManualWorkerResult = {
   rowsWritten: number;
   /** Plain reason the run stopped early (paused / budget / time), for the route's answer. */
   stopped: string | null;
+  /** This worker has spent its computing time on pages: the caller leaves its other work to the next minute's run. */
+  spent: boolean;
 };
 
 /** The whole run stays inside this, and the edge call has time left to answer. */
@@ -139,7 +145,24 @@ export const MANUAL_RUN_BUDGET_MS = 90_000;
 export const MANUAL_MIN_PAGE_TIME_MS = 50_000;
 const WORKER_LEASE_SECONDS = 120;
 const PAGE_LEASE_SECONDS = 180;
-const MAX_PER_ROUND = 3;
+/** One page at a time: a run that is killed then holds up the page it was on and no other. */
+const MAX_PER_ROUND = 1;
+/**
+ * The worker's 2 seconds of computing time cover its start (about 0.2 s) and everything it does. After this many pages too
+ * little is left for the other jobs of a run, so they wait for the next minute's run.
+ */
+export const PAGES_BEFORE_OTHER_WORK_WAITS = 3;
+/** A run stops here even when no warning came. */
+export const MAX_PAGES_PER_RUN = 10;
+/**
+ * While pages wait, every run would be a run of pages only, and the empty pages would never get their second look. In these
+ * two minutes of every ten a run reads a page or two and then looks at the empty ones.
+ */
+const isEmptyPagesTurn = (at: Date) => at.getUTCMinutes() % 10 === 4 || at.getUTCMinutes() % 10 === 5;
+/** A run that did pages only keeps the reader's lock this long, so that the next minute's run does the other jobs. */
+const OTHER_WORK_TURN_SECONDS = 100;
+/** A run this long has already had the next minute's run beside it. */
+const NEXT_RUN_SECONDS = 62;
 const BUDGET_RETRY_MS = 60 * 60 * 1000;
 const DEFAULT_MAX_ATTEMPTS = 3;
 const PAGE_CACHE_CONTROL = "private, no-store";
@@ -156,7 +179,8 @@ export const MAX_STUCK_UPLOADS_PER_RUN = 5;
 export const STUCK_UPLOAD_REASON =
   "The upload did not finish: the book's file never arrived. Upload the book again.";
 
-type PageOutcome = { read: boolean; failed: boolean; rows: number; stopRun: boolean; stopped?: string };
+/** `untouched`: the page was put away without opening it, so it cost no computing time. */
+type PageOutcome = { read: boolean; failed: boolean; rows: number; stopRun: boolean; stopped?: string; untouched?: boolean };
 
 /**
  * R9-1: the stored book a run opens, at most once. `bytes` is the one download, `cut` the one PDF parse made from it —
@@ -272,6 +296,8 @@ type WorkerCache = {
   books: Map<string, ManualBookRun>;
   categories: { rows: CategoryRow[] };
   versions: Map<string, SpecVersion[]>;
+  /** The page read last. It is often the page above the next one, and its text is then already known. */
+  last?: { manualId: string; pageNo: number; pdf: Uint8Array };
 };
 
 /**
@@ -288,6 +314,7 @@ async function pageAboveText(
 ): Promise<string> {
   const read = deps.pageText;
   if (!read) return "";
+  if (cache.last?.manualId === manual.id && cache.last.pageNo === pageNo) return await read(cache.last.pdf);
   const copy = await cachedPagePdf(store, manual.id, pageNo);
   if (copy) return await read(copy);
   const pagePdf = await cutPageFromBook({
@@ -419,7 +446,7 @@ export async function emptyPagesPass(
   let wholeBook: { manualId: string; cut: ((pageNo: number) => Promise<Uint8Array>) | null } | null = null;
   const toMeasure = await deps.jobDb.listEmptyPagesToMeasure(deps.maxEmptyMeasure ?? EMPTY_MEASURE_PER_RUN);
   for (const page of toMeasure) {
-    if (deps.now().getTime() - opts.started >= opts.budget - 10_000) break;
+    if (deps.now().getTime() - opts.started >= opts.budget - 10_000 || deps.computingTimeLow?.()) break;
     let words = false;
     let later = false;
     try {
@@ -489,7 +516,7 @@ export async function emptyPagesPass(
   const toRead = await deps.jobDb.listEmptyPagesToReread(deps.maxEmptyRereads ?? EMPTY_REREADS_PER_RUN);
   for (const page of toRead) {
     const left = opts.budget - (deps.now().getTime() - opts.started);
-    if (left < opts.minPageTime) break;
+    if (left < opts.minPageTime || deps.computingTimeLow?.()) break;
     const reader = otherReaderName(page.reader, deps.readerChoice ?? "deepseek");
     if (deps.checkGuardsForReader) {
       try {
@@ -578,13 +605,16 @@ export async function runMaintenanceManualWorker(deps: ManualWorkerDeps): Promis
   const heldUntil = new Date(started + WORKER_LEASE_SECONDS * 1000).toISOString();
   const got = await deps.jobDb.tryAcquireWorkerLease(runId, heldUntil);
   if (!got) {
-    return { skipped: true, pagesRead: 0, pagesFailed: 0, rowsWritten: 0, stopped: null };
+    return { skipped: true, pagesRead: 0, pagesFailed: 0, rowsWritten: 0, stopped: null, spent: false };
   }
 
   let pagesRead = 0;
   let pagesFailed = 0;
   let rowsWritten = 0;
   let stopped: string | null = null;
+  const maxPages = deps.maxPages ?? (isEmptyPagesTurn(deps.now()) ? PAGES_BEFORE_OTHER_WORK_WAITS - 1 : MAX_PAGES_PER_RUN);
+  let pagesStarted = 0;
+  const spent = () => pagesStarted >= PAGES_BEFORE_OTHER_WORK_WAITS || deps.computingTimeLow?.() === true;
 
   try {
     await deps.jobDb.sweepStuck();
@@ -604,7 +634,7 @@ export async function runMaintenanceManualWorker(deps: ManualWorkerDeps): Promis
         // Step 6 item 3: the run still says it happened, and why: a paused or over-budget reader must not look like a
         // worker that stopped running.
         await deps.jobDb.saveBeat("budget", 0, 0).catch(() => {});
-        return { skipped: false, pagesRead: 0, pagesFailed: 0, rowsWritten: 0, stopped: "budget" };
+        return { skipped: false, pagesRead: 0, pagesFailed: 0, rowsWritten: 0, stopped: "budget", spent: false };
       }
       throw err;
     }
@@ -618,6 +648,10 @@ export async function runMaintenanceManualWorker(deps: ManualWorkerDeps): Promis
     };
 
     while (deps.now().getTime() - started < budget) {
+      if (pagesStarted >= maxPages || deps.computingTimeLow?.()) {
+        stopped = "time";
+        break;
+      }
       const pages = await deps.jobDb.claimPages(maxPerRound, PAGE_LEASE_SECONDS);
       if (!pages.length) break;
 
@@ -634,6 +668,7 @@ export async function runMaintenanceManualWorker(deps: ManualWorkerDeps): Promis
         }
 
         const outcome = await processPage(deps, page, cache);
+        if (!outcome.untouched) pagesStarted += 1;
         if (outcome.read) pagesRead += 1;
         if (outcome.failed) pagesFailed += 1;
         rowsWritten += outcome.rows;
@@ -659,7 +694,9 @@ export async function runMaintenanceManualWorker(deps: ManualWorkerDeps): Promis
     // measures them (free, the page's own text) and reads the plausible ones once more with the other reader. It shares
     // this run's budget, so the edge call never grows past the 90 s it already had.
     try {
-      const empty = await emptyPagesPass(deps, { started, budget, minPageTime });
+      const empty = spent()
+        ? { measured: 0, rereads: 0, rows: 0, stopped: null }
+        : await emptyPagesPass(deps, { started, budget, minPageTime });
       pagesRead += empty.rereads;
       rowsWritten += empty.rows;
       if (empty.stopped && !stopped) stopped = empty.stopped;
@@ -670,13 +707,18 @@ export async function runMaintenanceManualWorker(deps: ManualWorkerDeps): Promis
       console.error("[maintenance-manual-worker] empty-page pass failed", err);
     }
 
-    const result = { skipped: false, pagesRead, pagesFailed, rowsWritten, stopped };
+    const result = { skipped: false, pagesRead, pagesFailed, rowsWritten, stopped, spent: spent() };
     // Step 6 item 3: the health card needs to know when the worker last finished, and in what state.
     await deps.jobDb.saveBeat(result.stopped, pagesRead, pagesFailed).catch((err) =>
       console.error("[maintenance-manual-worker] heartbeat not saved", err));
     return result;
   } finally {
     await deps.jobDb.releaseWorkerLease(runId).catch(() => {});
+    const ran = deps.now().getTime() - started;
+    if (spent() && ran < NEXT_RUN_SECONDS * 1000) {
+      const turn = new Date(started + OTHER_WORK_TURN_SECONDS * 1000).toISOString();
+      await deps.jobDb.tryAcquireWorkerLease(runId, turn).catch(() => false);
+    }
   }
 }
 
@@ -697,13 +739,13 @@ async function processPage(
   }
   if (manual.status === "stopped" || manual.status === "rejected") {
     await deps.jobDb.finishPage(page.id, "skipped", null, null);
-    return { read: false, failed: false, rows: 0, stopRun: false };
+    return { read: false, failed: false, rows: 0, stopRun: false, untouched: true };
   }
   // A navigation / multimedia book holds no maintenance values: its pages are skipped without a reader call, so no AI
   // page is ever spent on one and nothing can be written from it to a car (BU-ENG-23).
   if (manual.doc_type === "navigation") {
     await deps.jobDb.finishPage(page.id, "skipped", null, null);
-    return { read: false, failed: false, rows: 0, stopRun: false };
+    return { read: false, failed: false, rows: 0, stopRun: false, untouched: true };
   }
   if (!deps.store) {
     await deps.jobDb.requeueGiveBack(page.id, new Date(now.getTime() + BUDGET_RETRY_MS).toISOString());
@@ -782,6 +824,7 @@ async function processPage(
   const pageAbove = isOwnersManual && page.page_no > 1 && deps.pageText
     ? await pageAboveText(store, deps, cache, manual, page.page_no - 1).catch(() => "")
     : "";
+  cache.last = { manualId: manual.id, pageNo: page.page_no, pdf: pagePdf };
   const prompt = isOwnersManual
     ? buildSpecsPagePrompt({
       pageNo: page.page_no,

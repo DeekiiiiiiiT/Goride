@@ -486,6 +486,7 @@ jobs:
           deno test --no-check --allow-env --allow-read --allow-net
           supabase/functions/_fleet-server/maintenance_manual_pdf_pieces.test.ts
           supabase/functions/_fleet-server/maintenance_manual_worker.test.ts
+          supabase/functions/_fleet-server/maintenance_manual_sentences.test.ts
           supabase/functions/_fleet-server/maintenance_manual_library_sections.test.ts
           supabase/functions/_fleet-server/week_seal_log.test.ts
           supabase/functions/_fleet-server/week_seal_http.test.ts
