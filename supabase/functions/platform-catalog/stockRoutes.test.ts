@@ -40,6 +40,13 @@ Deno.test("answers are kept 30 seconds at most, and pass the right question on",
   assertEquals(calls[5].args, { p_place: "abc", p_query: null, p_car: null, p_year: null, p_label: false, p_after: 0 });
 });
 
+Deno.test("a shop's parts for one's own vehicle, and the one tapped", async () => {
+  const { get, calls } = setup(), args = { p_place: "abc", p_query: null, p_car: null, p_year: null, p_label: false, p_after: 0, p_item: null };
+  for (const q of ["", `&variant=${P}&year=2017&label=1&q=pads&item=${P}&after=50`, "&item=x"]) { const r = await get(`/shops/abc/parts?mine=1${q}`); assertEquals(r.status, 200); await r.body?.cancel(); }
+  assertEquals(calls, [{ fn: "plug_shop_parts", args }, { fn: "plug_shop_parts", args: { p_place: "abc", p_query: "pads", p_car: P, p_year: 2017, p_label: true, p_after: 50, p_item: P } }, { fn: "plug_shop_parts", args }]);
+  const gone = await setup({ plug_shop_parts: null }).get("/shops/abc/parts?mine=1"); assertEquals(gone.status, 404); await gone.body?.cancel();
+});
+
 Deno.test("not found, too many, and broken: one plain sentence each", async () => {
   for (const path of [`/parts/${P}`, `/parts/${P}/shops`, "/shops/abc", "/shops/abc/parts"]) {
     const r = await setup({ plug_part: null, plug_part_shops: null, plug_shop: null, plug_find: null }).get(path); assertEquals([path, r.status], [path, 404]); await r.body?.cancel();

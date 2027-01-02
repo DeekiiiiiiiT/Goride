@@ -53,7 +53,8 @@ export function ShopPage({ spot, pack }: { spot: Spot; pack: Pack | null }) {
   const stocked = useAsk<{ shop?: Shop }>(sells ? `/shops/${encodeURIComponent(id)}` : null); const works = useAsk<{ garage?: Garage }>(garage ? `/shops/${encodeURIComponent(id)}/services` : null); const does = works.data?.garage;
   // A mechanic that sells no parts has no stock page: what it does says who it is.
   const answer = sells ? stocked : { ...works, data: works.data ? { shop: does ? { ...does, hours: spot.hours, days: null } as Shop : undefined } : null }; const query = carQuery(car);
-  const path = car === undefined || !sells ? null : `/shops/${encodeURIComponent(id)}/parts?q=${encodeURIComponent(q)}${query ? `&${query}` : ''}`;
+  // Only the parts for their own vehicle, and the one they tapped to get here.
+  const path = car === undefined || !sells ? null : `/shops/${encodeURIComponent(id)}/parts?mine=1&q=${encodeURIComponent(q)}${item && q && q === asked ? `&item=${encodeURIComponent(item)}` : ''}${query ? `&${query}` : ''}`;
   const parts = useAsk<{ rows?: StockRow[]; next?: number | null }>(path);
   const { rows, next, more, busy } = useStockPages(path, parts.data, publicGet<StockPage>);
   const shop = answer.data?.shop; const here = Boolean(shop);
@@ -68,7 +69,7 @@ export function ShopPage({ spot, pack }: { spot: Spot; pack: Pack | null }) {
   /* Parts can be switched off in Settings: then nobody can ask. */ const asks = flagOn('plug.parts') ? shop?.asks : null; const askFor = asks?.now ? (row: StockRow) => { keepDraft(newDraft(id, row)); sheet.show('hold'); } : undefined;
   // Opened from a part's row that has since been sold.
   const sold = Boolean(item && q && q === asked && parts.data && next == null && !rows.some((row) => row.id === item));
-  const fits = rows.filter((row) => row.fits), rest = rows.filter((row) => !row.fits);
+  const fits = rows.filter((row) => row.fits), picked = rows.filter((row) => !row.fits && row.id === item), rest = rows.filter((row) => !row.fits && row.id !== item); const looks = Boolean(car?.variant);
   const open = shop ? openLine(shop.hours, pack?.timeZone) : null; const call = telLink(shop?.phone, pack); const chat = whatsappLink(shop?.whatsapp, pack); const fresh = shop ? changedLabel(shop.days) : '';
   const turn = (next: Tab) => { const p = new URLSearchParams(params); if (next === tabs[0] && !p.has('q') && !p.has('item')) p.delete('tab'); else p.set('tab', next); setParams(p, { replace: true }); };
   const name = shop?.name || spot.name; const mine = does && chosenHere(does, pick.services, size.size, problemOf(pick.problem)); const book = Boolean(flagOn('plug.mechanics') && does?.taking && (does.services.length || does.problems)); const some = Boolean(mine?.jobs.length || mine?.problem);
@@ -77,7 +78,7 @@ export function ShopPage({ spot, pack }: { spot: Spot; pack: Pack | null }) {
   return (
     <>
       <Screen name="shop" title={name} back="/home" ready={Boolean((shop || answer.error) && (tab === 'services' ? does || works.error : tab === 'about' || parts.data || parts.error))}
-        right={<>{tab === 'stock' ? <Round icon="search" label="Search this shop" pressed={finding} onClick={() => { if (finding) clear(); else setFinding(true); }} /> : <Round icon="bookmark" fill={saved.on} pressed={saved.on} label={saved.on ? 'Remove from Saved' : 'Save'} onClick={() => { void saved.flip(); }} />}<Round icon="share" label="Share" onClick={() => { void share(name, id, spot.plus_code); }} /></>}
+        right={<>{tab === 'stock' ? !looks ? null : <Round icon="search" label="Search this shop" pressed={finding} onClick={() => { if (finding) clear(); else setFinding(true); }} /> : <Round icon="bookmark" fill={saved.on} pressed={saved.on} label={saved.on ? 'Remove from Saved' : 'Save'} onClick={() => { void saved.flip(); }} />}<Round icon="share" label="Share" onClick={() => { void share(name, id, spot.plus_code); }} /></>}
         under={<div className="rp-tabline" role="tablist">{tabs.map((key) => <button key={key} type="button" role="tab" aria-selected={tab === key} onClick={() => turn(key)}>{key === 'stock' && garage ? 'Parts' : TAB[key]}</button>)}</div>}
         foot={shop ? <div role="region" aria-label="Reach the shop" style={{ display: 'flex', gap: 12, flex: 1 }}>
           {call ? <a href={call} aria-label="Call" onClick={() => countShop(id, 'call')} className={`rp-btn ${book ? 'second square' : ''}`} style={book ? undefined : { flex: 1 }}><Icon name="call" />{book ? null : 'Call'}</a> : null}
@@ -107,15 +108,18 @@ export function ShopPage({ spot, pack }: { spot: Spot; pack: Pack | null }) {
               </section>
             ) : (
               <section aria-label="In stock here" className="rp-stack">
-                {finding ? <div style={{ display: 'flex' }}><SearchField label="Search this shop's parts" value={text} onChange={setText} onClose={clear} /></div> : null}
+                {finding && looks ? <div style={{ display: 'flex' }}><SearchField label="Search this shop's parts" value={text} onChange={setText} onClose={clear} /></div> : null}
                 {sold ? <div role="status"><Say icon="remove_shopping_cart" title="Just sold out"><Btn kind="second" onClick={clear}>See what's in stock</Btn></Say></div> : null}
+                {picked.map((row) => <Part key={row.id} row={row} pack={pack} onPhotos={photos.open} onAsk={askFor} />)}
                 {fits.length ? <h2 className="rp-line" style={{ alignItems: 'center', padding: '4px 0' }}><Tile look={{ icon: 'automobile', tint: 'blue' }} size="s28" /><b>Fits your car</b><span style={{ marginLeft: 'auto', color: 'var(--app-muted)', font: '400 15px/1.3 var(--app-font-body)', letterSpacing: 0 }}>{car?.label}</span></h2> : null}
                 {fits.map((row) => <Part key={row.id} row={row} pack={pack} onPhotos={photos.open} onAsk={askFor} />)}
-                {fits.length && rest.length ? <h2 style={{ fontSize: 17, margin: '20px 0 0' }}>Everything else</h2> : null}
+                {rest.length ? <h2 style={{ fontSize: 17, margin: fits.length || picked.length ? '20px 0 0' : '4px 0 0' }}>Ask the shop if it fits</h2> : null}
                 {rest.map((row) => <Part key={row.id} row={row} pack={pack} onPhotos={photos.open} onAsk={askFor} />)}
                 {next != null ? <Btn kind="second wide" busy={busy} onClick={() => { void more(); }}>{busy ? 'Loading…' : 'Show more'}</Btn> : null}
                 {parts.error && parts.status !== 404 ? <Say alert icon="cloud_off" title={parts.error}><Btn kind="second" icon="refresh" onClick={parts.again}>Try again</Btn></Say> : null}
-                {parts.data && !rows.length && !sold ? <Say icon="inventory_2" title={q ? 'Not in stock here' : 'Nothing listed right now'} /> : null}
+                {!parts.data ? null : car === null ? <Say look={{ icon: 'automobile', tint: 'blue' }} title="Add your vehicle to see its parts"><Btn icon="add" onClick={() => navigate('/garage/add')}>Add your vehicle</Btn></Say>
+                  : car?.again ? <Say alert icon="cloud_off" title="Couldn't load your vehicle"><Btn kind="second" icon="refresh" onClick={car.again}>Try again</Btn></Say>
+                    : !rows.length && !sold ? <Say icon="inventory_2" title={!looks ? 'No parts listed for this car yet' : q ? 'Nothing like that for your car' : 'Nothing for your car here right now'} /> : null}
                 {!parts.data && !parts.error ? <Waiting rows={3} label="Loading parts" tall={92} /> : null}
               </section>
             )}

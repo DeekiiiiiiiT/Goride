@@ -3,10 +3,14 @@ import { as, call, expect, isPhone, lit, look, open as openPartners, person, PLU
 import { chromium } from "@playwright/test";
 import { PHONE } from "./plugPhone";
 import { randomUUID } from "node:crypto";
-import { hoursNow, type Shop, shop, customer, ask } from "./plugHoldsKit";
+import { forTheCar, hasCar } from "./plugCarKit";
+import { ask, customer as anyone, hoursNow, type Shop, shop as plainShop } from "./plugHoldsKit";
 import { TESTCOPY_API, testcopyUrl } from "./testcopySlot";
 
 /** Ask a shop to hold a part, on the screens of both apps (docs/plans/plug-store-stock.md §16.6). "s4" is scenario 4 in §16.7. */
+/** A shop's page shows only what's for the person's own car: they have one, and the shop's parts are for it. */
+const customer = async (name?: string) => { const p = await anyone(name); hasCar(p); return p; };
+const shop = async (o?: Parameters<typeof plainShop>[0]) => { const s = await plainShop(o); forTheCar(s.pads); forTheCar(s.oil); return s; };
 const PARTNERS = testcopyUrl("partners"), PLUG = testcopyUrl("plug");
 const answer = (s: Shop, id: string, how: "yes" | "no", body: Record<string, unknown> = {}) => s.must("POST", `/asks/${id}/${how}`, body);
 const late = (id: string) => sql(`update partners.hold_ask set created_at = now() - interval '31 minutes', answer_by = now() - interval '1 minute' where id = ${lit(id)}`);
@@ -41,7 +45,7 @@ test("look s1: ask, yes, held, sold from the hold, picked up", async ({ page }) 
 });
 
 for (const [reason, label, words] of [["sold", "Just sold", "Just sold"], ["not_enough", "Not that many", "Not that many"], ["cant_hold", "Can't hold it", "They can't hold it"], ["not_sure", "Not sure it's the right part", "Not sure it's the right part"]] as const) test(`${reason === "sold" ? "look " : ""}s2: no, ${reason}`, async ({ page }) => {
-  const s = await shop(), c = await customer(); const id = await ask(c, s); const w = await partners(page, s.owner, "/holds"); await btn(w, "No to Andre Brown").click(); await expect(sheet(w)).toContainText("Why not?"); if (reason === "sold") await look(w, "hold-k5");
+  const s = await plainShop() /* its parts aren't ones Roam knows, so the way on is by name */, c = await customer(); const id = await ask(c, s); const w = await partners(page, s.owner, "/holds"); await btn(w, "No to Andre Brown").click(); await expect(sheet(w)).toContainText("Why not?"); if (reason === "sold") await look(w, "hold-k5");
   await sBtn(w, label).click(); await toast(w, "The customer was told"); await expect(w.getByRole("region", { name: "Asking" })).toHaveCount(0); expect(sql(`select status || ' ' || reason || ' ' || (customer_name is null)::text from partners.hold_ask where id = ${lit(id)}`)).toBe(`no ${reason} true`);
   await plug(page, c, `/me/holds/${id}`); await expect(state(page)).toContainText("They said no"); await expect(state(page)).toContainText(words); if (reason === "sold") await look(page, "hold-k2-no"); await btn(page, "Other shops that have it").click(); await expect(page).toHaveURL(/parts\?near=1&q=Front/); await w.context().close();
 });
@@ -85,9 +89,9 @@ test("s9: it closes while the sheet is open", async ({ page }) => {
 });
 
 test("s10: signed out: sign in, and the filled sheet is back", async ({ page }) => {
-  only("phone"); const s = await shop(), c = await customer("Simone Grant"); await plug(page, null, `/places/${s.place}`); await askFor(page, s); await expect(sheet(page).getByLabel("Name")).toHaveValue(""); await sBtn(page, "Ask").click(); await expect(sheet(page).getByRole("alert")).toContainText("Type your name"); await sheet(page).getByLabel("Name").fill("Simone G"); await sheet(page).getByLabel("Phone").fill("12"); await sBtn(page, "Ask").click(); await expect(sheet(page).getByRole("alert")).toContainText("Type a number like"); await look(page, "hold-problems"); await sheet(page).getByLabel("Phone").fill("876 555 0177"); await btn(page, "Tomorrow").click(); await btn(page, "One more").click(); await sBtn(page, "Ask").click();
+  only("phone"); const s = await shop(), c = await customer("Simone Grant"); /* signed out, so from the part's own page */ await plug(page, null, `/places/${s.place}?item=${s.pads}&q=${encodeURIComponent(`Front brake pads ${s.tag}`)}`); await askFor(page, s); await expect(sheet(page).getByLabel("Name")).toHaveValue(""); await sBtn(page, "Ask").click(); await expect(sheet(page).getByRole("alert")).toContainText("Type your name"); await sheet(page).getByLabel("Name").fill("Simone G"); await sheet(page).getByLabel("Phone").fill("12"); await sBtn(page, "Ask").click(); await expect(sheet(page).getByRole("alert")).toContainText("Type a number like"); await look(page, "hold-problems"); await sheet(page).getByLabel("Phone").fill("876 555 0177"); await btn(page, "Tomorrow").click(); await btn(page, "One more").click(); await sBtn(page, "Ask").click();
   await expect(page).toHaveURL(/signin/); await expect(page.getByText(`Sign in to ask Hilltop ${s.tag}`)).toBeVisible(); await look(page, "hold-signin"); const mail = page.getByRole("button", { name: /email/i }); if (await mail.count()) await mail.first().click(); await page.getByRole("textbox", { name: "Email" }).fill(c.email); await page.getByLabel("Password", { exact: true }).fill(c.password); const agree = page.getByRole("checkbox"); if (await agree.count()) await agree.first().check(); await page.getByRole("button", { name: "Sign in", exact: true }).last().click();
-  await expect(sheet(page).getByLabel("Name")).toHaveValue("Simone G", { timeout: 15_000 }); await expect(sheet(page).getByLabel("Phone")).toHaveValue("876 555 0177"); await expect(btn(page, "Tomorrow")).toHaveAttribute("aria-pressed", "true"); await sBtn(page, "Ask").click(); await expect(state(page)).toContainText("Waiting"); await btn(page, "Go back").click(); await expect(btn(page, `Ask to hold Oil filter ${s.tag}`)).toBeVisible(); await expect(sheet(page)).toHaveCount(0);
+  await expect(sheet(page).getByLabel("Name")).toHaveValue("Simone G", { timeout: 15_000 }); await expect(sheet(page).getByLabel("Phone")).toHaveValue("876 555 0177"); await expect(btn(page, "Tomorrow")).toHaveAttribute("aria-pressed", "true"); await sBtn(page, "Ask").click(); await expect(state(page)).toContainText("Waiting"); await btn(page, "Go back").click(); await btn(page, "Clear search").click(); await expect(btn(page, `Ask to hold Oil filter ${s.tag}`)).toBeVisible(); await expect(sheet(page)).toHaveCount(0);
   await askFor(page, s, "Oil filter"); await expect(sheet(page).getByLabel("Phone")).toHaveValue("876 555 0177"); expect(await page.evaluate(() => sessionStorage.getItem("plug-ask-draft"))).toContain("Oil filter"); await btn(page, "Close").click(); await expect(sheet(page)).toHaveCount(0); expect(await page.evaluate(() => sessionStorage.getItem("plug-ask-draft"))).toBeNull();
 });
 

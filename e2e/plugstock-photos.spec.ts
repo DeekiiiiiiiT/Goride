@@ -2,6 +2,7 @@ import { randomUUID } from "node:crypto";
 import { chromium, type Page } from "@playwright/test";
 import sharp from "sharp";
 import { expect, lit, look, PLUG_KEY, roamPerson, sql, store, test, type Store } from "./partnersCheckHelpers";
+import { driver, forTheCar } from "./plugCarKit";
 import { PHONE } from "./plugPhone";
 import { TESTCOPY_API, TESTCOPY_SLOT } from "./testcopySlot";
 
@@ -42,7 +43,7 @@ const strip = (page: Page) => page.getByTestId("photo-strip");
 const drawn = (page: Page, scope: ReturnType<Page["locator"]>) => expect.poll(() => scope.locator("img").evaluateAll((l) => l.length > 0 && l.every((i) => (i as HTMLImageElement).complete && (i as HTMLImageElement).naturalWidth > 0))).toBe(true);
 
 test("look: the shop front, part photos, and photos full screen; Back closes only them (1, 28, 32)", async ({ page }) => {
-  const s = await shop("Half Way Tree shop"); const four = await s.item({ name: `Side mirror, left ${s.w}`, condition: "used", price: null }), one = await s.item({ name: "Front brake pads", brand: "Akebono", partNumber: "AN-754WK", partType: "aftermarket", price: 3800 }); await s.item({ name: "Engine oil 5W-30, 4 L", brand: "Castrol", price: 6900 });
+  const s = await shop("Half Way Tree shop"); const four = await s.item({ name: `Side mirror, left ${s.w}`, condition: "used", price: null }), one = await s.item({ name: "Front brake pads", brand: "Akebono", partNumber: "AN-754WK", partType: "aftermarket", price: 3800 }), oil = await s.item({ name: "Engine oil 5W-30, 4 L", brand: "Castrol", price: 6900 }); await driver(page); [four, one, oil].forEach(forTheCar);
   await Promise.all([photos(s, four, 4), send(s, `/stock/${one}/photos`, COLOURS[1], "1"), send(s, `/shops/${s.shop}/photo`, "#a33500", "front")]);
   // Before Roam looks: the icons, no gap and no photo.
   await at(page, `/places/${s.place}`); await expect(row(page, "Side mirror")).toBeVisible(); await expect(page.locator("main img.shot")).toHaveCount(0); await expect(btn(page, /^Photos of/)).toHaveCount(0);
@@ -62,7 +63,7 @@ test("look: the shop front, part photos, and photos full screen; Back closes onl
 
 test("pinch, move and double tap (28)", async ({ page }) => {
   test.skip(test.info().project.name !== "phone", "one phone size is enough");
-  const s = await shop("Pinch Shop"); const id = await s.item({ name: "Horn", price: 900 }); await photos(s, id, 2); yes(s.id); await at(page, `/places/${s.place}`); await btn(page, "Photos of Horn").click(); await drawn(page, view(page));
+  const s = await shop("Pinch Shop"); const id = await s.item({ name: "Horn", price: 900 }); await photos(s, id, 2); yes(s.id); forTheCar(id); const signedIn = await driver(page); await at(page, `/places/${s.place}`); await btn(page, "Photos of Horn").click(); await drawn(page, view(page));
   const pic = page.locator("[data-photo-scale]").first(); const scale = async () => Number(await pic.getAttribute("data-photo-scale")); const cdp = await page.context().newCDPSession(page); const b = (await pic.boundingBox())!; const x = b.x + b.width / 2, y = b.y + b.height / 2;
   const touch = (type: string, ...p: [number, number][]) => cdp.send("Input.dispatchTouchEvent", { type: type as "touchStart", touchPoints: p.map(([px, py], id) => ({ x: px, y: py, id })) });
   await touch("touchStart", [x - 30, y], [x + 30, y]); for (let i = 1; i <= 6; i++) await touch("touchMove", [x - 30 - i * 10, y], [x + 30 + i * 10, y]); await touch("touchEnd"); expect(await scale()).toBeCloseTo(3, 0);
@@ -70,13 +71,13 @@ test("pinch, move and double tap (28)", async ({ page }) => {
   const tap = async () => { await touch("touchStart", [x, y]); await touch("touchEnd"); }; await page.waitForTimeout(400); await tap(); await tap(); await expect.poll(scale).toBe(1); await page.waitForTimeout(400); await tap(); await tap(); await expect.poll(scale).toBe(2.5); await page.waitForTimeout(400); await tap(); await tap(); await expect.poll(scale).toBe(1);
   // Playwright's small browser can't scroll with a finger, not even an empty page: the full Chrome does the swipe.
   const chrome = PHONE ? null : await chromium.launch({ channel: "chrome" }); try {
-    const p = chrome ? await chrome.newPage({ viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true, baseURL: new URL(page.url()).origin }) : page; if (!chrome) await p.goto("about:blank"); await at(p, `/places/${s.place}`); await btn(p, "Photos of Horn").click(); await drawn(p, view(p));
+    const p = chrome ? await chrome.newPage({ viewport: { width: 393, height: 852 }, hasTouch: true, isMobile: true, baseURL: new URL(page.url()).origin }) : page; if (chrome) await signedIn(p); else await p.goto("about:blank"); await at(p, `/places/${s.place}`); await btn(p, "Photos of Horn").click(); await drawn(p, view(p));
     const cdp2 = await p.context().newCDPSession(p); const swipe = async (dx: number) => { const x0 = 196 - dx / 2; await cdp2.send("Input.dispatchTouchEvent", { type: "touchStart", touchPoints: [{ x: x0, y: 400 }] }); for (let i = 1; i <= 12; i++) { await cdp2.send("Input.dispatchTouchEvent", { type: "touchMove", touchPoints: [{ x: x0 + (dx * i) / 12, y: 400 }] }); await p.waitForTimeout(16); } await cdp2.send("Input.dispatchTouchEvent", { type: "touchEnd", touchPoints: [] }); }; await swipe(-250); await expect(view(p)).toContainText("2 of 2"); await swipe(250); await expect(view(p)).toContainText("1 of 2");
   } finally { await chrome?.close(); }
 });
 
 test("photos that don't load, slow ones, no signal: nothing jumps (29, 32)", async ({ page }) => {
-  const s = await shop("Slow Shop"); const ids: string[] = []; for (let i = 0; i < 6; i++) ids.push(await s.item({ name: `Bolt ${i} ${s.w}`, price: 100 + i })); await Promise.all(ids.map((id) => photos(s, id, 1))); await send(s, `/shops/${s.shop}/photo`, "#a33500", "front"); yes(s.id);
+  const s = await shop("Slow Shop"); const ids: string[] = []; for (let i = 0; i < 6; i++) ids.push(await s.item({ name: `Bolt ${i} ${s.w}`, price: 100 + i })); ids.forEach(forTheCar); await driver(page); await Promise.all(ids.map((id) => photos(s, id, 1))); await send(s, `/shops/${s.shop}/photo`, "#a33500", "front"); yes(s.id);
   const boxes = () => page.locator("[data-live-row=stock]").evaluateAll((l) => l.map((e) => { const r = e.getBoundingClientRect(); return [Math.round(r.top), Math.round(r.height)]; }));
   let held: (() => void)[] = []; let bad = true; await page.route(`${FILES}/**`, async (r) => { await new Promise<void>((go) => held.push(go)); await (bad ? r.abort() : r.continue()).catch(() => undefined); });
   await at(page, `/places/${s.place}`); await expect(page.locator("[data-live-row=stock]")).toHaveCount(6); await page.evaluate(() => document.fonts.ready); const was = await boxes(); await expect.poll(() => held.length).toBeGreaterThan(2);

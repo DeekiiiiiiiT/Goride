@@ -1,5 +1,6 @@
 import { randomUUID } from "node:crypto";
 import type { Page } from "@playwright/test";
+import { driver, forTheCar } from "./plugCarKit";
 import { expect, lit, look, roamPerson, sql, store, test } from "./partnersCheckHelpers";
 
 /** Garages on the map (docs/plans/plug-mechanics.md §12, test 5): today's Roam Plug finds them and shows a plain page with Call. */
@@ -22,7 +23,7 @@ test("look: a garage is under Mechanic, not Parts store, and its page has Call",
   await page.evaluate(() => { document.addEventListener("click", (e) => { if ((e.target as Element).closest("a[href^=tel]")) e.preventDefault(); }, true); }); await page.getByRole("link", { name: /Call/ }).first().click(); await expect.poll(() => sql(`select string_agg(kind || count, ',' order by kind) from partners.plug_week where location_id = ${lit(s.shop)}`)).toBe("call1,look1");
 });
 test("look: one that does both is found under each, with its stock", async ({ page }) => {
-  const s = await shop(["auto_parts", "mechanics"]); await s.item({}); for (const k of ["mechanic", "parts"]) { await near(page, s, k); await expect(row(page, s.name), k).toBeVisible(); }
+  const s = await shop(["auto_parts", "mechanics"]); forTheCar(await s.item({})); await driver(page); for (const k of ["mechanic", "parts"]) { await near(page, s, k); await expect(row(page, s.name), k).toBeVisible(); }
   await page.goto(`/#/places/${s.place}`); await page.getByRole("tab", { name: "Parts" }).click(); await expect(page.getByText("Oil filter").first()).toBeVisible();
 });
 test("a tyre shop already on the map stays a tyre shop: under Mechanic", async ({ page }) => {

@@ -133,8 +133,10 @@ export function registerStockRoutes(app: Hono<any>, deps: StockDeps) {
   }));
   app.get("/shops/:place/parts", stock(async (c) => {
     const args = { p_place: placeOf(c), p_query: words(c.req.query("q"), false), ...car(c), ...label(c), p_after: after(c) };
+    // Only what's for their own vehicle, and the part they tapped to get here. Copies of the app from before this don't ask for it.
+    const mine = c.req.query("mine") === "1", item = c.req.query("item");
     await limit(c);
-    const found = await call<unknown>("plug_find", args);
+    const found = mine ? await call<unknown>("plug_shop_parts", { ...args, p_item: item && UUID.test(item) ? item : null }) : await call<unknown>("plug_find", args);
     if (!found) throw missing();
     return found;
   }));

@@ -1,4 +1,5 @@
 import { btn, expect, look, sheet, sql, lit, test } from "./partnersCheckHelpers";
+import { driver as carOwner, forTheCar } from "./plugCarKit";
 import { driver, garage, go, ownIp, putAway, said, signedIn, somewhere, stand, title, type Garage } from "./mechanicsHelpers";
 
 /** Finding a mechanic in Roam Plug: services, shops, the garage's page (docs/plans/plug-mechanics.md §9.1 M1, M3, M4). Ordering is in plugroad-orders. */
@@ -52,7 +53,7 @@ test("not taking orders: prices show, nothing to tick, Call instead", async ({ p
   const g = await shop({ orders: false }); await go(page, `/places/${g.place}`); await expect(page.getByText("Not taking orders now. Call them.")).toBeVisible(); await expect(offer(page, "oil_filter")).toContainText("$8,000"); await expect(offer(page, "oil_filter")).not.toHaveAttribute("aria-pressed", /./); await expect(btn(page, /^Book/)).toHaveCount(0); await expect(page.getByRole("link", { name: /Call/ })).toHaveAttribute("href", "tel:+18765550101"); await look(page, "p-not-taking");
 });
 test("does both: Services, Parts and About", async ({ page }) => {
-  const g = await shop({ sections: ["auto_parts", "mechanics"], whatsapp: true }); await g.item({}); await go(page, `/places/${g.place}`); await expect(offer(page, "oil_filter")).toBeVisible(); await page.getByRole("tab", { name: "Parts" }).click(); await expect(page.getByText("Oil filter").first()).toBeVisible(); await look(page, "p-both-parts"); await page.getByRole("tab", { name: "About" }).click(); await expect(page.getByRole("link", { name: "WhatsApp" })).toBeVisible(); await look(page, "p-both-about"); await page.reload(); await expect(page.getByRole("tab", { name: "About" })).toHaveAttribute("aria-selected", "true"); await page.getByRole("tab", { name: "Services" }).click(); await expect(offer(page, "oil_filter")).toBeVisible();
+  const g = await shop({ sections: ["auto_parts", "mechanics"], whatsapp: true }); forTheCar(await g.item({})); await carOwner(page); await go(page, `/places/${g.place}`); await expect(offer(page, "oil_filter")).toBeVisible(); await page.getByRole("tab", { name: "Parts" }).click(); await expect(page.getByText("Oil filter").first()).toBeVisible(); await look(page, "p-both-parts"); await page.getByRole("tab", { name: "About" }).click(); await expect(page.getByRole("link", { name: "WhatsApp" })).toBeVisible(); await look(page, "p-both-about"); await page.reload(); await expect(page.getByRole("tab", { name: "About" })).toHaveAttribute("aria-selected", "true"); await page.getByRole("tab", { name: "Services" }).click(); await expect(offer(page, "oil_filter")).toBeVisible();
   // The garage sees the look and the call among its visits.
   await expect.poll(() => sql(`select string_agg(kind || count, ',' order by kind) from partners.plug_week where location_id = ${lit(g.shop)}`)).toBe("look1");
 });
