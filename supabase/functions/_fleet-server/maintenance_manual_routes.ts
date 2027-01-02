@@ -95,7 +95,7 @@ import { readScopePreview } from "./maintenance_manual_scope_preview.ts";
 import { carChoicesOf, coverPowertrain, defaultTicks, makesOfBooklet, manualChoicesOf, namesNoCar, pickedChoicesOf, pickedModelIn, resolveCarChoice, runOfChoice, savedPowertrain, scopeLimitOf, withinLimit, type CarBook, type CarChoices, type ResolvedChoice } from "./maintenance_manual_car_choice.ts";
 import { bookHealth, problemCountsByManual, type HealthViewRow, type WaitingValue } from "./maintenance_manual_health.ts";
 import { parseBookCarsBody } from "./maintenance_manual_book_cars.ts";
-import { BODY_CAR_COLUMNS, bodyTypesOfBook, carSummary, readBodyCars, resolvedBodyOf, sectionKey } from "./maintenance_manual_bodies.ts";
+import { BODY_CAR_COLUMNS, bodyTypesOfBook, carsByName, carSummary, readBodyCars, resolvedBodyOf, sectionKey } from "./maintenance_manual_bodies.ts";
 
 type RouteApp = {
   get: (path: string, ...handlers: unknown[]) => void;
@@ -2681,8 +2681,9 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
       // the one body every other car of its model prints; a model with two bodies leaves it its own section.
       type SectionAcc = { body: string | null; periods: Map<string, Period>; families: Set<string>; cars: number; from: number | null; to: number | null; open: boolean };
       const carRows = (carRes.data ?? []) as unknown as Array<Record<string, unknown>>;
+      const namedCars = carsByName(carRows);
       const bodyOfCar = (car: Record<string, unknown>) =>
-        resolvedBodyOf(String(car.make ?? ""), String(car.model ?? ""), car.body_type == null ? null : String(car.body_type), carRows as unknown as Array<{ make: string; model: string; body_type: string | null }>);
+        resolvedBodyOf(String(car.make ?? ""), String(car.model ?? ""), car.body_type == null ? null : String(car.body_type), namedCars);
       const sectionsOf = new Map<string, Map<string, SectionAcc>>();
       const sectionMeta = new Map<string, { make: string; model: string; body: string | null }>();
       const familySections = new Map<string, Map<string, number>>();
@@ -2774,7 +2775,7 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
         const id = String(man.id ?? "");
         const hit = bookBodies.get(id);
         if (hit) return hit;
-        const bodies = bodyTypesOfBook(man, carRows, bodyOfCar);
+        const bodies = bodyTypesOfBook(man, namedCars, bodyOfCar);
         bookBodies.set(id, bodies);
         return bodies;
       };
@@ -2872,13 +2873,20 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
       };
       const periodSort = (a: Period, b: Period) =>
         (a.from_year ?? 0) * 12 + (a.from_month ?? 1) - ((b.from_year ?? 0) * 12 + (b.from_month ?? 1));
+      // The documents by make + badge, each in the list's own order: every section picks its books from here.
+      const docsByName = new Map<string, Doc[]>();
+      for (const d of allDocs) {
+        for (const name of new Set(d.badges.map((b) => sectionKey(d.make, b, null)))) {
+          const list = docsByName.get(name);
+          if (list) list.push(d);
+          else docsByName.set(name, [d]);
+        }
+      }
       const sectionRows: SectionRow[] = [];
       for (const [modelKey, m] of models) {
         const secs = sectionsOf.get(modelKey);
         if (!secs || !secs.size) {
-          const docs = allDocs.filter(
-            (d) => d.make.toLowerCase() === m.make.toLowerCase() && d.badges.some((b) => b.toLowerCase() === m.model.toLowerCase()),
-          );
+          const docs = [...(docsByName.get(sectionKey(m.make, m.model, null)) ?? [])];
           const families = [...m.families];
           sectionRows.push({
             key: modelKey,
@@ -2898,10 +2906,8 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
         }
         for (const [secKey, acc] of secs) {
           const meta = sectionMeta.get(secKey) ?? { make: m.make, model: m.model, body: acc.body };
-          const docs = allDocs.filter(
+          const docs = (docsByName.get(sectionKey(meta.make, meta.model, null)) ?? []).filter(
             (d) =>
-              d.make.toLowerCase() === meta.make.toLowerCase() &&
-              d.badges.some((b) => b.toLowerCase() === meta.model.toLowerCase()) &&
               // A book whose tables prove their bodies shows only under those (BU-ENG-39); no proof covers the badge.
               (d.body_types.length === 0 ||
                 (meta.body != null && d.body_types.some((x) => x.toLowerCase() === meta.body!.toLowerCase()))),
@@ -3185,8 +3191,9 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
         platformIds: [...ids, ...[...familyOfPlatform.keys()].filter((id) => !ids.includes(id))],
         makes: itemMakes,
       });
+      const namedCars = carsByName(carRows);
       const bodyOfCar = (car: Record<string, unknown>) =>
-        resolvedBodyOf(String(car.make ?? ""), String(car.model ?? ""), car.body_type == null ? null : String(car.body_type), carRows as Array<{ make: string; model: string; body_type: string | null }>);
+        resolvedBodyOf(String(car.make ?? ""), String(car.model ?? ""), car.body_type == null ? null : String(car.body_type), namedCars);
       const carsByFamily = new Map<string, Array<Record<string, unknown>>>();
       for (const car of carRows) {
         const fam = familyOfPlatform.get(String(car.platform_id ?? ""));
@@ -3200,7 +3207,7 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
         const id = String(manual.id ?? "");
         const hit = bodiesOfManual.get(id);
         if (hit) return hit;
-        const bodies = bodyTypesOfBook(manual, carRows, bodyOfCar);
+        const bodies = bodyTypesOfBook(manual, namedCars, bodyOfCar);
         bodiesOfManual.set(id, bodies);
         return bodies;
       };
