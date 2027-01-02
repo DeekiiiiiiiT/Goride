@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Bills</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "error": "#ba1a1a",
+            "outline-variant": "#c7c4d8",
+            "on-secondary-container": "#004666",
+            "on-secondary-fixed-variant": "#004c6e",
+            "surface-dim": "#d4d8f7",
+            "secondary-fixed-dim": "#89ceff",
+            "primary": "#3525cd",
+            "tertiary": "#53454e",
+            "on-primary-fixed": "#0f0069",
+            "primary-fixed-dim": "#c3c0ff",
+            "error-container": "#ffdad6",
+            "tertiary-container": "#6b5c66",
+            "background": "#fbf8ff",
+            "on-error-container": "#93000a",
+            "tertiary-fixed": "#f1dde9",
+            "on-background": "#151a31",
+            "on-surface-variant": "#464555",
+            "primary-container": "#4f46e5",
+            "surface-container-low": "#f3f2ff",
+            "outline": "#777587",
+            "on-primary": "#ffffff",
+            "on-primary-fixed-variant": "#3323cc",
+            "on-secondary-fixed": "#001e2f",
+            "primary-fixed": "#e2dfff",
+            "surface-container": "#ececff",
+            "on-tertiary-container": "#ead6e2",
+            "tertiary-fixed-dim": "#d5c1cd",
+            "secondary": "#006591",
+            "on-tertiary-fixed-variant": "#51434c",
+            "surface-tint": "#4d44e3",
+            "surface-container-high": "#e5e7ff",
+            "inverse-primary": "#c3c0ff",
+            "surface": "#fbf8ff",
+            "secondary-fixed": "#c9e6ff",
+            "on-secondary": "#ffffff",
+            "on-primary-container": "#dad7ff",
+            "surface-container-highest": "#dde1ff",
+            "secondary-container": "#39b8fd",
+            "on-tertiary-fixed": "#231820",
+            "surface-container-lowest": "#ffffff",
+            "surface-bright": "#fbf8ff",
+            "on-tertiary": "#ffffff",
+            "on-error": "#ffffff",
+            "inverse-surface": "#2a2f47",
+            "inverse-on-surface": "#f0efff",
+            "on-surface": "#151a31",
+            "surface-variant": "#dde1ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-lg": "1.5rem",
+            "space-md": "1rem",
+            "space-xl": "2rem",
+            "gutter": "1.5rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "headline-md": [
+              "Plus Jakarta Sans"
+            ],
+            "body-md": [
+              "Inter"
+            ],
+            "headline-sm": [
+              "Plus Jakarta Sans"
+            ],
+            "title-md": [
+              "Plus Jakarta Sans"
+            ],
+            "body-sm": [
+              "Inter"
+            ],
+            "label-sm": [
+              "Inter"
+            ],
+            "headline-lg": [
+              "Plus Jakarta Sans"
+            ],
+            "headline-lg-mobile": [
+              "Plus Jakarta Sans"
+            ],
+            "metric-lg": [
+              "Plus Jakarta Sans"
+            ],
+            "label-md": [
+              "Inter"
+            ],
+            "metric-md": [
+              "Plus Jakarta Sans"
+            ]
+          },
+          "fontSize": {
+            "headline-md": [
+              "24px",
+              {
+                "lineHeight": "32px",
+                "letterSpacing": "-0.015em",
+                "fontWeight": "700"
+              }
+            ],
+            "body-md": [
+              "15px",
+              {
+                "lineHeight": "22px",
+                "fontWeight": "400"
+              }
+            ],
+            "headline-sm": [
+              "18px",
+              {
+                "lineHeight": "26px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "700"
+              }
+            ],
+            "title-md": [
+              "16px",
+              {
+                "lineHeight": "24px",
+                "fontWeight": "600"
+              }
+            ],
+            "body-sm": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "fontWeight": "400"
+              }
+            ],
+            "label-sm": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "fontWeight": "600"
+              }
+            ],
+            "headline-lg": [
+              "36px",
+              {
+                "lineHeight": "44px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "800"
+              }
+            ],
+            "headline-lg-mobile": [
+              "28px",
+              {
+                "lineHeight": "36px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "800"
+              }
+            ],
+            "metric-lg": [
+              "32px",
+              {
+                "lineHeight": "40px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "800"
+              }
+            ],
+            "label-md": [
+              "14px",
+              {
+                "lineHeight": "20px",
+                "fontWeight": "600"
+              }
+            ],
+            "metric-md": [
+              "20px",
+              {
+                "lineHeight": "28px",
+                "fontWeight": "700"
+              }
+            ]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 20;
+    }
+    .ambient-card-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .ambient-row-shadow {
+      box-shadow: 0 12px 28px -16px rgba(79, 70, 229, 0.18);
+    }
+  </style>
+</head>
+<body class="min-h-screen bg-background text-on-background font-body-md text-body-md antialiased relative overflow-x-hidden">
+<!-- Soft Top Colour Wash -->
+<div class="pointer-events-none fixed inset-x-0 top-0 h-80 bg-gradient-to-r from-primary-fixed via-secondary-fixed to-tertiary-fixed opacity-70 -z-10"></div>
+<div class="pointer-events-none fixed inset-x-0 top-0 h-80 bg-gradient-to-b from-transparent to-background -z-10"></div>
+<!-- Top Navigation Bar -->
+<header class="sticky top-0 z-30 w-full h-14 bg-surface-container-lowest border-b border-outline-variant">
+<div class="flex justify-between items-center w-full max-w-7xl mx-auto px-6 h-full">
+<!-- Left: Brand + Links -->
+<div class="flex items-center gap-8">
+<a class="flex items-center gap-2.5 shrink-0" href="#">
+<span class="w-8 h-8 rounded-lg bg-gradient-to-br from-primary-container to-secondary-container flex items-center justify-center text-on-primary">
+<span class="material-symbols-outlined text-lg" data-icon="directions_car">directions_car</span>
+</span>
+<span class="font-headline-sm text-headline-sm text-on-surface tracking-tight">Roam Fleet</span>
+</a>
+<nav aria-label="Main navigation" class="hidden lg:flex items-center gap-1">
+<a class="px-3 py-1.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-all duration-150 active:scale-95" href="#">Dashboard</a>
+<a class="px-3 py-1.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-all duration-150 active:scale-95" href="#">Fleet Operations</a>
+<a class="px-3 py-1.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-all duration-150 active:scale-95" href="#">Driver Operations</a>
+<a aria-current="page" class="px-3 py-1.5 rounded-lg font-label-md text-label-md text-primary font-bold hover:bg-surface-container-low transition-all duration-150 active:scale-95" href="#">Money</a>
+<a class="px-3 py-1.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-all duration-150 active:scale-95" href="#">Vehicle Operations</a>
+<a class="px-3 py-1.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-all duration-150 active:scale-95" href="#">Analytics</a>
+<a class="px-3 py-1.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-all duration-150 active:scale-95" href="#">Reports</a>
+<a class="px-3 py-1.5 rounded-lg font-label-md text-label-md text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-all duration-150 active:scale-95" href="#">Business Finance</a>
+</nav>
+</div>
+<!-- Right: Notification Bell + Avatar -->
+<div class="flex items-center gap-3 shrink-0">
+<button aria-label="Notifications" class="w-11 h-11 rounded-full flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-surface-container-low transition-all duration-150 active:scale-95" type="button">
+<span class="material-symbols-outlined" data-icon="notifications">notifications</span>
+</button>
+<div class="w-10 h-10 rounded-full bg-gradient-to-br from-primary-container to-secondary-container flex items-center justify-center text-on-primary font-label-md text-label-md select-none">
+          MB
+        </div>
+</div>
+</div>
+</header>
+<!-- Main Content -->
+<main class="w-full max-w-6xl mx-auto px-6 py-10">
+<!-- Page Header -->
+<div class="flex items-center gap-4 mb-8">
+<a class="h-12 px-5 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md inline-flex items-center gap-2 hover:bg-surface-container-low transition-all duration-150 active:scale-95" href="#">
+<span class="material-symbols-outlined text-lg" data-icon="arrow_back">arrow_back</span>
+<span>Your plan</span>
+</a>
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Bills</h1>
+</div>
+<!-- Summary Cards -->
+<section aria-label="Billing summary" class="grid grid-cols-1 md:grid-cols-2 gap-6 mb-8">
+<!-- Left Card -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant p-6 ambient-card-shadow">
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-2">Next bill, 1 March</p>
+<p class="font-metric-lg text-metric-lg text-on-surface tabular-nums">J$12,000</p>
+</div>
+<!-- Right Card -->
+<div class="bg-surface-container-lowest rounded-xl border border-outline-variant p-6 ambient-card-shadow">
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-2">Paid ahead</p>
+<p class="font-metric-lg text-metric-lg text-secondary tabular-nums">J$2,500</p>
+</div>
+</section>
+<!-- Bills List -->
+<section aria-label="Billing history" class="flex flex-col gap-4">
+<!-- Bill 1: Late -->
+<a class="group bg-surface-container-lowest rounded-xl border border-outline-variant px-6 py-5 ambient-row-shadow hover:border-primary transition-all duration-150 flex items-center justify-between gap-4" href="#">
+<div class="min-w-0 flex-1">
+<p class="font-title-md text-title-md text-on-surface">February 2027</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">RF-000031</p>
+</div>
+<div class="flex items-center gap-6 shrink-0">
+<span class="font-metric-md text-metric-md text-on-surface tabular-nums text-right w-28">J$12,000</span>
+<span class="w-28 flex justify-start">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-error-container text-on-error-container font-label-sm text-label-sm whitespace-nowrap">
+<span class="material-symbols-outlined text-base" data-icon="error">error</span>
+<span>Late</span>
+</span>
+</span>
+<span class="material-symbols-outlined text-on-surface-variant group-hover:text-primary group-hover:translate-x-0.5 transition-all duration-150" data-icon="chevron_right">chevron_right</span>
+</div>
+</a>
+<!-- Bill 2: Paid -->
+<a class="group bg-surface-container-lowest rounded-xl border border-outline-variant px-6 py-5 ambient-row-shadow hover:border-primary transition-all duration-150 flex items-center justify-between gap-4" href="#">
+<div class="min-w-0 flex-1">
+<p class="font-title-md text-title-md text-on-surface">January 2027</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">RF-000018</p>
+</div>
+<div class="flex items-center gap-6 shrink-0">
+<span class="font-metric-md text-metric-md text-on-surface tabular-nums text-right w-28">J$12,350</span>
+<span class="w-28 flex justify-start">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-fixed text-on-secondary-container font-label-sm text-label-sm whitespace-nowrap">
+<span class="material-symbols-outlined text-base" data-icon="check_circle">check_circle</span>
+<span>Paid</span>
+</span>
+</span>
+<span class="material-symbols-outlined text-on-surface-variant group-hover:text-primary group-hover:translate-x-0.5 transition-all duration-150" data-icon="chevron_right">chevron_right</span>
+</div>
+</a>
+<!-- Bill 3: Paid -->
+<a class="group bg-surface-container-lowest rounded-xl border border-outline-variant px-6 py-5 ambient-row-shadow hover:border-primary transition-all duration-150 flex items-center justify-between gap-4" href="#">
+<div class="min-w-0 flex-1">
+<p class="font-title-md text-title-md text-on-surface">Year from December 2025</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">RF-000004</p>
+</div>
+<div class="flex items-center gap-6 shrink-0">
+<span class="font-metric-md text-metric-md text-on-surface tabular-nums text-right w-28">J$96,000</span>
+<span class="w-28 flex justify-start">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-secondary-fixed text-on-secondary-container font-label-sm text-label-sm whitespace-nowrap">
+<span class="material-symbols-outlined text-base" data-icon="check_circle">check_circle</span>
+<span>Paid</span>
+</span>
+</span>
+<span class="material-symbols-outlined text-on-surface-variant group-hover:text-primary group-hover:translate-x-0.5 transition-all duration-150" data-icon="chevron_right">chevron_right</span>
+</div>
+</a>
+<!-- Bill 4: Cancelled -->
+<a class="group bg-surface-container-lowest rounded-xl border border-outline-variant px-6 py-5 ambient-row-shadow hover:border-primary transition-all duration-150 flex items-center justify-between gap-4" href="#">
+<div class="min-w-0 flex-1">
+<p class="font-title-md text-title-md text-on-surface">November 2025</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">RF-000002</p>
+</div>
+<div class="flex items-center gap-6 shrink-0">
+<span class="font-metric-md text-metric-md text-on-surface-variant line-through tabular-nums text-right w-28">J$8,400</span>
+<span class="w-28 flex justify-start">
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-surface-container-low text-on-surface-variant font-label-sm text-label-sm whitespace-nowrap">
+<span class="material-symbols-outlined text-base" data-icon="cancel">cancel</span>
+<span>Cancelled</span>
+</span>
+</span>
+<span class="material-symbols-outlined text-on-surface-variant group-hover:text-primary group-hover:translate-x-0.5 transition-all duration-150" data-icon="chevron_right">chevron_right</span>
+</div>
+</a>
+</section>
+</main>
+</body></html>

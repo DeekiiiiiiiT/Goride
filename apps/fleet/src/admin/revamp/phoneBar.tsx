@@ -4,8 +4,10 @@
  */
 import React, { createContext, useContext, useEffect, useState } from 'react';
 
-export function useIsPhone(): boolean {
-  const query = '(max-width: 767px)';
+export const useIsPhone = () => useNarrower(768);
+/** The screen is narrower than this. */
+export function useNarrower(than: number): boolean {
+  const query = `(max-width: ${than - 1}px)`;
   const [phone, setPhone] = useState(() => typeof window !== 'undefined' && window.matchMedia(query).matches);
   useEffect(() => {
     const mq = window.matchMedia(query);
@@ -13,7 +15,7 @@ export function useIsPhone(): boolean {
     on();
     mq.addEventListener('change', on);
     return () => mq.removeEventListener('change', on);
-  }, []);
+  }, [query]);
   return phone;
 }
 

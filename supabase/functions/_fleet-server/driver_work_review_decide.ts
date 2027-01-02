@@ -14,7 +14,7 @@ import {
   type WorkReviewStore,
   type WorkType,
 } from "./driver_work_review.ts";
-import { keptSummary } from "./plan_held.ts";
+import { innerRecord, keptSummary, putInKeptWork } from "./plan_held.ts";
 
 type Rec = Record<string, unknown>;
 
@@ -23,6 +23,8 @@ export const FLEET_REVIEW_WORK_TYPES: WorkType[] = ["handover", "kit_check", "ma
 
 /** Kept because the feature was off or paused: the phone's own request goes in again (plan_held.ts). */
 export const KEPT_WORK_TYPES: WorkType[] = FLEET_REVIEW_WORK_TYPES.slice(4);
+/** A trip or a handover is kept in two ways: as its own record, or (the whole company is look only) as the phone's request. */
+const isRequest = (row: WorkReviewRow): boolean => Boolean(row.feature_key) || KEPT_WORK_TYPES.includes(row.work_type);
 
 export type PostHeldWork = (
   row: WorkReviewRow,
@@ -32,6 +34,8 @@ export type PostHeldWork = (
 export interface DecideWorkDeps {
   store: WorkReviewStore;
   post: Partial<Record<WorkType, PostHeldWork>>;
+  /** Sends a kept request again. Given only where staff may add numbers they read off the photo. */
+  putIn?: PostHeldWork;
 }
 
 export interface DecideWorkInput {
@@ -79,7 +83,7 @@ export async function decideHeldWork(deps: DecideWorkDeps, input: DecideWorkInpu
   }
   const negative = action === "dont_add" || action === "keep_closed";
   if (negative && !reason) return { status: 400, body: { code: "REASON_REQUIRED" } };
-  const post = deps.post[row.work_type];
+  const post = isRequest(row) ? deps.putIn ?? ((r) => putInKeptWork(r)) : deps.post[row.work_type];
   if (!negative && !post) return { status: 400, body: { code: "ACTION_NOT_ALLOWED", allowed: ["dont_add"] } };
   // One person at a time: claim before anything is posted (a second person gets BEING_DECIDED).
   const claimInput = {
@@ -111,8 +115,9 @@ export async function decideHeldWork(deps: DecideWorkDeps, input: DecideWorkInpu
 
 /** What the Fleet list shows for one held item (no raw payload dump). */
 export function heldWorkSummary(row: WorkReviewRow): Rec {
-  if (KEPT_WORK_TYPES.includes(row.work_type)) return keptSummary(row);
-  const p = row.payload_json || {};
+  const sent = (row.payload_json || {}) as Rec, asked = isRequest(row);
+  if (asked && row.work_type !== "manual_trip" && row.work_type !== "handover") return keptSummary(row);
+  const p = asked ? innerRecord((sent.body ?? {}) as Rec | unknown[]) : sent;
   if (row.work_type === "handover") {
     const kit = (p.kit ?? null) as Rec | null;
     return {

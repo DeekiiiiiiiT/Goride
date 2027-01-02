@@ -5,6 +5,7 @@ import { SettingsHead } from './SettingsHead';
 import { AddRental } from './AddRental';
 import { useAuth } from '../auth/AuthContext';
 import { AskPlan, askedFor } from '../../plan/AskPlan';
+import { CheckPlan } from '../../plan/CheckPlan';
 import { useMine, usePlan } from '../../plan/PlanContext';
 import { useBusinessConfig, type ServiceLine } from '../auth/BusinessConfigContext';
 
@@ -26,14 +27,18 @@ const LINE_META: Record<ServiceLine, { label: string; icon: typeof Car; tone: 'i
   },
 };
 
-/** The owner can add Rental. Roam staff add or remove the rest via roamfleet.co/admin. */
+/** The owner can add Rental, or on a package for each service the other one, after checking the sum. Roam staff add or remove the rest via roamfleet.co/admin. */
 export function ServiceLinesSettingsCard() {
   const { serviceLines } = useBusinessConfig();
   const { resolvedRole } = useAuth();
   const [adding, setAdding] = useState(false);
   const inPlan = usePlan().on('rental');
-  const { data: mine } = useMine(!inPlan);
-  const canAdd = resolvedRole === 'fleet_owner' && !serviceLines.includes('rental');
+  const owner = resolvedRole === 'fleet_owner';
+  const { data: mine } = useMine(owner || !inPlan);
+  // On a package for each service the server says what can be added. An installed app isn't told, so there they ask Roam.
+  const byLine = !!mine?.canChoose, adds = byLine && mine?.standing?.is !== 'look_only' ? mine?.canAdd ?? [] : [];
+  const [line, setLine] = useState<'rideshare' | 'rental' | null>(null);
+  const canAdd = owner && !serviceLines.includes('rental') && (!byLine || adds.includes('rental'));
 
   return (
     <SCard>
@@ -55,13 +60,15 @@ export function ServiceLinesSettingsCard() {
                   <p className="text-[15px] font-bold text-[#0b1026] dark:text-slate-100">{meta.label}</p>
                   <Chip tone={enabled ? 'emerald' : 'neutral'}>{enabled ? 'Enabled' : 'Not enabled'}</Chip>
                 </div>
-                {line === 'rental' && canAdd ? <button type="button" className={`${btn.secondary} mt-3`} onClick={() => setAdding(true)} disabled={!inPlan && askedFor(mine, 'rental')}>{inPlan ? 'Add Rental' : askedFor(mine, 'rental') ? 'Asked' : 'Ask for this'}</button> : null}
+                {byLine && owner && (line === 'rental' || line === 'rideshare') && adds.includes(line) ? <button type="button" className={`${btn.secondary} mt-3`} onClick={() => setLine(line)}>{`Add ${meta.label}`}</button> : null}
+                {!byLine && line === 'rental' && canAdd ? <button type="button" className={`${btn.secondary} mt-3`} onClick={() => setAdding(true)} disabled={!inPlan && askedFor(mine, 'rental')}>{inPlan ? 'Add Rental' : askedFor(mine, 'rental') ? 'Asked' : 'Ask for this'}</button> : null}
               </div>
             </Panel>
           );
         })}
       </div>
       {adding && !inPlan ? <AskPlan ask={{ kind: 'feature', feature: 'rental' }} name="Rental" onClose={() => setAdding(false)} /> : adding ? <AddRental onClose={() => setAdding(false)} /> : null}
+      {line && mine ? <CheckPlan mine={mine} start={{ kind: 'line', line }} onClose={() => setLine(null)} onDone={() => setLine(null)} /> : null}
     </SCard>
   );
 }

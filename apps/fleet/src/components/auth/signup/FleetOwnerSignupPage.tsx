@@ -42,6 +42,7 @@ export function FleetOwnerSignupPage({
   const [error, setError] = useState<string | null>(null);
   const [oauthBusy, setOauthBusy] = useState<FleetOAuthProvider | null>(null);
   const [registrationMode, setRegistrationMode] = useState<'open' | 'invite_only' | 'domain_restricted'>('open');
+  const [freeDays, setFreeDays] = useState<number | null>(null);
   const [allowedDomains, setAllowedDomains] = useState<string[]>([]);
   const [passwordPolicy, setPasswordPolicy] = useState<{
     minLength: number;
@@ -57,6 +58,7 @@ export function FleetOwnerSignupPage({
       .then((res) => res.json())
       .then((data) => {
         if (data.passwordPolicy) setPasswordPolicy(data.passwordPolicy);
+        setFreeDays(data.trialDays ?? null);
         if (data.registrationMode) setRegistrationMode(data.registrationMode);
         if (Array.isArray(data.allowedDomains)) setAllowedDomains(data.allowedDomains);
       })
@@ -138,7 +140,7 @@ export function FleetOwnerSignupPage({
             setSubView('main');
           }}
         >
-          <KindPicker value={kind} onChange={setKind} />
+          <KindPicker value={kind} onChange={setKind} freeDays={freeDays} />
           <PrimaryButton type="submit" className="mt-6">
             Continue
           </PrimaryButton>

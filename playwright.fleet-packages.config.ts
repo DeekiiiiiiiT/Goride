@@ -21,6 +21,10 @@ export default defineConfig({
   projects: [
     { name: "driver", testMatch: /fleet-packages-driver\.spec\.ts/ },
     { name: "server", testMatch: /fleet-packages-server\.spec\.ts/ },
+    { name: "trial-server", testMatch: /fleet-packages-trial-server\.spec\.ts/ },
+    { name: "bills-server", testMatch: /fleet-packages-bills-server\.spec\.ts/ },
+    ...sizes.map((s) => ({ ...s, name: `bills-${s.name}`, testMatch: /fleet-packages-bills\.spec\.ts/ })),
+    ...sizes.map((s) => ({ ...s, name: `trial-${s.name}`, testMatch: /fleet-packages-trial\.spec\.ts/ })),
     ...sizes.map((s) => ({ ...s, testMatch: /fleet-packages-screens\.spec\.ts/ })),
     ...sizes.map((s) => ({ ...s, name: `company-${s.name}`, testMatch: /fleet-packages-company\.spec\.ts/ })),
   ],

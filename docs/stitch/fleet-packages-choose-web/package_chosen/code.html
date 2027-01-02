@@ -1,0 +1,323 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Package Chosen</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-dim": "#d4d8f7",
+            "on-secondary-fixed": "#001e2f",
+            "on-primary-fixed": "#0f0069",
+            "primary": "#3525cd",
+            "on-secondary": "#ffffff",
+            "inverse-primary": "#c3c0ff",
+            "on-tertiary": "#ffffff",
+            "on-primary": "#ffffff",
+            "surface-container-high": "#e5e7ff",
+            "primary-container": "#4f46e5",
+            "secondary-fixed": "#c9e6ff",
+            "secondary-fixed-dim": "#89ceff",
+            "surface": "#fbf8ff",
+            "surface-container-lowest": "#ffffff",
+            "on-error": "#ffffff",
+            "error-container": "#ffdad6",
+            "outline": "#777587",
+            "on-secondary-fixed-variant": "#004c6e",
+            "error": "#ba1a1a",
+            "tertiary": "#00524b",
+            "surface-container-low": "#f3f2ff",
+            "surface-container": "#ececff",
+            "secondary-container": "#39b8fd",
+            "tertiary-container": "#006c63",
+            "inverse-surface": "#2a2f47",
+            "tertiary-fixed": "#89f5e7",
+            "on-surface": "#151a31",
+            "on-primary-fixed-variant": "#3323cc",
+            "on-primary-container": "#dad7ff",
+            "tertiary-fixed-dim": "#6bd8cb",
+            "secondary": "#006591",
+            "on-tertiary-fixed": "#00201d",
+            "surface-tint": "#4d44e3",
+            "primary-fixed": "#e2dfff",
+            "surface-variant": "#dde1ff",
+            "on-background": "#151a31",
+            "background": "#fbf8ff",
+            "surface-bright": "#fbf8ff",
+            "on-secondary-container": "#004666",
+            "on-tertiary-container": "#81eddf",
+            "outline-variant": "#c7c4d8",
+            "on-surface-variant": "#464555",
+            "on-tertiary-fixed-variant": "#005049",
+            "on-error-container": "#93000a",
+            "primary-fixed-dim": "#c3c0ff",
+            "inverse-on-surface": "#f0efff",
+            "surface-container-highest": "#dde1ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-xs": "0.25rem",
+            "space-md": "1rem",
+            "space-xl": "2rem",
+            "space-sm": "0.5rem",
+            "gutter": "1.5rem",
+            "space-lg": "1.5rem",
+            "margin": "1.5rem"
+          },
+          "fontFamily": {
+            "headline-xl-mobile": ["Plus Jakarta Sans"],
+            "body-md": ["Inter"],
+            "label-md": ["Inter"],
+            "label-sm": ["Inter"],
+            "metric-lg": ["Plus Jakarta Sans"],
+            "headline-xl": ["Plus Jakarta Sans"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "metric-md": ["Plus Jakarta Sans"],
+            "body-sm": ["Inter"],
+            "body-lg": ["Inter"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "label-lg": ["Inter"],
+            "headline-lg": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "headline-xl-mobile": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "label-md": ["13px", { "lineHeight": "18px", "fontWeight": "500" }],
+            "label-sm": ["11px", { "lineHeight": "16px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "metric-lg": ["32px", { "lineHeight": "38px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "headline-xl": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "headline-md": ["22px", { "lineHeight": "28px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "metric-md": ["20px", { "lineHeight": "26px", "fontWeight": "600" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "headline-lg": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.015em", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .roam-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .modal-shadow {
+      box-shadow: 0 24px 60px -12px rgba(21, 26, 49, 0.28);
+    }
+  </style>
+</head>
+<body class="bg-surface text-on-surface font-body-md antialiased min-h-screen relative overflow-x-hidden">
+<!-- Background: Choose a package page -->
+<div class="w-full min-h-screen flex flex-col">
+<!-- TopNavBar -->
+<header class="bg-surface-container-lowest dark:bg-inverse-surface docked full-width top-0 h-14 border-b border-outline-variant dark:border-outline">
+<div class="flex justify-between items-center w-full max-w-7xl mx-auto px-6 h-14">
+<div class="flex items-center gap-8">
+<div class="flex items-center gap-2.5">
+<div class="w-8 h-8 rounded-lg bg-gradient-to-br from-primary-container to-secondary-container flex items-center justify-center text-on-primary">
+<span class="material-symbols-outlined text-[20px]">directions_car</span>
+</div>
+<span class="text-headline-sm font-headline-sm font-bold text-on-surface dark:text-inverse-on-surface">Roam Fleet</span>
+</div>
+<nav class="hidden md:flex items-center gap-6">
+<a class="text-label-lg font-label-lg text-on-surface-variant dark:text-surface-variant hover:text-on-surface dark:hover:text-inverse-on-surface transition-colors duration-150" href="#">Dashboard</a>
+<a class="text-label-lg font-label-lg text-on-surface-variant dark:text-surface-variant hover:text-on-surface dark:hover:text-inverse-on-surface transition-colors duration-150" href="#">Fleet Operations</a>
+<a class="text-label-lg font-label-lg text-on-surface-variant dark:text-surface-variant hover:text-on-surface dark:hover:text-inverse-on-surface transition-colors duration-150" href="#">Driver Operations</a>
+<a class="text-label-lg font-label-lg text-on-surface-variant dark:text-surface-variant hover:text-on-surface dark:hover:text-inverse-on-surface transition-colors duration-150" href="#">Money</a>
+<a class="text-label-lg font-label-lg text-on-surface-variant dark:text-surface-variant hover:text-on-surface dark:hover:text-inverse-on-surface transition-colors duration-150" href="#">Vehicle Operations</a>
+<a class="text-label-lg font-label-lg text-on-surface-variant dark:text-surface-variant hover:text-on-surface dark:hover:text-inverse-on-surface transition-colors duration-150" href="#">Analytics</a>
+</nav>
+</div>
+<div class="flex items-center gap-3">
+<button class="w-11 h-11 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low transition-colors" type="button">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<div class="w-10 h-10 rounded-full bg-gradient-to-br from-primary-container to-secondary-container flex items-center justify-center text-on-primary font-label-md text-label-md font-semibold">
+            MB
+          </div>
+</div>
+</div>
+</header>
+<!-- Main Content Container (1200px) -->
+<main class="w-full max-w-[1200px] mx-auto px-6 py-8 flex-1">
+<!-- Back Button & Header -->
+<div class="mb-6">
+<button class="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-surface-container-lowest border border-outline-variant text-label-md font-label-md text-on-surface-variant mb-4" type="button">
+<span class="material-symbols-outlined text-[18px]">arrow_back</span>
+<span>Your plan</span>
+</button>
+<div class="flex flex-col md:flex-row md:items-center md:justify-between gap-4">
+<h1 class="font-headline-xl text-headline-xl text-on-surface">Choose a package</h1>
+<!-- Monthly / Yearly Pill Switch -->
+<div class="inline-flex items-center p-1 rounded-full bg-surface-container-low border border-outline-variant">
+<span class="px-5 py-2 rounded-full bg-gradient-to-r from-primary-container to-secondary-container text-on-primary font-label-md text-label-md">Monthly</span>
+<span class="px-5 py-2 rounded-full text-on-surface-variant font-label-md text-label-md">Yearly</span>
+</div>
+</div>
+</div>
+<!-- Three Equal-Height Toolbox Cards -->
+<div class="grid grid-cols-1 md:grid-cols-3 gap-6 mb-6">
+<!-- Starter Card -->
+<div class="bg-surface-container-lowest rounded-3xl border border-outline-variant/50 roam-shadow overflow-hidden flex flex-col">
+<div class="h-[72px] bg-gradient-to-r from-secondary to-secondary-container flex flex-col items-center justify-center gap-1.5">
+<div class="w-10 h-1 rounded-full bg-on-primary/50"></div>
+<span class="font-headline-sm text-headline-sm text-on-primary">Starter</span>
+</div>
+<div class="p-6 flex-1 flex flex-col justify-between">
+<div>
+<div class="flex items-baseline gap-1 mb-2">
+<span class="font-metric-lg text-metric-lg text-on-surface">J$12,500</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">/ month</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-6">Essential fleet tracking for small teams.</p>
+<ul class="space-y-3 mb-6">
+<li class="flex items-center gap-2.5 font-body-md text-body-md text-on-surface">
+<span class="material-symbols-outlined text-primary text-[20px]">check_circle</span>
+<span>Up to 10 vehicles</span>
+</li>
+<li class="flex items-center gap-2.5 font-body-md text-body-md text-on-surface">
+<span class="material-symbols-outlined text-primary text-[20px]">check_circle</span>
+<span>Driver trip logs</span>
+</li>
+<li class="flex items-center gap-2.5 font-body-md text-body-md text-on-surface">
+<span class="material-symbols-outlined text-primary text-[20px]">check_circle</span>
+<span>Basic expense tracking</span>
+</li>
+</ul>
+</div>
+<button class="w-full h-12 rounded-[14px] border border-outline-variant bg-surface-container-lowest text-on-surface font-label-lg text-label-lg" type="button">Select Starter</button>
+</div>
+</div>
+<!-- Standard Card -->
+<div class="bg-surface-container-lowest rounded-3xl border-2 border-primary-container roam-shadow overflow-hidden flex flex-col">
+<div class="h-[72px] bg-gradient-to-r from-primary-container to-secondary-container flex flex-col items-center justify-center gap-1.5">
+<div class="w-10 h-1 rounded-full bg-on-primary/50"></div>
+<span class="font-headline-sm text-headline-sm text-on-primary">Standard</span>
+</div>
+<div class="p-6 flex-1 flex flex-col justify-between">
+<div>
+<div class="flex items-baseline gap-1 mb-2">
+<span class="font-metric-lg text-metric-lg text-on-surface">J$28,000</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">/ month</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-6">Complete operations for growing fleets.</p>
+<ul class="space-y-3 mb-6">
+<li class="flex items-center gap-2.5 font-body-md text-body-md text-on-surface">
+<span class="material-symbols-outlined text-primary text-[20px]">check_circle</span>
+<span>Up to 35 vehicles</span>
+</li>
+<li class="flex items-center gap-2.5 font-body-md text-body-md text-on-surface">
+<span class="material-symbols-outlined text-primary text-[20px]">check_circle</span>
+<span>Automated payouts &amp; Money</span>
+</li>
+<li class="flex items-center gap-2.5 font-body-md text-body-md text-on-surface">
+<span class="material-symbols-outlined text-primary text-[20px]">check_circle</span>
+<span>Maintenance schedules</span>
+</li>
+</ul>
+</div>
+<button class="w-full h-12 rounded-[14px] bg-gradient-to-r from-primary-container to-secondary-container text-on-primary font-label-lg text-label-lg" type="button">Selected</button>
+</div>
+</div>
+<!-- Complete Card -->
+<div class="bg-surface-container-lowest rounded-3xl border border-outline-variant/50 roam-shadow overflow-hidden flex flex-col">
+<div class="h-[72px] bg-gradient-to-r from-tertiary-container to-tertiary-fixed-dim flex flex-col items-center justify-center gap-1.5">
+<div class="w-10 h-1 rounded-full bg-on-primary/50"></div>
+<span class="font-headline-sm text-headline-sm text-on-primary">Complete</span>
+</div>
+<div class="p-6 flex-1 flex flex-col justify-between">
+<div>
+<div class="flex items-baseline gap-1 mb-2">
+<span class="font-metric-lg text-metric-lg text-on-surface">J$52,000</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">/ month</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-6">Full-scale analytics &amp; priority support.</p>
+<ul class="space-y-3 mb-6">
+<li class="flex items-center gap-2.5 font-body-md text-body-md text-on-surface">
+<span class="material-symbols-outlined text-primary text-[20px]">check_circle</span>
+<span>Unlimited vehicles</span>
+</li>
+<li class="flex items-center gap-2.5 font-body-md text-body-md text-on-surface">
+<span class="material-symbols-outlined text-primary text-[20px]">check_circle</span>
+<span>Predictive fleet analytics</span>
+</li>
+<li class="flex items-center gap-2.5 font-body-md text-body-md text-on-surface">
+<span class="material-symbols-outlined text-primary text-[20px]">check_circle</span>
+<span>Dedicated account manager</span>
+</li>
+</ul>
+</div>
+<button class="w-full h-12 rounded-[14px] border border-outline-variant bg-surface-container-lowest text-on-surface font-label-lg text-label-lg" type="button">Select Complete</button>
+</div>
+</div>
+</div>
+<!-- Wide Custom Card Below -->
+<div class="bg-surface-container-lowest rounded-3xl border border-outline-variant/50 roam-shadow overflow-hidden">
+<div class="h-14 bg-gradient-to-r from-inverse-surface to-primary flex items-center justify-center gap-3">
+<div class="w-8 h-1 rounded-full bg-on-primary/40"></div>
+<span class="font-headline-sm text-headline-sm text-on-primary">Custom</span>
+</div>
+<div class="p-6 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
+<div>
+<h3 class="font-headline-md text-headline-md text-on-surface mb-1">Tailored enterprise fleet solutions</h3>
+<p class="font-body-md text-body-md text-on-surface-variant">Custom integrations, multi-entity billing, and dedicated SLA for large Jamaican operators.</p>
+</div>
+<button class="px-6 h-12 rounded-[14px] border border-outline-variant bg-surface-container-lowest text-on-surface font-label-lg text-label-lg whitespace-nowrap" type="button">Contact sales</button>
+</div>
+</div>
+</main>
+</div>
+<!-- Soft Dark/Slate Backdrop -->
+<div class="fixed inset-0 bg-on-surface/40 backdrop-blur-[2px] flex items-center justify-center p-6 z-50">
+<!-- Foreground Pop-up: 520px wide, 28px rounded white card -->
+<div class="w-full max-w-[520px] bg-surface-container-lowest rounded-[28px] p-8 modal-shadow flex flex-col">
+<!-- Header -->
+<div class="flex items-start justify-between gap-4">
+<h2 class="font-headline-md text-headline-md text-on-surface pt-1">Standard starts on 22 January</h2>
+<button aria-label="Close" class="w-10 h-10 rounded-full bg-surface-container-low hover:bg-surface-container flex items-center justify-center text-on-surface-variant transition-colors shrink-0" type="button">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</div>
+<!-- Center Content -->
+<div class="py-10 flex flex-col items-center justify-center text-center">
+<div class="relative flex items-center justify-center mb-6">
+<!-- Tasteful Confetti Dots in Brand Colors -->
+<span class="absolute -top-3 -left-5 w-2.5 h-2.5 rounded-full bg-[#4f46e5]"></span>
+<span class="absolute -top-4 right-1 w-2 h-2 rounded-full bg-[#0ea5e9]"></span>
+<span class="absolute top-3 -right-6 w-2.5 h-2.5 rounded-full bg-[#059669]"></span>
+<span class="absolute -bottom-2 -left-6 w-2 h-2 rounded-full bg-[#f59e0b]"></span>
+<span class="absolute -bottom-3 right-3 w-2 h-2 rounded-full bg-[#4f46e5]"></span>
+<span class="absolute top-6 -left-8 w-1.5 h-1.5 rounded-full bg-[#0ea5e9]"></span>
+<span class="absolute -bottom-1 -right-5 w-1.5 h-1.5 rounded-full bg-[#f59e0b]"></span>
+<!-- 88px Rounded Square Emerald Tile -->
+<div class="w-[88px] h-[88px] rounded-2xl bg-[#d1fae5] flex items-center justify-center">
+<span class="material-symbols-outlined text-[#059669] text-[44px]" style="font-variation-settings: 'FILL' 1;">check_circle</span>
+</div>
+</div>
+<p class="font-body-md text-body-md text-on-surface-variant">Nothing changes until then.</p>
+</div>
+<!-- Footer -->
+<div class="flex justify-end">
+<button class="h-12 px-8 rounded-[14px] bg-gradient-to-r from-[#4f46e5] to-[#0ea5e9] text-on-primary font-label-lg text-label-lg hover:opacity-95 transition-opacity" type="button">
+          Done
+        </button>
+</div>
+</div>
+</div>
+</body></html>

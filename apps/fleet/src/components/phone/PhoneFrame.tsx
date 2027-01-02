@@ -28,6 +28,8 @@ export interface PageAlert {
   /** False: listed behind the bell, but not in its count. */
   count?: boolean;
   actionLabel?: string;
+  /** A picture for it: drawn as a white card with its main button, not a coloured strip. */
+  icon?: string;
   onAction?: () => void;
   /** The action shows the details itself, so the header's alert button goes straight there. */
   opensDetails?: boolean;

@@ -1,0 +1,402 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>RF-000031 — Give more time | Roam Fleet Admin</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "on-tertiary-fixed": "#042014",
+            "primary-container": "#008378",
+            "outline": "#6d7a77",
+            "inverse-primary": "#6bd8cb",
+            "background": "#f7f9fc",
+            "surface-dim": "#d8dadd",
+            "tertiary-fixed-dim": "#afceba",
+            "on-primary-container": "#f4fffc",
+            "secondary": "#006591",
+            "surface-variant": "#e0e3e6",
+            "on-tertiary-container": "#f6fff6",
+            "primary-fixed-dim": "#6bd8cb",
+            "surface-container-high": "#e6e8eb",
+            "inverse-surface": "#2d3133",
+            "surface-tint": "#006a61",
+            "tertiary": "#466252",
+            "surface-container-highest": "#e0e3e6",
+            "on-primary-fixed": "#00201d",
+            "on-secondary-container": "#004666",
+            "inverse-on-surface": "#eff1f4",
+            "surface-container-lowest": "#ffffff",
+            "surface-container": "#eceef1",
+            "on-error-container": "#93000a",
+            "error-container": "#ffdad6",
+            "secondary-container": "#39b8fd",
+            "surface-bright": "#f7f9fc",
+            "outline-variant": "#bcc9c6",
+            "on-tertiary": "#ffffff",
+            "on-error": "#ffffff",
+            "on-surface": "#191c1e",
+            "on-secondary-fixed": "#001e2f",
+            "on-primary-fixed-variant": "#005049",
+            "primary-fixed": "#89f5e7",
+            "surface": "#f7f9fc",
+            "on-secondary": "#ffffff",
+            "tertiary-container": "#5e7b6a",
+            "error": "#ba1a1a",
+            "tertiary-fixed": "#caead6",
+            "on-tertiary-fixed-variant": "#314d3e",
+            "secondary-fixed": "#c9e6ff",
+            "primary": "#00685f",
+            "on-surface-variant": "#3d4947",
+            "on-secondary-fixed-variant": "#004c6e",
+            "surface-container-low": "#f2f4f7",
+            "on-primary": "#ffffff",
+            "on-background": "#191c1e",
+            "secondary-fixed-dim": "#89ceff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-md": "1rem",
+            "gutter": "1.5rem",
+            "space-xl": "2rem",
+            "margin": "2rem",
+            "space-lg": "1.5rem",
+            "space-xs": "0.25rem",
+            "space-sm": "0.5rem"
+          },
+          "fontFamily": {
+            "body-sm": ["Inter"],
+            "body-md-semibold": ["Inter"],
+            "headline-lg-mobile": ["Manrope"],
+            "label-sm": ["Inter"],
+            "label-md": ["Inter"],
+            "metric-lg": ["Manrope"],
+            "body-md": ["Inter"],
+            "headline-md": ["Manrope"],
+            "headline-sm": ["Manrope"],
+            "headline-lg": ["Manrope"]
+          },
+          "fontSize": {
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "body-md-semibold": ["15px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "headline-lg-mobile": ["26px", { "lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "label-sm": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "label-md": ["14px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "metric-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "headline-md": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "headline-sm": ["18px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+      user-select: none;
+    }
+    .ambient-canvas {
+      background-color: #f6f8fb;
+      background-image:
+        radial-gradient(circle at 88% 12%, rgba(20, 184, 166, 0.10) 0%, transparent 42%),
+        radial-gradient(circle at 12% 88%, rgba(56, 189, 248, 0.08) 0%, transparent 45%);
+    }
+    .card-ambient {
+      box-shadow: 0 16px 36px -16px rgba(13, 148, 136, 0.22);
+      border: 1px solid #e2e8f0;
+    }
+    .modal-ambient {
+      box-shadow: 0 28px 60px -16px rgba(15, 23, 42, 0.24), 0 12px 28px -12px rgba(13, 148, 136, 0.18);
+      border: 1px solid #e2e8f0;
+    }
+    .harbour-gradient {
+      background: linear-gradient(135deg, #0d9488 0%, #0ea5e9 100%);
+    }
+    .or-tile-gradient {
+      background: linear-gradient(135deg, #06b6d4 0%, #8b5cf6 100%);
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+  </style>
+</head>
+<body class="ambient-canvas text-on-surface font-body-md text-body-md min-h-screen antialiased selection:bg-primary-fixed selection:text-on-primary-fixed">
+<!-- Background: RF-000031 "One Bill" Page (dimmed & slightly blurred) -->
+<div class="relative min-h-screen w-full overflow-x-hidden filter blur-[2.5px] opacity-85 pointer-events-none select-none">
+<!-- Floating Left Sidebar (SideNavBar) -->
+<aside class="fixed left-4 top-4 bottom-4 w-64 z-30 flex flex-col justify-between p-4 bg-surface-container-lowest rounded-xl shadow-lg">
+<div class="flex flex-col gap-5">
+<!-- Brand Header -->
+<div class="flex items-center gap-3 px-2 pt-1">
+<div aria-label="Roam Fleet R logo tile" class="w-10 h-10 rounded-xl harbour-gradient flex items-center justify-center text-on-primary font-headline-sm text-headline-sm font-bold shadow-sm">
+            R
+          </div>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm font-bold text-on-surface leading-tight">Roam Fleet</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Admin</span>
+</div>
+</div>
+<!-- Navigation Tabs -->
+<nav class="flex flex-col gap-1">
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="dashboard">dashboard</span>
+<span>Overview</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-primary font-semibold bg-primary font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="domain">domain</span>
+<span>Companies</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="person_add">person_add</span>
+<span>Sign-up requests</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="group">group</span>
+<span>People</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="home_repair_service">home_repair_service</span>
+<span>Packages</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="toll">toll</span>
+<span>Toll platforms</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="gps_fixed">gps_fixed</span>
+<span>Trackers</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="local_gas_station">local_gas_station</span>
+<span>Gas cards</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="monitoring">monitoring</span>
+<span>Health</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="history">history</span>
+<span>Audit log</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="admin_panel_settings">admin_panel_settings</span>
+<span>Staff &amp; access</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-md text-label-md" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="settings">settings</span>
+<span>Settings</span>
+</a>
+</nav>
+</div>
+<!-- Footer User & Sign out -->
+<div class="flex flex-col gap-2 pt-3">
+<div class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant font-label-md text-label-md">
+<span class="material-symbols-outlined text-[20px]" data-icon="account_circle">account_circle</span>
+<span>Shanice Brown</span>
+</div>
+<button class="flex items-center justify-center w-full py-2.5 px-3 rounded-xl bg-surface-container-low text-on-surface-variant font-label-md text-label-md">
+          Sign out
+        </button>
+</div>
+</aside>
+<!-- Main Content Area -->
+<main class="pl-[288px] pr-8 py-8 max-w-[1440px] mx-auto">
+<!-- Breadcrumb & Header -->
+<div class="flex items-center justify-between mb-6">
+<div class="flex flex-col gap-1">
+<div class="flex items-center gap-2 font-body-sm text-body-sm text-on-surface-variant">
+<span>Companies</span>
+<span class="material-symbols-outlined text-[16px]" data-icon="chevron_right">chevron_right</span>
+<span>Ocho Rios Wheels</span>
+<span class="material-symbols-outlined text-[16px]" data-icon="chevron_right">chevron_right</span>
+<span class="text-on-surface font-medium">RF-000031</span>
+</div>
+<div class="flex items-center gap-3 mt-1">
+<h1 class="font-headline-lg text-headline-lg text-on-surface">RF-000031</h1>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-[13px] font-semibold bg-[#fef3c7] text-[#b45309] whitespace-nowrap">
+<span class="material-symbols-outlined text-[16px]" data-icon="schedule">schedule</span>
+              Due
+            </span>
+</div>
+</div>
+<div class="flex items-center gap-3">
+<button class="h-12 px-5 rounded-[14px] bg-surface-container-lowest border-[1.5px] border-[#cbd5e1] font-body-md-semibold text-body-md-semibold text-on-surface">
+            Download PDF
+          </button>
+</div>
+</div>
+<!-- 12-Column Fluid Grid -->
+<div class="grid grid-cols-12 gap-6">
+<!-- Left 8 Columns -->
+<div class="col-span-8 flex flex-col gap-6">
+<!-- Ocho Rios Wheels Card -->
+<section class="bg-surface-container-lowest rounded-[22px] p-6 card-ambient flex items-center justify-between">
+<div class="flex items-center gap-4">
+<div class="w-14 h-14 rounded-2xl or-tile-gradient flex items-center justify-center text-on-primary font-headline-md text-headline-md font-bold shadow-sm">
+                OR
+              </div>
+<div class="flex flex-col">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Ocho Rios Wheels</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Billing period: Feb 1 – Feb 28, 2027 · 42 active vehicles</p>
+</div>
+</div>
+<div class="text-right">
+<span class="font-body-sm text-body-sm text-on-surface-variant block">Bill total</span>
+<span class="font-metric-lg text-metric-lg text-on-surface tabular-nums">$4,820.00</span>
+</div>
+</section>
+<!-- Payments Card -->
+<section class="bg-surface-container-lowest rounded-[22px] p-6 card-ambient">
+<div class="flex items-center justify-between mb-4">
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Payments</h3>
+<span class="font-body-sm text-body-sm text-on-surface-variant">1 of 2 settled</span>
+</div>
+<div class="divide-y divide-[#e2e8f0]">
+<div class="py-4 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-[#d1fae5] text-[#047857] flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]" data-icon="check_circle">check_circle</span>
+</div>
+<div>
+<p class="font-body-md-semibold text-body-md-semibold text-on-surface">Partial card payment</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Mar 02, 2027 · Visa •••• 4821</p>
+</div>
+</div>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface tabular-nums">$2,000.00</span>
+</div>
+<div class="py-4 flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-10 h-10 rounded-xl bg-[#fef3c7] text-[#b45309] flex items-center justify-center">
+<span class="material-symbols-outlined text-[20px]" data-icon="pending">pending</span>
+</div>
+<div>
+<p class="font-body-md-semibold text-body-md-semibold text-on-surface">Remaining balance</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Due Mar 15, 2027</p>
+</div>
+</div>
+<span class="font-body-md-semibold text-body-md-semibold text-on-surface tabular-nums">$2,820.00</span>
+</div>
+</div>
+</section>
+<!-- What happened Card -->
+<section class="bg-surface-container-lowest rounded-[22px] p-6 card-ambient">
+<h3 class="font-headline-sm text-headline-sm text-on-surface mb-4">What happened</h3>
+<div class="flex flex-col gap-4">
+<div class="flex items-start gap-3">
+<span class="w-2.5 h-2.5 rounded-full bg-primary mt-2 shrink-0"></span>
+<div>
+<p class="font-body-md text-body-md text-on-surface">Partial payment of $2,000.00 recorded by Shanice Brown</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Mar 02, 2027 at 10:14 AM</p>
+</div>
+</div>
+<div class="flex items-start gap-3">
+<span class="w-2.5 h-2.5 rounded-full bg-outline-variant mt-2 shrink-0"></span>
+<div>
+<p class="font-body-md text-body-md text-on-surface">Bill RF-000031 issued to Ocho Rios Wheels</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Mar 01, 2027 at 8:00 AM</p>
+</div>
+</div>
+</div>
+</section>
+</div>
+<!-- Right 4 Columns: Summary & Buttons -->
+<div class="col-span-4 flex flex-col gap-6">
+<section class="bg-surface-container-lowest rounded-[22px] p-6 card-ambient flex flex-col gap-5">
+<h3 class="font-headline-sm text-headline-sm text-on-surface">Summary</h3>
+<div class="flex flex-col gap-3 font-body-md text-body-md">
+<div class="flex justify-between">
+<span class="text-on-surface-variant">Fleet trackers (42)</span>
+<span class="text-on-surface tabular-nums">$2,940.00</span>
+</div>
+<div class="flex justify-between">
+<span class="text-on-surface-variant">Toll platform</span>
+<span class="text-on-surface tabular-nums">$1,180.00</span>
+</div>
+<div class="flex justify-between">
+<span class="text-on-surface-variant">Gas card fees</span>
+<span class="text-on-surface tabular-nums">$700.00</span>
+</div>
+<div class="h-px bg-[#e2e8f0] my-1"></div>
+<div class="flex justify-between font-body-md-semibold text-body-md-semibold">
+<span class="text-on-surface">Balance due</span>
+<span class="text-on-surface tabular-nums">$2,820.00</span>
+</div>
+</div>
+<div class="flex flex-col gap-3 pt-2">
+<button class="h-12 w-full rounded-[14px] harbour-gradient text-on-primary font-body-md-semibold text-body-md-semibold">
+                Record payment
+              </button>
+<button class="h-12 w-full rounded-[14px] bg-surface-container-lowest border-[1.5px] border-[#cbd5e1] text-on-surface font-body-md-semibold text-body-md-semibold">
+                Give more time
+              </button>
+</div>
+</section>
+</div>
+</div>
+</main>
+</div>
+<!-- Dimmed Scrim Overlay -->
+<div class="fixed inset-0 z-40 bg-on-surface/25 backdrop-blur-[2px] flex items-center justify-center p-6">
+<!-- Pop-up Modal: 520px wide, crisp white, 24px rounded -->
+<div aria-labelledby="modal-title" aria-modal="true" class="w-[520px] max-w-full bg-surface-container-lowest rounded-[24px] p-6 modal-ambient flex flex-col gap-5" role="dialog">
+<!-- Modal Header -->
+<div class="flex items-center justify-between gap-4">
+<div class="flex items-center gap-3.5">
+<div class="w-12 h-12 rounded-full bg-primary-fixed/60 text-primary flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-[24px]" data-icon="schedule">schedule</span>
+</div>
+<h2 class="font-headline-sm text-headline-sm font-bold text-on-surface" id="modal-title">Give more time</h2>
+</div>
+<button aria-label="Close modal" class="w-9 h-9 rounded-full bg-surface-container-low hover:bg-surface-container text-on-surface-variant flex items-center justify-center transition-colors" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="close">close</span>
+</button>
+</div>
+<!-- Helper Line -->
+<p class="font-body-sm text-body-sm text-on-surface-variant">
+        RF-000031 won't make them look only until after that day.
+      </p>
+<!-- Form Fields -->
+<div class="flex flex-col gap-4">
+<!-- Until Field -->
+<div class="flex flex-col gap-1.5">
+<label class="font-label-md text-label-md text-on-surface" for="until-date">Until</label>
+<div class="relative flex items-center">
+<input class="w-full h-12 px-4 pr-11 rounded-[14px] bg-surface-container-lowest border border-[#e2e8f0] focus:border-[#0d9488] focus:ring-2 focus:ring-[#0d9488]/15 outline-none font-body-md text-body-md text-on-surface tabular-nums transition-all" id="until-date" type="text" value="10/03/2027"/>
+<span class="material-symbols-outlined text-[20px] text-on-surface-variant absolute right-3.5 pointer-events-none" data-icon="calendar_today">calendar_today</span>
+</div>
+</div>
+<!-- Why? Field -->
+<div class="flex flex-col gap-1.5">
+<label class="font-label-md text-label-md text-on-surface" for="why-reason">Why?</label>
+<input class="w-full h-12 px-4 rounded-[14px] bg-surface-container-lowest border border-[#e2e8f0] focus:border-[#0d9488] focus:ring-2 focus:ring-[#0d9488]/15 outline-none font-body-md text-body-md text-on-surface transition-all" id="why-reason" type="text" value="Paying at month end"/>
+</div>
+</div>
+<!-- Footer Buttons -->
+<div class="flex items-center justify-end gap-3 pt-2">
+<button class="h-12 px-5 rounded-[14px] bg-surface-container-lowest border-[1.5px] border-[#cbd5e1] hover:bg-surface-container-low text-on-surface font-body-md-semibold text-body-md-semibold transition-colors" type="button">
+          Not now
+        </button>
+<button class="h-12 px-6 rounded-[14px] harbour-gradient hover:opacity-95 text-on-primary font-body-md-semibold text-body-md-semibold shadow-sm transition-opacity" type="button">
+          Give more time
+        </button>
+</div>
+</div>
+</div>
+</body></html>

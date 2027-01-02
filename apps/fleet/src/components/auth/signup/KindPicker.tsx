@@ -1,6 +1,7 @@
 // Shared by the first sign-up screen and step 1 of the setup steps. Look: Stitch screen 13 (Roam Fleet sign-in flow).
 import React from 'react';
 import { Car, CarTaxiFront, Check, KeyRound, Package, Ship, Truck } from 'lucide-react';
+import { inApp } from '../../../plan/PlanContext';
 import { TRANSPORT_KINDS, type OpenKindId, type TransportKindId } from '../../../config/transportKinds';
 
 const LOOK: Record<TransportKindId, { icon: typeof Car; description?: string }> = {
@@ -14,10 +15,12 @@ const LOOK: Record<TransportKindId, { icon: typeof Car; description?: string }> 
 
 export const KIND_TITLE = 'What do you run?';
 
-export function KindPicker({ value, onChange }: { value: OpenKindId; onChange: (kind: OpenKindId) => void }) {
+/** `freeDays` comes from the server, and only while packages are for sale. */
+export function KindPicker({ value, onChange, freeDays }: { value: OpenKindId; onChange: (kind: OpenKindId) => void; freeDays?: number | null }) {
   return (
     <fieldset>
       <legend className="sr-only">{KIND_TITLE}</legend>
+      {freeDays && !inApp() ? <p data-testid="free-days" className="mb-4 text-[16px] font-semibold text-[#047857] dark:text-[#6ee7b7]">{`${freeDays} days free. No card.`}</p> : null}
       <div className="space-y-3">
         {TRANSPORT_KINDS.filter((k) => k.open).map((k) => {
           const { icon: Icon, description } = LOOK[k.id];

@@ -1,0 +1,347 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Blue Mountain 60 - Custom Package: Tools</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "secondary-fixed": "#c9e6ff",
+            "tertiary-container": "#645efb",
+            "surface": "#faf8ff",
+            "on-tertiary-fixed": "#0f0069",
+            "on-background": "#131b2e",
+            "on-tertiary-fixed-variant": "#3323cc",
+            "surface-container-lowest": "#ffffff",
+            "on-primary-container": "#f4fffc",
+            "surface-variant": "#dae2fd",
+            "tertiary-fixed-dim": "#c3c0ff",
+            "tertiary": "#4b41e1",
+            "on-secondary-fixed-variant": "#004c6e",
+            "tertiary-fixed": "#e2dfff",
+            "surface-tint": "#006a61",
+            "on-primary-fixed-variant": "#005049",
+            "on-secondary-container": "#004666",
+            "surface-dim": "#d2d9f4",
+            "on-error-container": "#93000a",
+            "on-error": "#ffffff",
+            "on-primary-fixed": "#00201d",
+            "primary": "#00685f",
+            "outline": "#6d7a77",
+            "surface-container": "#eaedff",
+            "on-secondary": "#ffffff",
+            "on-tertiary": "#ffffff",
+            "error-container": "#ffdad6",
+            "secondary-container": "#39b8fd",
+            "primary-fixed": "#89f5e7",
+            "primary-fixed-dim": "#6bd8cb",
+            "surface-container-highest": "#dae2fd",
+            "secondary-fixed-dim": "#89ceff",
+            "primary-container": "#008378",
+            "secondary": "#006591",
+            "background": "#faf8ff",
+            "inverse-on-surface": "#eef0ff",
+            "inverse-surface": "#283044",
+            "surface-container-low": "#f2f3ff",
+            "on-tertiary-container": "#fffbff",
+            "inverse-primary": "#6bd8cb",
+            "on-surface": "#131b2e",
+            "on-primary": "#ffffff",
+            "on-secondary-fixed": "#001e2f",
+            "on-surface-variant": "#3d4947",
+            "error": "#ba1a1a",
+            "outline-variant": "#bcc9c6",
+            "surface-container-high": "#e2e7ff",
+            "surface-bright": "#faf8ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin": "1rem",
+            "space-xs": "0.25rem",
+            "space-xl": "2rem",
+            "space-sm": "0.5rem",
+            "space-md": "1rem",
+            "gutter": "0.75rem",
+            "space-lg": "1.5rem"
+          },
+          "fontFamily": {
+            "title-lg": ["Manrope"],
+            "title-md": ["Inter"],
+            "headline-md": ["Manrope"],
+            "headline-lg": ["Manrope"],
+            "body-md": ["Inter"],
+            "label-md": ["Inter"],
+            "headline-sm": ["Manrope"],
+            "label-lg": ["Inter"],
+            "display-lg": ["Manrope"],
+            "body-sm": ["Inter"],
+            "label-sm": ["Inter"]
+          },
+          "fontSize": {
+            "title-lg": ["16px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "title-md": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "headline-md": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "headline-lg": ["24px", { "lineHeight": "30px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "label-md": ["13px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "headline-sm": ["18px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "display-lg": ["32px", { "lineHeight": "38px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    body {
+      background-color: #f6f8fb;
+      -webkit-font-smoothing: antialiased;
+    }
+    .canvas-wash {
+      background: linear-gradient(180deg, #e0f2fe 0%, #dcfce7 140px, #f6f8fb 320px);
+    }
+    .ambient-card {
+      border-radius: 20px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 16px 36px -16px rgba(13, 148, 136, 0.22);
+    }
+    .toolbox-card {
+      border-radius: 24px;
+      border: 1px solid #e2e8f0;
+      box-shadow: 0 16px 36px -16px rgba(13, 148, 136, 0.22);
+    }
+    .toolbox-lid {
+      background: linear-gradient(135deg, #0f172a 0%, #1d4ed8 100%);
+    }
+    .harbour-gradient {
+      background: linear-gradient(135deg, #0d9488 0%, #0ea5e9 100%);
+    }
+    .bm-gradient {
+      background: linear-gradient(135deg, #f43f5e 0%, #f97316 100%);
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 1, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex justify-center bg-surface-container-low">
+<div class="w-full max-w-[390px] min-h-screen canvas-wash relative flex flex-col">
+<!-- Top App Bar -->
+<header class="sticky top-0 z-40 h-16 bg-surface-container-lowest flex items-center px-3 shadow-sm">
+<button aria-label="Go back" class="w-12 h-12 rounded-full flex items-center justify-center text-on-surface hover:bg-surface-container-low active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[22px]">arrow_back</span>
+</button>
+<h1 class="font-headline-md text-headline-md text-on-surface ml-1 truncate">Blue Mountain 60</h1>
+</header>
+<!-- Main Scrollable Content -->
+<main class="flex-1 px-4 pt-4 pb-28 space-y-4">
+<!-- Top Status Row -->
+<div class="flex items-center justify-between">
+<span class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full font-label-md text-label-md whitespace-nowrap" style="background-color: #f1f5f9; color: #334155;">
+<span class="material-symbols-outlined text-[16px]">edit_note</span>
+<span>Draft</span>
+</span>
+<button class="px-4 py-2 rounded-[14px] bg-surface-container-lowest text-on-surface font-label-md text-label-md border border-outline-variant hover:bg-surface-container-low active:scale-95 transition-all" type="button">
+          Save
+        </button>
+</div>
+<!-- Segmented Switch -->
+<div class="grid grid-cols-3 p-1 rounded-[14px] bg-surface-container-lowest border border-outline-variant/60 shadow-sm">
+<button class="py-2 rounded-[10px] harbour-gradient text-on-primary font-label-md text-label-md shadow-sm transition-all" type="button">
+          Tools
+        </button>
+<button class="py-2 rounded-[10px] text-on-surface-variant font-label-md text-label-md hover:text-on-surface transition-all" type="button">
+          Price
+        </button>
+<button class="py-2 rounded-[10px] text-on-surface-variant font-label-md text-label-md hover:text-on-surface transition-all" type="button">
+          Bill
+        </button>
+</div>
+<!-- Company Card -->
+<section class="bg-surface-container-lowest ambient-card p-4 space-y-3">
+<div class="flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-11 h-11 rounded-xl bm-gradient flex items-center justify-center text-on-primary font-headline-sm text-headline-sm shadow-sm">
+              BM
+            </div>
+<div>
+<div class="flex items-center gap-1">
+<h2 class="font-title-lg text-title-lg text-on-surface font-bold">Blue Mountain Fleet</h2>
+<span class="material-symbols-outlined text-[18px] text-on-surface-variant">chevron_right</span>
+</div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Marcia Bennett</p>
+</div>
+</div>
+<button class="inline-flex items-center gap-1.5 px-3.5 py-2 rounded-[14px] bg-surface-container-lowest border border-outline-variant text-on-surface font-label-md text-label-md hover:bg-surface-container-low active:scale-95 transition-all" type="button">
+<span class="material-symbols-outlined text-[16px] text-primary">call</span>
+<span>Call</span>
+</button>
+</div>
+<div class="flex items-center justify-between pt-1">
+<span class="font-title-md text-title-md text-on-surface font-headline-sm tabular-nums">876 555 0142</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">60 vehicles, Rideshare and Rental</span>
+</div>
+<div class="flex items-start gap-2 pt-2 border-t border-outline-variant/40 text-on-surface-variant">
+<span class="material-symbols-outlined text-[16px] mt-0.5 shrink-0">chat_bubble_outline</span>
+<p class="font-body-sm text-body-sm">Two branches, and we need our own price.</p>
+</div>
+</section>
+<!-- Full-width Toolbox Card -->
+<section class="bg-surface-container-lowest toolbox-card overflow-hidden">
+<!-- Toolbox Lid -->
+<div class="toolbox-lid h-[72px] px-4 pt-2 pb-3 flex flex-col justify-between relative">
+<!-- Centered White Handle -->
+<div class="w-12 h-1.5 bg-surface-container-lowest/90 rounded-full mx-auto"></div>
+<div class="flex items-center justify-between">
+<h2 class="font-headline-sm text-headline-sm text-on-primary">Included tools</h2>
+<span class="font-label-md text-label-md text-on-primary/85">11 features</span>
+</div>
+</div>
+<!-- Open Tray 3-Column Grid -->
+<div class="p-3.5 grid grid-cols-3 gap-2.5 bg-surface-container-lowest">
+<!-- 1. Base -->
+<div class="relative flex flex-col items-center p-2.5 rounded-xl bg-surface-container-low/50 border border-outline-variant/50 text-center">
+<span class="material-symbols-outlined text-[14px] text-primary absolute top-2 right-2">check_circle</span>
+<div class="w-10 h-10 rounded-xl flex items-center justify-center mb-1.5" style="background-color: #f1f5f9; color: #334155;">
+<span class="material-symbols-outlined text-[22px]">home</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface leading-tight">Base</span>
+<span class="inline-flex items-center gap-0.5 mt-1 font-label-sm text-label-sm text-on-surface-variant">
+<span class="material-symbols-outlined text-[11px]">lock</span>
+<span>Always in</span>
+</span>
+</div>
+<!-- 2. Fuel -->
+<div class="relative flex flex-col items-center p-2.5 rounded-xl bg-surface-container-lowest border border-outline-variant/50 text-center">
+<span class="material-symbols-outlined text-[14px] text-primary absolute top-2 right-2">check_circle</span>
+<div class="w-10 h-10 rounded-xl flex items-center justify-center mb-1.5" style="background-color: #ffedd5; color: #ea580c;">
+<span class="material-symbols-outlined text-[22px]">local_gas_station</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface leading-tight">Fuel</span>
+</div>
+<!-- 3. Tolls -->
+<div class="relative flex flex-col items-center p-2.5 rounded-xl bg-surface-container-lowest border border-outline-variant/50 text-center">
+<span class="material-symbols-outlined text-[14px] text-primary absolute top-2 right-2">check_circle</span>
+<div class="w-10 h-10 rounded-xl flex items-center justify-center mb-1.5" style="background-color: #e0f2fe; color: #0284c7;">
+<span class="material-symbols-outlined text-[22px]">toll</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface leading-tight">Tolls</span>
+</div>
+<!-- 4. Driver pay -->
+<div class="relative flex flex-col items-center p-2.5 rounded-xl bg-surface-container-lowest border border-outline-variant/50 text-center">
+<span class="material-symbols-outlined text-[14px] text-primary absolute top-2 right-2">check_circle</span>
+<div class="w-10 h-10 rounded-xl flex items-center justify-center mb-1.5" style="background-color: #d1fae5; color: #059669;">
+<span class="material-symbols-outlined text-[22px]">account_balance_wallet</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface leading-tight">Driver pay</span>
+</div>
+<!-- 5. Expenses -->
+<div class="relative flex flex-col items-center p-2.5 rounded-xl bg-surface-container-lowest border border-outline-variant/50 text-center">
+<span class="material-symbols-outlined text-[14px] text-primary absolute top-2 right-2">check_circle</span>
+<div class="w-10 h-10 rounded-xl flex items-center justify-center mb-1.5" style="background-color: #ffe4e6; color: #e11d48;">
+<span class="material-symbols-outlined text-[22px]">receipt_long</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface leading-tight">Expenses</span>
+</div>
+<!-- 6. Maintenance -->
+<div class="relative flex flex-col items-center p-2.5 rounded-xl bg-surface-container-lowest border border-outline-variant/50 text-center">
+<span class="material-symbols-outlined text-[14px] text-primary absolute top-2 right-2">check_circle</span>
+<div class="w-10 h-10 rounded-xl flex items-center justify-center mb-1.5" style="background-color: #fef3c7; color: #d97706;">
+<span class="material-symbols-outlined text-[22px]">build</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface leading-tight">Maintenance</span>
+</div>
+<!-- 7. Inventory -->
+<div class="relative flex flex-col items-center p-2.5 rounded-xl bg-surface-container-lowest border border-outline-variant/50 text-center">
+<span class="material-symbols-outlined text-[14px] text-primary absolute top-2 right-2">check_circle</span>
+<div class="w-10 h-10 rounded-xl flex items-center justify-center mb-1.5" style="background-color: #fdf0e0; color: #92400e;">
+<span class="material-symbols-outlined text-[22px]">inventory_2</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface leading-tight">Inventory</span>
+</div>
+<!-- 8. Bank & Cards -->
+<div class="relative flex flex-col items-center p-2.5 rounded-xl bg-surface-container-lowest border border-outline-variant/50 text-center">
+<span class="material-symbols-outlined text-[14px] text-primary absolute top-2 right-2">check_circle</span>
+<div class="w-10 h-10 rounded-xl flex items-center justify-center mb-1.5" style="background-color: #e0e7ff; color: #4f46e5;">
+<span class="material-symbols-outlined text-[22px]">account_balance</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface leading-tight">Bank &amp; Cards</span>
+</div>
+<!-- 9. Statements -->
+<div class="relative flex flex-col items-center p-2.5 rounded-xl bg-surface-container-lowest border border-outline-variant/50 text-center">
+<span class="material-symbols-outlined text-[14px] text-primary absolute top-2 right-2">check_circle</span>
+<div class="w-10 h-10 rounded-xl flex items-center justify-center mb-1.5" style="background-color: #ede9fe; color: #7c3aed;">
+<span class="material-symbols-outlined text-[22px]">bar_chart</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface leading-tight">Statements</span>
+</div>
+<!-- 10. Emailed reports -->
+<div class="relative flex flex-col items-center p-2.5 rounded-xl bg-surface-container-lowest border border-outline-variant/50 text-center">
+<span class="material-symbols-outlined text-[14px] text-primary absolute top-2 right-2">check_circle</span>
+<div class="w-10 h-10 rounded-xl flex items-center justify-center mb-1.5" style="background-color: #cffafe; color: #0891b2;">
+<span class="material-symbols-outlined text-[22px]">mail</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface leading-tight">Emailed reports</span>
+</div>
+<!-- 11. Rental -->
+<div class="relative flex flex-col items-center p-2.5 rounded-xl bg-surface-container-lowest border border-outline-variant/50 text-center">
+<span class="material-symbols-outlined text-[14px] text-primary absolute top-2 right-2">check_circle</span>
+<div class="w-10 h-10 rounded-xl flex items-center justify-center mb-1.5" style="background-color: #fae8ff; color: #c026d3;">
+<span class="material-symbols-outlined text-[22px]">car_rental</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface leading-tight">Rental</span>
+</div>
+</div>
+</section>
+<!-- Not in this package -->
+<section class="pt-2 space-y-2.5">
+<h3 class="font-title-md text-title-md text-on-surface-variant px-1">Not in this package</h3>
+<div class="grid grid-cols-2 gap-2.5">
+<!-- 1. Gas card updates -->
+<button class="relative flex items-center gap-2.5 p-3 rounded-2xl bg-surface-container-lowest/80 border border-outline-variant/60 text-left hover:bg-surface-container-lowest active:scale-98 transition-all" type="button">
+<div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" style="background-color: #ecfccb; color: #4d7c0f;">
+<span class="material-symbols-outlined text-[20px]">autorenew</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface leading-tight pr-4">Gas card updates</span>
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant absolute top-2.5 right-2.5">add</span>
+</button>
+<!-- 2. Tracking -->
+<button class="relative flex items-center gap-2.5 p-3 rounded-2xl bg-surface-container-lowest/80 border border-outline-variant/60 text-left hover:bg-surface-container-lowest active:scale-98 transition-all" type="button">
+<div class="w-9 h-9 rounded-xl flex items-center justify-center shrink-0" style="background-color: #ccfbf1; color: #0d9488;">
+<span class="material-symbols-outlined text-[20px]">share_location</span>
+</div>
+<span class="font-label-md text-label-md text-on-surface leading-tight pr-4">Tracking</span>
+<span class="material-symbols-outlined text-[16px] text-on-surface-variant absolute top-2.5 right-2.5">add</span>
+</button>
+</div>
+</section>
+</main>
+<!-- Fixed Bottom Action Bar -->
+<footer class="fixed bottom-0 left-1/2 -translate-x-1/2 w-full max-w-[390px] bg-surface-container-lowest px-4 py-3 z-40 shadow-[0_-8px_24px_-12px_rgba(15,23,42,0.12)]">
+<button class="w-full h-[52px] rounded-[14px] harbour-gradient text-on-primary font-label-lg text-label-lg flex items-center justify-center gap-2 shadow-sm active:scale-[0.98] transition-all" type="button">
+<span class="material-symbols-outlined text-[18px]">bolt</span>
+<span>Put them on it</span>
+</button>
+</footer>
+</div>
+</body></html>

@@ -1,9 +1,10 @@
 import { describe, expect, it } from 'vitest';
-import { addFeature, listWords, removeFeature, type RuleFeature } from './featureRules';
+import { addFeature, alwaysIn, listWords, removeFeature, rulesFor, type RuleFeature } from './featureRules';
 import { planAllows, planOfPage, type PlanState } from './pageFeatures';
 import { profitLine, profitWords } from '@roam/finance-core';
 import { weekOf } from './WaitingWork';
-import { dayWords, jmd, mustFinish, weekWords } from './planLook';
+import { bandsOf, stepsWrong } from '../admin/packages/PackagePrice';
+import { dayWords, jmd, lidColours, mustFinish, packName, perVehicle, planName, weekWords } from './planLook';
 
 const f = (key: string, needs: string[] = ['base'], partOf: string | null = null): RuleFeature => ({ key, needs, partOf, name: key });
 const ALL = [f('base', []), f('fuel'), f('split_fill', [], 'fuel'), f('fuel_integrity', [], 'fuel'), f('tolls'), f('tag_pull', [], 'tolls'), f('driver_pay', ['fuel', 'tolls']), f('expenses'), f('bank_cards', ['expenses']),
@@ -65,4 +66,25 @@ describe('what profit is called', () => {
 
 it('puts late Sunday night in Jamaica in the week that is ending', () => {
   expect([weekOf('2027-01-04T04:30:00Z'), weekOf('2027-01-04T05:30:00Z')]).toEqual(['2026-12-28', '2027-01-04']);
+});
+
+describe('packages for each service', () => {
+  it('takes lower-price steps in any order, and says what is wrong with one', () => {
+    const s = (...x: [string, string][]) => x.map(([from, percent]) => ({ from, percent }));
+    expect(bandsOf(s(['11', '10'], ['1,000', '20'], ['5', '5']))).toEqual([{ from: 5, percent: 5 }, { from: 11, percent: 10 }, { from: 1000, percent: 20 }]);
+    expect([s(['11', '10'], ['5', '5']), s(['11', '10'], ['5', '20']), s(['11', '10'], ['11', '20']), s(['1', '10']), s(['5', '91']), s(['5', ''])].map((x) => stepsWrong(x)?.slice(0, 12) ?? null))
+      .toEqual([null, 'Each step ha', 'Each step ha', 'A step start', 'Take off bet', 'Fill in both']);
+  });
+  it('keeps Rental out of Rideshare, and needs no driver pay where nobody drives for the company', () => {
+    const all = [...ALL, f('rental')];
+    expect(rulesFor(all, 'rideshare').map((x) => x.key)).not.toContain('rental');
+    expect(addFeature(rulesFor(all, 'rental'), ['base', 'rental'], 'statements').sort()).toEqual(['bank_cards', 'base', 'expenses', 'rental', 'statements']);
+    expect(removeFeature(rulesFor(all, 'rental'), ['base', 'rental', 'expenses', 'bank_cards', 'statements'], 'expenses').sort()).toEqual(['base', 'rental']);
+    expect([alwaysIn('rental'), alwaysIn('rideshare'), alwaysIn(null)]).toEqual([['base', 'rental'], ['base'], ['base']]);
+  });
+  it('names a package with its service, and a plan with both by its level', () => {
+    expect([packName({ name: 'Starter', serviceLine: 'rental' }), packName({ name: 'Fleet Ultra', serviceLine: null })]).toEqual(['Rental Starter', 'Fleet Ultra']);
+    expect([planName('Starter', [{ serviceLine: 'rideshare' }]), planName('Starter', [{ serviceLine: 'rideshare' }, { serviceLine: 'rental' }]), planName('Made for them', [{ serviceLine: null }])]).toEqual(['Rideshare Starter', 'Starter', 'Made for them']);
+    expect([lidColours('Rideshare Starter')[0] === lidColours('Starter')[0], lidColours('Rental Starter')[0] === lidColours('Starter')[0], perVehicle(null), perVehicle(120000)]).toEqual([true, false, 'No price yet', 'J$1,200 a vehicle']);
+  });
 });

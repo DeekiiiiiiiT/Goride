@@ -66,6 +66,9 @@ const TOLL_V2_REFUSAL_WORDS: Record<string, string> = {
   COMMAND_ID_REUSED: 'That was already done. The list was refreshed.',
   TOLLS_V2_OFF: 'The new toll screens are not switched on for this company.',
   FORBIDDEN: 'Only owners and managers can do this.',
+  LOOK_ONLY: 'Your fleet can only look right now.',
+  VIEW_ONLY: 'Tolls is view only on your plan.',
+  NOT_IN_PLAN: 'Tolls isn\'t in your plan.',
 };
 
 export function tollV2UserMessage(error: unknown, fallback: string): string {

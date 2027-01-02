@@ -1,0 +1,266 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Drivers (Look only)</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&amp;family=Plus+Jakarta+Sans:wght@500;600;700&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "inverse-surface": "#2e3134",
+            "on-primary-fixed": "#0f0069",
+            "on-secondary-fixed-variant": "#004c6e",
+            "secondary-fixed-dim": "#89ceff",
+            "background": "#f8f9fd",
+            "inverse-on-surface": "#eff1f5",
+            "surface-container": "#edeef2",
+            "secondary-fixed": "#c9e6ff",
+            "secondary-container": "#39b8fd",
+            "surface-container-highest": "#e1e2e6",
+            "on-tertiary": "#ffffff",
+            "error": "#ba1a1a",
+            "surface": "#f8f9fd",
+            "primary-fixed": "#e2dfff",
+            "on-secondary-fixed": "#001e2f",
+            "on-secondary": "#ffffff",
+            "surface-container-low": "#f2f3f7",
+            "on-tertiary-container": "#e3d5ff",
+            "on-tertiary-fixed": "#23005c",
+            "surface-variant": "#e1e2e6",
+            "primary": "#3525cd",
+            "on-secondary-container": "#004666",
+            "tertiary-fixed": "#e9ddff",
+            "primary-fixed-dim": "#c3c0ff",
+            "surface-dim": "#d9dade",
+            "tertiary-container": "#6f3dd9",
+            "tertiary": "#571ac0",
+            "surface-container-lowest": "#ffffff",
+            "primary-container": "#4f46e5",
+            "tertiary-fixed-dim": "#d0bcff",
+            "on-primary-fixed-variant": "#3323cc",
+            "on-surface": "#191c1f",
+            "surface-bright": "#f8f9fd",
+            "on-surface-variant": "#464555",
+            "on-background": "#191c1f",
+            "outline": "#777587",
+            "on-primary-container": "#dad7ff",
+            "secondary": "#006591",
+            "error-container": "#ffdad6",
+            "on-tertiary-fixed-variant": "#5516be",
+            "outline-variant": "#c7c4d8",
+            "on-error": "#ffffff",
+            "inverse-primary": "#c3c0ff",
+            "surface-tint": "#4d44e3",
+            "on-error-container": "#93000a",
+            "on-primary": "#ffffff",
+            "surface-container-high": "#e7e8ec"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "gutter": "0.75rem",
+            "space-xs": "0.25rem",
+            "space-xl": "2rem",
+            "margin": "1.25rem",
+            "space-sm": "0.5rem",
+            "space-lg": "1.5rem",
+            "space-md": "1rem"
+          },
+          "fontFamily": {
+            "headline-lg": ["Plus Jakarta Sans"],
+            "body-sm": ["Inter"],
+            "body-md": ["Inter"],
+            "label-lg": ["Plus Jakarta Sans"],
+            "title-lg": ["Plus Jakarta Sans"],
+            "label-md": ["Plus Jakarta Sans"],
+            "metric-md": ["Plus Jakarta Sans"],
+            "body-lg": ["Inter"],
+            "metric-lg": ["Plus Jakarta Sans"],
+            "headline-md": ["Plus Jakarta Sans"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "title-md": ["Plus Jakarta Sans"],
+            "label-sm": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "headline-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "body-md": ["14px", { "lineHeight": "20px", "fontWeight": "400" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "title-lg": ["18px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "label-md": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "metric-md": ["20px", { "lineHeight": "24px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "body-lg": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "metric-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "headline-md": ["24px", { "lineHeight": "30px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "headline-sm": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "title-md": ["16px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+    .roam-dusk-gradient {
+      background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
+    }
+    .roam-card-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .roam-primary-shadow {
+      box-shadow: 0 10px 24px -6px rgba(79, 70, 229, 0.35);
+    }
+    .roam-sheet-shadow {
+      box-shadow: 0 -12px 40px -8px rgba(11, 16, 38, 0.18);
+    }
+    .top-wash {
+      background: radial-gradient(120% 50% at 50% 0%, rgba(79, 70, 229, 0.08) 0%, rgba(14, 165, 233, 0.04) 45%, rgba(248, 249, 253, 0) 100%);
+    }
+  </style>
+</head>
+<body class="bg-surface-container flex justify-center min-h-screen antialiased">
+<!-- 390px Mobile Viewport Container -->
+<div class="relative w-[390px] min-h-[844px] bg-surface flex flex-col justify-between overflow-hidden shadow-2xl">
+<!-- Background: Drivers Page (Recognisable behind scrim) -->
+<div class="relative flex-1 flex flex-col top-wash">
+<!-- Top Bar (64px white) -->
+<header class="h-16 bg-surface-container-lowest px-5 flex items-center justify-between border-b border-outline-variant/40 shrink-0">
+<h1 class="font-headline-sm text-headline-sm text-on-surface tracking-tight">Drivers</h1>
+<div class="flex items-center gap-2.5">
+<!-- Amber "Look only" pill -->
+<span class="inline-flex items-center px-3 py-1 rounded-full font-label-sm text-label-sm bg-[#fef3c7] text-[#92400e]">
+            Look only
+          </span>
+<!-- 48px round bell icon button -->
+<button aria-label="Notifications" class="w-12 h-12 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface-variant" type="button">
+<span class="material-symbols-outlined text-[22px]">notifications</span>
+</button>
+</div>
+</header>
+<!-- Drivers List -->
+<main class="px-5 pt-5 pb-8 flex flex-col gap-3">
+<!-- Driver Card 1 -->
+<div class="bg-surface-container-lowest rounded-[20px] p-4 border border-outline-variant/30 roam-card-shadow flex items-center justify-between">
+<div class="flex items-center gap-3.5">
+<div class="w-11 h-11 rounded-full bg-gradient-to-br from-primary-container to-secondary-container flex items-center justify-center text-on-primary font-title-md text-title-md shrink-0">
+              MK
+            </div>
+<div>
+<p class="font-title-md text-title-md text-on-surface">Marcus Klein</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Active · Berlin North</p>
+</div>
+</div>
+<div class="bg-surface-container-lowest border border-[#d7dbe8] rounded-lg px-2.5 py-1 font-label-sm text-label-sm text-on-surface tracking-wide">
+            B · RF 402
+          </div>
+</div>
+<!-- Driver Card 2 -->
+<div class="bg-surface-container-lowest rounded-[20px] p-4 border border-outline-variant/30 roam-card-shadow flex items-center justify-between">
+<div class="flex items-center gap-3.5">
+<div class="w-11 h-11 rounded-full bg-gradient-to-br from-tertiary-container to-primary-container flex items-center justify-center text-on-primary font-title-md text-title-md shrink-0">
+              EL
+            </div>
+<div>
+<p class="font-title-md text-title-md text-on-surface">Elena Lindqvist</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">On trip · Munich</p>
+</div>
+</div>
+<div class="bg-surface-container-lowest border border-[#d7dbe8] rounded-lg px-2.5 py-1 font-label-sm text-label-sm text-on-surface tracking-wide">
+            M · RF 819
+          </div>
+</div>
+<!-- Driver Card 3 -->
+<div class="bg-surface-container-lowest rounded-[20px] p-4 border border-outline-variant/30 roam-card-shadow flex items-center justify-between">
+<div class="flex items-center gap-3.5">
+<div class="w-11 h-11 rounded-full bg-gradient-to-br from-secondary to-secondary-container flex items-center justify-center text-on-primary font-title-md text-title-md shrink-0">
+              JR
+            </div>
+<div>
+<p class="font-title-md text-title-md text-on-surface">Jonas Richter</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Available · Hamburg</p>
+</div>
+</div>
+<div class="bg-surface-container-lowest border border-[#d7dbe8] rounded-lg px-2.5 py-1 font-label-sm text-label-sm text-on-surface tracking-wide">
+            HH · RF 104
+          </div>
+</div>
+<!-- Driver Card 4 -->
+<div class="bg-surface-container-lowest rounded-[20px] p-4 border border-outline-variant/30 roam-card-shadow flex items-center justify-between">
+<div class="flex items-center gap-3.5">
+<div class="w-11 h-11 rounded-full bg-gradient-to-br from-primary to-tertiary flex items-center justify-center text-on-primary font-title-md text-title-md shrink-0">
+              SA
+            </div>
+<div>
+<p class="font-title-md text-title-md text-on-surface">Sofia Alvarez</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Active · Frankfurt</p>
+</div>
+</div>
+<div class="bg-surface-container-lowest border border-[#d7dbe8] rounded-lg px-2.5 py-1 font-label-sm text-label-sm text-on-surface tracking-wide">
+            F · RF 552
+          </div>
+</div>
+</main>
+</div>
+<!-- Dimmed Scrim Overlay -->
+<div class="absolute inset-0 bg-[#0b1026]/40 backdrop-blur-[1.5px] z-10"></div>
+<!-- Foreground: Bottom Sheet -->
+<section class="relative z-20 bg-surface-container-lowest rounded-t-[28px] px-5 pt-3 pb-7 roam-sheet-shadow flex flex-col">
+<!-- Centered Grey Grab Handle -->
+<div class="w-10 h-1 rounded-full bg-outline-variant/70 mx-auto mb-4"></div>
+<!-- Header -->
+<div class="flex items-center justify-between mb-3">
+<h2 class="font-headline-sm text-headline-sm text-[#0b1026]">Look only</h2>
+<button aria-label="Close" class="w-9 h-9 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface-variant hover:bg-surface-container transition-colors" type="button">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</div>
+<!-- Subtitle -->
+<p class="font-title-md text-title-md text-[#0b1026] mb-5">
+        Your free days are over.
+      </p>
+<!-- Three Light Lavender Rows -->
+<div class="flex flex-col gap-2.5 mb-6">
+<!-- Row 1 -->
+<div class="bg-[#f5f6fe] rounded-[16px] px-4 py-3.5 flex items-center gap-3">
+<span class="material-symbols-outlined text-[20px] text-[#059669] shrink-0">check_circle</span>
+<span class="font-body-md text-body-md text-on-surface font-medium">See and export everything</span>
+</div>
+<!-- Row 2 -->
+<div class="bg-[#f5f6fe] rounded-[16px] px-4 py-3.5 flex items-center gap-3">
+<span class="material-symbols-outlined text-[20px] text-[#059669] shrink-0">check_circle</span>
+<span class="font-body-md text-body-md text-on-surface font-medium">Finish weeks that had already begun</span>
+</div>
+<!-- Row 3 -->
+<div class="bg-[#f5f6fe] rounded-[16px] px-4 py-3.5 flex items-center gap-3">
+<span class="material-symbols-outlined text-[20px] text-[#64748b] shrink-0">cancel</span>
+<span class="font-body-md text-body-md text-on-surface-variant font-medium">Add or change anything else</span>
+</div>
+</div>
+<!-- Bottom Stacked Full-Width Buttons -->
+<div class="flex flex-col gap-3">
+<button class="w-full h-[52px] rounded-[14px] roam-dusk-gradient roam-primary-shadow text-on-primary font-label-lg text-label-lg flex items-center justify-center active:scale-[0.98] transition-transform" type="button">
+          Choose a package
+        </button>
+<button class="w-full h-[52px] rounded-[14px] bg-surface-container-lowest border-[1.5px] border-[#d7dbe8] text-[#0b1026] font-label-lg text-label-lg flex items-center justify-center active:scale-[0.98] transition-transform" type="button">
+          Close
+        </button>
+</div>
+</section>
+</div>
+</body></html>

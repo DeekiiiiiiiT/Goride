@@ -323,7 +323,7 @@ function PhoneShell({
           </button>
         )}
         <h1 className="fa-head min-w-0 flex-1 truncate text-center text-[18px] font-bold text-[#0f172a]">{bar?.title ?? MENU_LABEL[lit] ?? 'Roam Fleet Admin'}</h1>
-        <div className="flex h-12 w-12 items-center justify-center">{bar?.action ?? null}</div>
+        <div className="flex h-12 min-w-12 items-center justify-center gap-1">{bar?.action ?? null}</div>
       </header>
       <main className="relative px-4 pb-28 pt-4">
         <ViewOnlyNote />

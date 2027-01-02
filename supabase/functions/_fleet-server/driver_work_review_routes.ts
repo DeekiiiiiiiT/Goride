@@ -11,7 +11,7 @@ import * as kv from "./kv_store.tsx";
 import { recordBelongsToOrg } from "../_shared/orgRecordScope.ts";
 import { readIdempotencyKey } from "./driver_offline_receipts.ts";
 import { actionsAllowedFor, supabaseWorkReviewStore, type WorkReviewRow } from "./driver_work_review.ts";
-import { decideHeldWork, heldWorkSummary, KEPT_WORK_TYPES, type PostHeldWork } from "./driver_work_review_decide.ts";
+import { decideHeldWork, heldWorkSummary, type PostHeldWork } from "./driver_work_review_decide.ts";
 import { readHandoverKit } from "./driver_handover.ts";
 import { putInKeptWork, typedNumbers } from "./plan_held.ts";
 import { featureName } from "./plan_gate.ts";
@@ -22,7 +22,6 @@ import { stampOrgFields } from "./fleet_org_stamp.ts";
 
 const PREFIX = "/make-server-37f42386/driver-work-review";
 const app = new Hono();
-const KEPT_POSTS = Object.fromEntries(KEPT_WORK_TYPES.map((t) => [t, ((row) => putInKeptWork(row)) as PostHeldWork]));
 
 /** The database calls this every 10 minutes while work held by a pause is waiting and the pause is over. */
 app.post(`${PREFIX}/run`, async (c) => {
@@ -37,7 +36,7 @@ app.post(`${PREFIX}/run`, async (c) => {
   for (const w of (data ?? []) as { id: string; organization_id: string }[]) {
     // One that fails stays waiting, and never stops the next one.
     try {
-      const r = await decideHeldWork({ store, post: KEPT_POSTS }, { organizationId: w.organization_id, reviewId: w.id, action: "add_anyway", reason: null, actorUserId: "00000000-0000-0000-0000-000000000000", idempotencyKey: w.id });
+      const r = await decideHeldWork({ store, post: {} }, { organizationId: w.organization_id, reviewId: w.id, action: "add_anyway", reason: null, actorUserId: "00000000-0000-0000-0000-000000000000", idempotencyKey: w.id });
       r.status === 200 ? out.added++ : out.left++;
     } catch (e) {
       out.left++;
@@ -248,7 +247,7 @@ app.post(`${PREFIX}/:id/actions`, requirePermission("drivers.edit"), async (c) =
   };
 
   const result = await decideHeldWork(
-    { store: supabaseWorkReviewStore(svc), post: { handover: postHandover, kit_check: postKitCheck, manual_trip: postManualTrip, report_update: postReportUpdate, ...KEPT_POSTS, fuel_fill: (row) => putInKeptWork(row, fetch, typedNumbers((body as Rec).typed)) } },
+    { store: supabaseWorkReviewStore(svc), post: { handover: postHandover, kit_check: postKitCheck, manual_trip: postManualTrip, report_update: postReportUpdate }, putIn: (row) => putInKeptWork(row, fetch, typedNumbers((body as Rec).typed)) },
     {
       organizationId: orgId,
       reviewId: String(c.req.param("id") || ""),

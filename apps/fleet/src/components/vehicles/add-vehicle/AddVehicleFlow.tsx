@@ -204,7 +204,7 @@ export function AddVehicleFlow({
   const showPlatformPicker = orgLines.length > 1;
   const [serviceLines, setServiceLines] = useState<ServiceLine[]>(() => {
     const d = defaultServiceLines?.filter((l) => orgLines.includes(l)) ?? [];
-    return d.length ? d : [...orgLines];
+    return d.length ? d : [orgLines.includes("rideshare") ? "rideshare" : orgLines[0]]; // their main one: a vehicle in both is a choice, and can cost more
   });
 
   const [screen, setScreen] = useState<Screen>(update?.doc === "registration" ? "registration" : "fitness");

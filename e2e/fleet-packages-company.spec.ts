@@ -2,7 +2,7 @@ import { randomUUID } from "node:crypto";
 import { chromium, expect, test, type Page } from "@playwright/test";
 import { existsSync, mkdirSync, readFileSync, statSync } from "node:fs";
 import { receiptLink, runtime } from "./driverPayCheckHelpers";
-import { ANDRE, as, asStaff, change, email, HARBOUR, off, backOn, resetPlans, settle, signIn, sql } from "./planHelpers";
+import { ANDRE, as, asStaff, change, email, dropCustom, HARBOUR, off, backOn, putOn, resetPlans, settle, signIn, sql } from "./planHelpers";
 import { TESTCOPY_API, TESTCOPY_LOGINS, testcopyUrl } from "./testcopySlot";
 
 /** What a company sees of its plan (docs/plans/fleet-packages.md, screens 1 to 12), packages really on. TEST COPY only; all put back. */
@@ -101,6 +101,23 @@ test("2. Your plan: what they have, and the bill without a price", async ({ page
   await expect(plan).not.toContainText("J$0");
   await fits(page, "your plan", '[data-testid="your-plan"]');
 });
+test("2b. Your plan: a row for each price, and they add up to the bill", async ({ page }) => {
+  try {
+    putOn(HARBOUR, "standard", "rideshare");
+    sql(`delete from fleet.company_counts where organization_id='${HARBOUR}'`);
+    sql(`insert into fleet.vehicles (id, organization_id, legacy_kv_id, license_plate, created_at) select 'plan-check-car-'||i, '${HARBOUR}', 'plan-check-car-'||i, 'PC'||i, '2026-01-01' from generate_series(1, 30 - (select count(*)::int from fleet.plan_in_fleet('${HARBOUR}', fleet.plan_today()))) i`);
+    await settle();
+    await go(page, "settings?tab=plan");
+    const bill = page.getByRole("region", { name: "What it comes to" });
+    await expect(bill).toContainText("10 cars × J$1,200", { timeout: 40_000 });
+    await expect(bill.locator("dt")).toHaveText(["10 cars × J$1,200", "15 cars × J$1,080", "5 cars × J$960"]);
+    await expect(bill.locator("dd")).toHaveText(["J$12,000", "J$16,200", "J$4,800"]);
+    await expect(bill).toContainText("J$33,000 a month");
+    await fits(page, "your plan priced", '[data-testid="your-plan"]');
+  } finally {
+    sql("delete from fleet.vehicles where id like 'plan-check-car-%'"); resetPlans(); sql("update fleet.plan_settings set mode='on'"); await settle();
+  }
+});
 test("3. The owner asks for a feature, once", async ({ page }) => {
   await without("rental", ...CARE);
   await go(page, "settings?tab=plan");
@@ -112,6 +129,79 @@ test("3. The owner asks for a feature, once", async ({ page }) => {
   await pop(page).getByRole("button", { name: "Done" }).click();
   await expect(page.getByRole("button", { name: "Ask for Rental" })).toHaveCount(0);
   expect(sql(`select count(*) from fleet.plan_requests where feature_key='rental' and state='asked'`)).toBe("1");
+});
+test("3b. Contact sales: filled in, checked, sent once; nothing shows until packages do", async ({ browser, page }, info) => {
+  const custom = page.getByRole("region", { name: "Custom" });
+  try {
+    sql(`update public.organizations set contact_phone='876 555 0100' where id='${HARBOUR}'`);
+    sql("update fleet.packages set state='draft' where service_line='rideshare'"); // none for sale yet, whatever was left
+    await without();
+    await go(page, "settings?tab=plan");
+    await expect(page.getByTestId("your-plan")).toBeVisible({ timeout: 40_000 });
+    await expect(custom).toHaveCount(0);
+    putOn(HARBOUR, "starter", "rideshare");
+    sql("update fleet.packages set state='live' where service_line='rideshare'");
+    await settle();
+    await go(page, "settings?tab=choose"); // they can pick now, so it sits with the packages
+    await custom.getByRole("button", { name: "Contact sales" }).click({ timeout: 40_000 });
+    await expect(pop(page).getByLabel("Your name")).not.toHaveValue("");
+    await expect(pop(page).getByLabel("Phone")).toHaveValue("876 555 0100");
+    await expect(pop(page).getByLabel("Number of vehicles")).toHaveValue(/^\d+$/);
+    await fits(page, "contact sales");
+    await pop(page).getByLabel("Phone").fill("call me");
+    await pop(page).getByLabel("Number of vehicles").fill("");
+    await pop(page).getByRole("button", { name: "Send" }).click();
+    await expect(pop(page)).toContainText("Type a phone number we can call.");
+    await expect(pop(page)).toContainText("How many vehicles do you have?");
+    await expect(pop(page).getByLabel("Phone")).toBeFocused();
+    await fits(page, "contact sales wrong");
+    await pop(page).getByLabel("Phone").fill("876 555 0142");
+    await pop(page).getByLabel("Number of vehicles").fill("60");
+    await pop(page).getByLabel("What do you need?").fill("Two branches");
+    await page.context().setOffline(true);
+    await pop(page).getByRole("button", { name: "Send" }).click();
+    await expect(pop(page)).toContainText("No signal.");
+    await page.context().setOffline(false);
+    // It arrives with a wrong number and the reply is lost. Put right and sent again, Roam has the right one.
+    await pop(page).getByLabel("Phone").fill("876 555 0999");
+    await page.route("**/your-plan/ask", async (r) => { await r.fetch(); await r.abort(); }, { times: 1 });
+    await pop(page).getByRole("button", { name: "Send" }).click();
+    await expect.poll(() => sql("select phone from fleet.plan_requests where kind='custom'")).toBe("876 555 0999");
+    await expect(pop(page).getByRole("button", { name: "Send", exact: true })).toBeEnabled();
+    await pop(page).getByLabel("Phone").fill("876 555 0142");
+    await pop(page).getByRole("button", { name: "Send" }).click();
+    await expect(pop(page)).toContainText("Roam will call you.");
+    expect(sql("select phone from fleet.plan_requests where kind='custom'")).toBe("876 555 0142");
+    await fits(page, "contact sales sent");
+    await pop(page).getByRole("button", { name: "Done" }).click();
+    await expect(custom).toContainText("Asked");
+    await expect(custom.getByRole("button")).toHaveCount(0);
+    expect(sql("select count(*)||'|'||min(vehicles) from fleet.plan_requests where kind='custom' and state='asked'")).toBe("1|60");
+    sql("update fleet.plan_requests set state='declined', answer='Not this year', answered_at=now() where kind='custom'");
+    await go(page, "settings?tab=plan");
+    await page.getByRole("list", { name: "Answers" }).getByRole("button", { name: "Ask again" }).click({ timeout: 40_000 });
+    await expect(pop(page)).toContainText("Contact sales");
+    const c = await browser.newContext({ storageState: state("fleetManager"), viewport: info.project.use.viewport });
+    const m = await c.newPage();
+    await m.goto(`${BASE}/settings?tab=plan`);
+    await m.waitForTimeout(4000);
+    await expect(m.getByRole("button", { name: /Contact (sales|Roam)/ })).toHaveCount(0);
+    await c.close();
+  } finally { sql(`update public.organizations set contact_phone=null where id='${HARBOUR}'`); sql("update fleet.packages set state='draft' where service_line='rideshare'"); resetPlans(); sql("update fleet.plan_settings set mode='on'"); await settle(); }
+});
+test("3c. On a custom package the button is Contact Roam", async ({ page }) => {
+  try {
+    const p = sql(`with p as (insert into fleet.packages (name, level, for_org, state) values ('Harbour 60', 'custom', '${HARBOUR}', 'live') returning id), v as (insert into fleet.package_versions (package_id, number, price_minor, charged) select id, 1, 8500000, 'flat' from p returning id, package_id), f as (insert into fleet.package_version_features select id, x from v, unnest(array['base','expenses']) x) select package_id||' '||id from v`).split(" ");
+    sql(`update fleet.packages set current_version_id='${p[1]}' where id='${p[0]}'`);
+    sql(`begin; set local session_replication_role = replica; update fleet.company_plans set level='custom' where organization_id='${HARBOUR}' and state='current'; update fleet.company_plan_lines set version_id='${p[1]}', charged='flat', price_minor=8500000 where plan_id in (select id from fleet.company_plans where organization_id='${HARBOUR}' and state='current'); set local session_replication_role = origin; select fleet.plan_write_copy('${HARBOUR}'); commit`);
+    await settle();
+    await go(page, "settings?tab=plan");
+    await page.getByRole("region", { name: "Your package" }).getByRole("button", { name: "Contact Roam" }).click({ timeout: 40_000 });
+    await expect(pop(page)).toContainText("Contact Roam");
+    await fits(page, "contact roam");
+    await pop(page).getByRole("button", { name: "Not now" }).click();
+    await fits(page, "your plan custom", '[data-testid="your-plan"]');
+  } finally { resetPlans(); dropCustom(); sql("update fleet.plan_settings set mode='on'"); await settle(); }
 });
 test("4. A feature they never had: gone from the menu, and its page says so", async ({ page }) => {
   await without("rental", ...CARE);

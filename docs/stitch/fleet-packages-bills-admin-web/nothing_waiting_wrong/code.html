@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet Admin — Billing States</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-container-low": "#f2f4f7",
+            "background": "#f7f9fc",
+            "surface-bright": "#f7f9fc",
+            "primary-fixed": "#89f5e7",
+            "surface": "#f7f9fc",
+            "secondary-container": "#39b8fd",
+            "error": "#ba1a1a",
+            "tertiary-container": "#5e7b6a",
+            "on-surface": "#191c1e",
+            "outline-variant": "#bcc9c6",
+            "on-secondary-container": "#004666",
+            "error-container": "#ffdad6",
+            "inverse-primary": "#6bd8cb",
+            "surface-container-highest": "#e0e3e6",
+            "surface-variant": "#e0e3e6",
+            "primary-container": "#008378",
+            "outline": "#6d7a77",
+            "on-tertiary": "#ffffff",
+            "on-primary": "#ffffff",
+            "on-primary-fixed-variant": "#005049",
+            "secondary-fixed-dim": "#89ceff",
+            "primary-fixed-dim": "#6bd8cb",
+            "on-primary-fixed": "#00201d",
+            "on-tertiary-container": "#f6fff6",
+            "on-background": "#191c1e",
+            "tertiary-fixed-dim": "#afceba",
+            "on-secondary-fixed": "#001e2f",
+            "on-secondary": "#ffffff",
+            "on-error": "#ffffff",
+            "on-error-container": "#93000a",
+            "inverse-on-surface": "#eff1f4",
+            "surface-container-high": "#e6e8eb",
+            "inverse-surface": "#2d3133",
+            "on-tertiary-fixed": "#042014",
+            "tertiary": "#466252",
+            "secondary": "#006591",
+            "on-secondary-fixed-variant": "#004c6e",
+            "surface-container": "#eceef1",
+            "on-surface-variant": "#3d4947",
+            "secondary-fixed": "#c9e6ff",
+            "surface-container-lowest": "#ffffff",
+            "tertiary-fixed": "#caead6",
+            "surface-tint": "#006a61",
+            "surface-dim": "#d8dadd",
+            "on-primary-container": "#f4fffc",
+            "on-tertiary-fixed-variant": "#314d3e",
+            "primary": "#00685f"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "gutter": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-lg": "1.5rem",
+            "space-xs": "0.25rem",
+            "margin": "2rem",
+            "space-md": "1rem",
+            "space-xl": "2rem"
+          },
+          "fontFamily": {
+            "headline-lg": ["Manrope"],
+            "label-sm": ["Inter"],
+            "label-md": ["Inter"],
+            "headline-md": ["Manrope"],
+            "headline-sm": ["Manrope"],
+            "body-md": ["Inter"],
+            "body-md-semibold": ["Inter"],
+            "body-sm": ["Inter"],
+            "metric-lg": ["Manrope"],
+            "headline-lg-mobile": ["Manrope"]
+          },
+          "fontSize": {
+            "headline-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "label-sm": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "label-md": ["14px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "headline-md": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "headline-sm": ["18px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "600" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "body-md-semibold": ["15px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "metric-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "headline-lg-mobile": ["26px", { "lineHeight": "32px", "letterSpacing": "-0.02em", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 400, 'GRAD' 0, 'opsz' 24;
+    }
+    .ambient-canvas {
+      background-color: #f7f9fc;
+      background-image:
+        radial-gradient(circle at 92% 8%, rgba(20, 184, 166, 0.10) 0%, transparent 42%),
+        radial-gradient(circle at 12% 88%, rgba(56, 189, 248, 0.08) 0%, transparent 45%);
+    }
+    .card-ambient-shadow {
+      box-shadow: 0 16px 36px -16px rgba(13, 148, 136, 0.22);
+    }
+    .brand-tile-gradient {
+      background: linear-gradient(135deg, #0d9488 0%, #0ea5e9 100%);
+    }
+    .amber-tile {
+      background-color: #fef3c7;
+      color: #b45309;
+    }
+    @keyframes shimmer {
+      0% {
+        background-position: -400px 0;
+      }
+      100% {
+        background-position: 400px 0;
+      }
+    }
+    .skeleton-shimmer {
+      background: linear-gradient(90deg, #eceef1 25%, #f7f9fc 50%, #eceef1 75%);
+      background-size: 800px 100%;
+      animation: shimmer 2s infinite linear;
+    }
+  </style>
+</head>
+<body class="ambient-canvas text-on-surface min-h-screen antialiased">
+<!-- Floating Left Navigation Rail (SideNavBar) -->
+<aside class="fixed left-4 top-4 bottom-4 w-64 z-40 flex flex-col justify-between p-4 bg-surface-container-lowest dark:bg-inverse-surface rounded-xl shadow-lg dark:shadow-none">
+<div class="flex flex-col gap-4">
+<!-- Brand Header -->
+<div class="flex items-center gap-3 px-2 py-1">
+<div aria-label="Roam Fleet R logo tile" class="w-10 h-10 rounded-xl brand-tile-gradient flex items-center justify-center text-on-primary font-headline-sm text-headline-sm font-bold shadow-sm">
+          R
+        </div>
+<div class="flex flex-col">
+<span class="font-headline-sm text-headline-sm font-bold text-on-surface dark:text-inverse-on-surface leading-tight">Roam Fleet</span>
+<span class="font-body-sm text-body-sm text-on-surface-variant">Admin</span>
+</div>
+</div>
+<!-- Navigation Links -->
+<nav aria-label="Main Navigation" class="flex flex-col gap-1">
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-primary dark:text-on-primary font-semibold bg-primary dark:bg-primary-container transition-all duration-200 active:scale-[0.98]" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="dashboard">dashboard</span>
+<span class="font-label-md text-label-md">Overview</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-[0.98]" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="domain">domain</span>
+<span class="font-label-md text-label-md">Companies</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-[0.98]" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="person_add">person_add</span>
+<span class="font-label-md text-label-md">Sign-up requests</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-[0.98]" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="group">group</span>
+<span class="font-label-md text-label-md">People</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-[0.98]" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="home_repair_service">home_repair_service</span>
+<span class="font-label-md text-label-md">Packages</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-[0.98]" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="toll">toll</span>
+<span class="font-label-md text-label-md">Toll platforms</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-[0.98]" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="gps_fixed">gps_fixed</span>
+<span class="font-label-md text-label-md">Trackers</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-[0.98]" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="local_gas_station">local_gas_station</span>
+<span class="font-label-md text-label-md">Gas cards</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-[0.98]" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="monitoring">monitoring</span>
+<span class="font-label-md text-label-md">Health</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-[0.98]" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="history">history</span>
+<span class="font-label-md text-label-md">Audit log</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-[0.98]" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="admin_panel_settings">admin_panel_settings</span>
+<span class="font-label-md text-label-md">Staff &amp; access</span>
+</a>
+<a class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant dark:text-surface-variant hover:bg-surface-container-low dark:hover:bg-surface-container-high hover:text-on-surface dark:hover:text-inverse-on-surface transition-all duration-200 active:scale-[0.98]" href="#">
+<span class="material-symbols-outlined text-[20px]" data-icon="settings">settings</span>
+<span class="font-label-md text-label-md">Settings</span>
+</a>
+</nav>
+</div>
+<!-- Footer User & Sign Out -->
+<div class="flex flex-col gap-2 pt-3 border-t border-surface-container-low">
+<div class="flex items-center gap-3 px-3 py-2 rounded-xl text-on-surface-variant">
+<span class="material-symbols-outlined text-[20px]" data-icon="account_circle">account_circle</span>
+<span class="font-label-md text-label-md text-on-surface">Shanice Brown</span>
+</div>
+<button class="w-full flex items-center justify-center gap-2 px-3 py-2 rounded-xl bg-surface-container-low hover:bg-surface-container text-on-surface font-label-md text-label-md transition-all duration-200 active:scale-[0.98]" type="button">
+<span>Sign out</span>
+</button>
+</div>
+</aside>
+<!-- Main Content Area (1440px Desktop Layout) -->
+<main class="ml-[288px] mr-8 py-8 max-w-[1120px]">
+<!-- Page Header -->
+<header class="mb-8">
+<h1 class="font-headline-lg text-headline-lg text-on-surface">Billing states</h1>
+<p class="font-body-md text-body-md text-on-surface-variant mt-1">Empty, loading, and offline states for fleet billing views.</p>
+</header>
+<!-- 3-Column Grid of State Cards -->
+<section class="grid grid-cols-1 md:grid-cols-3 gap-gutter items-stretch">
+<!-- State 1: No bills -->
+<div class="flex flex-col gap-2">
+<span class="font-label-sm text-label-sm text-on-surface-variant px-1">No bills</span>
+<div class="flex-1 bg-surface-container-lowest rounded-xl border border-surface-container-high card-ambient-shadow p-8 flex flex-col items-center justify-center min-h-[280px]">
+<div class="w-16 h-16 rounded-xl bg-primary-fixed text-primary flex items-center justify-center mb-4">
+<span class="material-symbols-outlined text-[32px]" data-icon="receipt_long">receipt_long</span>
+</div>
+<h2 class="font-headline-sm text-headline-sm font-bold text-on-surface text-center">No bills yet</h2>
+</div>
+</div>
+<!-- State 2: Loading -->
+<div class="flex flex-col gap-2">
+<span class="font-label-sm text-label-sm text-on-surface-variant px-1">Loading</span>
+<div class="flex-1 bg-surface-container-lowest rounded-xl border border-surface-container-high card-ambient-shadow p-6 flex flex-col justify-center gap-3 min-h-[280px]">
+<div class="h-11 w-full rounded-xl skeleton-shimmer"></div>
+<div class="h-11 w-full rounded-xl skeleton-shimmer"></div>
+<div class="h-11 w-full rounded-xl skeleton-shimmer"></div>
+<div class="h-11 w-full rounded-xl skeleton-shimmer"></div>
+</div>
+</div>
+<!-- State 3: No signal -->
+<div class="flex flex-col gap-2">
+<span class="font-label-sm text-label-sm text-on-surface-variant px-1">No signal</span>
+<div class="flex-1 bg-surface-container-lowest rounded-xl border border-surface-container-high card-ambient-shadow p-8 flex flex-col items-center justify-center min-h-[280px]">
+<div class="w-16 h-16 rounded-xl amber-tile flex items-center justify-center mb-4">
+<span class="material-symbols-outlined text-[32px]" data-icon="cloud_off">cloud_off</span>
+</div>
+<p class="font-body-md-semibold text-body-md-semibold text-on-surface text-center mb-5 max-w-[240px]">
+            No internet. Try again when you have signal.
+          </p>
+<button class="h-12 px-6 rounded-xl bg-surface-container-lowest border border-outline-variant text-on-surface font-body-md-semibold text-body-md-semibold hover:bg-surface-container-low transition-all duration-200 active:scale-[0.98]" type="button">
+            Try again
+          </button>
+</div>
+</div>
+</section>
+</main>
+</body></html>

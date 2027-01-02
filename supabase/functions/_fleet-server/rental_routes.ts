@@ -20,6 +20,7 @@ import { getOrgId } from "./org_scope.ts";
 import { effectiveRole, hasPermission, type Permission, type RbacUser, requireAnyPermission, requireAuth, requirePermission } from "./rbac_middleware.ts";
 import { cleanNumber, codeNumber, LicenceKeyMissing, markNumber, openNumber } from "./rental_licence.ts";
 import { agreementPdf, billPdf, jmDay, jmTime, type PaperRow, receiptPdf } from "./rental_papers.ts";
+import { planRefusal } from "./plan_refusal.ts";
 import { applyOrgServiceLines } from "./rush_rollout_admin.ts";
 import { getServiceClient } from "./service_client.ts";
 
@@ -278,8 +279,10 @@ export function registerRentalRoutes(app: Hono) {
       if (error || !data) throw new Error(error?.message ?? "company missing");
       const lines = knownServiceLines(data.service_lines);
       if (lines.includes("rental")) return c.json({ serviceLines: lines });
-      return c.json(await applyOrgServiceLines(db as unknown as Parameters<typeof applyOrgServiceLines>[0], org, [...(lines.length ? lines : ["rideshare"]), "rental"]));
+      return c.json(await applyOrgServiceLines(db as unknown as Parameters<typeof applyOrgServiceLines>[0], org, [...(lines.length ? lines : ["rideshare"]), "rental"], "The owner", "Ask Roam to add Rental to your plan."));
     } catch (e) {
+      const no = planRefusal(e as { message?: string });
+      if (no) return c.json(no.body, no.status as 422);
       return rentalFail(c, e, "turn-on");
     }
   });

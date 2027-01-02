@@ -1,0 +1,259 @@
+<!DOCTYPE html>
+
+<html class="light" lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet — Look only</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "error": "#ba1a1a",
+            "on-primary-fixed": "#0f0069",
+            "on-surface": "#151a31",
+            "background": "#fbf8ff",
+            "on-tertiary-container": "#ead6e2",
+            "on-secondary-fixed": "#001e2f",
+            "primary-container": "#4f46e5",
+            "error-container": "#ffdad6",
+            "tertiary": "#53454e",
+            "on-primary-fixed-variant": "#3323cc",
+            "secondary-fixed": "#c9e6ff",
+            "tertiary-container": "#6b5c66",
+            "secondary-container": "#39b8fd",
+            "surface-tint": "#4d44e3",
+            "on-primary-container": "#dad7ff",
+            "on-secondary-fixed-variant": "#004c6e",
+            "primary-fixed-dim": "#c3c0ff",
+            "on-secondary-container": "#004666",
+            "on-tertiary-fixed": "#231820",
+            "on-background": "#151a31",
+            "inverse-on-surface": "#f0efff",
+            "surface-container-lowest": "#ffffff",
+            "tertiary-fixed": "#f1dde9",
+            "outline": "#777587",
+            "secondary-fixed-dim": "#89ceff",
+            "outline-variant": "#c7c4d8",
+            "surface-container-highest": "#dde1ff",
+            "surface-container-high": "#e5e7ff",
+            "inverse-primary": "#c3c0ff",
+            "on-secondary": "#ffffff",
+            "on-tertiary-fixed-variant": "#51434c",
+            "surface-container-low": "#f3f2ff",
+            "surface-container": "#ececff",
+            "inverse-surface": "#2a2f47",
+            "primary-fixed": "#e2dfff",
+            "secondary": "#006591",
+            "primary": "#3525cd",
+            "on-tertiary": "#ffffff",
+            "on-primary": "#ffffff",
+            "surface-dim": "#d4d8f7",
+            "surface-variant": "#dde1ff",
+            "on-error-container": "#93000a",
+            "on-error": "#ffffff",
+            "surface-bright": "#fbf8ff",
+            "on-surface-variant": "#464555",
+            "tertiary-fixed-dim": "#d5c1cd",
+            "surface": "#fbf8ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-lg": "1.5rem",
+            "gutter": "0.75rem",
+            "space-sm": "0.5rem",
+            "space-md": "1rem",
+            "space-xl": "2rem",
+            "margin": "1.25rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "title-md": ["Plus Jakarta Sans"],
+            "title-lg": ["Plus Jakarta Sans"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "body-md": ["Inter"],
+            "label-sm": ["Inter"],
+            "label-md": ["Inter"],
+            "label-lg": ["Inter"],
+            "body-sm": ["Inter"],
+            "body-lg": ["Inter"],
+            "headline-md": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "title-md": ["16px", { "lineHeight": "22px", "fontWeight": "600" }],
+            "title-lg": ["18px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "headline-lg": ["28px", { "lineHeight": "34px", "letterSpacing": "-0.02em", "fontWeight": "700" }],
+            "headline-sm": ["20px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "label-sm": ["11px", { "lineHeight": "14px", "letterSpacing": "0.02em", "fontWeight": "600" }],
+            "label-md": ["13px", { "lineHeight": "16px", "fontWeight": "600" }],
+            "label-lg": ["15px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "body-lg": ["16px", { "lineHeight": "24px", "fontWeight": "400" }],
+            "headline-md": ["24px", { "lineHeight": "30px", "letterSpacing": "-0.015em", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+      user-select: none;
+    }
+    .roam-dusk-btn {
+      background: linear-gradient(135deg, #4f46e5 0%, #0ea5e9 100%);
+    }
+    .roam-card-shadow {
+      box-shadow: 0 20px 40px -20px rgba(79, 70, 229, 0.25);
+    }
+    .atmospheric-wash {
+      background: radial-gradient(120% 60% at 50% 0%, rgba(195, 192, 255, 0.35) 0%, rgba(201, 230, 255, 0.22) 45%, rgba(251, 248, 255, 0) 100%);
+    }
+  </style>
+</head>
+<body class="bg-surface-container-low min-h-screen flex justify-center items-start font-body-md text-body-md text-on-surface antialiased">
+<!-- Mobile Viewport Container (390px wide, tall enough to show everything, no inner scrolling) -->
+<div class="relative w-[390px] bg-background min-h-[844px] flex flex-col justify-between overflow-hidden shadow-xl">
+<!-- Atmospheric Wash -->
+<div class="atmospheric-wash absolute inset-x-0 top-0 h-64 pointer-events-none"></div>
+<!-- BACKGROUND: Drivers Page -->
+<div class="relative z-0 flex flex-col">
+<!-- 64px Top Bar -->
+<header class="h-16 bg-surface-container-lowest px-margin flex items-center justify-between border-b border-outline-variant/40">
+<h1 class="font-headline-sm text-headline-sm text-on-surface tracking-tight">Drivers</h1>
+<div class="flex items-center gap-space-sm">
+<!-- Look only amber pill -->
+<span class="inline-flex items-center px-3 py-1.5 rounded-full font-label-md text-label-md whitespace-nowrap" style="background-color: #fef3c7; color: #b45309;">
+            Look only
+          </span>
+<!-- 48px round bell icon button -->
+<button aria-label="Notifications" class="w-12 h-12 rounded-full flex items-center justify-center text-on-surface-variant hover:bg-surface-container-low transition-colors" type="button">
+<span class="material-symbols-outlined text-[24px]">notifications</span>
+</button>
+</div>
+</header>
+<!-- Driver Cards List -->
+<main class="px-margin pt-space-md pb-8 flex flex-col gap-space-md">
+<!-- Card 1: Devon Miller -->
+<div class="bg-surface-container-lowest rounded-[24px] p-space-md border border-outline-variant/30 roam-card-shadow flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-11 h-11 rounded-full bg-primary-fixed text-primary flex items-center justify-center font-title-md text-title-md">
+              DM
+            </div>
+<div>
+<p class="font-title-md text-title-md text-on-surface">Devon Miller</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Active · Week 14</p>
+</div>
+</div>
+<span class="px-2.5 py-1 rounded-lg bg-surface-container-low text-on-surface-variant font-label-md text-label-md">
+            RF-4821
+          </span>
+</div>
+<!-- Card 2: Keisha Thompson -->
+<div class="bg-surface-container-lowest rounded-[24px] p-space-md border border-outline-variant/30 roam-card-shadow flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-11 h-11 rounded-full bg-secondary-fixed text-secondary flex items-center justify-center font-title-md text-title-md">
+              KT
+            </div>
+<div>
+<p class="font-title-md text-title-md text-on-surface">Keisha Thompson</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Active · Week 14</p>
+</div>
+</div>
+<span class="px-2.5 py-1 rounded-lg bg-surface-container-low text-on-surface-variant font-label-md text-label-md">
+            RF-9104
+          </span>
+</div>
+<!-- Card 3: Andre Reid -->
+<div class="bg-surface-container-lowest rounded-[24px] p-space-md border border-outline-variant/30 roam-card-shadow flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-11 h-11 rounded-full bg-tertiary-fixed text-tertiary flex items-center justify-center font-title-md text-title-md">
+              AR
+            </div>
+<div>
+<p class="font-title-md text-title-md text-on-surface">Andre Reid</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Active · Week 14</p>
+</div>
+</div>
+<span class="px-2.5 py-1 rounded-lg bg-surface-container-low text-on-surface-variant font-label-md text-label-md">
+            RF-3379
+          </span>
+</div>
+<!-- Card 4: Simone Brown -->
+<div class="bg-surface-container-lowest rounded-[24px] p-space-md border border-outline-variant/30 roam-card-shadow flex items-center justify-between">
+<div class="flex items-center gap-3">
+<div class="w-11 h-11 rounded-full bg-primary-fixed text-primary flex items-center justify-center font-title-md text-title-md">
+              SB
+            </div>
+<div>
+<p class="font-title-md text-title-md text-on-surface">Simone Brown</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Active · Week 14</p>
+</div>
+</div>
+<span class="px-2.5 py-1 rounded-lg bg-surface-container-low text-on-surface-variant font-label-md text-label-md">
+            RF-7052
+          </span>
+</div>
+</main>
+</div>
+<!-- SOFT SCRIM OVERLAY -->
+<div class="absolute inset-0 z-10 bg-on-surface/40 backdrop-blur-[1.5px]"></div>
+<!-- FOREGROUND: Bottom Sheet -->
+<section aria-labelledby="sheet-title" aria-modal="true" class="relative z-20 mt-auto bg-surface-container-lowest rounded-t-[28px] px-margin pt-3 pb-7 shadow-2xl" role="dialog">
+<!-- Centered grey grab handle -->
+<div class="w-10 h-1 rounded-full bg-outline-variant mx-auto mb-4"></div>
+<!-- Header row -->
+<div class="flex items-center justify-between mb-3">
+<h2 class="font-headline-sm text-headline-sm" id="sheet-title" style="color: #0b1026;">Look only</h2>
+<button aria-label="Close" class="w-9 h-9 rounded-full bg-surface-container-low flex items-center justify-center text-on-surface-variant hover:bg-surface-container transition-colors active:scale-95" type="button">
+<span class="material-symbols-outlined text-[20px]">close</span>
+</button>
+</div>
+<!-- Subtitle line (16px semibold #0b1026) -->
+<p class="font-title-md text-title-md mb-5" style="color: #0b1026;">
+        A bill is late. Pay it to carry on.
+      </p>
+<!-- Three light lavender (#f5f6fe) rows with 16px rounded corners -->
+<div class="flex flex-col gap-2.5 mb-6">
+<!-- Row 1 -->
+<div class="rounded-[16px] px-4 py-3.5 flex items-center gap-3" style="background-color: #f5f6fe;">
+<span class="material-symbols-outlined text-[22px] shrink-0" style="color: #047857; font-variation-settings: 'FILL' 1;">check_circle</span>
+<span class="font-body-md text-body-md text-on-surface font-medium">See and export everything</span>
+</div>
+<!-- Row 2 -->
+<div class="rounded-[16px] px-4 py-3.5 flex items-center gap-3" style="background-color: #f5f6fe;">
+<span class="material-symbols-outlined text-[22px] shrink-0" style="color: #047857; font-variation-settings: 'FILL' 1;">check_circle</span>
+<span class="font-body-md text-body-md text-on-surface font-medium">Finish weeks that had already begun</span>
+</div>
+<!-- Row 3 -->
+<div class="rounded-[16px] px-4 py-3.5 flex items-center gap-3" style="background-color: #f5f6fe;">
+<span class="material-symbols-outlined text-[22px] shrink-0" style="color: #64748b; font-variation-settings: 'FILL' 1;">cancel</span>
+<span class="font-body-md text-body-md text-on-surface font-medium">Add or change anything else</span>
+</div>
+</div>
+<!-- Stacked full-width buttons (52px tall, 14px rounded) -->
+<div class="flex flex-col gap-3">
+<button class="w-full h-[52px] rounded-[14px] roam-dusk-btn text-on-primary font-label-lg text-label-lg flex items-center justify-center shadow-sm active:scale-[0.98] transition-transform" type="button">
+          See the bill
+        </button>
+<button class="w-full h-[52px] rounded-[14px] bg-surface-container-lowest font-label-lg text-label-lg flex items-center justify-center active:scale-[0.98] transition-transform" style="border: 1.5px solid #d7dbe8; color: #0b1026;" type="button">
+          Close
+        </button>
+</div>
+</section>
+</div>
+</body></html>

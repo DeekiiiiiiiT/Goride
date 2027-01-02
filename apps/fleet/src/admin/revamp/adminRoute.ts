@@ -4,7 +4,7 @@
 import { useCallback, useEffect, useState } from 'react';
 
 export type CompanyTab = 'overview' | 'people' | 'cars' | 'activity' | 'plan';
-export type PackagesTab = 'packages' | 'features' | 'companies' | 'requests';
+export type PackagesTab = 'packages' | 'features' | 'companies' | 'bills' | 'requests';
 export type GasCardsView = 'summary' | 'upload' | 'imports' | 'settings' | 'log' | 'fleets' | 'payments' | 'login' | 'fee' | 'updates' | GasTab;
 /** The desktop page's tabs after Overview. A phone opens its own screen for each. */
 export type GasTab = 'history' | 'by-hand' | 'setup';
@@ -49,7 +49,7 @@ export function parseAdminPath(pathname: string): AdminRoute {
     case 'people':
       return { page: 'people' };
     case 'packages':
-      if (b === 'features') return { page: 'packages', tab: 'features', item: c };
+      if (b === 'features' || b === 'bills') return { page: 'packages', tab: b, item: c };
       if (b === 'companies' || b === 'requests') return { page: 'packages', tab: b };
       return { page: 'packages', tab: 'packages', item: b };
     case 'toll-platforms':

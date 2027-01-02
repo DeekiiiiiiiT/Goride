@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 import { expect, test } from "@playwright/test";
-import { ANDRE, as, asStaff, backOn, caller, change, HARBOUR, off, PALM, q, resetPlans, settle, sql, stampOf } from "./planHelpers";
+import { ANDRE, as, asStaff, backOn, caller, change, dropCustom, HARBOUR, keepPackages, off, PALM, putOn, putPackagesBack, q, resetPlans, settle, sql, stampOf } from "./planHelpers";
 import { receiptLink, runtime } from "./driverPayCheckHelpers";
 import { TESTCOPY_API } from "./testcopySlot";
 
@@ -200,4 +200,72 @@ test("[36] the toll calls that go straight to the database are closed too", asyn
   const table = await fetch(`${TESTCOPY_API}/rest/v1/fleet_toll_ledger?select=id&limit=1`, { headers: ownerHeaders() });
   expect(table.status).toBeGreaterThanOrEqual(400);
   backOn(HARBOUR, "driver_pay", "tolls");
+});
+
+test("[8, 9] a company's services and its packages change together, through every door", async () => {
+  keepPackages();
+  try {
+    sql("update fleet.packages set state='live' where service_line is not null");
+    putOn(HARBOUR, "standard", "rideshare");
+    const lines = (c: Call, serviceLines: string[], org = HARBOUR) => c("PATCH", `/fleet-core/fleet-admin/organizations/${org}/service-lines`, { serviceLines });
+    const now = () => sql(`select o.service_lines::text||fleet.plan_lines_in(c.id)::text from public.organizations o join fleet.company_plans c on c.organization_id=o.id and c.state='current' where o.id=${q(HARBOUR)}`);
+    sql("update fleet.plan_settings set mode='watch'"); await settle(); // only watching: the plan guard lets it by, and the bill rule still says no
+    const own = await owner("POST", "/fleet-ops/rentals/turn-on", { gctRegistered: false });
+    expect([own.status, own.j.error ?? own.j.message]).toEqual([403, "Ask Roam to add Rental to your plan."]);
+    expect(now()).toBe("{rideshare}{rideshare}");
+    const added = await lines(staff, ["rideshare", "rental"]);
+    expect([added.status, added.j.serviceLines]).toEqual([200, ["rideshare", "rental"]]);
+    expect(now()).toBe("{rideshare,rental}{rideshare,rental}");
+    const no = await lines(staff, ["rideshare", "rush_delivery"]);
+    expect([no.status, no.j.error]).toEqual([422, "Delivery has no packages yet, so it can't be added to a company that pays for each service."]);
+    expect((await lines(analyst, ["rideshare"])).status).toBe(403);
+    expect(now()).toBe("{rideshare,rental}{rideshare,rental}");
+    const sums = await staff("GET", `/fleet-core/fleet-admin/packages/sums?priceMinor=120000&minChargeMinor=360000&bands=${encodeURIComponent('[{"from":11,"percent":10},{"from":26,"percent":20}]')}`);
+    expect(sums.j.sums.map((s: { minor: number }) => s.minor)).toEqual([360000, 600000, 1200000, 3300000, 5220000]);
+    expect((await change(staff)("package_start", {})).status).toBe(400);
+    expect((await owner("POST", "/fleet-core/fleet/module-checkout", { serviceLines: ["rush_delivery"] })).status).toBe(404);
+  } finally { putPackagesBack(true); }
+});
+
+/** docs/plans/fleet-packages-by-line.md, tests 4 and 45. */
+test("[4] another company's custom package: never listed, never asked for, never picked", async () => {
+  const made = await change(staff)("custom_save", { forOrg: PALM, name: "Check only Palm", charged: "flat", priceMinor: 8500000, features: ["base", "expenses"] });
+  expect(made.status).toBe(200);
+  const id = made.j.packageId as string;
+  try {
+    expect((await change(staff)("company_package", { packageId: id, stamp: stampOf(HARBOUR) }, HARBOUR)).status).toBe(409);
+    expect((await change(staff)("package_live", { packageId: id, version: Number(sql(`select row_version from fleet.packages where id=${q(id)}`)) })).status).toBe(200);
+    expect(JSON.stringify((await rental("GET", "/fleet-core/your-plan")).j.packages)).toContain("Check only Palm");
+    expect(JSON.stringify((await owner("GET", "/fleet-core/your-plan")).j)).not.toContain("Check only Palm");
+    expect((await owner("POST", "/fleet-core/your-plan/ask", { key: randomUUID(), action: "ask", data: { kind: "package", packageId: id } })).status).toBeGreaterThanOrEqual(400);
+    expect((await change(staff)("company_package", { packageId: id, stamp: stampOf(HARBOUR) }, HARBOUR)).status).toBeGreaterThanOrEqual(400);
+    expect(sql(`select count(*) from fleet.plan_requests where package_id=${q(id)}`)).toBe("0");
+  } finally { resetPlans(); dropCustom(); }
+});
+
+test("[45] Contact sales: the owner only, once, and its number stays off the staff log", async () => {
+  resetPlans();
+  const data = { contactName: "Ann Lee", phone: "876 555 0142", vehicles: 60, note: "Two branches" };
+  const call = (who: Call, d: Record<string, unknown> = data) => who("POST", "/fleet-core/your-plan/ask", { key: randomUUID(), action: "contact_sales", data: d });
+  expect((await call(manager)).status).toBe(403);
+  expect((await call(driver)).status).toBe(403);
+  const bad = await call(owner, { ...data, phone: "ring me" });
+  expect([bad.status, bad.j.field]).toEqual([422, "phone"]);
+  expect((await call(owner)).j.already).toBe(false);
+  expect((await call(owner)).j.already).toBe(true);
+  const list = (await staff("GET", "/fleet-core/fleet-admin/packages/requests?state=asked")).j.requests;
+  expect(list).toHaveLength(1);
+  expect(list[0]).toMatchObject({ what: "Contact sales", contactName: "Ann Lee", phone: "876 555 0142", vehicles: 60, lines: ["rideshare"], talkedAt: null });
+  for (const [action, d] of [["request_talked", { requestId: list[0].id }], ["custom_save", { forOrg: HARBOUR, name: "No", features: ["base"] }]] as const) {
+    expect((await change(analyst)(action, d)).status).toBe(403);
+    expect((await change(owner)(action, d)).status).toBe(403);
+  }
+  expect((await change(staff)("request_talked", { requestId: list[0].id })).status).toBe(200);
+  expect((await change(staff)("contact_sales", data, HARBOUR)).status).toBe(400); // only its own owner asks
+  const mine = (await owner("GET", "/fleet-core/your-plan")).j;
+  expect(mine.requests[0]).toMatchObject({ kind: "custom", state: "asked" });
+  expect(mine.requests[0]).not.toHaveProperty("talkedAt");
+  expect(JSON.stringify((await manager("GET", "/fleet-core/your-plan")).j)).not.toContain("555 0142");
+  expect(sql("select count(*) from fleet.plan_commands where data::text like '%555 0142%'")).toBe("0");
+  resetPlans();
 });

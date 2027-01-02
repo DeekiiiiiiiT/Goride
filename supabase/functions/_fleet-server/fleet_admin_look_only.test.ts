@@ -58,7 +58,8 @@ globalThis.fetch = (input: string | URL | Request, init?: RequestInit) => {
     const { sub, roles } = JSON.parse(atob(req.headers.get("Authorization")!.split(".")[1].replace(/-/g, "+").replace(/_/g, "/")));
     return Promise.resolve(json({ id: sub, email: `${sub}@staff.test`, app_metadata: { role: COMPANY_PEOPLE[roles[0].replace("company:", "")] ?? roles[0], roles }, user_metadata: {} }));
   }
-  if (req.method !== "GET" && req.method !== "HEAD") changes.push(`${req.method} ${url.pathname}`);
+  // Asking what the company has is a POST too, but that function can only read.
+  if (req.method !== "GET" && req.method !== "HEAD" && url.pathname !== "/rest/v1/rpc/svc_plan_state") changes.push(`${req.method} ${url.pathname}`);
   if (url.pathname === "/auth/v1/admin/users") return Promise.resolve(json({ users: url.searchParams.get("page") === "2" ? [] : [TARGET] }));
   if (url.pathname.startsWith("/auth/v1/admin/users/")) return Promise.resolve(json(TARGET));
   return Promise.resolve(json(req.method === "GET" ? companyFacts(url) : []));

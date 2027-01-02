@@ -3,7 +3,7 @@
  * remove_company, reject_sign_up) plus one plain "are you sure" for small actions.
  * Suspend, Remove and Reject act on the owner's login, so the words say that.
  */
-import React, { useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { toast } from 'sonner';
 import {
   approveFleetCustomer,
@@ -14,6 +14,7 @@ import {
   type FleetAdminCustomer,
 } from '../fleetAdminService';
 import { companyId, companyName, rejectFleetCustomer } from './adminApi';
+import { isLineLevel, readPlans, type CompanyPlan } from '../packages/packagesApi';
 import { Button, cx, Field, Icon, inputCls, Overlay } from './ui';
 
 const errMsg = (e: unknown) => (e instanceof Error ? e.message : String(e));
@@ -25,12 +26,24 @@ export function ServiceLinesOverlay({
   company,
   onClose,
   onDone,
+  onPlan,
 }: {
   token: string;
   company: FleetAdminCustomer;
   onClose: () => void;
   onDone: () => void;
+  onPlan: () => void;
 }) {
+  // A company that pays for each service changes them on its Plan tab, where the price shows.
+  const [checking, setChecking] = useState(true);
+  const plan = useRef(onPlan);
+  plan.current = onPlan;
+  const org = companyId(company);
+  useEffect(() => {
+    let here = true;
+    readPlans<CompanyPlan>(token, 'company', { organizationId: org }).then((p) => { if (here) (isLineLevel(p.level) ? plan.current() : setChecking(false)); }, () => here && setChecking(false)); // no plan to read: the server still refuses what it must
+    return () => { here = false; };
+  }, [token, org]);
   const start = company.serviceLines?.length ? company.serviceLines : (['rideshare'] as Line[]);
   const [lines, setLines] = useState<Line[]>(start);
   const [busy, setBusy] = useState(false);
@@ -65,7 +78,7 @@ export function ServiceLinesOverlay({
       footer={
         <>
           <Button onClick={onClose}>Cancel</Button>
-          <Button kind="primary" disabled={busy || !changed || lines.length === 0} onClick={() => void save()}>
+          <Button kind="primary" disabled={busy || checking || !changed || lines.length === 0} onClick={() => void save()}>
             {busy ? 'Saving…' : 'Save'}
           </Button>
         </>
@@ -81,6 +94,7 @@ export function ServiceLinesOverlay({
               type="button"
               role="switch"
               aria-checked={on}
+              disabled={checking}
               onClick={() => toggle(r.id)}
               className="flex w-full items-center justify-between gap-4 rounded-[16px] border border-[#e2e8f0] bg-white p-4 text-left hover:bg-[#f8fafc]"
             >

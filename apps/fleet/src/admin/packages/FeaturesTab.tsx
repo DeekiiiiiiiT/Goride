@@ -3,10 +3,10 @@ import React, { useState } from 'react';
 import { toast } from 'sonner';
 import { Button, CompanyAvatar, cx, EmptyState, ErrorState, FilterPills, Icon, SearchBox, useViewOnly, ViewOnlyProvider } from '../revamp/ui';
 import { useIsPhone, usePhoneBar } from '../revamp/phoneBar';
-import { CHARGED_BY, companies, dayWords, lidColours, shortName } from '../../plan/planLook';
+import { companies, dayWords, lidColours, shortName } from '../../plan/planLook';
 import { listWords, namesOf } from '../../plan/featureRules';
 import { useChange, usePlans, type Change, type ChargedBy, type CompaniesAnswer, type FeatureRow, type FeaturesAnswer, type Hit, type PackagesAnswer, type Read } from './packagesApi';
-import { AMBER_BTN, BAD_MONEY, BoxesLoading, Choices, ConfirmPop, FeatureIcon, FeaturePills, Foot, fromMinor, IconBadge, MiniLid, MoneyField, PhoneFoot, Pop, Problem, SafeLine, SmallHead, StateChip, Switch, TextField, toMinor, useBusy } from './packagesUi';
+import { AMBER_BTN, BAD_MONEY, BoxesLoading, CHARGE, Choices, ConfirmPop, FeatureIcon, FeaturePills, Foot, fromMinor, IconBadge, MiniLid, MoneyField, PhoneFoot, Pop, Problem, SafeLine, SmallHead, StateChip, Switch, TextField, toMinor, useBusy } from './packagesUi';
 import { whenWords } from './PackageEditor';
 
 type Show = 'all' | 'paused' | 'taken';
@@ -21,7 +21,7 @@ export function FeaturesTab({ token, features, packages, open, onOpen, reload }:
   const paused = main.filter((f) => some(f.key, (x) => x.paused)), taken = main.filter((f) => some(f.key, (x) => x.takenAway));
   const list = (show === 'paused' ? paused : show === 'taken' ? taken : main).filter((f) => all.some((x) => (x.key === f.key || x.partOf === f.key) && x.name.toLowerCase().includes(q.trim().toLowerCase())));
   const chosen = all.find((f) => f.key === open && f.partOf === null);
-  const staff = (name: string) => packages.data?.packages.find((p) => p.name === name)?.staffOnly;
+  const staff = (name: string) => packages.data?.packages.find((p) => p.name === name)?.level === 'staff';
   const panel = chosen ? <FeaturePanel key={chosen.key} token={token} f={chosen} all={all} reading={features.loading} staff={(n) => !!staff(n)} onClose={() => onOpen(undefined)} reload={reload} /> : null;
   if (phone && panel) return panel;
   return (
@@ -147,7 +147,7 @@ function FeaturePanel({ token, f, all, reading, staff, onClose, reload }: { toke
           <MoneyField label="Price as an extra, a month" value={price} onChange={(v) => { setPrice(v); setBad(null); }} error={bad ?? fieldError('priceMinor')} />
           <div>
             <p className="mb-2 text-[14px] font-semibold text-[#0f172a]">Charge by</p>
-            <Choices<ChargedBy> label="Charge by" columns={phone ? 2 : 4} value={by} onChange={setBy} options={(Object.keys(CHARGED_BY) as ChargedBy[]).map((id) => ({ id, label: CHARGED_BY[id].label }))} />
+            <Choices<ChargedBy> label="Charge by" columns={phone ? 2 : 4} value={by} onChange={setBy} options={(Object.keys(CHARGE) as ChargedBy[]).map((id) => ({ id, label: CHARGE[id].label }))} />
           </div>
         </fieldset>
       ) : <p className="text-[15px]">Every package has Base, so it has no price of its own.</p>}

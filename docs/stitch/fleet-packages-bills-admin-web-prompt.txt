@@ -1,0 +1,150 @@
+ROAM FLEET ADMIN: BILLS AND OPEN FOR SALE: DESKTOP (WEB): DESIGN PROMPT (GOOGLE STITCH)
+
+HOW TO USE THIS FILE
+0) In Stitch, start a brand NEW project, choose "Web" and "Balanced". Don't reuse an older project.
+1) First paste everything from the line "FIRST PASTE" down to the line "END OF FIRST PASTE" (the look, the rules, SCREEN 1 and SCREEN 2).
+2) Then paste one SCREEN block at a time, in order, from SCREEN 3 to SCREEN 12. Each block stands alone.
+3) Finished means 12 drawings, one for each SCREEN number. Stitch sometimes skips one, so count them.
+
+
+==================== FIRST PASTE ====================
+
+Roam Fleet Admin - Bills (1440 wide):
+
+Roam Fleet is an app that vehicle-fleet companies in Jamaica use to run their vehicles, drivers and money. Roam Fleet Admin is where Roam's own staff look after those companies. This set designs the bills Roam sends them: who owes, who paid, marking a bank transfer as received, and opening the packages for sale. Bills make themselves every night, so staff mostly do one thing: record a payment. Concept: a tidy shop counter: every bill is a paper slip with its sum written out, and the money that came in is stamped onto it. Design it as a bright, modern, premium console in the spirit of the newest Linear, Stripe and Apple designs, but warmer and more colourful: a fresh airy canvas, crisp white cards with soft depth, big clear type and big obvious buttons. Never an old admin table. Desktop, 1440 px wide, light mode. Each screen is one full page, tall enough to show everything, with no inner scrolling. Draw only the screens asked for in this message.
+
+
+BRAND IDENTITY
+- Toolbox card (one for each package): a white 24 px rounded card shaped like an open toolbox. A 72 px lid in the package's gradient holds the package name in white and a small white handle on top; under it an open tray holds the tool tiles in neat slots. A tool that isn't in the package is an empty dashed slot.
+- Package colours: Rideshare Starter = sky #0ea5e9 to cyan #22d3ee. Rideshare Standard = teal #0d9488 to sky #0ea5e9. Rideshare Complete = indigo #4f46e5 to violet #8b5cf6. Rental Starter = fuchsia #c026d3 to rose #fb7185. Rental Standard = #a21caf to #e879f9. Rental Complete = violet #7e22ce to pink #db2777. Fleet Ultra (the staff package) = slate #334155 to #64748b with a small padlock and the chip "Staff only". A custom package = navy #0f172a to blue #1d4ed8.
+- Service pictures: Rideshare = a car, teal on #ccfbf1. Rental = a car with a key, fuchsia on #fae8ff. Custom = a small star badge, blue on #dbeafe. Staff = a padlock, slate on #f1f5f9.
+- The tool tiles, one picture and colour for each feature, the same everywhere (a rounded square in the soft tint holding a rounded two-tone icon): Base = house, slate on #f1f5f9. Fuel = fuel pump, orange #ea580c on #ffedd5. Tolls = road with a barrier, sky #0284c7 on #e0f2fe. Driver pay = wallet, emerald #059669 on #d1fae5. Expenses = receipt, rose #e11d48 on #ffe4e6. Maintenance = wrench, amber #d97706 on #fef3c7. Inventory = box, brown #92400e on #fdf0e0. Bank & Cards = bank building, indigo #4f46e5 on #e0e7ff. Statements = bar chart, violet #7c3aed on #ede9fe. Emailed reports = envelope, cyan #0891b2 on #cffafe. Gas card updates = card with a round arrow, lime #4d7c0f on #ecfccb. Tracking = map pin with waves, teal #0d9488 on #ccfbf1. Rental = car key, fuchsia #c026d3 on #fae8ff.
+- Canvas: cool white #f6f8fb with a soft wash from sky #e0f2fe to mint #dcfce7 across the top, and two large blurred glows (teal #14b8a6 at 10% top right, sky #38bdf8 at 8% bottom left).
+- Primary: the "harbour" gradient from teal #0d9488 to sky #0ea5e9 for the one main button, the selected tab and switches that are on. Headings #0f172a, body #475569, small print #64748b, lines #e2e8f0.
+- Cards: pure white, 20 px corners, 1 px #e2e8f0 border, soft colourful shadow 0 16px 36px -16px rgba(13,148,136,0.22).
+- Chips: full pills, 13 px semibold, a small icon and a word, never wrapping. On, Live, Added = emerald #047857 on #d1fae5. Waiting, Paused, Change waiting = amber #b45309 on #fef3c7. Off, Taken away = rose #be123c on #ffe4e6. View only = sky #0369a1 on #e0f2fe. Extra, Given free = indigo #4338ca on #e0e7ff. Draft, Retired, In package, No price yet = slate #334155 on #f1f5f9.
+- Type: headings and numbers in "Manrope" with lined-up figures, body in "Inter" 15 px, small print 13 px. No monospace font.
+- Icons: Material Symbols Rounded, two-tone.
+- Company tile: a rounded square with the company's gradient and white initials. Kingston Rides Ltd "KR" indigo to sky. Portmore Wheels "PW" orange to yellow. Blue Mountain Fleet "BM" rose to orange. Montego Bay Cabs "MB" lime to emerald. Ocho Rios Wheels "OR" cyan to violet.
+- NO PICTURES: no people, faces or hands anywhere, and no generated photos. A photo spot is a plain light-grey #eef0f5 rounded box with a small outline image icon. No other company's logo.
+- Frame: a white floating menu panel on the left, 264 px wide, 24 px rounded, 16 px from the window edges. Top: a 40 px harbour-gradient tile with a white "R", "Roam Fleet" and small "Admin". Groups of 44 px pills: Overview; CUSTOMERS: Companies, Sign-up requests, People; FLEET SETUP: Packages (toolbox icon), Toll platforms, Trackers, Gas cards; SYSTEM: Health, Audit log; ROAM STAFF: Staff & access, Settings. The open page is a harbour-gradient pill with white text. At the bottom a round "SB" avatar, "Shanice Brown", the chip "Fleet admin" and a secondary "Sign out" button.
+- Packages pages: the title "Packages" 36 px extra bold at the left and the page's one main button at the right; under it five tabs in a white pill track: "Packages", "Features", "Companies", "Bills", "Requests". The chosen tab is a harbour-gradient pill.
+- Buttons: 48 px tall, 14 px rounded. Primary = harbour gradient, white text. Secondary = white, 1.5 px #cbd5e1 border, ink text. Danger = white with a 1.5 px #f43f5e border and #e11d48 text; the last confirm in a danger pop-up is solid #e11d48 with white text.
+- Pop-ups: a white 24 px rounded card, 600 px wide, a 48 px tinted icon circle and the title at the top left, a round X at the top right, buttons at the bottom right.
+- Inputs: 48 px tall, 14 px rounded, the label always above in 14 px semibold. Switches are 52 px wide with the word "On" or "Off" beside them.
+- Bill chips: Paid = emerald #047857 on #d1fae5 with a tick. Due 15 February = amber #b45309 on #fef3c7 with a clock. Late = rose #be123c on #ffe4e6 with an exclamation in a circle. Cancelled = slate #334155 on #f1f5f9 with a crossed circle.
+- Sample data (use it exactly; made-up):
+  Today is Wed 17 Feb 2027. Signed in: Shanice Brown (SB), Fleet admin. Money is always J$ with commas.
+  Billed this month J$126,500. Received this month J$97,000. Late now J$8,000.
+  Bills: Portmore Wheels, RF-000034, February 2027, J$22,800, still to pay J$22,800, Due 20 February. Kingston Rides Ltd, RF-000033, February 2027, J$85,000, still to pay J$0, Paid. Montego Bay Cabs, RF-000032, February 2027, J$6,700, still to pay J$6,700, Due 20 February. Ocho Rios Wheels, RF-000031, February 2027, J$12,000, still to pay J$8,000, Late.
+  Ocho Rios Wheels is on Rideshare Standard: 10 cars × J$1,200 J$12,000. They paid J$4,000 by transfer on 16 February, reference TR 88410.
+  Bank details, made up: Bank "Example Bank", Branch "Any Town", Name on the account "Example Company Ltd", Account number "000 000 001", Kind of account "Savings".
+
+
+DESIGN PRINCIPLES
+- One job for each screen and one main button where the eye ends.
+- Little text. An explanation sits behind a small round (i) button, never as a sentence under a title.
+- Plain words a person would say out loud. No codes, no ids, no technical words.
+- Status is always an icon and a word, never colour alone. Every tap target is at least 48 px.
+- Every action is a button that looks like a button, never an underlined link.
+- Names and amounts match on every screen. Do not invent extra sections, buttons, numbers or warnings.
+
+
+SCREEN 1: BILLS
+The frame, colours, cards and style described above.
+"Packages" open in the menu, the Bills tab chosen. At the top right a secondary button "Make bills now" with a receipt icon.
+- Three white cards side by side: "Billed this month" J$126,500; "Received this month" J$97,000; "Late now" J$8,000 in rose. The amounts in 28 px extra bold.
+- Filter pills in a row: "All" (chosen), "Waiting" 2, "Late" 1, "Paid" 1, "Cancelled" 0, each with its small count. At the right a search box "Company or number".
+- The star of the page, one white card of four roomy rows with the headings Company, Number, For, Amount, Still to pay: the four bills from the sample data, each with its company tile, and its chip at the far right. Each row is pressed as a whole.
+
+
+SCREEN 2: ONE BILL
+The frame, colours, cards and style described above.
+"Packages" open in the menu. At the top a secondary button "Bills" with a back arrow, then the title "RF-000031" in 36 px extra bold, then the Late chip. No tabs. Two columns.
+- Left, about 60% wide, the paper slip: the OR tile, "Ocho Rios Wheels" in 18 px bold, "February 2027, Rideshare Standard" small under it, a small arrow at the far right. A soft grey panel: "10 cars × J$1,200" J$12,000; a dashed line; "Total" and "J$12,000" in 26 px extra bold.
+- Under it, one card "Payments": one row, "J$4,000", "16 February, transfer, TR 88410" small under it, and at the right a secondary button "Cancel payment".
+- Under that, one card "What happened": four slim rows, the words at the left and the day small at the right: "Shanice Brown recorded a payment, J$4,000, TR 88410", "16 Feb"; "Reminded on the day it was due", "15 Feb"; "Reminded a week after it was made", "8 Feb"; "Roam made it, J$12,000", "1 Feb".
+- Right, a white card: "Paid" J$4,000; "Still to pay" J$8,000 in bold; a thin line; "Due 15 February. Look only after 1 March."
+- Under it, four full-width buttons stacked: "Record a payment" (primary, with a banknote icon), "Give more time", "Download" (both secondary), and "Cancel this bill" (danger).
+
+END OF FIRST PASTE
+
+
+SCREEN 3: RECORD A PAYMENT
+Same Roam Fleet Admin desktop frame, colours, cards and style as the earlier screens in this project. Desktop, 1440 px wide, light mode, tall enough to show everything, no inner scrolling. No people, no photos.
+A pop-up over the bill page RF-000031, dimmed but recognisable behind. A mint icon circle with a banknote, title "Record a payment", a round X.
+- "Ocho Rios Wheels" in 15 px bold.
+- Two inputs side by side: "Amount" with J$ inside the box and 8,000; "Came in on" 17/02/2027 with a calendar icon. Under the amount a small secondary button "All of this bill, J$8,000".
+- "How": a pill switch of three equal parts: "Transfer" (chosen, with a tick), "Cash", "Cheque".
+- "Bank reference": an input with "TR 90233".
+- A soft mint panel, "It pays the oldest first": "RF-000031" J$8,000; "Their credit after" J$0.
+- Buttons: "Record J$8,000" (primary) and "Not now" (secondary).
+
+
+SCREEN 4: GIVE MORE TIME
+Same Roam Fleet Admin desktop frame, colours, cards and style as the earlier screens in this project. Desktop, 1440 px wide, light mode, tall enough to show everything, no inner scrolling. No people, no photos.
+A pop-up, 520 px wide, over the bill page RF-000031, dimmed but recognisable behind. A mint icon circle with a clock, title "Give more time", a round X.
+- One line of small text: "RF-000031 won't make them look only until after that day."
+- "Until": a date input with 10/03/2027 and a calendar icon. "Why?": an input with "Paying at month end".
+- Buttons: "Give more time" (primary) and "Not now" (secondary).
+
+
+SCREEN 5: CANCEL A BILL
+Same Roam Fleet Admin desktop frame, colours, cards and style as the earlier screens in this project. Desktop, 1440 px wide, light mode, tall enough to show everything, no inner scrolling. No people, no photos.
+A pop-up, 520 px wide, over the bill page RF-000031, dimmed but recognisable behind. A rose icon circle with a crossed circle, title "Cancel RF-000031?", a round X.
+- One line of small text: "They don't have to pay it. It isn't made again unless you do it."
+- "Why?": an input with "Wrong price".
+- Buttons: "Cancel this bill", solid #e11d48 with white text, and "Not now" (secondary).
+
+
+SCREEN 6: BACK TO MONTHLY
+Same Roam Fleet Admin desktop frame, colours, cards and style as the earlier screens in this project. Desktop, 1440 px wide, light mode, tall enough to show everything, no inner scrolling. No people, no photos.
+A pop-up, 520 px wide, over a bill page, dimmed but recognisable behind. An amber icon circle with a calendar, title "Back to monthly?", a round X.
+- Small text: "The year's bill is cancelled and each month since it began is billed. What they paid is used on those, and the rest is credit."
+- "Why?": an input with "They asked".
+- Buttons: "Back to monthly" (primary) and "Not now" (secondary).
+
+
+SCREEN 7: A COMPANY'S BILLS
+Same Roam Fleet Admin desktop frame, colours, cards and style as the earlier screens in this project. Desktop, 1440 px wide, light mode, tall enough to show everything, no inner scrolling. No people, no photos.
+"Companies" open in the menu. The company page of Ocho Rios Wheels: a secondary button "Companies" with a back arrow; a wide cyan to violet banner card with the OR tile, "Ocho Rios Wheels" and the green chip "Active"; under it the tabs "Overview", "People", "Cars", "Activity", "Plan" (chosen).
+- A slim white card with a rose left edge and a receipt icon: "A bill is late. Look only after 1 March".
+- The star of the page, a white card "Bills", with the main button "Record a payment" at its top right. Under it one bordered row, pressed as a whole: "February 2027", "RF-000031" small under it, J$8,000 with the Late chip under it, a small arrow at the far right. Then "Payments" in 16 px bold and two rows: "J$4,000", "16 February, transfer, TR 88410" small under it; "J$12,350", "9 January, transfer, TR 77102" small under it; each with a secondary button "Cancel payment" at the right.
+
+
+SCREEN 8: OPEN FOR SALE, THE CARD
+Same Roam Fleet Admin desktop frame, colours, cards and style as the earlier screens in this project. Desktop, 1440 px wide, light mode, tall enough to show everything, no inner scrolling. No people, no photos.
+"Packages" open in the menu, the Packages tab chosen. No main button at the top right.
+- First a wide white card: a soft slate tile with a shop-front icon, "Open for sale" in 18 px bold with the rose chip "Off", "2 things to do first" small under it, and at the right a secondary button "Get ready".
+- Under it four pills "Rideshare" (chosen), "Rental", "Custom", "Staff", then three toolbox cards side by side: "Starter" J$600 a vehicle, "Standard" J$1,200 a vehicle with the small chip "Best value", "Complete" J$1,900 a vehicle, each with its coloured lid, the green chip "Live", its tray of tool tiles and a secondary button "Open".
+
+
+SCREEN 9: OPEN FOR SALE, DO THESE FIRST
+Same Roam Fleet Admin desktop frame, colours, cards and style as the earlier screens in this project. Desktop, 1440 px wide, light mode, tall enough to show everything, no inner scrolling. No people, no photos.
+A pop-up, 680 px wide, over the Packages page, dimmed but recognisable behind. Title "Open for sale", a round X.
+- "Do these first": two soft amber rows, each with an icon, a few words and a secondary button at the right: a bank building, "No bank details for transfers", "Add them"; an eye, "Packages are only being watched", "Switch on".
+- "Details": one bordered row, "Free days for a new company" small, "30 days" bold, and a secondary button "Change".
+- "On Fleet Ultra today": two bordered rows, each with a company tile, the name, "Stays free" small under it, and at the right a switch that is off with the word "Off": "Kingston Rides Ltd"; "Montego Bay Cabs".
+- Buttons: "Open for sale" (primary, faded because something is still missing) and "Close" (secondary).
+
+
+SCREEN 10: BANK DETAILS
+Same Roam Fleet Admin desktop frame, colours, cards and style as the earlier screens in this project. Desktop, 1440 px wide, light mode, tall enough to show everything, no inner scrolling. No people, no photos.
+A pop-up, 520 px wide, over the Packages page, dimmed but recognisable behind. A mint icon circle with a bank building, title "Bank details", a round X.
+- Five inputs, one under the other, the label above each: "Bank" Example Bank; "Branch" Any Town; "Name on the account" Example Company Ltd; "Account number" 000 000 001; "Kind of account (if you like)" Savings.
+- Buttons: "Save" (primary) and "Not now" (secondary).
+
+
+SCREEN 11: OPEN FOR SALE, ARE YOU SURE
+Same Roam Fleet Admin desktop frame, colours, cards and style as the earlier screens in this project. Desktop, 1440 px wide, light mode, tall enough to show everything, no inner scrolling. No people, no photos.
+A pop-up, 480 px wide, over the Packages page, dimmed but recognisable behind. A mint icon circle with a shop front, title "Open for sale?", a round X.
+- Two lines: "1 company starts now. 1 stays free." and "New companies start their free days, and bills are made from today."
+- Buttons: "Open for sale" (primary) and "Not now" (secondary).
+
+
+SCREEN 12: NOTHING, WAITING, WRONG
+Same Roam Fleet Admin desktop frame, colours, cards and style as the earlier screens in this project. Desktop, 1440 px wide, light mode, tall enough to show everything, no inner scrolling. No people, no photos.
+One page that shows three small states side by side, each in its own white card, each with a small grey caption above the card.
+- Caption "No bills": a 64 px mint tile with a receipt icon and "No bills yet" in 18 px bold.
+- Caption "Loading": four grey rounded bars shaped like the bill rows, softly shining.
+- Caption "No signal": a 64 px soft amber tile with a cloud and a line through it, "No internet. Try again when you have signal." in 16 px semibold, and a secondary button "Try again".

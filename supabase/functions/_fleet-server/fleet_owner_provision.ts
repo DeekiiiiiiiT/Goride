@@ -150,17 +150,12 @@ async function saveCompany(
     productLine: "fleet",
     serviceLines: input.serviceLines,
   });
-  const { data, error } = await supabase
-    .from("organizations")
-    .update({
-      service_lines: input.serviceLines,
-      business_type: businessType,
-      enabled_modules: rushModuleOverridesForServiceLines(input.serviceLines, input.enabledModules),
-    })
-    .eq("id", input.orgId)
-    .select("id");
-  if (error) throw new Error(error.message);
-  if (!data?.length) throw new Error("the company was not saved");
+  // What it runs and its first packages change together. The step stops if the company isn't there.
+  const { error } = await supabase.rpc("svc_plan_first_lines", {
+    p_org: input.orgId, p_lines: input.serviceLines, p_by: "Sign-up",
+    p_modules: rushModuleOverridesForServiceLines(input.serviceLines, input.enabledModules),
+  });
+  if (error) throw new Error(error.details || error.message);
 }
 
 /**
@@ -330,12 +325,6 @@ export async function provisionFleetOwner(
     },
   });
   if (metaErr) return { ok: false, error: metaErr.message, status: 500 };
-
-  const { error: attachErr } = await deps.supabase.rpc("svc_module_purchase_attach_org", {
-    p_user: userId,
-    p_org: orgId,
-  });
-  if (attachErr) console.warn("[provisionFleetOwner] module purchase attach failed:", attachErr.message);
 
   if (serviceLines.includes("rush_delivery")) {
     const rushFlags = [

@@ -83,6 +83,7 @@ export function TollPopup({
   children,
   footer,
   label,
+  roomy,
 }: {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -93,11 +94,13 @@ export function TollPopup({
   footer?: React.ReactNode;
   /** Accessible name when the title is not enough. */
   label?: string;
+  /** The packages drawings: wider, a bigger title, and the X on a soft circle. */
+  roomy?: boolean;
 }) {
   const phone = useIsMobile();
   const swipeStartY = React.useRef<number | null>(null);
   const head = (
-    <div className="flex items-start justify-between gap-3">
+    <div className={cn('flex justify-between gap-3', roomy ? 'items-center' : 'items-start')}>
       <div className="min-w-0">
         {icon && !phone ? <div className="mb-3">{icon}</div> : null}
         {phone ? (
@@ -105,7 +108,7 @@ export function TollPopup({
             {title}
           </SheetTitle>
         ) : (
-          <DialogTitle className="text-[20px] font-bold leading-7 text-[#0b1026] dark:text-slate-50" style={headingFont}>
+          <DialogTitle className={cn('text-[20px] font-bold leading-7 text-[#0b1026] dark:text-slate-50', roomy && 'text-[24px] leading-8')} style={headingFont}>
             {title}
           </DialogTitle>
         )}
@@ -123,7 +126,7 @@ export function TollPopup({
         type="button"
         aria-label="Close"
         onClick={() => onOpenChange(false)}
-        className="-mr-2 -mt-1 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[#475569] hover:bg-[#f5f6fe] dark:text-slate-300 dark:hover:bg-slate-800"
+        className={cn('-mr-2 -mt-1 inline-flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-[#475569] hover:bg-[#f5f6fe] dark:text-slate-300 dark:hover:bg-slate-800', roomy && 'mr-0 mt-0 bg-[#f1f2fb] hover:bg-[#e6e8f7] max-md:h-12 max-md:w-12 dark:bg-slate-800 dark:hover:bg-slate-700')}
       >
         <X className="h-5 w-5" aria-hidden />
       </button>
@@ -156,7 +159,7 @@ export function TollPopup({
             <Grabber />
             {head}
           </div>
-          <div className="mt-5">{children}</div>
+          <div className={roomy ? 'mt-3' : 'mt-5'}>{children}</div>
           {footer ? <div className="mt-6 flex flex-col-reverse gap-3">{footer}</div> : null}
         </SheetContent>
       </Sheet>
@@ -167,10 +170,10 @@ export function TollPopup({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent
         hideCloseButton
-        className="gap-0 rounded-[28px] border-0 bg-white p-7 shadow-[0_30px_60px_-20px_rgba(15,23,42,0.35)] sm:max-w-[480px] dark:bg-slate-900"
+        className={cn('gap-0 rounded-[28px] border-0 bg-white p-7 shadow-[0_30px_60px_-20px_rgba(15,23,42,0.35)] sm:max-w-[480px] dark:bg-slate-900', roomy && 'p-8 sm:max-w-[520px]')}
       >
         {head}
-        <div className="mt-6">{children}</div>
+        <div className={roomy ? 'mt-4' : 'mt-6'}>{children}</div>
         {footer ? <div className="mt-6 flex justify-end gap-3">{footer}</div> : null}
       </DialogContent>
     </Dialog>

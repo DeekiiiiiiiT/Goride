@@ -141,7 +141,7 @@ export function CompanyPage({ orgId, tab, go }: { orgId: string; tab: CompanyTab
   if (customers.loading && !company) return <LoadingRows rows={6} />;
   if (customers.error) return <ErrorState title={customers.error} onRetry={() => void reloadCustomers()} />;
   // A company with no owner sign-in still has a plan.
-  if (!company && tab === 'plan') return <CompanyPlanTab key={orgId} token={token} orgId={orgId} showName onBack={() => go({ page: 'packages', tab: 'companies' })} />;
+  if (!company && tab === 'plan') return <CompanyPlanTab key={orgId} token={token} orgId={orgId} go={go} showName onBack={() => go({ page: 'packages', tab: 'companies' })} />;
   if (!company) {
     return (
       <EmptyState
@@ -256,7 +256,7 @@ export function CompanyPage({ orgId, tab, go }: { orgId: string; tab: CompanyTab
       </div>
 
       {tab === 'plan' ? (
-        <CompanyPlanTab key={orgId} token={token} orgId={orgId} />
+        <CompanyPlanTab key={orgId} token={token} orgId={orgId} go={go} />
       ) : detail.error ? (
         <ErrorState title={detail.error} onRetry={() => void load()} />
       ) : detail.loading && !detail.data ? (
@@ -281,7 +281,7 @@ export function CompanyPage({ orgId, tab, go }: { orgId: string; tab: CompanyTab
         <ActivityTab token={token} orgId={orgId} ownerEmail={company.email} />
       )}
 
-      {pop?.kind === 'lines' ? <ServiceLinesOverlay token={token} company={company} onClose={() => setPop(null)} onDone={refresh} /> : null}
+      {pop?.kind === 'lines' ? <ServiceLinesOverlay token={token} company={company} onClose={() => setPop(null)} onDone={refresh} onPlan={() => { setPop(null); go({ page: 'company', orgId, tab: 'plan' }); }} /> : null}
       {pop?.kind === 'suspend' ? <SuspendOverlay token={token} company={company} onClose={() => setPop(null)} onDone={refresh} /> : null}
       {pop?.kind === 'remove' ? (
         <RemoveOverlay

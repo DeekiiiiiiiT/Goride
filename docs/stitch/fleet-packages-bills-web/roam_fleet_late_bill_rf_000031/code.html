@@ -1,0 +1,296 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>RF-000031 — Roam Fleet</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Plus+Jakarta+Sans:wght@400;500;600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "error": "#ba1a1a",
+            "outline-variant": "#c7c4d8",
+            "on-secondary-container": "#004666",
+            "on-secondary-fixed-variant": "#004c6e",
+            "surface-dim": "#d4d8f7",
+            "secondary-fixed-dim": "#89ceff",
+            "primary": "#3525cd",
+            "tertiary": "#53454e",
+            "on-primary-fixed": "#0f0069",
+            "primary-fixed-dim": "#c3c0ff",
+            "error-container": "#ffdad6",
+            "tertiary-container": "#6b5c66",
+            "background": "#fbf8ff",
+            "on-error-container": "#93000a",
+            "tertiary-fixed": "#f1dde9",
+            "on-background": "#151a31",
+            "on-surface-variant": "#464555",
+            "primary-container": "#4f46e5",
+            "surface-container-low": "#f3f2ff",
+            "outline": "#777587",
+            "on-primary": "#ffffff",
+            "on-primary-fixed-variant": "#3323cc",
+            "on-secondary-fixed": "#001e2f",
+            "primary-fixed": "#e2dfff",
+            "surface-container": "#ececff",
+            "on-tertiary-container": "#ead6e2",
+            "tertiary-fixed-dim": "#d5c1cd",
+            "secondary": "#006591",
+            "on-tertiary-fixed-variant": "#51434c",
+            "surface-tint": "#4d44e3",
+            "surface-container-high": "#e5e7ff",
+            "inverse-primary": "#c3c0ff",
+            "surface": "#fbf8ff",
+            "secondary-fixed": "#c9e6ff",
+            "on-secondary": "#ffffff",
+            "on-primary-container": "#dad7ff",
+            "surface-container-highest": "#dde1ff",
+            "secondary-container": "#39b8fd",
+            "on-tertiary-fixed": "#231820",
+            "surface-container-lowest": "#ffffff",
+            "surface-bright": "#fbf8ff",
+            "on-tertiary": "#ffffff",
+            "on-error": "#ffffff",
+            "inverse-surface": "#2a2f47",
+            "inverse-on-surface": "#f0efff",
+            "on-surface": "#151a31",
+            "surface-variant": "#dde1ff"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "margin": "1.5rem",
+            "space-sm": "0.5rem",
+            "space-lg": "1.5rem",
+            "space-md": "1rem",
+            "space-xl": "2rem",
+            "gutter": "1.5rem",
+            "space-xs": "0.25rem"
+          },
+          "fontFamily": {
+            "headline-md": ["Plus Jakarta Sans"],
+            "body-md": ["Inter"],
+            "headline-sm": ["Plus Jakarta Sans"],
+            "title-md": ["Plus Jakarta Sans"],
+            "body-sm": ["Inter"],
+            "label-sm": ["Inter"],
+            "headline-lg": ["Plus Jakarta Sans"],
+            "headline-lg-mobile": ["Plus Jakarta Sans"],
+            "metric-lg": ["Plus Jakarta Sans"],
+            "label-md": ["Inter"],
+            "metric-md": ["Plus Jakarta Sans"]
+          },
+          "fontSize": {
+            "headline-md": ["24px", { "lineHeight": "32px", "letterSpacing": "-0.015em", "fontWeight": "700" }],
+            "body-md": ["15px", { "lineHeight": "22px", "fontWeight": "400" }],
+            "headline-sm": ["18px", { "lineHeight": "26px", "letterSpacing": "-0.01em", "fontWeight": "700" }],
+            "title-md": ["16px", { "lineHeight": "24px", "fontWeight": "600" }],
+            "body-sm": ["13px", { "lineHeight": "18px", "fontWeight": "400" }],
+            "label-sm": ["13px", { "lineHeight": "18px", "fontWeight": "600" }],
+            "headline-lg": ["36px", { "lineHeight": "44px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "headline-lg-mobile": ["28px", { "lineHeight": "36px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "metric-lg": ["32px", { "lineHeight": "40px", "letterSpacing": "-0.02em", "fontWeight": "800" }],
+            "label-md": ["14px", { "lineHeight": "20px", "fontWeight": "600" }],
+            "metric-md": ["20px", { "lineHeight": "28px", "fontWeight": "700" }]
+          }
+        }
+      }
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+    .paper-slip-edge {
+      clip-path: polygon(
+        0% 0%, 100% 0%, 100% calc(100% - 10px),
+        97.5% 100%, 95% calc(100% - 8px), 92.5% 100%, 90% calc(100% - 8px),
+        87.5% 100%, 85% calc(100% - 8px), 82.5% 100%, 80% calc(100% - 8px),
+        77.5% 100%, 75% calc(100% - 8px), 72.5% 100%, 70% calc(100% - 8px),
+        67.5% 100%, 65% calc(100% - 8px), 62.5% 100%, 60% calc(100% - 8px),
+        57.5% 100%, 55% calc(100% - 8px), 52.5% 100%, 50% calc(100% - 8px),
+        47.5% 100%, 45% calc(100% - 8px), 42.5% 100%, 40% calc(100% - 8px),
+        37.5% 100%, 35% calc(100% - 8px), 32.5% 100%, 30% calc(100% - 8px),
+        27.5% 100%, 25% calc(100% - 8px), 22.5% 100%, 20% calc(100% - 8px),
+        17.5% 100%, 15% calc(100% - 8px), 12.5% 100%, 10% calc(100% - 8px),
+        7.5% 100%, 5% calc(100% - 8px), 2.5% 100%, 0% calc(100% - 10px)
+      );
+    }
+  </style>
+</head>
+<body class="bg-background text-on-surface font-body-md text-body-md antialiased min-h-screen relative selection:bg-primary-fixed selection:text-on-primary-fixed">
+<!-- Soft top colour wash -->
+<div class="pointer-events-none fixed inset-x-0 top-14 h-80 bg-gradient-to-r from-primary-fixed/60 via-secondary-fixed/50 to-tertiary-fixed/60 [mask-image:linear-gradient(to_bottom,black_10%,transparent_100%)] -z-10"></div>
+<!-- Top Navigation Bar -->
+<header class="bg-surface-container-lowest dark:bg-inverse-surface sticky top-0 z-40 h-14 w-full shadow-sm shadow-primary/5">
+<div class="flex justify-between items-center w-full max-w-7xl mx-auto px-6 h-full">
+<div class="flex items-center gap-8">
+<!-- Brand Mark & Wordmark -->
+<a class="flex items-center gap-2.5 shrink-0" href="#">
+<span class="w-8 h-8 rounded-xl bg-gradient-to-br from-primary-container to-secondary-container flex items-center justify-center text-on-primary shadow-sm">
+<span class="material-symbols-outlined text-lg">directions_car</span>
+</span>
+<span class="text-headline-sm font-headline-sm text-on-surface dark:text-inverse-on-surface tracking-tight font-extrabold">Roam Fleet</span>
+</a>
+<!-- Desktop Navigation Links -->
+<nav aria-label="Main navigation" class="hidden md:flex items-center gap-1">
+<a class="px-3 py-1.5 rounded-lg text-label-md font-label-md text-on-surface-variant dark:text-surface-variant hover:text-primary dark:hover:text-inverse-primary hover:bg-surface-container-low dark:hover:bg-surface-dim active:scale-95 transition-all duration-150" href="#">Dashboard</a>
+<a class="px-3 py-1.5 rounded-lg text-label-md font-label-md text-on-surface-variant dark:text-surface-variant hover:text-primary dark:hover:text-inverse-primary hover:bg-surface-container-low dark:hover:bg-surface-dim active:scale-95 transition-all duration-150" href="#">Fleet Operations</a>
+<a class="px-3 py-1.5 rounded-lg text-label-md font-label-md text-on-surface-variant dark:text-surface-variant hover:text-primary dark:hover:text-inverse-primary hover:bg-surface-container-low dark:hover:bg-surface-dim active:scale-95 transition-all duration-150" href="#">Driver Operations</a>
+<a aria-current="page" class="px-3 py-1.5 rounded-lg text-label-md font-label-md text-primary dark:text-inverse-primary font-bold hover:text-primary dark:hover:text-inverse-primary hover:bg-surface-container-low dark:hover:bg-surface-dim active:scale-95 transition-all duration-150" href="#">Money</a>
+<a class="px-3 py-1.5 rounded-lg text-label-md font-label-md text-on-surface-variant dark:text-surface-variant hover:text-primary dark:hover:text-inverse-primary hover:bg-surface-container-low dark:hover:bg-surface-dim active:scale-95 transition-all duration-150" href="#">Vehicle Operations</a>
+<a class="px-3 py-1.5 rounded-lg text-label-md font-label-md text-on-surface-variant dark:text-surface-variant hover:text-primary dark:hover:text-inverse-primary hover:bg-surface-container-low dark:hover:bg-surface-dim active:scale-95 transition-all duration-150" href="#">Analytics</a>
+</nav>
+</div>
+<!-- Trailing Actions -->
+<div class="flex items-center gap-3">
+<button aria-label="Notifications" class="w-11 h-11 rounded-full flex items-center justify-center text-on-surface-variant hover:text-primary hover:bg-surface-container-low active:scale-95 transition-all duration-150" type="button">
+<span class="material-symbols-outlined">notifications</span>
+</button>
+<div class="w-10 h-10 rounded-full bg-gradient-to-br from-primary-container to-secondary-container flex items-center justify-center text-on-primary text-label-md font-label-md select-none shadow-sm" title="MB">
+          MB
+        </div>
+</div>
+</div>
+</header>
+<!-- Main Content Canvas (1200px max-width) -->
+<main class="max-w-[1200px] mx-auto px-6 py-10">
+<!-- Page Header -->
+<div class="flex flex-wrap items-center gap-4 mb-8">
+<a class="inline-flex items-center gap-2 h-12 px-5 rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant text-on-surface text-label-md font-label-md hover:bg-surface-container-low active:scale-95 transition-all duration-150" href="#">
+<span class="material-symbols-outlined text-lg">arrow_back</span>
+<span>Bills</span>
+</a>
+<h1 class="font-headline-lg text-headline-lg text-on-surface tracking-tight">RF-000031</h1>
+</div>
+<!-- Two-Column Layout (~60% / ~40%) -->
+<div class="grid grid-cols-1 lg:grid-cols-12 gap-gutter items-start">
+<!-- Left Column (~60% -> 7 cols) -->
+<section class="lg:col-span-7">
+<div class="drop-shadow-[0_20px_40px_rgba(79,70,229,0.12)]">
+<div class="bg-surface-container-lowest rounded-t-3xl border border-outline-variant/40 p-space-lg pb-10 paper-slip-edge">
+<!-- Slip Header Row -->
+<div class="flex items-start justify-between gap-4 mb-6">
+<div>
+<h2 class="font-metric-md text-metric-md text-on-surface">February 2027</h2>
+<p class="font-body-sm text-body-sm text-on-surface-variant mt-0.5">Standard</p>
+</div>
+<span class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-error-container text-on-error-container font-label-sm text-label-sm whitespace-nowrap">
+<span class="material-symbols-outlined text-base" style="font-variation-settings: 'FILL' 1, 'wght' 500;">error</span>
+<span>Late</span>
+</span>
+</div>
+<!-- Lavender Summary Panel -->
+<div class="bg-surface-container-low rounded-2xl p-space-md mb-6">
+<div class="flex items-center justify-between py-2">
+<span class="font-body-md text-body-md text-on-surface-variant">10 cars × J$1,200</span>
+<span class="font-body-md text-body-md text-on-surface tabular-nums font-medium">J$12,000</span>
+</div>
+<div class="h-px bg-outline-variant/40 my-2"></div>
+<div class="flex items-center justify-between py-2">
+<span class="font-title-md text-title-md text-on-surface">Total</span>
+<span class="font-headline-md text-headline-md text-on-surface tabular-nums">J$12,000</span>
+</div>
+</div>
+<!-- Paid Section -->
+<div class="mb-5">
+<h3 class="font-title-md text-title-md text-on-surface mb-3">Paid</h3>
+<div class="flex items-center justify-between py-2">
+<div>
+<p class="font-body-md text-body-md text-on-surface">16 February</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">TR 88410</p>
+</div>
+<span class="font-body-md text-body-md text-on-surface tabular-nums font-medium">J$4,000</span>
+</div>
+</div>
+<div class="h-px bg-outline-variant/40 my-4"></div>
+<!-- Still to pay -->
+<div class="flex items-center justify-between pt-1">
+<span class="font-title-md text-title-md text-on-surface">Still to pay</span>
+<span class="font-metric-md text-metric-md text-on-surface tabular-nums">J$8,000</span>
+</div>
+</div>
+</div>
+</section>
+<!-- Right Column (~40% -> 5 cols) -->
+<aside class="lg:col-span-5 flex flex-col gap-5">
+<!-- Bank Transfer Card -->
+<div class="bg-surface-container-lowest rounded-3xl border border-error-container p-space-lg shadow-[0_20px_40px_-20px_rgba(79,70,229,0.2)]">
+<h2 class="font-headline-sm text-headline-sm text-on-surface">Pay by bank transfer</h2>
+<p class="font-metric-lg text-metric-lg text-on-surface tabular-nums mt-2">J$8,000</p>
+<p class="font-body-md text-body-md text-error font-medium mt-1 mb-6">It was due 15 February</p>
+<!-- Lavender Bank Details Panel -->
+<div class="bg-surface-container-low rounded-2xl p-space-md divide-y divide-outline-variant/30">
+<div class="py-2.5 first:pt-0">
+<p class="font-body-sm text-body-sm text-on-surface-variant">Bank</p>
+<p class="font-title-md text-title-md text-on-surface mt-0.5">Example Bank</p>
+</div>
+<div class="py-2.5">
+<p class="font-body-sm text-body-sm text-on-surface-variant">Branch</p>
+<p class="font-title-md text-title-md text-on-surface mt-0.5">Any Town</p>
+</div>
+<div class="py-2.5">
+<p class="font-body-sm text-body-sm text-on-surface-variant">Name</p>
+<p class="font-title-md text-title-md text-on-surface mt-0.5">Example Company Ltd</p>
+</div>
+<div class="py-2.5 flex items-center justify-between gap-3">
+<div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Savings account</p>
+<p class="font-title-md text-title-md text-on-surface tabular-nums mt-0.5">000 000 001</p>
+</div>
+<button class="copy-btn shrink-0 inline-flex items-center justify-center h-9 px-3.5 rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant text-on-surface font-label-sm text-label-sm hover:bg-surface-container-low active:scale-95 transition-all duration-150" data-copy="000 000 001" type="button">
+                Copy
+              </button>
+</div>
+<div class="py-2.5 last:pb-0 flex items-center justify-between gap-3">
+<div>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Reference</p>
+<p class="font-title-md text-title-md text-on-surface tabular-nums mt-0.5">RF-000031</p>
+</div>
+<button class="copy-btn shrink-0 inline-flex items-center justify-center h-9 px-3.5 rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant text-on-surface font-label-sm text-label-sm hover:bg-surface-container-low active:scale-95 transition-all duration-150" data-copy="RF-000031" type="button">
+                Copy
+              </button>
+</div>
+</div>
+</div>
+<!-- Primary Download Button -->
+<button class="w-full h-12 rounded-[14px] bg-gradient-to-r from-primary-container to-secondary-container text-on-primary font-label-md text-label-md inline-flex items-center justify-center gap-2 shadow-[0_12px_24px_-10px_rgba(79,70,229,0.45)] hover:opacity-95 active:scale-[0.99] transition-all duration-150" type="button">
+<span class="material-symbols-outlined text-xl">download</span>
+<span>Download</span>
+</button>
+</aside>
+</div>
+</main>
+<script>
+    document.querySelectorAll('.copy-btn').forEach((btn) => {
+      btn.addEventListener('click', async () => {
+        const value = btn.getAttribute('data-copy');
+        if (!value) return;
+        try {
+          await navigator.clipboard.writeText(value);
+        } catch (_) {
+          // Fallback ignored if clipboard permission is unavailable
+        }
+        const originalText = btn.textContent.trim();
+        btn.textContent = 'Copied';
+        btn.classList.add('text-primary', 'border-primary');
+        setTimeout(() => {
+          btn.textContent = originalText;
+          btn.classList.remove('text-primary', 'border-primary');
+        }, 1600);
+      });
+    });
+  </script>
+</body></html>

@@ -7,8 +7,10 @@ import type { Context, Hono } from "npm:hono@4.3.11";
 import { logAdminAction } from "./audit_log.ts";
 import { isFieldWorker } from "./company_gate.ts";
 import { getOrgId } from "./org_scope.ts";
-import { companyPlan, forgetPlan } from "./plan_gate.ts";
+import { companyPlan, forgetPlan, looksOnly } from "./plan_gate.ts";
 import { sentRecord } from "./plan_held.ts";
+import { withWords } from "./plan_bill_words.ts";
+import { type DbError, planRefusal } from "./plan_refusal.ts";
 import { waitingWork } from "./plan_waiting_work.ts";
 import { type ProductAdminUser, requireProductAdmin } from "./product_admin_guard.ts";
 import { effectiveRole, type RbacUser, requireAuth, requirePermission } from "./rbac_middleware.ts";
@@ -24,26 +26,18 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const PLAN_EDITORS = new Set(["platform_owner", "superadmin", "fleet_admin"]);
 export const canChangePlans = (u: Pick<ProductAdminUser, "role" | "roles">): boolean => [u.role, ...(u.roles ?? [])].some((r) => PLAN_EDITORS.has(r));
 
-const ADMIN_READS = new Set(["packages", "features", "companies", "company", "requests"]);
+const ADMIN_READS = new Set(["packages", "sums", "features", "companies", "company", "requests", "bills", "sale"]);
 const ADMIN_ACTIONS: Record<string, string> = {
-  package_save: "Saved a package", package_live: "Made a package live", package_retire: "Retired a package", package_delete: "Deleted a package", package_copy: "Copied a package",
-  package_start: "Chose the package new companies start on", feature_price: "Priced a feature", feature_pause: "Paused a feature", feature_resume: "Resumed a feature",
-  feature_take_away: "Took a feature away from everyone", feature_bring_back: "Brought a feature back", company_package: "Changed a company's package", company_add: "Added a feature for a company",
+  package_save: "Saved a package", custom_save: "Saved a custom package", package_live: "Made a package live", package_retire: "Retired a package", package_delete: "Deleted a package",
+  feature_price: "Priced a feature", feature_pause: "Paused a feature", feature_resume: "Resumed a feature",
+  feature_take_away: "Took a feature away from everyone", feature_bring_back: "Brought a feature back", company_package: "Changed a company's package", company_line_add: "Added a service to a company's plan", company_line_remove: "Took a service off a company's plan", company_add: "Added a feature for a company",
   company_off: "Turned a feature off for a company", company_on: "Turned a feature back on for a company", company_remove: "Removed a feature a company had extra", company_reads: "Changed a company's photo reading",
-  company_cancel: "Cancelled a waiting change", request_no: "Said no to a request", mode: "Switched package checking",
+  company_cancel: "Cancelled a waiting change", company_more_time: "Gave a company more time", request_no: "Said no to a request", request_talked: "Talked to a company about its request", mode: "Switched package checking",
+  bill_cancel: "Cancelled a bill", bill_again: "Made a cancelled bill again", back_to_monthly: "Put a company back to monthly", payment_add: "Recorded a payment", payment_cancel: "Cancelled a payment",
+  bills_make: "Made the bills that were missing", sale_details: "Changed the details for selling", selling: "Switched Open for sale",
 };
-const STATUS: Record<string, number> = { gone: 404, changed: 409, used: 409, state: 409, has: 409, taken_away: 409 };
-
-type DbError = { message?: string; details?: string | null; hint?: string | null };
-/** "PLAN:<code>" is a refusal with words for the person. Anything else is a fault and is not shown as it is. */
-export function planRefusal(e: DbError): { status: number; body: Json } | null {
-  const code = /^PLAN:(\w+)/.exec(e.message ?? "")?.[1];
-  if (!code) return null;
-  let more: Json = {};
-  try { if (e.hint) more = JSON.parse(e.hint) as Json; } catch { /* no extras */ }
-  return { status: STATUS[code] ?? 422, body: { ...more, error: e.details || "That can't be done.", code } };
-}
-
+/** What is done to one company, so it has to be named. */
+const ABOUT_ONE = /^(company_|bill_|payment_|back_to_monthly$)/;
 function fault(c: Context, where: string, e: unknown) {
   console.error(`[plan] ${where} failed:`, e instanceof Error ? e.message : String((e as DbError)?.message ?? e));
   return c.json({ error: "Something went wrong. Try again.", code: "fault" }, 500);
@@ -56,8 +50,12 @@ async function read(c: Context, what: string, org: string | null, data: Json, mo
     const no = planRefusal(error);
     return no ? c.json(no.body, no.status as 422) : fault(c, `read ${what}`, error);
   }
-  if (!out) return c.json({ error: "We couldn't find that company.", code: "gone" }, 404);
-  return c.json({ ...(out as Json), ...more });
+  if (!out) return c.json({ error: data.billId ? "We couldn't find that bill." : "We couldn't find that company.", code: "gone" }, 404);
+  const o = { ...(out as Json), ...more } as Json;
+  for (const k of ["bill"]) if (o[k]) o[k] = withWords(o[k] as Json);
+  for (const k of ["bills", "owed"]) if (Array.isArray(o[k])) o[k] = (o[k] as Json[]).map(withWords);
+  if (o.money) o.money = { ...(o.money as Json), owed: ((o.money as Json).owed as Json[]).map(withWords) };
+  return c.json(o);
 }
 
 type Sent = { key: string; action: string; org: string | null; data: Json };
@@ -99,9 +97,17 @@ export function registerPlanRoutes(app: Hono): void {
     if (what === "company" && !UUID.test(org ?? "")) return c.json({ error: "We couldn't find that company.", code: "gone" }, 404);
     const q = c.req.query();
     const data: Json = {};
-    for (const k of ["q", "packageId", "feature", "state"]) if (q[k]) data[k] = q[k].slice(0, 100);
+    if (what === "bills" && org) {
+      if (!UUID.test(org)) return c.json({ error: "We couldn't find that company.", code: "gone" }, 404);
+      data.organizationId = org;
+    }
+    for (const k of ["q", "packageId", "feature", "state", "billId"]) if (q[k]) data[k] = q[k].slice(0, 100);
     for (const k of ["hasExtra", "changeWaiting", "noPrice"]) if (q[k] === "true") data[k] = true;
     for (const k of ["from", "limit"]) if (/^\d{1,5}$/.test(q[k] ?? "")) data[k] = Number(q[k]);
+    if (what === "sums") {
+      for (const k of ["priceMinor", "minChargeMinor"]) if (/^\d{1,11}$/.test(q[k] ?? "")) data[k] = Number(q[k]);
+      try { data.bands = JSON.parse((q.bands ?? "[]").slice(0, 500)); } catch { data.bands = null; }
+    }
     return await read(c, what, what === "company" ? org : null, data, { canChange: canChangePlans(admin) });
   });
 
@@ -112,12 +118,13 @@ export function registerPlanRoutes(app: Hono): void {
     const s = await sentBy(c);
     if (s instanceof Response) return s;
     if (!(s.action in ADMIN_ACTIONS)) return c.json({ error: "That isn't known.", code: "wrong" }, 400);
-    if (s.action.startsWith("company_") && !s.org) return c.json({ error: "We couldn't find that company.", code: "gone" }, 404);
-    const done = await command(c, { ...s, org: s.action.startsWith("company_") ? s.org : null }, { id: admin.id, name: admin.email });
+    const one = ABOUT_ONE.test(s.action);
+    if (one && !s.org) return c.json({ error: "We couldn't find that company.", code: "gone" }, 404);
+    const done = await command(c, { ...s, org: one ? s.org : null }, { id: admin.id, name: admin.email });
     if ("no" in done) return done.no;
     if (s.data.preview !== true && done.out.again !== true) {
-      forgetPlan(s.action.startsWith("company_") ? s.org : null);
-      const about = [s.data.name, s.data.feature, s.data.mode].filter((x) => typeof x === "string").join(", ");
+      forgetPlan(one ? s.org : null);
+      const about = [s.data.name, s.data.feature, s.data.mode, done.out.number, s.data.reference, s.action === "selling" ? (s.data.on === true ? "on" : "off") : null].filter((x) => typeof x === "string").join(", ");
       await logAdminAction({
         actorId: admin.id, actorName: admin.email, action: `plan_${s.action}`, targetId: String(s.org ?? s.data.packageId ?? done.out.packageId ?? s.data.feature ?? "packages"), targetEmail: "",
         details: `${ADMIN_ACTIONS[s.action]}${about ? `: ${about}` : ""}${s.data.why ? `. Why: ${String(s.data.why).slice(0, 300)}` : ""}`, orgId: s.org,
@@ -130,8 +137,13 @@ export function registerPlanRoutes(app: Hono): void {
   // What works now: any sign-in, drivers too. No price, no package name.
   app.get(`${BASE}/your-plan/state`, requireAuth({ requireOrg: true }), async (c: Context) => {
     c.header("Cache-Control", "no-store");
-    const plan = await companyPlan(getOrgId(c)!);
-    return c.json({ mode: plan.mode, features: plan.states, sure: plan.from === "live" });
+    const plan = await companyPlan(getOrgId(c)!, undefined, 0); // always asked again: the screen keeps the answer for minutes
+    // Why the company is look only is for its staff. A driver's phone keeps sending, and hears "Saved".
+    const staff = !isFieldWorker(c.get("rbacUser") as RbacUser), looks = looksOnly(plan) && staff;
+    const late = looks ? { lookOnly: plan.standing?.why ?? "pick", ...(plan.standing?.also ? { lookAlso: plan.standing.also } : {}) } : {};
+    const tells = isOwner(c.get("rbacUser") as RbacUser) && plan.standing?.tells === true; // a bill, or a year that ends: for the owner only
+    const free = staff && (plan.standing?.is === "trial" || plan.standing?.is === "choose_soon");
+    return c.json({ mode: plan.mode, features: plan.states, sure: plan.from === "live", ...late, ...(free ? { free } : {}), ...(tells ? { tells } : {}) });
   });
 
   app.get(`${BASE}/your-plan`, requireAuth({ requireOrg: true }), async (c: Context) => {
@@ -151,9 +163,37 @@ export function registerPlanRoutes(app: Hono): void {
     const s = await sentBy(c);
     if (s instanceof Response) return s;
     const owner = isOwner(user);
-    if (!(owner ? ["ask", "team_forward", "team_dismiss"] : ["team_ask"]).includes(s.action)) return c.json({ error: "Only the owner can ask Roam for this.", code: "not_allowed" }, 403);
-    const done = await command(c, { ...s, org: getOrgId(c)! }, { id: user.userId, name: await nameOf(user) });
+    if (!(owner ? ["ask", "contact_sales", "team_forward", "team_dismiss"] : ["team_ask"]).includes(s.action)) return c.json({ error: "Only the owner can ask Roam for this.", code: "not_allowed" }, 403);
+    const name = await nameOf(user);
+    // The name to call is whoever is signed in, unless they typed another.
+    const data = s.action === "contact_sales" && !String(s.data.contactName ?? "").trim() ? { ...s.data, contactName: name.slice(0, 80) } : s.data;
+    const done = await command(c, { ...s, data, org: getOrgId(c)! }, { id: user.userId, name });
     return "no" in done ? done.no : c.json(done.out);
+  });
+
+  // The website only: prices, and choosing. An installed app never asks for these.
+  app.get(`${BASE}/your-plan/choices`, requireAuth({ requireOrg: true }), async (c: Context) => {
+    if (!isOwner(c.get("rbacUser") as RbacUser)) return c.json({ error: "Only the owner can see this.", code: "not_allowed" }, 403);
+    return await read(c, "choices", getOrgId(c)!, {}, { isOwner: true });
+  });
+  for (const path of ["/your-plan/bills", "/your-plan/bills/:id"]) {
+    app.get(`${BASE}${path}`, requireAuth({ requireOrg: true }), async (c: Context) => {
+      if (!isOwner(c.get("rbacUser") as RbacUser)) return c.json({ error: "Only the owner can see this.", code: "not_allowed" }, 403);
+      const id = c.req.param("id"), from = c.req.query("from") ?? "";
+      if (id !== undefined && !UUID.test(id)) return c.json({ error: "We couldn't find that bill.", code: "gone" }, 404);
+      return await read(c, "my_bills", getOrgId(c)!, { ...(id ? { billId: id } : {}), ...(/^\d{1,5}$/.test(from) ? { from: Number(from) } : {}) });
+    });
+  }
+  app.post(`${BASE}/your-plan/change`, requireAuth({ requireOrg: true }), async (c: Context) => {
+    const user = c.get("rbacUser") as RbacUser, org = getOrgId(c)!;
+    if (!isOwner(user)) return c.json({ error: "Only the owner can change the plan.", code: "not_allowed" }, 403);
+    const s = await sentBy(c);
+    if (s instanceof Response) return s;
+    if (!["choose", "line_add", "line_remove", "stop", "keep"].includes(s.action)) return c.json({ error: "That isn't known.", code: "wrong" }, 400);
+    const done = await command(c, { ...s, org }, { id: user.userId, name: await nameOf(user) });
+    if ("no" in done) return done.no;
+    if (s.data.preview !== true) forgetPlan(org);
+    return c.json(done.out);
   });
 
   // A car that left keeps every record and stops counting from the next 1st. No day = it is back.

@@ -255,6 +255,17 @@ export class Doc {
     if (this.y - h < M + 24) this.newPage();
   }
 
+  /** The text in lines no wider than `width`, broken between words. */
+  wrap(s: string, width: number, size = 9, bold = false): string[] {
+    const f = bold ? this.bold : this.font, out: string[] = [];
+    for (const word of safe(s).split(" ")) {
+      const longer = out.length ? `${out[out.length - 1]} ${word}` : word;
+      if (out.length && f.widthOfTextAtSize(longer, size) <= width) out[out.length - 1] = longer;
+      else out.push(word);
+    }
+    return out;
+  }
+
   text(s: string, x: number, y: number, size = 9, bold = false, color = C.text) {
     this.page.drawText(safe(s), { x, y, size, font: bold ? this.bold : this.font, color });
   }
@@ -285,7 +296,8 @@ export class Doc {
       const x = M + i * (w + gap);
       this.page.drawRectangle({ x, y: this.y - h, width: w, height: h, color: C.white, borderColor: C.line, borderWidth: 0.8 });
       this.text(it.label, x + 10, this.y - 16, 8.5, false, C.muted);
-      this.text(it.value, x + 10, this.y - 34, 14, true, it.color || C.text);
+      const wide = this.bold.widthOfTextAtSize(safe(it.value), 14); // a long one is drawn smaller, never into the next box
+      this.text(it.value, x + 10, this.y - 34, wide > w - 20 ? (14 * (w - 20)) / wide : 14, true, it.color || C.text);
       if (it.sub) this.text(it.sub, x + 10, this.y - 49, 7.5, false, C.muted);
     });
     this.y -= h + 12;

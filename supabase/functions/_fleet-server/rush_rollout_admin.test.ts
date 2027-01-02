@@ -5,12 +5,15 @@
 /// <reference lib="deno.ns" />
 import { assertEquals } from "https://deno.land/std@0.224.0/assert/mod.ts";
 import {
+  applyOrgServiceLines,
   canMutateFeatureFlag,
   isRushRolloutFlag,
   parseServiceLinesInput,
   primaryBusinessTypeFromServiceLines,
   pickRushModules,
 } from "./rush_rollout_admin.ts";
+import { planRefusal } from "./plan_refusal.ts";
+import { canChangePlans } from "./plan_routes.ts";
 import { rushModuleOverridesForServiceLines } from "./enterprise_modules.ts";
 import type { RbacUser } from "./rbac_middleware.ts";
 
@@ -95,4 +98,28 @@ Deno.test("rushModuleOverridesForServiceLines enables all rush keys when deliver
 Deno.test("rushModuleOverridesForServiceLines disables rush keys without delivery", () => {
   const mods = rushModuleOverridesForServiceLines(["rideshare"], { rush_couriers: true });
   assertEquals(mods.rush_couriers, false);
+});
+
+Deno.test("a company's services change through the one database step, and its 'no' comes back in words", async () => {
+  const sent: unknown[] = [];
+  const db = (answer: { data: unknown; error: unknown }, unread: unknown = null) => ({
+    from: () => ({ select: () => ({ eq: () => ({ maybeSingle: () => Promise.resolve({ data: unread ? null : { enabled_modules: { other: true } }, error: unread }) }) }) }),
+    rpc: (fn: string, args: Record<string, unknown>) => (sent.push([fn, args.p_lines, args.p_may_not, (args.p_modules as Record<string, boolean>).other]), Promise.resolve(answer)),
+  }) as never;
+  const saved = { serviceLines: ["rideshare", "rental"], businessType: "rideshare", enabledModules: {}, dueOn: null };
+  assertEquals(await applyOrgServiceLines(db({ data: saved, error: null }), "o", ["rideshare", "rental"], "Roam", "Ask Roam"), saved);
+  assertEquals(sent, [["svc_plan_set_lines", ["rideshare", "rental"], "Ask Roam", true]]);
+  const no = await applyOrgServiceLines(db({ data: null, error: { message: "PLAN:stuck", details: "Close every rental first." } }), "o", ["rideshare"], "Roam").catch((e) => e);
+  const said = planRefusal(no);
+  assertEquals([said?.status, said?.body.error], [409, "Close every rental first."]);
+  assertEquals(planRefusal({ message: "PLAN:not_allowed", details: "x" })?.status, 403);
+  // The switches couldn't be read: nothing is saved over them.
+  sent.length = 0;
+  const unread = await applyOrgServiceLines(db({ data: saved, error: null }, { message: "down" }), "o", ["rideshare"], "Roam").catch((e) => e);
+  assertEquals([unread.message, sent.length], ["down", 0]);
+});
+
+Deno.test("only Roam's package editors may change a package, a price or a company's plan", () => {
+  for (const role of ["platform_owner", "superadmin", "fleet_admin"]) assertEquals(canChangePlans({ role, roles: [] } as never), true, role);
+  for (const role of ["fleet_ops", "fleet_support", "fleet_analyst", "fleet_viewer", "platform_support", "platform_analyst", ""]) assertEquals(canChangePlans({ role, roles: [role] } as never), false, role);
 });

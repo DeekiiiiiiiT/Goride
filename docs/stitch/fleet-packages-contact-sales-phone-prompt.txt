@@ -1,0 +1,68 @@
+ROAM FLEET: CONTACT SALES: PHONE (APP): DESIGN PROMPT (GOOGLE STITCH)
+
+HOW TO USE THIS FILE
+0) In Stitch, start a brand NEW project, choose "App" and "Balanced". Don't reuse an older project.
+1) First paste everything from the line "FIRST PASTE" down to the line "END OF FIRST PASTE" (the look, the rules, SCREEN 1 and SCREEN 2).
+2) Then paste SCREEN 3. It stands alone.
+3) Finished means 3 drawings, one for each SCREEN number. Stitch sometimes skips one, so count them.
+
+
+==================== FIRST PASTE ====================
+
+Roam Fleet - Contact sales (390 wide):
+
+Roam Fleet is the app a Jamaican vehicle-fleet owner and their managers use to run their vehicles, drivers and money. This set designs how a big fleet asks Roam for a package of its own. Concept: the plan is a toolbox, and every feature is a tool tile in its tray; a custom one is a toolbox built to order, with a navy lid. It must feel generous and personal, like being looked after, never like a sales page. Design it as a bright, colourful, premium consumer app in the spirit of the newest Airbnb, Stripe and Revolut. Every screen is a phone, 390px wide, built with phone parts (cards, bottom sheets, one wide button at the bottom), never a squeezed desktop. Light mode, tall enough to show everything, no inner scrolling, nothing cut off. Draw only the screens asked for in this message.
+
+
+BRAND IDENTITY
+- Toolbox card: a white 24px rounded card shaped like an open toolbox. A 72px lid in the "Roam dusk" gradient holds the package name in white and a small white handle on top; under it an open tray holds the tool tiles in neat slots.
+- The tool tiles, one picture and colour for each feature, the same everywhere (a rounded square in the soft tint holding a rounded two-tone icon): Base = house, slate on #f1f5f9. Fuel = fuel pump, orange #ea580c on #ffedd5. Tolls = road with a barrier, sky #0284c7 on #e0f2fe. Driver pay = wallet, emerald #059669 on #d1fae5. Expenses = receipt, rose #e11d48 on #ffe4e6. Maintenance = wrench, amber #d97706 on #fef3c7. Inventory = box, brown #92400e on #fdf0e0. Bank & Cards = bank building, indigo #4f46e5 on #e0e7ff. Statements = bar chart, violet #7c3aed on #ede9fe. Emailed reports = envelope, cyan #0891b2 on #cffafe. Gas card updates = card with a round arrow, lime #4d7c0f on #ecfccb. Tracking = map pin with waves, teal #0d9488 on #ccfbf1. Rental = car key, fuchsia #c026d3 on #fae8ff.
+- Custom: the lid is navy #1e3a8a to blue #0369a1. Its tile is a star, blue #1d4ed8 on #dbeafe.
+- Canvas: #f7f8fc with a soft colour wash across the top from periwinkle #e0e7ff through sky #e0f2fe to blush #fce7f3, fading into the canvas.
+- Cards: pure white, 24px rounded, 1px #eef0f6 border, soft colourful shadow 0 20px 40px -20px rgba(79,70,229,0.25). Inner panels light lavender #f5f6fe, 16px corners.
+- Primary: the "Roam dusk" gradient from electric indigo #4f46e5 to bright sky #0ea5e9 for the one main button and the selected tab. Headings #0b1026, body #475569, small print #64748b, lines #e9ecf5.
+- Chips: full pills, 13px semibold, an icon and a word, never wrapping. In your plan, Added = emerald #047857 on #d1fae5. Asked, Waiting = amber #b45309 on #fef3c7. View only = sky #0369a1 on #e0f2fe with an eye icon. Extra = indigo #4338ca on #e0e7ff. Not this time = slate #334155 on #f1f5f9.
+- Type: Plus Jakarta Sans for headings and every number with lined-up figures; Inter for body 15px; small print 13px. No monospace.
+- Car plates sit in a small white rounded box with a 1px #d7dbe8 border. Avatars are white initials on a soft gradient.
+- Icons: rounded Material Symbols.
+- NO PICTURES: no people, faces or hands anywhere, and no generated photos. A photo spot is a plain light-grey #eef0f5 rounded box with a small outline image icon. No other company's logo.
+- Opened page frame: a solid white 64px top bar with a round back arrow and the page's own name in 20px bold. When a screen asks for a main button it is fixed in a solid white bar at the bottom, edge to edge. No bottom menu on these screens. Nothing shows behind or under the bars.
+- Buttons: 52px tall, 14px rounded. Primary = Roam dusk gradient, white text. Secondary = white, 1.5px #d7dbe8 border, ink text.
+- Bottom sheets: white, 28px top corners, a grey grab handle, buttons stacked full width at the bottom, the primary one on top.
+- Inputs: 52px tall, 14px rounded, the label always above.
+- Sample data (use it exactly; prices are examples only): today is Mon 11 Jan 2027. Fleet "Blue Mountain Fleet", 60 cars, Rideshare. Signed in: Marcia Bennett (MB), Owner. Money is always J$ with commas.
+  The plan is Complete: Base, Fuel, Tolls, Driver pay, Expenses, Maintenance, Inventory, Bank & Cards, Statements, Emailed reports. 10 cars at J$1,900 is J$19,000, 15 cars at J$1,710 is J$25,650, 35 cars at J$1,520 is J$53,200, together J$97,850 a month.
+
+
+DESIGN PRINCIPLES
+- One job for each screen and one main button where the eye ends.
+- Little text. An explanation sits behind a small round (i) button, never as a sentence under a title.
+- Plain words a person would say out loud. No codes, no ids, no technical words.
+- Status is always an icon and a word, never colour alone. Every tap target is at least 48 px.
+- Every action is a button that looks like a button, never an underlined link.
+- Names and amounts match on every screen. Do not invent extra sections, buttons, numbers or warnings.
+
+
+SCREEN 1: YOUR PLAN, WITH CUSTOM
+The frame, colours, cards and style described above.
+Opened page frame, name "Your plan". No bottom button.
+- Full width: the toolbox with the indigo #4f46e5 to violet #8b5cf6 lid "Complete". In the tray, the ten tool tiles in its plan, each with its name.
+- Next: a bill card with a torn lower edge: "10 cars × J$1,900" J$19,000; "15 cars × J$1,710" J$25,650; "35 cars × J$1,520" J$53,200; "J$97,850 a month" in 32px extra bold.
+- "You can add": three cards stacked, each with the tool tile, the name, a few words and a secondary button "Ask for this": Gas card updates "Your cards, read for you"; Tracking "See where every car is"; Rental "Rent out your cars".
+- Last, the star of the page: one wide card with the navy to blue lid "Custom" and a small white handle. In it "50 cars or more, more than one company, or something special" and a secondary button "Contact sales", full width.
+
+
+SCREEN 2: CONTACT SALES
+The frame, colours, cards and style described above.
+A bottom sheet over the Your plan page, dimmed but recognisable behind. Title "Contact sales", a round X.
+- Fields, one under the other: "Your name" Marcia Bennett; "Phone" 876 555 0142; "Number of vehicles" 60; "What do you need?", a taller field with "Two branches, and we need our own price."
+- Buttons: "Send" (primary) and "Not now" (secondary).
+
+END OF FIRST PASTE
+
+
+SCREEN 3: REQUEST SENT
+Same Roam Fleet phone frame, colours, cards, toolbox, tool tiles and style as the earlier screens in this project. Phone, 390px wide, light mode, tall enough to show everything, no inner scrolling. No people, no photos.
+A bottom sheet over the Your plan page, dimmed but recognisable behind. Title "We have your request", a round X.
+- In the middle, the large Custom star tile (88px) with a small green tick on its corner, and one line under it: "Roam will call you."
+- One button: "Done" (primary).

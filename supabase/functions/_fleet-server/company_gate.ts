@@ -193,7 +193,7 @@ const OPEN_WITHOUT_LOGIN = [
   "/driver-work-review/run", "/fuel/period-jobs/sweep", "/fuel/periods/auto-close", "/fuel/photo-read/run", "/fuel/station-check-release/run",
   "/api-center/supabase/sync-cron",
   // Outside companies: the route checks their signature.
-  "/uber/webhook", "/webhooks/wipay-fleet-modules",
+  "/uber/webhook",
 ];
 
 export function opensWithoutLogin(rawPath: string): boolean {

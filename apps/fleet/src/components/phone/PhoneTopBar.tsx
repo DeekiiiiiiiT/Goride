@@ -8,6 +8,7 @@ import { useOffline } from '../providers/OfflineProvider';
 import { MoneyPopup } from '../money/moneyLook';
 import { useIsMobile } from '../ui/use-mobile';
 import { cn } from '../ui/utils';
+import { LookOnlyChip, usePlanReminder } from '../../plan/PlanChip';
 import { AlertNotice } from './AlertButton';
 import { BackIcon, usePhoneShell, type PageAlert } from './PhoneFrame';
 
@@ -27,6 +28,7 @@ export function PhoneTopBar({ title, onNavigate, children }: { title: string; on
         <div ref={shell.slotRefs.search} className="flex shrink-0 items-center" />
         <div ref={shell.slotRefs.actions} className="flex shrink-0 items-center" />
         <div ref={shell.slotRefs.more} className="flex shrink-0 items-center" />
+        <LookOnlyChip onNavigate={onNavigate} />
         <TheBell onNavigate={onNavigate} />
         {children}
       </div>
@@ -114,7 +116,8 @@ function OneBell({ onNavigate, recon }: { onNavigate?: (page: string) => void; r
   const phone = useIsMobile();
   const shell = usePhoneShell();
   // Tablet: the important ones are in the page's own header.
-  const alerts = phone ? shell.alerts : shell.alerts.filter((a) => a.wide !== 'header');
+  const freeDays = usePlanReminder(onNavigate);
+  const alerts = [...(freeDays ? [freeDays] : []), ...(phone ? shell.alerts : shell.alerts.filter((a) => a.wide !== 'header'))];
   const { isOnline } = useOffline();
   const count = (recon?.count ?? 0) + maintenance.badgeCount + (announcement ? 1 : 0) + alerts.filter((a) => a.count !== false).length;
   const Icon = isOnline ? Bell : WifiOff;

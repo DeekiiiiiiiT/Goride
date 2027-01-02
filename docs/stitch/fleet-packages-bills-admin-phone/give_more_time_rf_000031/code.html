@@ -1,0 +1,339 @@
+<!DOCTYPE html>
+
+<html lang="en"><head>
+<meta charset="utf-8"/>
+<meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+<title>Roam Fleet Admin — Give more time</title>
+<link href="https://fonts.googleapis.com" rel="preconnect"/>
+<link crossorigin="" href="https://fonts.gstatic.com" rel="preconnect"/>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&amp;family=Manrope:wght@600;700;800&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<link href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:wght,FILL@100..700,0..1&amp;display=swap" rel="stylesheet"/>
+<script src="https://cdn.tailwindcss.com?plugins=forms,container-queries"></script>
+<script id="tailwind-config">
+    tailwind.config = {
+      darkMode: "class",
+      theme: {
+        extend: {
+          "colors": {
+            "surface-variant": "#dae2fd",
+            "inverse-surface": "#283044",
+            "secondary-fixed": "#c9e6ff",
+            "secondary-container": "#39b8fd",
+            "surface-container-lowest": "#ffffff",
+            "primary-fixed-dim": "#6bd8cb",
+            "tertiary-fixed-dim": "#4fdbc8",
+            "on-primary-fixed": "#00201d",
+            "outline-variant": "#bcc9c6",
+            "on-surface": "#131b2e",
+            "on-secondary-container": "#004666",
+            "background": "#faf8ff",
+            "secondary": "#006591",
+            "on-tertiary-fixed-variant": "#005048",
+            "surface-container-highest": "#dae2fd",
+            "primary": "#00685f",
+            "surface": "#faf8ff",
+            "tertiary": "#00685d",
+            "on-tertiary": "#ffffff",
+            "primary-container": "#008378",
+            "on-secondary": "#ffffff",
+            "on-error": "#ffffff",
+            "tertiary-container": "#008376",
+            "on-surface-variant": "#3d4947",
+            "on-primary-fixed-variant": "#005049",
+            "on-secondary-fixed": "#001e2f",
+            "surface-bright": "#faf8ff",
+            "surface-container-low": "#f2f3ff",
+            "on-primary": "#ffffff",
+            "on-background": "#131b2e",
+            "surface-tint": "#006a61",
+            "surface-container": "#eaedff",
+            "on-error-container": "#93000a",
+            "on-tertiary-fixed": "#00201c",
+            "error": "#ba1a1a",
+            "outline": "#6d7a77",
+            "surface-dim": "#d2d9f4",
+            "secondary-fixed-dim": "#89ceff",
+            "surface-container-high": "#e2e7ff",
+            "inverse-on-surface": "#eef0ff",
+            "primary-fixed": "#89f5e7",
+            "on-tertiary-container": "#f4fffb",
+            "inverse-primary": "#6bd8cb",
+            "tertiary-fixed": "#71f8e4",
+            "on-secondary-fixed-variant": "#004c6e",
+            "on-primary-container": "#f4fffc",
+            "error-container": "#ffdad6"
+          },
+          "borderRadius": {
+            "DEFAULT": "0.25rem",
+            "lg": "0.5rem",
+            "xl": "0.75rem",
+            "full": "9999px"
+          },
+          "spacing": {
+            "space-sm": "0.5rem",
+            "space-xs": "0.25rem",
+            "margin": "1rem",
+            "space-lg": "1.25rem",
+            "gutter": "0.75rem",
+            "space-xl": "1.5rem",
+            "space-md": "1rem"
+          },
+          "fontFamily": {
+            "headline-md": [
+              "Manrope"
+            ],
+            "headline-lg": [
+              "Manrope"
+            ],
+            "label-lg": [
+              "Inter"
+            ],
+            "body-lg": [
+              "Inter"
+            ],
+            "label-sm": [
+              "Inter"
+            ],
+            "headline-sm": [
+              "Manrope"
+            ],
+            "label-md": [
+              "Inter"
+            ],
+            "body-sm": [
+              "Inter"
+            ],
+            "body-md": [
+              "Inter"
+            ],
+            "metric-md": [
+              "Manrope"
+            ],
+            "metric-lg": [
+              "Manrope"
+            ]
+          },
+          "fontSize": {
+            "headline-md": [
+              "22px",
+              {
+                "lineHeight": "28px",
+                "letterSpacing": "-0.015em",
+                "fontWeight": "700"
+              }
+            ],
+            "headline-lg": [
+              "28px",
+              {
+                "lineHeight": "34px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "700"
+              }
+            ],
+            "label-lg": [
+              "15px",
+              {
+                "lineHeight": "20px",
+                "fontWeight": "600"
+              }
+            ],
+            "body-lg": [
+              "15px",
+              {
+                "lineHeight": "22px",
+                "fontWeight": "400"
+              }
+            ],
+            "label-sm": [
+              "11px",
+              {
+                "lineHeight": "14px",
+                "letterSpacing": "0.02em",
+                "fontWeight": "600"
+              }
+            ],
+            "headline-sm": [
+              "18px",
+              {
+                "lineHeight": "24px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "600"
+              }
+            ],
+            "label-md": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "fontWeight": "600"
+              }
+            ],
+            "body-sm": [
+              "13px",
+              {
+                "lineHeight": "18px",
+                "fontWeight": "400"
+              }
+            ],
+            "body-md": [
+              "15px",
+              {
+                "lineHeight": "22px",
+                "fontWeight": "500"
+              }
+            ],
+            "metric-md": [
+              "20px",
+              {
+                "lineHeight": "24px",
+                "letterSpacing": "-0.01em",
+                "fontWeight": "700"
+              }
+            ],
+            "metric-lg": [
+              "28px",
+              {
+                "lineHeight": "32px",
+                "letterSpacing": "-0.02em",
+                "fontWeight": "700"
+              }
+            ]
+          }
+        },
+      },
+    }
+  </script>
+<style>
+    .material-symbols-outlined {
+      font-variation-settings: 'FILL' 0, 'wght' 500, 'GRAD' 0, 'opsz' 24;
+    }
+  </style>
+</head>
+<body class="bg-surface-container-low min-h-screen flex items-center justify-center p-0 sm:p-6 antialiased">
+<!-- 390px Mobile Frame -->
+<div class="relative w-[390px] min-h-[844px] bg-surface overflow-hidden shadow-2xl sm:rounded-[36px] flex flex-col justify-between">
+<!-- Ambient Sky-to-Mint Wash -->
+<div class="pointer-events-none absolute -top-24 -left-16 w-72 h-72 rounded-full bg-primary-fixed/40 blur-3xl"></div>
+<div class="pointer-events-none absolute -top-20 -right-16 w-72 h-72 rounded-full bg-secondary-fixed/50 blur-3xl"></div>
+<!-- Background Bill Page: RF-000031 (Dimmed but recognisable behind) -->
+<div class="relative z-0 flex flex-col flex-1">
+<!-- TopAppBar -->
+<header class="flex justify-between items-center w-full px-4 h-16 bg-surface-container-lowest/90 backdrop-blur-sm">
+<button aria-label="Menu" class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant" type="button">
+<span class="material-symbols-outlined" data-icon="menu">menu</span>
+</button>
+<span class="font-headline-sm text-headline-sm font-bold tracking-tight text-on-surface">Bills</span>
+<button aria-label="More options" class="w-10 h-10 rounded-full flex items-center justify-center text-on-surface-variant" type="button">
+<span class="material-symbols-outlined" data-icon="more_vert">more_vert</span>
+</button>
+</header>
+<!-- Bill Detail Content -->
+<main class="px-4 pt-5 pb-8 space-y-5">
+<!-- Bill Header Card -->
+<div class="bg-surface-container-lowest rounded-[20px] border border-outline-variant/60 p-5 shadow-sm">
+<div class="flex items-start justify-between gap-3">
+<div>
+<p class="font-label-sm text-label-sm text-on-surface-variant uppercase tracking-wider">Bill Reference</p>
+<h2 class="font-headline-md text-headline-md text-on-surface mt-1">RF-000031</h2>
+</div>
+<span class="inline-flex items-center px-2.5 py-1 rounded-full bg-error-container text-on-error-container font-label-md text-label-md">
+              Due
+            </span>
+</div>
+<div class="mt-5 pt-4 border-t border-outline-variant/50 flex items-baseline justify-between">
+<span class="font-body-sm text-body-sm text-on-surface-variant">Total amount</span>
+<span class="font-metric-lg text-metric-lg text-on-surface tabular-nums">$4,280.00</span>
+</div>
+</div>
+<!-- Bill Metadata Card -->
+<div class="bg-surface-container-lowest rounded-[20px] border border-outline-variant/60 divide-y divide-outline-variant/50">
+<div class="flex items-center justify-between px-4 py-3.5">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-primary text-[20px]" data-icon="local_shipping">local_shipping</span>
+<div>
+<p class="font-body-md text-body-md text-on-surface">Northline Logistics</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Fleet operator</p>
+</div>
+</div>
+</div>
+<div class="flex items-center justify-between px-4 py-3.5">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-primary text-[20px]" data-icon="event">event</span>
+<div>
+<p class="font-body-md text-body-md text-on-surface">01/03/2027</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Original due date</p>
+</div>
+</div>
+</div>
+<div class="flex items-center justify-between px-4 py-3.5">
+<div class="flex items-center gap-3">
+<span class="material-symbols-outlined text-primary text-[20px]" data-icon="payments">payments</span>
+<div>
+<p class="font-body-md text-body-md text-on-surface">12 vehicles</p>
+<p class="font-body-sm text-body-sm text-on-surface-variant">Monthly lease &amp; telematics</p>
+</div>
+</div>
+</div>
+</div>
+</main>
+</div>
+<!-- Dimmed Backdrop -->
+<div class="absolute inset-0 z-10 bg-on-surface/45 backdrop-blur-[1.5px]"></div>
+<!-- Bottom Sheet -->
+<section aria-labelledby="sheet-title" class="relative z-20 mt-auto w-full bg-surface-container-lowest rounded-t-[28px] px-4 pt-3 pb-7 shadow-2xl">
+<!-- Centered Grey Grab Handle -->
+<div class="w-10 h-1 rounded-full bg-outline-variant mx-auto mb-5"></div>
+<!-- Header Row -->
+<div class="flex items-center justify-between gap-3 mb-4">
+<div class="flex items-center gap-3">
+<!-- Mint Icon Circle with Clock Icon -->
+<div class="w-10 h-10 rounded-full bg-primary-fixed flex items-center justify-center shrink-0">
+<span class="material-symbols-outlined text-primary text-[22px]" data-icon="schedule">schedule</span>
+</div>
+<h1 class="font-headline-md text-headline-md text-on-surface" id="sheet-title">
+            Give more time
+          </h1>
+</div>
+<!-- Round X Close Button -->
+<button aria-label="Close" class="w-9 h-9 rounded-full bg-surface-container-low hover:bg-surface-container flex items-center justify-center text-on-surface-variant transition-transform active:scale-95" type="button">
+<span class="material-symbols-outlined text-[20px]" data-icon="close">close</span>
+</button>
+</div>
+<!-- Supporting Text -->
+<p class="font-body-sm text-body-sm text-on-surface-variant mb-5">
+        RF-000031 won't make them look only until after that day.
+      </p>
+<!-- Form Fields -->
+<div class="space-y-4 mb-6">
+<!-- "Until" Input -->
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1.5" for="until-input">
+            Until
+          </label>
+<div class="relative">
+<input class="w-full h-[52px] rounded-[14px] bg-surface-container-lowest border border-outline-variant px-4 pr-12 font-body-lg text-body-lg text-on-surface tabular-nums focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15" id="until-input" readonly="" type="text" value="10/03/2027"/>
+<span class="material-symbols-outlined text-on-surface-variant text-[20px] absolute right-4 top-1/2 -translate-y-1/2 pointer-events-none" data-icon="calendar_today">
+              calendar_today
+            </span>
+</div>
+</div>
+<!-- "Why?" Input -->
+<div>
+<label class="block font-label-md text-label-md text-on-surface mb-1.5" for="why-input">
+            Why?
+          </label>
+<input class="w-full h-[52px] rounded-[14px] bg-surface-container-lowest border border-outline-variant px-4 font-body-lg text-body-lg text-on-surface focus:outline-none focus:border-primary focus:ring-2 focus:ring-primary/15" id="why-input" type="text" value="Paying at month end"/>
+</div>
+</div>
+<!-- Stacked Full-Width Action Buttons -->
+<div class="space-y-3">
+<button class="w-full h-[52px] rounded-[14px] bg-gradient-to-r from-primary-container to-secondary-container text-on-primary font-label-lg text-label-lg shadow-sm transition-transform active:scale-[0.98]" type="button">
+          Give more time
+        </button>
+<button class="w-full h-[52px] rounded-[14px] bg-surface-container-lowest border-[1.5px] border-outline-variant text-on-surface font-label-lg text-label-lg transition-transform active:scale-[0.98]" type="button">
+          Not now
+        </button>
+</div>
+</section>
+</div>
+</body></html>

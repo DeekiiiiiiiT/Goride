@@ -5,7 +5,7 @@
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { Button, Chip, cx, Icon, inputCls, type Tone } from '../revamp/ui';
 import { useIsPhone } from '../revamp/phoneBar';
-import { CHARGED_BY, jmd, lidCss, lookOf, many, NO_PRICE, dayWords, shortName } from '../../plan/planLook';
+import { jmd, lidCss, lookOf, many, NO_PRICE, dayWords, SERVICE_NAME, shortName } from '../../plan/planLook';
 import type { Named, PlanTotal } from './packagesApi';
 import './packages.css';
 
@@ -38,24 +38,28 @@ export const FeaturePills = ({ list }: { list: Named[] }) => (
   </div>
 );
 
-export function MiniLid({ name, staffOnly, className, big }: { name: string; staffOnly?: boolean; className?: string; big?: boolean }) {
+/** A package made for one company is navy, whatever it is called. */
+const lidOf = (name: string, staffOnly?: boolean, custom?: boolean) => (custom ? 'linear-gradient(135deg, #0f172a, #1d4ed8)' : lidCss(name, staffOnly));
+export function MiniLid({ name, staffOnly, custom, wide, className, big }: { name: string; staffOnly?: boolean; custom?: boolean; wide?: boolean; className?: string; big?: boolean }) {
   return (
-    <span className={cx('relative inline-flex max-w-full items-center gap-1.5 rounded-[10px] font-semibold text-white', big ? 'min-h-[52px] px-4 text-[17px]' : 'min-h-[28px] px-2.5 text-[13px]', className)} style={{ background: lidCss(name, staffOnly) }}>
-      <span aria-hidden className={cx('absolute left-1/2 -translate-x-1/2 rounded-full bg-white/80', big ? 'top-1.5 h-1 w-7' : 'top-[3px] h-[2px] w-3.5')} />
+    <span className={cx('relative inline-flex max-w-full items-center gap-1.5 rounded-[10px] font-semibold text-white', wide ? 'min-h-[44px] w-full px-4 pt-1 text-[16px] !rounded-[14px]' : big ? 'min-h-[52px] px-4 text-[17px]' : 'min-h-[28px] px-2.5 text-[13px]', className)} style={{ background: lidOf(name, staffOnly, custom) }}>
+      <span aria-hidden className={cx('absolute left-1/2 -translate-x-1/2 rounded-full bg-white/80', big || wide ? 'top-1.5 h-1 w-7' : 'top-[3px] h-[2px] w-3.5')} />
       <span className="truncate">{name}</span>
       {staffOnly ? <Icon name="lock" className={big ? 'text-[18px]' : 'text-[14px]'} /> : null}
     </span>
   );
 }
 
-export function Toolbox({ name, staffOnly, chip, children, chosen, className }: { name: string; staffOnly?: boolean; chip?: React.ReactNode; children: React.ReactNode; chosen?: boolean; className?: string }) {
+/** `words`: a shorter name for the lid where the heading above already says the service. */
+export function Toolbox({ name, words = name, staffOnly, custom, chip, beside, children, chosen, className }: { name: string; words?: string; staffOnly?: boolean; custom?: boolean; chip?: React.ReactNode; beside?: React.ReactNode; children: React.ReactNode; chosen?: boolean; className?: string }) {
   return (
     <div className={cx('fa-card overflow-hidden !rounded-[24px]', chosen && '!border-[#0d9488] ring-[3px] ring-[#0d9488]', className)}>
-      <div className="relative flex min-h-[72px] items-center justify-between gap-3 px-5 pt-1.5" style={{ background: lidCss(name, staffOnly) }}>
+      <div className="relative flex min-h-[72px] items-center justify-between gap-3 px-5 pt-1.5" style={{ background: lidOf(name, staffOnly, custom) }}>
         <span aria-hidden className="absolute left-1/2 top-2.5 h-[5px] w-12 -translate-x-1/2 rounded-full bg-white/80" />
         <span className="fa-head flex min-w-0 items-center gap-2 text-[22px] font-bold text-white">
-          <span className="truncate">{name}</span>
+          <span className="truncate">{words}</span>
           {staffOnly ? <Icon name="lock" className="text-[20px]" /> : null}
+          {beside}
         </span>
         {chip}
       </div>
@@ -70,7 +74,7 @@ export const STATE_CHIP: Record<string, { tone: Tone; icon: string; word: string
   retired: { tone: 'neutral', icon: 'inventory', word: 'Retired' },
   staff: { tone: 'neutral', icon: 'lock', word: 'Staff only' },
   on: { tone: 'emerald', icon: 'check_circle', word: 'On' },
-  off: { tone: 'rose', icon: 'block', word: 'Off' },
+  off: { tone: 'rose', icon: 'cancel', word: 'Off' },
   view: { tone: 'sky', icon: 'visibility', word: 'View only' },
   paused: { tone: 'amber', icon: 'pause_circle', word: 'Paused' },
   taken: { tone: 'rose', icon: 'remove_circle', word: 'Taken away' },
@@ -83,6 +87,12 @@ export const STATE_CHIP: Record<string, { tone: Tone; icon: string; word: string
   added: { tone: 'emerald', icon: 'check_circle', word: 'Added' },
   declined: { tone: 'neutral', icon: 'do_not_disturb_on', word: 'Not this time' },
   now: { tone: 'emerald', icon: 'bolt', word: 'Starts now' },
+  best: { tone: 'amber', icon: 'workspace_premium', word: 'Best value' },
+  bill_waiting: { tone: 'amber', icon: 'schedule', word: 'Waiting' },
+  bill_late: { tone: 'rose', icon: 'error', word: 'Late' },
+  bill_paid: { tone: 'emerald', icon: 'check_circle', word: 'Paid' },
+  bill_gone: { tone: 'neutral', icon: 'domain_disabled', word: 'Never paid' },
+  bill_cancelled: { tone: 'neutral', icon: 'block', word: 'Cancelled' },
 };
 export function StateChip({ is, word, className }: { is: keyof typeof STATE_CHIP; word?: string; className?: string }) {
   const c = STATE_CHIP[is];
@@ -93,6 +103,9 @@ export function StateChip({ is, word, className }: { is: keyof typeof STATE_CHIP
     </Chip>
   );
 }
+
+/** Made for one company. */
+export const CustomChip = ({ className }: { className?: string }) => <span className={cx('inline-flex h-8 shrink-0 items-center gap-1.5 rounded-full bg-[#dbeafe] px-3.5 text-[14px] font-semibold text-[#1d4ed8]', className)}><Icon name="star" fill className="text-[18px]" />Custom</span>;
 
 /* ── Controls ───────────────────────────────────────────────────────────────── */
 
@@ -139,13 +152,13 @@ export function TextField({ label, value, onChange, error, max = 200, placeholde
   );
 }
 /** J$ typed as people write it. Empty means "No price yet". */
-export function MoneyField({ label, value, onChange, error, note }: { label: string; value: string; onChange: (v: string) => void; error?: string | null; note?: React.ReactNode }) {
+export function MoneyField({ label, value, onChange, error, note, placeholder = NO_PRICE }: { label: string; value: string; onChange: (v: string) => void; error?: string | null; placeholder?: string; note?: React.ReactNode }) {
   return (
     <Labelled label={label} error={error} note={note}>
       {(p) => (
         <div className="relative">
           <span aria-hidden className="pointer-events-none absolute left-4 top-1/2 -translate-y-1/2 text-[15px] font-semibold text-[#64748b]">J$</span>
-          <input {...p} type="text" inputMode="decimal" autoComplete="off" maxLength={14} value={value} placeholder={NO_PRICE} onChange={(e) => onChange(e.target.value)} onBlur={() => { const m = toMinor(value); if (typeof m === 'number') onChange(fromMinor(m)); }} className={cx(field(!!error), 'fa-nums !pl-11')} />
+          <input {...p} type="text" inputMode="decimal" autoComplete="off" maxLength={14} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value)} onBlur={() => { const m = toMinor(value); if (typeof m === 'number') onChange(fromMinor(m)); }} className={cx(field(!!error), 'fa-nums !pl-11')} />
         </div>
       )}
     </Labelled>
@@ -155,6 +168,13 @@ export function NumberField({ label, value, onChange, error, placeholder, note }
   return (
     <Labelled label={label} error={error} note={note}>
       {(p) => <input {...p} type="text" inputMode="numeric" autoComplete="off" maxLength={8} value={value} placeholder={placeholder} onChange={(e) => onChange(e.target.value.replace(/[^\d,]/g, ''))} className={cx(field(!!error), 'fa-nums')} />}
+    </Labelled>
+  );
+}
+export function DateField({ label, value, onChange, error, note, min }: { label: string; value: string; onChange: (v: string) => void; error?: string | null; note?: React.ReactNode; min?: string }) {
+  return (
+    <Labelled label={label} error={error} note={note}>
+      {(p) => <input {...p} type="date" min={min} value={value} onChange={(e) => onChange(e.target.value)} className={cx(field(!!error), 'fa-nums')} />}
     </Labelled>
   );
 }
@@ -169,7 +189,7 @@ export const toCount = (typed: string): number | null => (typed.replace(/,/g, ''
 export const BAD_MONEY = 'Type an amount, like 1,000.';
 
 /** A few big choices, one picked. */
-export function Choices<T extends string>({ label, value, onChange, options, columns = 2 }: { label: string; value: T; onChange: (v: T) => void; options: { id: T; label: string; icon?: string }[]; columns?: 2 | 4 }) {
+export function Choices<T extends string>({ label, value, onChange, options, columns = 2, look }: { label: string; value: T; onChange: (v: T) => void; options: { id: T; label: string; icon?: string }[]; columns?: 2 | 3 | 4; /** One bar with the chosen half filled, or two tall tiles for a phone. */ look?: 'bar' | 'tall' }) {
   const pick = (e: React.KeyboardEvent, i: number) => {
     const step = e.key === 'ArrowRight' || e.key === 'ArrowDown' ? 1 : e.key === 'ArrowLeft' || e.key === 'ArrowUp' ? -1 : 0;
     if (!step) return;
@@ -179,15 +199,16 @@ export function Choices<T extends string>({ label, value, onChange, options, col
     (e.currentTarget.parentElement?.children[next] as HTMLElement | undefined)?.focus();
   };
   return (
-    <div role="radiogroup" aria-label={label} className={cx('grid gap-2', columns === 4 ? 'grid-cols-2 md:grid-cols-4' : 'grid-cols-2')}>
+    <div role="radiogroup" aria-label={label} className={cx('grid', look === 'bar' ? 'gap-1 rounded-[16px] border border-[#e2e8f0] bg-[#f1f5f9] p-1' : look === 'tall' ? 'gap-3' : 'gap-2', columns === 4 ? 'grid-cols-2 md:grid-cols-4' : columns === 3 ? 'grid-cols-3' : 'grid-cols-2')}>
       {options.map((o, i) => {
         const on = o.id === value;
         return (
           <button key={o.id} type="button" role="radio" aria-checked={on} tabIndex={on ? 0 : -1} onKeyDown={(e) => pick(e, i)} onClick={() => onChange(o.id)}
-            className={cx('flex min-h-[56px] items-center justify-center gap-2 rounded-[14px] border-2 px-3 text-[15px] font-semibold transition-colors', on ? 'border-[#0d9488] bg-[#f0fdfa] text-[#0f766e]' : 'border-[#e2e8f0] bg-white text-[#334155] hover:border-[#cbd5e1]')}>
+            className={cx('flex rounded-[14px] text-[15px] font-semibold transition-colors', look === 'bar' ? 'min-h-[48px] items-center justify-center gap-1.5 whitespace-nowrap px-2 !text-[14px]' : look === 'tall' ? 'min-h-[84px] items-start justify-between gap-2 border-2 p-3.5 text-left' : 'min-h-[56px] items-center justify-center gap-2 border-2 px-3', look === 'bar' ? (on ? 'fa-harbour text-white' : 'text-[#334155] hover:bg-white') : on ? 'border-[#0d9488] bg-[#f0fdfa] text-[#0f766e]' : 'border-[#e2e8f0] bg-white text-[#334155] hover:border-[#cbd5e1]')}>
             {o.icon ? <Icon name={o.icon} /> : null}
+            {on && look === 'bar' ? <Icon name="check" className="text-[18px]" /> : null}
             {o.label}
-            {on ? <Icon name="check_circle" fill className="text-[18px]" /> : null}
+            {on && look !== 'bar' ? <Icon name="check_circle" fill className="text-[18px]" /> : null}
           </button>
         );
       })}
@@ -231,8 +252,8 @@ export function InfoTip({ about, children }: { about: string; children: React.Re
 /* ── Pop-ups: a card on a computer, a sheet or a full page on a phone ──────────────── */
 
 const FOCUS = 'button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), [tabindex="0"]';
-export function Pop({ title, lead, onClose, children, footer, width = 600, phone = 'sheet', step, busy, side }: {
-  title: string; lead?: React.ReactNode; onClose: () => void; children: React.ReactNode; footer: React.ReactNode; width?: number; phone?: 'sheet' | 'page'; step?: { now: number; of: number }; busy?: boolean; side?: boolean;
+export function Pop({ title, lead, onClose, children, footer, width = 600, phone = 'sheet', step, busy, side, typing }: {
+  title: string; lead?: React.ReactNode; onClose: () => void; children: React.ReactNode; footer: React.ReactNode; width?: number; phone?: 'sheet' | 'page'; step?: { now: number; of: number }; busy?: boolean; side?: boolean; /** Something is typed here: a tap outside doesn't close it. */ typing?: boolean;
 }) {
   const isPhone = useIsPhone();
   const box = useRef<HTMLDivElement>(null);
@@ -296,7 +317,7 @@ export function Pop({ title, lead, onClose, children, footer, width = 600, phone
   }
   return (
     <div className={cx('fixed inset-0 z-50 flex', isPhone ? 'items-end' : side ? 'justify-end' : 'items-center justify-center p-4')}>
-      <div className="absolute inset-0 bg-[#334155]/45 backdrop-blur-[6px]" onClick={() => close.current()} />
+      <div className="absolute inset-0 bg-[#334155]/45 backdrop-blur-[6px]" onClick={typing ? undefined : () => close.current()} />
       <div {...shared} style={isPhone ? undefined : { maxWidth: width }}
         className={cx('relative flex w-full flex-col bg-white shadow-[0_24px_60px_-20px_rgba(15,23,42,0.45)] outline-none',
           isPhone ? 'pk-sheet max-h-[92dvh] rounded-t-[28px]' : side ? 'pk-pop h-full rounded-l-[24px]' : 'pk-pop max-h-[92vh] rounded-[24px]')}>
@@ -391,32 +412,43 @@ export const SmallHead = ({ children }: { children: React.ReactNode }) => <h3 cl
 
 /* ── The bill ──────────────────────────────────────────────────────────────── */
 
-export function Bill({ total, price, min, reads, title = 'Each month', foot }: { total: PlanTotal; price: number | null; min: number | null; reads: number; title?: string; foot?: React.ReactNode }) {
+/** How an extra is charged, in the words Roam staff read. */
+export const CHARGE: Record<string, { label: string; each: string; field: string; one: string }> = {
+  company: { label: 'Company', each: '', field: '', one: '' },
+  car: { label: 'Vehicle', each: ' a vehicle', field: ', each vehicle', one: 'vehicle' },
+  tracked_car: { label: 'Tracked vehicle', each: ' a tracked vehicle', field: ', each tracked vehicle', one: 'tracked vehicle' },
+  card: { label: 'Card', each: ' a card', field: ', each card', one: 'card' },
+};
+/** The month's sum, one row for each price. The server works every number out; nothing is added up here. */
+export function Bill({ total, reads, title = 'Each month', foot }: { total: PlanTotal; reads: number; title?: string; foot?: React.ReactNode }) {
   const row = (label: string, amount: number | null, key?: string) => (
     <div key={key ?? label} className="flex items-baseline justify-between gap-3 py-1.5 text-[15px]">
       <dt className="text-[#475569]">{label}</dt>
       <dd className="fa-nums shrink-0 font-semibold text-[#0f172a]">{amount === null ? NO_PRICE : jmd(amount)}</dd>
     </div>
   );
-  const least = price !== null && min !== null && min > price * total.cars;
+  const count = many(total.vehicles, 'vehicle');
+  const both = new Set(total.steps.map((s) => s.serviceLine)).size > 1;
+  const flat = total.lines.filter((l) => l.charged === 'flat');
+  const least = total.vehiclesMinor !== null && total.minMinor > total.vehiclesMinor;
   return (
     <section className="drop-shadow-[0_14px_20px_rgba(13,148,136,0.14)]" aria-label={title}>
       <div className="pk-torn rounded-t-[20px] bg-white px-5 pb-8 pt-5">
         <h3 className="mb-2 text-[18px] font-bold text-[#0f172a]">{title}</h3>
         <dl>
-          {price === null ? row(many(total.cars, 'car'), null) : least ? row(`Smallest charge, ${many(total.cars, 'car')}`, min) : row(`${many(total.cars, 'car')} × ${jmd(price)}`, price * total.cars)}
-          {total.extras.map((e) => row(`${e.name}${e.chargedBy === 'company' || e.priceMinor === null ? '' : `, ${many(e.count, e.chargedBy === 'card' ? 'card' : 'car')} × ${jmd(e.priceMinor)}`}`, e.totalMinor, e.key))}
+          {total.vehiclesMinor === null ? row(count, null) : least ? row(`Smallest monthly bill, ${count}`, total.minMinor) : flat.length ? flat.map((l) => row('One amount', l.priceMinor, l.packageId)) : total.steps.length ? total.steps.map((s, i) => row(`${both && s.serviceLine ? `${SERVICE_NAME[s.serviceLine]}, ` : ''}${many(s.vehicles, 'vehicle')} × ${jmd(s.eachMinor)}`, s.minor, String(i))) : row(count, 0)}
+          {total.extras.map((e) => row(`${e.name}${e.chargedBy === 'company' || e.priceMinor === null ? '' : `, ${many(e.count, CHARGE[e.chargedBy].one)} × ${jmd(e.priceMinor)}`}`, e.totalMinor, e.key))}
           {reads > 0 ? row(`${reads.toLocaleString('en-US')} more photo reads`, total.readsMinor) : null}
         </dl>
         <div aria-hidden className="my-3 border-t border-dashed border-[#cbd5e1]" />
         <p className="fa-head fa-nums text-[32px] font-extrabold leading-10 tracking-[-0.02em] text-[#0f172a]" data-testid="bill-total">{total.totalMinor === null ? NO_PRICE : jmd(total.totalMinor)}</p>
         {foot}
-        {total.countedOn ? <p className="mt-1 text-[13px] text-[#64748b]">Cars counted {dayWords(total.countedOn)}</p> : null}
+        {total.countedOn ? <p className="mt-1 text-[13px] text-[#64748b]">Vehicles counted {dayWords(total.countedOn)}</p> : null}
       </div>
     </section>
   );
 }
-export const extraPrice = (p: number | null, by: string) => (p === null ? NO_PRICE : `${jmd(p)}${CHARGED_BY[by]?.each ?? ''} a month`);
+export const extraPrice = (p: number | null, by: string) => (p === null ? NO_PRICE : `${jmd(p)}${CHARGE[by]?.each ?? ''} a month`);
 
 /* ── Page states ───────────────────────────────────────────────────────────── */
 
