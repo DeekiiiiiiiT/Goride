@@ -855,7 +855,7 @@ Deno.test("R9-1: a book with no page copies is downloaded and opened ONCE for th
   // The page AND the page above both come from that one cutter: 4 above 3, 5 above 4, 6 above 5, 7 above 6.
   assertEquals(cuts, [4, 3, 5, 4, 6, 5, 7, 6]);
   assertEquals(abovePages, [3, 4, 5, 6], "the page above is cut, not downloaded, and its text is sent");
-  assertEquals(puts, [4, 5, 6, 7].map(pageKey), "each cut page is saved as its own copy, as before");
+  assertEquals([...new Set(puts)].sort(), [3, 4, 5, 6, 7].map(pageKey), "each cut page is saved as its own copy, the page above included");
   assertEquals(db.finished.length, 4);
   assertEquals(db.finished.every((f) => f.status === "done"), true);
 });
@@ -888,6 +888,68 @@ Deno.test("R9-1: a book that cannot be downloaded gives the page back, it is nev
   assertEquals(db.requeued.filter((r) => r.gaveBack).length, 1, "its attempt is given back and it waits");
   assertEquals(opened, 0, "nothing is opened when the bytes never arrived");
   assertEquals(result.pagesFailed, 0);
+});
+
+Deno.test("a book whose pieces can be read is never downloaded whole, and its try is counted before it is touched", async () => {
+  const db = new FakeDb([3]);
+  db.manuals.set(MANUAL_ID, manual({ doc_type: "owners_manual" }));
+  const bytes = await madeUpPdf(4);
+  const order: string[] = [];
+  const puts: string[] = [];
+  db.incrementAttempts = async () => {
+    order.push("counted");
+    return 1;
+  };
+  let whole = 0;
+  await runMaintenanceManualWorker({
+    now: clock().now,
+    jobDb: db,
+    store: {
+      head: async (_bucket, key) => (key === BOOK_KEY ? { size: bytes.length } : null),
+      read: async () => {
+        whole += 1;
+        return bytes;
+      },
+      readRange: async (_bucket, key, from, to) => {
+        order.push(key === BOOK_KEY ? "book" : key);
+        return bytes.slice(from, to);
+      },
+      put: async (_bucket, key) => {
+        puts.push(key);
+      },
+    },
+    readPage: async () => ({ raw: ONE_ROW_ANSWER, reader: "deepseek" }),
+    pageText: async () => "the page above",
+    checkGuards: async () => {},
+    model: "test-model",
+  });
+  assertEquals(whole, 0, "the whole book is never downloaded");
+  assertEquals(order[0], "counted", "a run killed while cutting has still used up a try");
+  assertEquals(puts.sort(), [2, 3].map(pageKey));
+  assertEquals(db.finished.map((f) => f.status), ["done"]);
+});
+
+Deno.test("storage failing half-way through a book gives the page back", async () => {
+  const db = new FakeDb([3]);
+  db.manuals.set(MANUAL_ID, manual());
+  await runMaintenanceManualWorker({
+    now: clock().now,
+    jobDb: db,
+    store: {
+      head: async (_bucket, key) => (key === BOOK_KEY ? { size: 5_000_000 } : null),
+      read: async () => {
+        throw new Error("the whole book is not asked for");
+      },
+      readRange: async () => {
+        throw new Error("R2 GET range 503");
+      },
+      put: async () => {},
+    },
+    readPage: async () => ({ raw: ONE_ROW_ANSWER, reader: "deepseek" }),
+    checkGuards: async () => {},
+    model: "test-model",
+  });
+  assertEquals([db.finished.length, db.requeued.filter((r) => r.gaveBack).length], [0, 1]);
 });
 
 Deno.test("R9-1: a page that cannot be cut out of the book still fails with the PDF's own reason", async () => {

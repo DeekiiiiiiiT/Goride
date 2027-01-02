@@ -17,7 +17,7 @@ import { familyNames } from "./maintenance_family_names.ts";
 import { bookEngines, engineCarFromRow, type EngineCar, type OfferedEngine } from "./maintenance_manual_engines.ts";
 import { assertCatalogGovernResponse, assertCatalogWriteResponse, catalogActorId } from "./catalog_access.ts";
 import { detectFileMagicBytes } from "../_shared/fileMagic.ts";
-import { extractPdfPage, MAX_MANUAL_BYTES, MAX_MANUAL_PAGES, PdfProblemError } from "./maintenance_manual_pdf.ts";
+import { MAX_MANUAL_BYTES, MAX_MANUAL_PAGES, PdfProblemError } from "./maintenance_manual_pdf.ts";
 import {
   callDeepSeekIdentify,
   carsByBookName,
@@ -48,6 +48,7 @@ import {
   toDocType,
 } from "./maintenance_manual_identify.ts";
 import {
+  cutManualPage,
   headManualFile,
   isManualStorageEnabled,
   manualFileKey,
@@ -213,6 +214,30 @@ function plain(err: unknown): string {
   if (err instanceof Error && err.message) return err.message;
   if (err && typeof err === "object" && "message" in err) return String((err as { message: unknown }).message);
   return "That didn't work. Please try again.";
+}
+
+/** Every row of a table: one read gives at most 1,000. */
+async function readAllRows(supabase: SupabaseClient, table: string, cols: string) {
+  const rows: Array<Record<string, unknown>> = [];
+  for (let from = 0; from < 50000; from += 1000) {
+    const { data, error } = await supabase.from(table).select(cols).order("id", { ascending: true }).range(from, from + 999);
+    if (error) return { data: null, error };
+    rows.push(...((data ?? []) as unknown as Array<Record<string, unknown>>));
+    if (!data || data.length < 1000) break;
+  }
+  return { data: rows, error: null };
+}
+
+/**
+ * How many page jobs each of these books has. The database counts: the list of books is sent as the question's body (1,134
+ * books in the address was refused as too long, 2 Jan 2027) and the answer is one row (a read stops at 1,000 rows, so
+ * counting the jobs here called finished uploads unfinished).
+ */
+async function pageJobCounts(supabase: SupabaseClient, manualIds: string[]): Promise<Map<string, number>> {
+  if (!manualIds.length) return new Map();
+  const { data, error } = await supabase.rpc("maintenance_manual_page_counts", { p_manual_ids: manualIds });
+  if (error) throw error;
+  return new Map(Object.entries((data ?? {}) as Record<string, number>));
 }
 
 /** U1: the words the screen shows when the pages could not be queued (the book was never read). */
@@ -1581,6 +1606,15 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
       if (err instanceof MoreThanOneBookError) {
         return c.json({ error: err.message, code: "MORE_THAN_ONE_BOOK" }, 409);
       }
+      // The day's or month's money limit is a rule doing its job, not a fault: say so and keep the file waiting.
+      if (err instanceof ProviderBlockedError) {
+        const error = err.reason === "budget_daily"
+          ? "Roam's reader has used today's limit. It starts again at 7:00 pm."
+          : err.reason === "budget_monthly"
+          ? "Roam's reader has used this month's limit."
+          : "Roam's reader is paused.";
+        return c.json({ error, code: "READER_PAUSED", retry_at: err.retryAt }, 429);
+      }
       console.error("[maintenance-manuals] identify failed", err);
       return c.json({ error: plain(err) }, 500);
     }
@@ -1634,18 +1668,7 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
             .map((row) => String(row.id)),
         ),
       ];
-      const jobsByManual = new Map<string, number>();
-      if (unfinishedIds.length) {
-        const { data: jobs, error: jobsError } = await supabase
-          .from("maintenance_manual_page_job")
-          .select("manual_id")
-          .in("manual_id", unfinishedIds);
-        if (jobsError) throw jobsError;
-        for (const job of (jobs ?? []) as Array<{ manual_id: string }>) {
-          const manualId = String(job.manual_id);
-          jobsByManual.set(manualId, (jobsByManual.get(manualId) ?? 0) + 1);
-        }
-      }
+      const jobsByManual = await pageJobCounts(supabase, unfinishedIds);
       const isUnfinished = (row: Record<string, unknown>): boolean => {
         const status = String(row.status ?? "");
         const jobless = (jobsByManual.get(String(row.id)) ?? 0) === 0;
@@ -2597,44 +2620,22 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
       const wantMake = String(c.req.query("make") ?? "").trim().toLowerCase();
 
       // The server may cap one read at 1,000 rows; read the catalogue and the platforms page by page.
-      const readAll = async (table: string, cols: string) => {
-        const rows: Array<Record<string, unknown>> = [];
-        for (let from = 0; from < 50000; from += 1000) {
-          const { data, error } = await supabase.from(table).select(cols).order("id", { ascending: true }).range(from, from + 999);
-          if (error) return { data: null, error };
-          rows.push(...((data ?? []) as unknown as Array<Record<string, unknown>>));
-          if (!data || data.length < 1000) break;
-        }
-        return { data: rows, error: null };
-      };
+      const readAll = (table: string, cols: string) => readAllRows(supabase, table, cols);
       const [carRes, platRes, manualRes] = await Promise.all([
         readAll("vehicle_catalog", BODY_CAR_COLUMNS),
         readAll("vehicle_platform", "id, parent_id"),
-        supabase
-          .from("maintenance_manual")
-          .select("id, platform_id, extra_platform_ids, make, model, models, engine_codes, model_codes, title, status, doc_type, market, file_sha256, year_from, year_to, month_from, month_to, uploaded_at, created_at")
-          .order("created_at", { ascending: false })
-          .limit(5000),
+        readAll("maintenance_manual", "id, platform_id, extra_platform_ids, make, model, models, engine_codes, model_codes, title, status, doc_type, market, file_sha256, year_from, year_to, month_from, month_to, uploaded_at, created_at"),
       ]);
       if (carRes.error) throw carRes.error;
       if (platRes.error) throw platRes.error;
       if (manualRes.error) throw manualRes.error;
+      // Newest book first.
+      manualRes.data?.sort((a, b) => Date.parse(String(b.created_at)) - Date.parse(String(a.created_at)));
       // BU-ENG-66: the page-job count each reading book has, so a 0-job upload can say it never finished.
       const libraryReadingIds = [...new Set(((manualRes.data ?? []) as Array<Record<string, unknown>>)
         .filter((manual) => String(manual.status ?? "") === "reading")
         .map((manual) => String(manual.id)))];
-      const libraryJobs = new Map<string, number>();
-      if (libraryReadingIds.length) {
-        const { data: jobs, error: jobsError } = await supabase
-          .from("maintenance_manual_page_job")
-          .select("manual_id")
-          .in("manual_id", libraryReadingIds);
-        if (jobsError) throw jobsError;
-        for (const job of (jobs ?? []) as Array<{ manual_id: string }>) {
-          const manualId = String(job.manual_id);
-          libraryJobs.set(manualId, (libraryJobs.get(manualId) ?? 0) + 1);
-        }
-      }
+      const libraryJobs = await pageJobCounts(supabase, libraryReadingIds);
       const libraryJobCount = (manual: Record<string, unknown>) => libraryJobs.get(String(manual.id)) ?? 0;
 
       const familyOf = new Map<string, string>();
@@ -3104,9 +3105,7 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
 
       const manualPlatformIds: string[] = [];
       if (hasManualRaw === "true" || hasManualRaw === "false") {
-        const { data: manualRows, error: manualError } = await supabase
-          .from("maintenance_manual")
-          .select("platform_id, extra_platform_ids");
+        const { data: manualRows, error: manualError } = await readAllRows(supabase, "maintenance_manual", "platform_id, extra_platform_ids");
         if (manualError) throw manualError;
         for (const row of (manualRows ?? []) as Array<Record<string, unknown>>) {
           for (const pid of familiesOf(row)) {
@@ -3183,18 +3182,7 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
       const readingIds = [...new Set([...manualsByPlatform.values()].flat()
         .filter((manual) => String(manual.status ?? "") === "reading")
         .map((manual) => String(manual.id)))];
-      const pageJobsByManual = new Map<string, number>();
-      if (readingIds.length) {
-        const { data: jobs, error: jobsError } = await supabase
-          .from("maintenance_manual_page_job")
-          .select("manual_id")
-          .in("manual_id", readingIds);
-        if (jobsError) throw jobsError;
-        for (const job of (jobs ?? []) as Array<{ manual_id: string }>) {
-          const manualId = String(job.manual_id);
-          pageJobsByManual.set(manualId, (pageJobsByManual.get(manualId) ?? 0) + 1);
-        }
-      }
+      const pageJobsByManual = await pageJobCounts(supabase, readingIds);
 
       // Plain names for the screen: "Toyota Roomy 2016–2020", never the platform code (owner rule).
       const names = await familyNames(supabase, ids);
@@ -4035,8 +4023,7 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
       }
 
       if (!cached) {
-        const bytes = await readManualFile(String(row.file_key ?? ""));
-        const pageBytes = await extractPdfPage(bytes, pageNo);
+        const pageBytes = await cutManualPage(String(row.file_key ?? ""), pageNo);
         await putManualPage(pageKey, pageBytes);
       }
 
@@ -4092,8 +4079,7 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
         pageBytes = null;
       }
       if (!pageBytes) {
-        const bytes = await readManualFile(String(row.file_key ?? ""));
-        pageBytes = await extractPdfPage(bytes, pageNo);
+        pageBytes = await cutManualPage(String(row.file_key ?? ""), pageNo);
         await putManualPage(pageKey, pageBytes);
       }
       // c.body (not a bare Response) so the app's CORS headers are added to it like to every JSON answer.
@@ -4148,7 +4134,7 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
         await manualProviderGuards("gemini");
       } catch (err) {
         if (err instanceof ProviderBlockedError) {
-          return c.json({ error: "Translation is paused: the reader's spending limit is reached. Try again later." }, 503);
+          return c.json({ error: "Translation is paused: the reader's spending limit is reached. Try again later.", code: err.code }, 429);
         }
         throw err;
       }
@@ -4161,8 +4147,7 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
         pageBytes = null;
       }
       if (!pageBytes) {
-        const bytes = await readManualFile(String(row.file_key ?? ""));
-        pageBytes = await extractPdfPage(bytes, pageNo);
+        pageBytes = await cutManualPage(String(row.file_key ?? ""), pageNo);
         await putManualPage(pageKey, pageBytes);
       }
 
@@ -5005,17 +4990,8 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
     // 4 Dec: Gemini (the usual second reader) often needs more than the worker's 45 s on a dense specs page.
     const gemini = callGeminiManualPageReader(Deno.env.get("GEMINI_API_KEY"), { timeoutMs: SECOND_READ_TIMEOUT_MS });
     const deepseek = callDeepSeekManualPageReader(Deno.env.get("DEEPSEEK_API_KEY"));
-    // One download per book per call: a book's pages are cut from the same bytes.
-    const books = new Map<string, Uint8Array>();
-    const bytesOf = async (fileKey: string): Promise<Uint8Array> => {
-      const cached = books.get(fileKey);
-      if (cached) return cached;
-      const bytes = await readManualFile(fileKey);
-      books.set(fileKey, bytes);
-      return bytes;
-    };
     // 4 Dec: the worker already saved every page it read as its own one-page PDF. Use that copy, and only cut the page
-    // out of the whole book (a download of up to ~500 pages + a full parse) when it is missing. One page, one fetch.
+    // out of the book when it is missing. One page, one fetch.
     const pages = new Map<string, Uint8Array>();
     const pageOf = async (manual: DecideManual, pageNo: number): Promise<Uint8Array> => {
       const key = manualPagePdfKey(manual.id, pageNo);
@@ -5027,7 +5003,7 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
       } catch {
         bytes = null;
       }
-      if (!bytes) bytes = await extractPdfPage(await bytesOf(manual.fileKey), pageNo);
+      if (!bytes) bytes = await cutManualPage(manual.fileKey, pageNo);
       pages.set(key, bytes);
       return bytes;
     };

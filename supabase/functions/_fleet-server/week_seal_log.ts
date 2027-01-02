@@ -214,6 +214,11 @@ export async function beginSealAttempt(opts: {
   lane: SealLane;
   idempotencyKey: string;
   correlationId?: string;
+  /**
+   * The lane's own function: the request id its caller claimed the lane with. That claim is taken over, once, under this
+   * call's `correlationId`. A second call for the same request is refused like anyone else's while the first is running.
+   */
+  claimedBy?: string;
   requestHash?: string;
 }): Promise<WeekSealLogRow | null> {
   const sb = admin();
@@ -258,6 +263,34 @@ export async function beginSealAttempt(opts: {
 
   if (laneRow?.status === "succeeded" && laneRow.idempotency_key === opts.idempotencyKey) {
     return laneRow;
+  }
+
+  // The week close claims the lane, then asks the lane's own function to seal: that claim is this very attempt. Refusing
+  // it made every first seal of a week fail, be marked failed and be tried again.
+  if (
+    laneRow?.status === "in_progress" && opts.claimedBy &&
+    laneRow.idempotency_key === opts.idempotencyKey && laneRow.correlation_id === opts.claimedBy
+  ) {
+    const { data, error } = await sb
+      .from("week_seal_log")
+      .update({ correlation_id: opts.correlationId ?? null, updated_at: new Date().toISOString() })
+      .eq("organization_id", opts.organizationId)
+      .eq("week_key", opts.weekKey)
+      .eq("lane", opts.lane)
+      .eq("status", "in_progress")
+      .eq("idempotency_key", opts.idempotencyKey)
+      .eq("correlation_id", opts.claimedBy)
+      .select("organization_id");
+    if (error) {
+      throw new WeekSealLogError("SEAL_LOG_WRITE_FAILED", `week_seal_log take-over failed: ${error.message}`, 503, { lane: opts.lane });
+    }
+    if (data?.length) return null;
+    throw new WeekSealLogError(
+      "CLOSE_IN_PROGRESS",
+      `Seal lane ${opts.lane} already in progress for ${opts.weekKey}`,
+      409,
+      { week: opts.weekKey, lane: opts.lane },
+    );
   }
 
   // Fast path refuse (still enforced by conditional write below for races)

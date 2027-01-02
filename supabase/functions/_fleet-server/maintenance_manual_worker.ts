@@ -29,7 +29,8 @@ import { buildDraftRows } from "./maintenance_manual_draft.ts";
 import { scopeLimitOf } from "./maintenance_manual_car_choice.ts";
 import type { ManualJobDb, ManualRow, PageJobRow } from "./maintenance_manual_job_db.ts";
 import type { CategoryRow } from "./maintenance_manual_match.ts";
-import { pdfPageCutter, PdfProblemError } from "./maintenance_manual_pdf.ts";
+import { pdfPageCutter, PdfProblemError, storedPageCutter } from "./maintenance_manual_pdf.ts";
+import { BookStorageError } from "./maintenance_manual_pdf_pieces.ts";
 import { buildManualPagePrompt, parseManualPage } from "./maintenance_manual_prompt.ts";
 import type { ManualReaderName } from "./maintenance_manual_settings.ts";
 import {
@@ -51,6 +52,8 @@ export type ManualObjectStore = {
    * browser's upload did reach storage" without downloading the whole book again.
    */
   head?(bucket: "private", key: string): Promise<{ size: number } | null>;
+  /** A piece of a stored file (`to` not included). With it, a page is cut without downloading or opening the whole book. */
+  readRange?(bucket: "private", key: string, from: number, to: number): Promise<Uint8Array>;
   put(
     bucket: "private",
     key: string,
@@ -221,9 +224,42 @@ export async function cutPageFromBook(args: {
   openBook?: (bytes: Uint8Array) => Promise<(pageNo: number) => Promise<Uint8Array>>;
 }): Promise<Uint8Array> {
   const { store, run, fileKey, pageNo } = args;
-  const bytes = await loadBookRun(store, run, fileKey);
-  if (!run.cut) run.cut = await (args.openBook ?? pdfPageCutter)(bytes);
+  if (!run.cut) run.cut = await openBookRun(store, run, fileKey, args.openBook);
   return await run.cut(pageNo);
+}
+
+/**
+ * The run's cutter for one book. A whole book is never opened when its pieces can be read: the biggest ones take twice
+ * the memory an edge function has, and a killed run says nothing and tries the same page again.
+ */
+async function openBookRun(
+  store: ManualObjectStore,
+  run: ManualBookRun,
+  fileKey: string,
+  openBook?: (bytes: Uint8Array) => Promise<(pageNo: number) => Promise<Uint8Array>>,
+): Promise<(pageNo: number) => Promise<Uint8Array>> {
+  const { head, readRange } = store;
+  if (openBook || !head || !readRange) return await (openBook ?? pdfPageCutter)(await wholeBook(store, run, fileKey));
+  let size: number | undefined;
+  try {
+    size = (await head.call(store, MANUAL_BUCKET, fileKey))?.size;
+  } catch (err) {
+    throw new BookStorageError(err);
+  }
+  if (!size) throw new BookStorageError("the book's file is not in storage");
+  return await storedPageCutter(
+    { size, read: (from, to) => readRange.call(store, MANUAL_BUCKET, fileKey, from, to) },
+    () => wholeBook(store, run, fileKey),
+  );
+}
+
+/** The whole file, with a storage problem told apart from a book that cannot be opened. */
+async function wholeBook(store: ManualObjectStore, run: ManualBookRun, fileKey: string): Promise<Uint8Array> {
+  try {
+    return await loadBookRun(store, run, fileKey);
+  } catch (err) {
+    throw new BookStorageError(err);
+  }
 }
 
 /** What one run remembers: each book once, its part types once, its cars once. */
@@ -258,6 +294,9 @@ async function pageAboveText(
     pageNo,
     openBook: deps.openBook,
   });
+  // Kept like any other cut page: the next run reads this copy.
+  await store.put(MANUAL_BUCKET, manualPagePdfKey(manual.id, pageNo), pagePdf, "application/pdf", PAGE_CACHE_CONTROL)
+    .catch((err) => console.error("[maintenance-manual-worker] page cache failed", err));
   return await read(pagePdf);
 }
 
@@ -400,8 +439,7 @@ export async function emptyPagesPass(
           if (!wholeBook) {
             wholeBook = { manualId: page.manual_id, cut: null };
             const manual = await manualOf(page.manual_id);
-            const bytes = manual && deps.store ? await deps.store.read(MANUAL_BUCKET, manual.file_key) : null;
-            if (bytes) wholeBook.cut = await pdfPageCutter(bytes);
+            if (manual && deps.store) wholeBook.cut = await openBookRun(deps.store, { bytes: null, cut: null }, manual.file_key);
           }
           if (wholeBook.cut) pagePdf = await wholeBook.cut(page.page_no);
         }
@@ -421,6 +459,11 @@ export async function emptyPagesPass(
         }
       }
     } catch (err) {
+      // Storage did not answer: no fact about the page, so it waits for the next run.
+      if (err instanceof BookStorageError) {
+        console.error("[maintenance-manual-worker] book of an empty page unreadable", err);
+        continue;
+      }
       // The page cannot be cut or has no text layer: that is an answer ("it prints no figure"), not a reason to ask
       // again every minute.
       console.error("[maintenance-manual-worker] empty page not measurable", err);
@@ -666,6 +709,10 @@ async function processPage(
 
   const store = deps.store;
 
+  // Counted before anything heavy. A run the server kills cannot report itself; the sweep finds its page still marked
+  // "reading" and fails it once this count is used up, so one page can never hold up every other book again.
+  const attemptsAfter = await deps.jobDb.incrementAttempts(page.id);
+
   // R9-1: the page's own one-page copy first — the same copy the decide step and the screen read. Only a page with no
   // copy opens the stored book, once per run, and that one cutter also serves the page above below.
   let pagePdf: Uint8Array | null = await cachedPagePdf(store, manual.id, page.page_no);
@@ -675,14 +722,6 @@ async function processPage(
     // for the whole run is the memory R9-1 removes, so another book's download and parse are let go first.
     for (const id of [...cache.books.keys()]) if (id !== manual.id) cache.books.delete(id);
     const run = manualBookRunOf(cache.books, manual.id);
-    // The download is its own step: a storage hiccup gives the page back (it is tried again), exactly as before.
-    try {
-      await loadBookRun(store, run, manual.file_key);
-    } catch (err) {
-      console.error("[maintenance-manual-worker] manual unreadable", err);
-      await deps.jobDb.requeueGiveBack(page.id, new Date(now.getTime() + BUDGET_RETRY_MS).toISOString());
-      return { read: false, failed: false, rows: 0, stopRun: false };
-    }
     try {
       pagePdf = await cutPageFromBook({
         store,
@@ -692,6 +731,12 @@ async function processPage(
         openBook: deps.openBook,
       });
     } catch (err) {
+      // A storage hiccup gives the page back (it is tried again).
+      if (err instanceof BookStorageError) {
+        console.error("[maintenance-manual-worker] manual unreadable", err);
+        await deps.jobDb.requeueGiveBack(page.id, new Date(now.getTime() + BUDGET_RETRY_MS).toISOString());
+        return { read: false, failed: false, rows: 0, stopRun: false };
+      }
       // The page cannot be cut out, so reading it again will not help.
       const reason = err instanceof PdfProblemError
         ? err.message
@@ -726,7 +771,6 @@ async function processPage(
     }
   }
 
-  const attemptsAfter = await deps.jobDb.incrementAttempts(page.id);
   // An owner's manual is read for the car's values; a maintenance sheet for its intervals.
   const isOwnersManual = manual.doc_type === "owners_manual";
   // BU-ENG-58: the page above's own text, so a chart that continues a heading printed there keeps it. Best effort:

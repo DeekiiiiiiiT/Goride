@@ -7,6 +7,9 @@ import { requireServiceKey, serviceKey } from "../_shared/serviceKey.ts";
 
 const SEAL_TIMEOUT_MS = 15_000;
 const SEAL_ATTEMPTS = 3;
+/** A seal of this week that is already running is waited for: its answer is replayed once it is done. */
+const SEAL_RUNNING_WAITS = 12;
+const SEAL_RUNNING_WAIT_MS = 3_000;
 const SEAL_BACKOFF_MS = [400, 1200, 2500];
 
 function sleep(ms: number): Promise<void> {
@@ -37,6 +40,7 @@ export async function sealFuelWeekViaHttp(opts: {
   const correlationId = opts.correlationId || crypto.randomUUID();
   const url = `${base.replace(/\/$/, "")}/internal/seal-fuel-week`;
   let lastErr: Error | null = null;
+  let waits = 0;
 
   for (let attempt = 1; attempt <= SEAL_ATTEMPTS; attempt++) {
     try {
@@ -54,11 +58,17 @@ export async function sealFuelWeekViaHttp(opts: {
         signal: AbortSignal.timeout(SEAL_TIMEOUT_MS),
       });
       const text = await res.text();
-      let body: { published?: number; error?: string } = {};
+      let body: { published?: number; error?: string; code?: string } = {};
       try {
         body = JSON.parse(text);
       } catch {
         /* ignore */
+      }
+      if (res.status === 409 && body.code === "CLOSE_IN_PROGRESS" && waits < SEAL_RUNNING_WAITS) {
+        waits++;
+        attempt--; // waiting is not a failed try
+        await sleep(SEAL_RUNNING_WAIT_MS);
+        continue;
       }
       if (!res.ok) {
         throw new Error(body.error || `fleet-fuel seal failed HTTP ${res.status}: ${text.slice(0, 200)}`);

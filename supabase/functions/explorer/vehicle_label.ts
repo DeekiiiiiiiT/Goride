@@ -101,6 +101,7 @@ export function registerVehicleLabel(app: Hono, deps: VehicleDeps, help: {
     if (!got.ok) {
       if (got.code === "FILE_TYPE_NOT_ALLOWED") { await giveBack(); return c.json({ error: "Use a photo", code: "wrong_file" }, 415); }
       if (SHARE_USED[got.code]) { await giveBack(); return c.json({ error: SHARE_USED[got.code], code: "limit" }, 429); }
+      console.error("[vehicle label] reader gave no answer:", got.code);
       return c.json({ error: SEEN_LATER, code: "down" }, 503);
     }
     const label = readLabel(got.json && typeof got.json === "object" ? got.json : {});

@@ -8,7 +8,7 @@ import fuelApp from "../../_fleet-server/fuel_controller.tsx";
 import { registerJaaPullTicketRoutes } from "../../_fleet-server/jaa_pull_routes.ts";
 import { registerJaaAutoJob } from "../../_fleet-server/jaa_auto.ts";
 import { sealFuelWeek } from "../../_fleet-server/fuel_week_seal.ts";
-import { beginSealAttempt, completeSealAttempt } from "../../_fleet-server/week_seal_log.ts";
+import { beginSealAttempt, completeSealAttempt, WeekSealLogError } from "../../_fleet-server/week_seal_log.ts";
 
 const app = createFleetFunction({
   slug: "fleet-fuel",
@@ -29,8 +29,8 @@ const app = createFleetFunction({
         c.req.header("Idempotency-Key") ||
         c.req.header("idempotency-key") ||
         `${organizationId}:${weekKey}:fuel:legacy`;
-      const correlationId =
-        c.req.header("X-Request-Id") || crypto.randomUUID();
+      const requestId = c.req.header("X-Request-Id") || crypto.randomUUID();
+      const correlationId = `${requestId}:running`;
 
       try {
         const prior = await beginSealAttempt({
@@ -39,6 +39,7 @@ const app = createFleetFunction({
           lane: "fuel",
           idempotencyKey,
           correlationId,
+          claimedBy: requestId,
           requestHash: JSON.stringify({
             organizationId,
             weekKey,
@@ -70,6 +71,8 @@ const app = createFleetFunction({
         return c.json(result);
       } catch (e) {
         const msg = e instanceof Error ? e.message : String(e);
+        // Another seal of this week is running: its row is left alone, or a second one could start beside it.
+        if (e instanceof WeekSealLogError && e.code === "CLOSE_IN_PROGRESS") return c.json({ error: msg, code: e.code }, 409);
         console.error("[fleet-fuel] seal-fuel-week failed", msg);
         await completeSealAttempt({
           organizationId,

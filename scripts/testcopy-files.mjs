@@ -67,7 +67,12 @@ createServer(async (req, res) => {
     if (req.method !== 'GET' && req.method !== 'HEAD') return done(405);
     const bytes = await readFile(file).catch(() => null);
     if (!bytes) return done(404);
-    return done(200, { 'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream', 'Content-Length': bytes.length, 'Cache-Control': 'no-store' }, bytes);
+    const type = { 'Content-Type': TYPES[extname(file)] ?? 'application/octet-stream', 'Cache-Control': 'no-store' };
+    const [, from, to] = /^bytes=(\d+)-(\d+)$/.exec(req.headers.range ?? '') ?? [];
+    if (from === undefined) return done(200, { ...type, 'Content-Length': bytes.length }, bytes);
+    if (Number(from) >= bytes.length) return done(416);
+    const part = bytes.subarray(Number(from), Number(to) + 1);
+    return done(206, { ...type, 'Content-Length': part.length, 'Content-Range': `bytes ${from}-${Number(from) + part.length - 1}/${bytes.length}` }, part);
   } catch (e) {
     console.error(e);
     return done(500);
