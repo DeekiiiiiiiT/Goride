@@ -599,6 +599,9 @@ const CAR_NAME_ROW = /仕様.*?名称\s+(\S.{0,40}?)\s+(?:排気量|車体形状
 /** The plug-in hybrid named in the car's own name; the words can be split by the text layer. */
 const PLUG_IN_NAME = /プラグイン\s*ハイブリッド|\bPHE?V\b/;
 
+/** The book's own chapter on the system it drives with, never a passing "e-POWER"; the text layer splits the letters. */
+const E_POWER_SYSTEM = /e\s*-\s*P\s*O\s*W\s*E\s*R\s*(?:の特徴|とは|と上手に|システム)/i;
+
 export function bookPowertrainOf(pages: Array<{ pdf_page: number; text: string }>): BookPowertrain | null {
   const all = pages
     .filter((page) => String(page.text ?? "").trim())
@@ -639,6 +642,10 @@ export function bookPowertrainOf(pages: Array<{ pdf_page: number; text: string }
   if (contentsNameBothFuels(all) || find(BOTH_FUELS, frontMatter)) return null;
   const hybrid = find(/ハイブリッドシステム|ハイブリッド車/, front);
   if (hybrid) return make("hev", hybrid, "ハイブリッドシステム");
+  // 1 Jan 2027: Nissan's e-POWER (Note, Serena, Kicks, X-Trail) is a petrol engine charging the motor's battery. Its
+  // front pages say "電気自動車のような外部からの充電は必要ありません", which read as an electric car.
+  const ePower = find(E_POWER_SYSTEM, frontMatter);
+  if (ePower) return make("hev", ePower, "e-POWER システム");
   const electric = find(/電気自動車|ＥＶシステム|EV\s*システム/, front);
   if (electric) return make("bev", electric, "電気自動車 / EV システム");
 
@@ -690,7 +697,8 @@ export function bookPowertrainOf(pages: Array<{ pdf_page: number; text: string }
  * 2. Else a word only a hybrid car's book prints about itself: ハイブリッド車特有 (the note on its own hybrid car),
  *    ハイブリッドシステム, 回生ブレーキ, 高電圧バッテリー, Honda's `IMA` system (the 2012 Fit Hybrid book, 30TF26102,
  *    never prints ハイブリッド at all — measured), モーターアシスト. A petrol book measured prints none of them; the
- *    bare word モーター does not count (a petrol book's wiper, starter and window motors are モーター too).
+ *    bare word モーター does not count (a petrol book's wiper, starter and window motors are モーター too), and nor does
+ *    Nissan's `4WD（モーターアシスト方式）`: a petrol Note, March or Cube whose rear wheels a small motor helps (1 Jan 2027).
  * 3. Else petrol: the book's own fuel table prints an unleaded petrol (無鉛レギュラーガソリン), and step 2 found no
  *    hybrid word anywhere.
  *
@@ -729,7 +737,7 @@ export function bookPowertrainClue(
   if (!all.trim()) return null;
   // 74-18's own proof (エンジンの暖機後にハイブリッドシステムを停止し…) is a hybrid's instructions, not a note about
   // both kinds of car, so it counts here too.
-  if (/ハイブリッド車特有|ハイブリッドシステム|回生ブレーキ|高電圧バッテリー|\bIMA\b|モーターアシスト/.test(all)) return "hev";
+  if (/ハイブリッド車特有|ハイブリッドシステム|回生ブレーキ|高電圧バッテリー|\bIMA\b|モーターアシスト(?!\s*方\s*式)/.test(all)) return "hev";
   if (/無鉛レギュラーガソリン|無鉛プレミアムガソリン|レギュラーガソリン|プレミアムガソリン/.test(all)) return "ice";
   return null;
 }

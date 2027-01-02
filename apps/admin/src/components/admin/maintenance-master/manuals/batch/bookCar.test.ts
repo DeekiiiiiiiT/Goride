@@ -10,6 +10,7 @@ import {
   badgesIn,
   NO_BUILD_START_NOTE,
   bookCarFill,
+  catalogueModel,
   chassisCodesIn,
   copySisterFields,
   readBookSpecs,
@@ -944,5 +945,15 @@ describe("a car added from a book takes its one 排気量 and its fuel (R8-05a)"
     const both = fill({ engine_cc: [1317, 1496], powertrain_clue: "ice" });
     expect(both.form.engine_displacement_cc).toBeUndefined();
     expect(both.form.engine_displacement_l).toBeUndefined();
+  });
+});
+
+describe("a car added from a book keeps the catalogue's own model name (1 Jan 2027)", () => {
+  const catalog = [["Lexus", "RX"], ["Lexus", "IS"], ["Lexus", "IS F"], ["Nissan", "Note"], ["Nissan", "NV200"]].map(([make, model], i) => ({ id: String(i), make, model })) as unknown as VehicleCatalogRecord[];
+  it("the engine in a Lexus name and the e-POWER in a Nissan one are no new model", () => {
+    for (const [make, book, want] of [
+      ["Lexus", "RX450h", "RX"], ["Lexus", "RX 450hL", "RX"], ["Lexus", "RX450h+", "RX"], ["Lexus", "IS300h", "IS"], ["Lexus", "IS F", "IS F"],
+      ["Nissan", "Note e-POWER", "Note"], ["Nissan", "NV350", "NV350"], ["Nissan", "Note Aura", "Note Aura"],
+    ]) expect(catalogueModel(make, book, catalog), book).toBe(want);
   });
 });

@@ -2,10 +2,10 @@
 import { describe, expect, it } from "vitest";
 import type { CarChoice, CarChoices, IdentifyResult, ScopePreviewAnswer } from "../manualsApi";
 import { buildUploadStart } from "../identifyFile";
-import { basisLine, missingNamesLine, severalMakes, versionLine, versionLines, versionTitle } from "./carVersions";
+import { basisLine, catalogueModels, missingNamesLine, severalMakes, versionLine, versionLines, versionTitle } from "./carVersions";
 import {
-  applyIdentify, applyScopePreview, asksCarVersions, canUpload, carVersionsNotChecked, confirmCarVersions, confirmedCarIds, engineAsks, needsPlacement, newRow,
-  rowBuiltRun, setCountry, toggleCarVersion, versionFamilies, type BatchRow,
+  applyIdentify, applyScopePreview, asksCarVersions, canUpload, carVersionsNotChecked, confirmCarVersions, confirmedCarIds, engineAsks, markNotSent, needsPlacement, newRow, refreshRow,
+  pickCars, placeFamily, rowBuiltRun, rowCar, rowFamilies, rowTitle, setCountry, tickAllVersions, toggleCarVersion, unpickCars, uploadEngineCodes, versionFamilies, type BatchRow,
 } from "./rowStatus";
 
 const car = (id: string, over: Partial<CarChoice> = {}): CarChoice => ({
@@ -196,5 +196,109 @@ describe("a schedule that names no car (Honda's Maintenance Guide)", () => {
     const abroad = guide(CARS);
     setCountry(abroad, "AU");
     expect(abroad.reason).toContain("no owner's manual on file fits it");
+  });
+});
+
+describe("the cars chosen by hand", () => {
+  const note = (id: string, over: Partial<CarChoice> = {}) =>
+    car(id, { make: "Nissan", model: "Note", chassis_code: "E12", platform_id: "n12", state: "not_sure", ticked: false, ...over });
+  const NOTES = choices({
+    basis: "picked", date: null, names: [],
+    cars: [note("old", { platform_id: null, can_tick: false, state: "not_ready", reason: "This version has no model family yet, so a book can't be added to it." }), note("e12"), note("he12", { chassis_code: "HE12" }), note("us", { market: "US" })],
+  });
+  /** A petrol Note book Roam read as a Serena, with one engine of its own. */
+  const wrong = (over: Partial<IdentifyResult> = {}) => read({
+    make: "Nissan", model: "Serena", title: "Nissan Serena", doc_type: "owners_manual", model_year: 2014, car_choices: null, engines: [{ code: "MR20DD", type: "Petrol", cars: 2 }],
+    families: [{ platform_id: "c26", name: "Serena", label: null, make: "Nissan", model: "Serena", years: [] }], ...over,
+  });
+  const done = (row: BatchRow, ids: string[]) => applyScopePreview(row, { ...preview(ids), confirmed: { ...preview(ids).confirmed!, basis: "picked" } });
+
+  it("replaces the car Roam read, asks for the versions, and is Ready only after they were checked", () => {
+    const row = wrong();
+    expect([row.status, rowCar(row)]).toEqual(["ready", "Nissan Serena"]);
+    pickCars(row, NOTES);
+    expect([row.status, row.reason]).toEqual(["needs_you", "Tick the Nissan Note versions this book is for."]);
+    expect([rowCar(row), rowTitle(row), row.carVersions?.ticks, needsPlacement(row), engineAsks(row)]).toEqual(["Nissan Note", "Nissan Note 2014 owner's manual", [], false, false]);
+    expect(basisLine(NOTES)).toBe("You chose the Nissan Note. Tick the versions this book is for.");
+    tickAllVersions(row, true);
+    expect(row.carVersions?.ticks, "this country's versions that can carry a book").toEqual(["e12", "he12"]);
+    tickAllVersions(row, false);
+    toggleCarVersion(row, "e12");
+    toggleCarVersion(row, "old");
+    confirmCarVersions(row);
+    expect([confirmedCarIds(row), rowFamilies(row).map((one) => one.platform_id)]).toEqual([["e12"], ["n12"]]);
+    expect(canUpload(row)).toBe(false);
+    done(row, ["e12"]);
+    expect(canUpload(row)).toBe(true);
+  });
+
+  it("works on a book that is in no catalogue, on the wrong car, and after a refusal", () => {
+    const missing = wrong({ families: [], match_problem: "not_in_catalogue" });
+    expect(missing.status).toBe("not_in_catalogue");
+    pickCars(missing, NOTES);
+    expect([missing.status, needsPlacement(missing)]).toEqual(["needs_you", false]);
+
+    const preset = wrong();
+    preset.preset = { platformId: "n12", name: "Nissan Note" };
+    refreshRow(preset);
+    expect(preset.status).toBe("wrong_car");
+    pickCars(preset, NOTES);
+    expect(preset.status).toBe("needs_you");
+
+    const refused = wrong();
+    markNotSent(refused, "That model family was not found.");
+    pickCars(refused, NOTES);
+    toggleCarVersion(refused, "e12");
+    confirmCarVersions(refused);
+    done(refused, ["e12"]);
+    expect(canUpload(refused)).toBe(true);
+  });
+
+  it("one press brings back Roam's own answer, with its engine", () => {
+    const row = wrong();
+    pickCars(row, NOTES);
+    pickCars(row, NOTES);
+    unpickCars(row);
+    expect([row.status, rowCar(row), rowTitle(row), confirmedCarIds(row), uploadEngineCodes(row)]).toEqual(["ready", "Nissan Serena", row.book?.title, undefined, ["MR20DD"]]);
+    const booklet = read();
+    pickCars(booklet, NOTES);
+    unpickCars(booklet);
+    expect(booklet.reason).toBe("This booklet names two cars: Tank and Roomy. Check the versions it is for.");
+    // Adding the car to the catalogue places the book on it: the hand-made choice is over.
+    pickCars(row, NOTES);
+    placeFamily(row, { platform_id: "c26", name: "Serena", label: null, make: "Nissan", model: "Serena" });
+    expect([rowCar(row), asksCarVersions(row)]).toEqual(["Nissan Serena", false]);
+  });
+
+  it("going back keeps the family the owner had placed, and the check that held the row", () => {
+    const placed = wrong({ families: [], match_problem: "not_in_catalogue" });
+    placeFamily(placed, { platform_id: "c26", name: "Serena", label: null, make: "Nissan", model: "Serena" });
+    pickCars(placed, NOTES);
+    unpickCars(placed);
+    expect([placed.placedFamily?.platform_id, placed.status === "not_in_catalogue"]).toEqual(["c26", false]);
+
+    const held = wrong();
+    applyScopePreview(held, { ...preview(["x"]), confirmed: undefined, needs_you: "Fill it in under Vehicles first." });
+    pickCars(held, NOTES);
+    expect(held.scopePreview).toBeNull();
+    unpickCars(held);
+    expect([held.status, held.reason]).toEqual(["needs_you", "Fill it in under Vehicles first."]);
+  });
+
+  it("another country starts again, and says when it sells none", () => {
+    const row = wrong();
+    pickCars(row, NOTES);
+    toggleCarVersion(row, "e12");
+    setCountry(row, "US");
+    expect(row.carVersions?.ticks).toEqual([]);
+    setCountry(row, "AU");
+    expect(row.reason).toBe("Your catalogue has no Nissan Note sold in this country. Choose another model, or change the country.");
+  });
+
+  it("the list of makes and models is the catalogue's own, each once, without retired cars", () => {
+    const list = catalogueModels([
+      { make: "Nissan", model: "Note" }, { make: "NISSAN ", model: "note" }, { make: "Nissan", model: "AD" }, { make: "Mazda", model: "3", status: "retired" }, { make: "Mazda", model: "CX-30" }, { make: "Mazda", model: "CX-5" }, { make: "", model: "x" },
+    ]);
+    expect(list).toEqual([{ make: "Mazda", models: ["CX-5", "CX-30"] }, { make: "Nissan", models: ["AD", "Note"] }]);
   });
 });

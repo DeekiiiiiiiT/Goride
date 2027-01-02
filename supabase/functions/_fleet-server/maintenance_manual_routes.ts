@@ -91,7 +91,7 @@ import { familiesOf, keptNotes, placeBookOf, placeCarsAndYears, placeCarsOf, ret
 import { bookTables, tableProblems, tableRequestProblem, type TableChoice, type TableSpecRow } from "./maintenance_manual_tables.ts";
 import { runVersionPagePass, VERSION_BOOKS_MAX } from "./maintenance_manual_versions.ts";
 import { readScopePreview } from "./maintenance_manual_scope_preview.ts";
-import { carChoicesOf, coverPowertrain, defaultTicks, makesOfBooklet, manualChoicesOf, namesNoCar, resolveCarChoice, runOfChoice, scopeLimitOf, withinLimit, type CarBook, type CarChoices, type ResolvedChoice } from "./maintenance_manual_car_choice.ts";
+import { carChoicesOf, coverPowertrain, defaultTicks, makesOfBooklet, manualChoicesOf, namesNoCar, pickedChoicesOf, pickedModelIn, resolveCarChoice, runOfChoice, savedPowertrain, scopeLimitOf, withinLimit, type CarBook, type CarChoices, type ResolvedChoice } from "./maintenance_manual_car_choice.ts";
 import { bookHealth, problemCountsByManual, type HealthViewRow, type WaitingValue } from "./maintenance_manual_health.ts";
 import { parseBookCarsBody } from "./maintenance_manual_book_cars.ts";
 import { BODY_CAR_COLUMNS, bodyTypesOfBook, carSummary, readBodyCars, resolvedBodyOf, sectionKey } from "./maintenance_manual_bodies.ts";
@@ -564,9 +564,11 @@ async function carChoicesFor(
   supabase: SupabaseClient,
   book: {
     make: unknown; model: unknown; first_edition_date: unknown; printed_date: unknown; model_codes: unknown; engine_codes: unknown;
-    names_no_car?: unknown; powertrain?: unknown; listed?: unknown;
+    names_no_car?: unknown; powertrain?: unknown; listed?: unknown; picked?: unknown;
   },
 ): Promise<CarChoices | null> {
+  const picked = pickedModelIn(book.picked);
+  if (picked) return pickedChoicesOf({ cars: await carsOfMake(supabase, picked.make), picked });
   const make = String(book.make ?? "").trim();
   const model = String(book.model ?? "").trim();
   if (make && !model && book.names_no_car === true) {
@@ -641,6 +643,7 @@ async function confirmedCarsOf(
     model_codes: asked.model_codes,
     engine_codes: asked.engine_codes,
     listed: asked.listed,
+    picked: asked.picked,
   });
   const added = Array.isArray(body.added_car_ids) ? body.added_car_ids.map(String) : [];
   const platformIds = [...new Set((choices?.cars ?? []).map((car) => String(car.platform_id ?? "")).filter(isUuid))];
@@ -659,7 +662,8 @@ async function confirmedCarsOf(
     // Only for the book's own country, as for every other version.
     confirmed: [
       ...body.confirmed_car_ids,
-      ...(choices?.cars ?? []).filter((car) => added.includes(car.id) && car.can_tick && car.market === toMarket(market)).map((car) => car.id),
+      // Cars chosen by hand are exactly the ticked ones, so an added one is listed and ticked like any other.
+      ...(choices?.basis === "picked" ? [] : choices?.cars ?? []).filter((car) => added.includes(car.id) && car.can_tick && car.market === toMarket(market)).map((car) => car.id),
     ],
     mainPlatformId: String(body.platform_id ?? "").trim(),
     familyOf,
@@ -1915,7 +1919,7 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
       // body's own list when it does not — so an older Dominion still saves exactly what it saved before.
       const factsColumns = columnsFromBookFacts(body.book_facts, pageCount.value);
       const bodyPowertrain = body.powertrain == null ? "" : String(body.powertrain).trim().toLowerCase();
-      const powertrain = chosen?.powertrain ?? (factsColumns
+      const powertrain = savedPowertrain(chosen, factsColumns
         ? factsColumns.powertrain
         : (["ice", "mhev", "hev", "phev", "erev", "bev", "fcev"].includes(bodyPowertrain) ? bodyPowertrain : null));
       const bodyModelCodes = Array.isArray(body.model_codes)
@@ -2203,7 +2207,7 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
       // not — the same rule `upload-url` uses, so the preview judges the row the upload would save.
       const factsColumns = columnsFromBookFacts(body.book_facts, pageCount.value);
       const bodyPowertrain = body.powertrain == null ? "" : String(body.powertrain).trim().toLowerCase();
-      const powertrain = chosen?.powertrain ?? (factsColumns
+      const powertrain = savedPowertrain(chosen, factsColumns
         ? factsColumns.powertrain
         : (["ice", "mhev", "hev", "phev", "erev", "bev", "fcev"].includes(bodyPowertrain) ? bodyPowertrain : null));
       const bodyModelCodes = Array.isArray(body.model_codes)
@@ -2307,6 +2311,27 @@ export function registerMaintenanceManualRoutes(route: RouteApp, supabase: Supab
       );
     } catch (err) {
       console.error("[maintenance-manuals] scope-preview failed", err);
+      return c.json({ error: plain(err) }, 500);
+    }
+  });
+
+  // -------------------------------------------------------------------------
+  // 1c. The versions of one model, for a book the owner matches by hand
+  // -------------------------------------------------------------------------
+  route.post("/maintenance-manuals/model-versions", requireAuth(), async (c: Context) => {
+    const denied = assertCatalogWriteResponse(c);
+    if (denied) return denied;
+    try {
+      // A body that is not JSON chose nothing: the line below says so.
+      const picked = pickedModelIn(await c.req.json().catch(() => null));
+      if (!picked) return c.json({ error: "Choose the make and the model first." }, 400);
+      const choices = await carChoicesFor(supabase, {
+        picked, make: null, model: null, first_edition_date: null, printed_date: null, model_codes: null, engine_codes: null,
+      });
+      if (!choices?.cars.length) return c.json({ error: `The ${picked.make} ${picked.model} is not in your catalogue any more. Choose another model.` }, 404);
+      return c.json({ car_choices: choices });
+    } catch (err) {
+      console.error("[maintenance-manuals] model-versions failed", err);
       return c.json({ error: plain(err) }, 500);
     }
   });

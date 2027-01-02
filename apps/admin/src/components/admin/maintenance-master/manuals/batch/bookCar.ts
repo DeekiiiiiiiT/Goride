@@ -1197,9 +1197,10 @@ export function badgesIn(model: string | null | undefined): string[] {
  * "Town Ace" → the catalogue's "Townace"). Two names are the same model when they differ only by spaces, hyphens or
  * case, so one car is never split into two tiles because its book prints a space the catalogue does not (BU-ENG-30).
  * A book printed for badge twins returns the first badge the catalogue has ("Lite Ace / Town Ace" → "Liteace"), so
- * one click never invents a car named for both badges (BU-ENG-32).
+ * one click never invents a car named for both badges (BU-ENG-32). Lexus prints the engine into the name ("RX450h" is the
+ * RX) and Nissan the e-POWER ("Note e-POWER" is the Note): the server's `modelCore` reads them the same way (1 Jan 2027).
  */
-function catalogueModel(make: string, model: string, catalog: VehicleCatalogRecord[]): string {
+export function catalogueModel(make: string, model: string, catalog: VehicleCatalogRecord[]): string {
   const norm = (s: string | null | undefined) => String(s ?? "").trim().toUpperCase();
   const squash = (s: string) => norm(s).replace(/[^A-Z0-9]+/g, "");
   const same = (a: string | null | undefined, b: string | null | undefined) => {
@@ -1213,6 +1214,9 @@ function catalogueModel(make: string, model: string, catalog: VehicleCatalogReco
     const exact = sameMake.find((car) => same(car.model, name));
     if (exact) return exact.model;
     const core = name
+      .normalize("NFKC")
+      .replace(/\be\s*[-‐－]?\s*power\b/gi, "")
+      .replace(/\b(CT|ES|GS|GX|HS|IS|LC|LM|LS|LX|NX|RC|RX|RZ|SC|UX)\s*\d{3}\s*(?:hl|[a-z])?\+?(?=\s|$)/gi, "$1")
       .replace(/\b(Van\s*(?:&|and)?\s*Wagon|Van|Wagon|Hatchback|Sedan|Coupe|Pick\s*up|SUV)\b/gi, "")
       .replace(/\s+/g, " ")
       .trim();

@@ -8,7 +8,7 @@ import { assert, assertEquals, assertStringIncludes } from "jsr:@std/assert@1";
 import type { Context } from "npm:hono@4.3.11";
 import type { SupabaseClient } from "npm:@supabase/supabase-js@2";
 import { joinedCopiesOf } from "./cars_for_books.ts";
-import { carChoicesOf, defaultTicks, coverPowertrain, makesOfBooklet, manualChoicesOf, namedCarsOf, namesNoCar, resolveCarChoice, runOfChoice, scopeLimitOf, withinLimit, type CarBook } from "./maintenance_manual_car_choice.ts";
+import { carChoicesOf, defaultTicks, coverPowertrain, makesOfBooklet, manualChoicesOf, namedCarsOf, namesNoCar, pickedChoicesOf, pickedModelIn, resolveCarChoice, runOfChoice, savedPowertrain, scopeLimitOf, withinLimit, type CarBook } from "./maintenance_manual_car_choice.ts";
 import { carsByBookName, listedCarsOf, matchCatalogueFamily, type CatalogueFamily } from "./maintenance_manual_identify.ts";
 import { registerMaintenanceManualRoutes } from "./maintenance_manual_routes.ts";
 import { setManualStorageEnabledForTests } from "./maintenance_manual_storage.ts";
@@ -420,4 +420,65 @@ Deno.test("a two-name note on Toyota's own list is ticked by the list, not by th
   assert(saved.ok);
   assertEquals(saved.value.scope.note, "Matched by the maker's own list, confirmed by you");
   assertEquals(choices.asked.listed, listed);
+});
+
+// ---- a book matched by hand: Roam read the wrong car, or none --------------------------------------------------------
+
+const nissan = (n: number, model: string, code: string, powertrain: string | null, from: [number, number | null], to: [number, number | null] | null, more: Record<string, unknown> = {}) =>
+  car(n, model, code, `N${n}`, from, to, { make: "Nissan", powertrain, platform_id: n % 2 ? M900 : M910, ...more });
+const NISSANS = [
+  nissan(71, "Note", "E12", "ice", [2012, 9], [2020, 11]), nissan(72, "Note", "HE12", "hev", [2016, 11], [2020, 11]), nissan(73, "Note", "E13", "hev", [2020, 12], null),
+  nissan(74, "Note Aura", "FE13", "hev", [2021, 8], null), nissan(75, "Serena", "C26", "ice", [2010, 11], [2016, 7]), nissan(76, "Note", "K12", "ice", [2017, 1], null, { market: "US" }),
+  nissan(77, "Note", "E11", "ice", [2005, 1], [2012, 8], { platform_id: null }),
+];
+const note = () => pickedChoicesOf({ cars: NISSANS, picked: { make: "NISSAN", model: "note" } });
+
+Deno.test("chosen by hand: every version of that exact model, oldest first, none ticked", () => {
+  const choices = note();
+  assertEquals(choices.cars.map((one) => one.chassis_code), ["E11", "E12", "HE12", "K12", "E13"], "never the Note Aura");
+  assertEquals(choices.cars.map((one) => [one.can_tick, one.ticked]), [[false, false], [true, false], [true, false], [true, false], [true, false]], "no family, no book");
+  assertEquals([choices.basis, defaultTicks(choices, "JP"), choices.asked.picked], ["picked", [], { make: "NISSAN", model: "note" }]);
+  for (const bad of [null, {}, { make: "Nissan" }, { make: "Nissan", model: " " }, { make: "N".repeat(81), model: "Note" }]) assertEquals(pickedModelIn(bad), null);
+});
+
+Deno.test("chosen by hand: saved with the ticked cars' own dates, engines and kind, for those cars only", () => {
+  const saved = resolveCarChoice({ choices: note(), market: "JP", confirmed: [id(72), id(73)] });
+  assert(saved.ok);
+  assertEquals([saved.value.make, saved.value.model, saved.value.models, saved.value.engineCodes, saved.value.powertrain], ["Nissan", "Note", ["Note"], ["N72", "N73"], "hev"]);
+  assertEquals([saved.value.run?.from_year, saved.value.run?.from_month, saved.value.run?.to_year], [2016, 11, null]);
+  assertEquals([saved.value.scope.basis, saved.value.scope.note, saved.value.scope.left_out, saved.value.scope.owners_manuals], ["picked", "Chosen by you", [], undefined]);
+  const limit = scopeLimitOf({ car_scope: saved.value.scope });
+  assertEquals([id(72), id(71), id(90)].map((one) => withinLimit(limit, one)), [true, false, false]);
+  assertEquals(savedPowertrain(saved.value, "bev"), "hev", "never the kind Roam misread");
+  const both = resolveCarChoice({ choices: note(), market: "JP", confirmed: [id(71), id(72)] });
+  assert(both.ok);
+  assertEquals(savedPowertrain(both.value, "bev"), null, "a petrol and a hybrid share no kind");
+  assertEquals(savedPowertrain(null, "ice"), "ice");
+  for (const bad of [[], [id(75)], [id(76)], [id(77)]]) assertEquals(resolveCarChoice({ choices: note(), market: "JP", confirmed: bad }).ok, false);
+});
+
+Deno.test("chosen by hand: an owner's manual Roam put on the wrong car is previewed and saved for the ticked versions", async () => {
+  const { post, inserted } = server(NISSANS);
+  const list = await post("model-versions", { make: "Nissan", model: "Note" });
+  assertEquals([list.status, list.body.car_choices.cars.length], [200, 5], JSON.stringify(list.body));
+  assertEquals((await post("model-versions", { make: "Nissan" })).status, 400);
+  assertEquals((await post("model-versions", { make: "Nissan", model: "Skyline" })).status, 404);
+  const book = {
+    platform_id: M910, make: "Nissan", model: "Serena", market: "JP", title: "Nissan Note 2018 owner's manual", file_sha256: "f".repeat(64), powertrain: "bev",
+    page_count: 445, pages: [14, 400], page_offset: 0, file_bytes: 9_000_000, doc_type: "owners_manual", year_from: 1999, engine_codes: ["XX1"],
+    identify_answer: { car_choices: list.body.car_choices },
+  };
+  const preview = await post("scope-preview", { ...book, confirmed_car_ids: [id(72)] });
+  assertEquals([preview.status, preview.body.cars?.map((one: { id: string }) => one.id), preview.body.confirmed?.basis], [200, [id(72)], "picked"], JSON.stringify(preview.body));
+  const added = await post("scope-preview", { ...book, confirmed_car_ids: [id(72)], added_car_ids: [id(71)] });
+  assertEquals(added.body.confirmed?.car_ids, [id(72)], "a car this book added is not its car unless it is ticked");
+  setManualStorageEnabledForTests(true);
+  try {
+    await post("upload-url", { ...book, confirmed_car_ids: [id(72)] });
+    assertEquals((await post("upload-url", { ...book, confirmed_car_ids: [id(75)] })).body.code, "CAR_VERSIONS", "a Serena is no version of the Note");
+  } finally {
+    setManualStorageEnabledForTests(null);
+  }
+  const [row] = inserted;
+  assertEquals([inserted.length, row.make, row.model, row.powertrain, row.engine_codes, row.year_from, row.year_to, row.platform_id], [1, "Nissan", "Note", "hev", ["N72"], 2016, 2020, M910]);
 });
